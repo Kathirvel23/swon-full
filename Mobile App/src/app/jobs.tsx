@@ -158,7 +158,7 @@ function FiltersButton({ onPress }: { onPress: () => void }) {
       style={({ pressed }) => [styles.filtersBtn, pressed && styles.pressed]}
     >
       <Ionicons name="options-outline" size={16} color={Colors.light.primary} />
-      <Text style={styles.filtersBtnText}>Filters</Text>
+      <Text style={styles.filtersBtnText}>{en.common.filters}</Text>
     </Pressable>
   );
 }
@@ -582,7 +582,7 @@ export default function JobsFeedScreen() {
 
   const filtersSheet = (
     <Sheet visible={filtersOpen} onClose={() => setFiltersOpen(false)} title="Filters">
-      <Text style={styles.sheetLabel}>Sort</Text>
+      <Text style={styles.sheetLabel}>{en.common.sort}</Text>
       <View style={styles.sheetRow}>
         <Chip
           label={en.jobs.sortDate}

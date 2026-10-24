@@ -214,13 +214,13 @@ export default function EmployerEarningsScreen() {
             label={en.payments.reference}
             value={reference}
             onChangeText={setReference}
-            placeholder="UPI ref / cheque no. / note"
+            placeholder={en.payments.referencePlaceholder}
             autoCapitalize="characters"
           />
           <Button label={en.payments.markPaid} variant="money" onPress={payNow} />
           {paymentsLive ? (
             <Button
-              label="Pay with mock gateway"
+              label={en.payments.payWithMock}
               variant="primary"
               onPress={() => router.push(`/employer/pay/${publicId}` as never)}
             />

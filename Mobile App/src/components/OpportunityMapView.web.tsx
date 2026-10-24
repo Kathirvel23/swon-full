@@ -1,4 +1,5 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { activeMessages } from '@/i18n';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Colors, Elevation, Fonts, Spacing, statusColors } from '@/constants/theme';
@@ -337,9 +338,9 @@ export const OpportunityMapView = forwardRef<OpportunityMapViewHandle, Props>(
     // and let the sheet (search, chips, cards, detail) carry the experience.
     if (failed) {
       return (
-        <View style={[styles.fill, styles.fallback]} accessibilityLabel="Map unavailable">
+        <View style={[styles.fill, styles.fallback]} accessibilityLabel={activeMessages.common.mapUnavailable}>
           <View style={styles.fallbackBadge}>
-            <Text style={styles.fallbackTitle}>Map unavailable</Text>
+            <Text style={styles.fallbackTitle}>{activeMessages.common.mapUnavailable}</Text>
             <Text style={styles.fallbackText}>
               Google Maps could not load. Set EXPO_PUBLIC_GOOGLE_MAPS_KEY in Mobile App/.env.local
               and restart the dev server — the list below still works.

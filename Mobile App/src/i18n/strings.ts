@@ -4,6 +4,13 @@
  */
 export const en = {
   common: {
+    done: 'Done',
+    search: 'Search',
+    filters: 'Filters',
+    sort: 'Sort',
+    clear: 'Clear',
+    pickDate: 'Pick a date',
+    mapUnavailable: 'Map unavailable',
     appName: 'SWON',
     tagline: 'Find Opportunities. Bond fast. Get paid fairly.',
     back: '← Back',
@@ -343,6 +350,7 @@ export const en = {
     homeNote: 'Employer screens arrive with the module waves (H2–H4 first).',
   },
   jobs: {
+    viewOpportunity: 'View opportunity',
     // worker discovery
     title: 'Find Opportunities',
     searchHint: 'Search opportunities',
@@ -429,6 +437,15 @@ export const en = {
     },
   },
   attendance: {
+    showQr: 'SHOW QR',
+    managerRole: 'Attendance manager',
+    managerIncentive: 'Manager incentive',
+    present: 'Present',
+    absent: 'Absent',
+    notMarked: 'Not marked',
+    notMarkedYet: 'Not marked yet',
+    markedAbsent: 'Marked absent',
+    notYourEvent: 'Not your event',
     // worker
     todayShift: "Today's shift",
     notOnShift: 'No shift today — hired shifts appear here on the day.',
@@ -475,6 +492,14 @@ export const en = {
     } as Record<string, string>,
   },
   payments: {
+    step1Title: 'Work complete',
+    step1Sub: 'Worker checks out with hours',
+    step2Title: 'Host approves the day',
+    step2Sub: 'Amount locks in',
+    pendingTitle: 'Payment pending',
+    approvedEmpty: 'Approved earnings are recorded here',
+    referencePlaceholder: 'UPI ref / cheque no. / note',
+    payWithMock: 'Pay with mock gateway',
     myEarnings: 'My earnings',
     jobEarnings: 'Earnings & payouts',
     empty: 'No earnings yet — they appear after the Host completes the opportunity.',

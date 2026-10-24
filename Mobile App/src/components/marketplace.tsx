@@ -513,7 +513,7 @@ export function OpportunityCard({
         ) : null}
         {withCta ? (
           <View style={styles.cta}>
-            <Text style={styles.ctaText}>View opportunity</Text>
+            <Text style={styles.ctaText}>{en.jobs.viewOpportunity}</Text>
             <Ionicons name="arrow-forward" size={16} color={Colors.light.primaryDark} />
           </View>
         ) : null}

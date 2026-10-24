@@ -156,13 +156,13 @@ export default function HostPaymentsScreen() {
 
   const timeline = [
     {
-      label: 'Work complete',
-      time: 'Worker checks out with hours',
+      label: en.payments.step1Title,
+      time: en.payments.step1Sub,
       state: (all.length > 0 ? 'done' : 'current') as 'done' | 'current' | 'future',
     },
     {
-      label: 'Host approves the day',
-      time: 'Amount locks in',
+      label: en.payments.step2Title,
+      time: en.payments.step2Sub,
       state: (eligible.length > 0
         ? 'current'
         : approved.length + paid.length > 0
@@ -170,7 +170,7 @@ export default function HostPaymentsScreen() {
           : 'future') as 'done' | 'current' | 'future',
     },
     {
-      label: 'Payment pending',
+      label: en.payments.pendingTitle,
       time: 'Host pays outside SWON — no gateway in V1',
       state: (approved.length > 0 ? 'current' : paid.length > 0 ? 'done' : 'future') as
         | 'done'
@@ -186,7 +186,7 @@ export default function HostPaymentsScreen() {
 
   return (
     <Screen title={en.shell.paymentsTitle} tab="payments">
-      <Text style={s.pageSub}>{'Approved earnings are recorded here'}</Text>
+      <Text style={s.pageSub}>{en.payments.approvedEmpty}</Text>
 
       {loading ? (
         <>

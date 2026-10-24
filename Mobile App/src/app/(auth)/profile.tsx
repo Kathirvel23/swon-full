@@ -105,7 +105,13 @@ function StepIndicator({ current, steps, color }: { current: number; steps: { ke
 // --- Skill Chip ---
 function SkillChip({ skill, selected, onPress, color }: { skill: { publicId: string; name: string }; selected: boolean; onPress: () => void; color: string }) {
   return (
-    <Pressable onPress={onPress} hitSlop={8} style={({ pressed }) => [
+    <Pressable
+      onPress={onPress}
+      hitSlop={8}
+      accessibilityRole="button"
+      accessibilityLabel={skill.name}
+      accessibilityState={{ selected }}
+      style={({ pressed }) => [
       styles.skillChip,
       selected && styles.skillChipSelected,
       { backgroundColor: selected ? color : `${color}15`, borderColor: selected ? color : `${color}66` },
@@ -335,7 +341,13 @@ export default function ProfileScreen() {
       <View style={styles.field}>
         <LocationPicker compact label={t.auth.areaPick} areas={catalog.data?.areas ?? []} onResolve={onWorkerLocationResolve} />
         <Text style={styles.fieldHint}>{t.auth.areaManualHint}</Text>
-        <Pressable onPress={() => { setAreaTouched(true); setAreaOpen(true); }} style={[styles.fieldBox, areaId != null && styles.fieldBoxSelected]}>
+        <Pressable
+          onPress={() => { setAreaTouched(true); setAreaOpen(true); }}
+          accessibilityRole="button"
+          accessibilityLabel={t.auth.areaPick}
+          accessibilityState={{ expanded: areaOpen }}
+          style={[styles.fieldBox, areaId != null && styles.fieldBoxSelected]}
+        >
           <Text style={[styles.fieldInput, areaId == null && styles.areaPlaceholder]} numberOfLines={1}>
             {selected ? `${selected.city} · ${selected.name}` : t.auth.areaPlaceholder}
           </Text>
@@ -344,15 +356,22 @@ export default function ProfileScreen() {
         {areaTouched && !areaId ? <Text style={styles.fieldError}>{t.auth.areaRequired}</Text> : null}
 
         <Modal visible={areaOpen} transparent animationType="fade" onRequestClose={() => setAreaOpen(false)}>
-          <Pressable style={styles.modalBackdrop} onPress={() => setAreaOpen(false)}>
-            <Pressable style={styles.modalCard} onPress={() => {}}>
+          <Pressable style={styles.modalBackdrop} accessibilityRole="button" accessibilityLabel={t.common.cancel} onPress={() => setAreaOpen(false)}>
+            <Pressable style={styles.modalCard} accessible={false} onPress={() => {}}>
               <Text style={styles.modalTitle}>{t.auth.areaPick}</Text>
               <TextInput placeholder={t.auth.areaSearch} placeholderTextColor={Colors.light.textMuted} value={areaSearch} onChangeText={setAreaSearch} style={[styles.fieldBox, styles.areaSearchInput]} />
               <ScrollView style={styles.areaScroll} keyboardShouldPersistTaps="handled">
                 {areas.map((area) => {
                   const active = areaId === area.publicId;
                   return (
-                    <Pressable key={area.publicId} onPress={() => { setAreaId(area.publicId); setAreaOpen(false); }} style={[styles.dropdownRow, active && styles.dropdownRowSelected]}>
+                    <Pressable
+                      key={area.publicId}
+                      onPress={() => { setAreaId(area.publicId); setAreaOpen(false); }}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${area.city} · ${area.name}`}
+                      accessibilityState={{ selected: active }}
+                      style={[styles.dropdownRow, active && styles.dropdownRowSelected]}
+                    >
                       <Text style={[styles.dropdownRowText, active && styles.dropdownRowTextSelected]}>{area.city} · {area.name}</Text>
                       {active && <Ionicons name="checkmark" size={16} color={Colors.light.primary} />}
                     </Pressable>

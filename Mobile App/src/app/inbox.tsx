@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -29,14 +30,17 @@ export default function InboxScreen() {
   const inbox = useQuery({ queryKey: ['inbox'], queryFn: () => notificationsApi.list({ limit: 30 }), retry: 1 });
   const unread = useQuery({ queryKey: ['inbox-unread'], queryFn: notificationsApi.unreadCount, retry: 1 });
 
+  const [markError, setMarkError] = useState<string | null>(null);
+
   const markAll = async () => {
+    setMarkError(null);
     try {
       await notificationsApi.markAllRead();
       await queryClient.invalidateQueries({ queryKey: ['inbox'] });
       await queryClient.invalidateQueries({ queryKey: ['inbox-unread'] });
     } catch (e) {
-      // surfaced inline below via refetch states — keep the flow simple
-      console.warn(errorMessage(e));
+      // No console output in a shipped app — the failure is shown inline below.
+      setMarkError(errorMessage(e));
     }
   };
 
@@ -60,6 +64,7 @@ export default function InboxScreen() {
       </View>
 
       {inbox.isError ? <Text style={styles.error}>{errorMessage(inbox.error)}</Text> : null}
+      {markError ? <Text style={styles.error}>{markError}</Text> : null}
 
       {items.length === 0 && !inbox.isLoading ? (
         <View style={styles.empty}>

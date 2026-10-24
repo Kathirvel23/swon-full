@@ -9,6 +9,13 @@
  */
 export const hi = {
   common: {
+    done: 'हो गया',
+    search: 'खोजें',
+    filters: 'फ़िल्टर',
+    sort: 'क्रमबद्ध करें',
+    clear: 'हटाएँ',
+    pickDate: 'तारीख चुनें',
+    mapUnavailable: 'नक्शा उपलब्ध नहीं',
     appName: 'SWON',
     tagline: 'काम खोजें। जल्दी जुड़ें। सही पैसा पाएं।',
     back: '← वापस',
@@ -336,6 +343,7 @@ export const hi = {
     homeNote: 'नियोक्ता स्क्रीन मॉड्यूल के साथ आएँगी (पहले H2–H4)।',
   },
   jobs: {
+    viewOpportunity: 'अवसर देखें',
     title: 'अवसर खोजें',
     searchHint: 'अवसर खोजें',
     searchPlaceholder: 'काम, हुनर या जगह खोजें',
@@ -419,6 +427,15 @@ export const hi = {
     },
   },
   attendance: {
+    showQr: 'QR दिखाएँ',
+    managerRole: 'हाज़िरी प्रबंधक',
+    managerIncentive: 'प्रबंधक प्रोत्साहन',
+    present: 'उपस्थित',
+    absent: 'अनुपस्थित',
+    notMarked: 'दर्ज नहीं',
+    notMarkedYet: 'अभी दर्ज नहीं',
+    markedAbsent: 'अनुपस्थित दर्ज',
+    notYourEvent: 'यह आपका कार्यक्रम नहीं है',
     todayShift: 'आज की शिफ़्ट',
     notOnShift: 'आज कोई शिफ़्ट नहीं — चुनी गई शिफ़्ट उस दिन यहाँ दिखेगी।',
     shiftAt: 'शिफ़्ट',
@@ -463,6 +480,14 @@ export const hi = {
     } as Record<string, string>,
   },
   payments: {
+    step1Title: 'काम पूरा',
+    step1Sub: 'कामगार घंटों के साथ चेक-आउट करता है',
+    step2Title: 'होस्ट दिन मंज़ूर करता है',
+    step2Sub: 'राशि तय हो जाती है',
+    pendingTitle: 'भुगतान बाकी',
+    approvedEmpty: 'मंज़ूर कमाई यहाँ दर्ज होती है',
+    referencePlaceholder: 'UPI रेफ़ / चेक नं. / नोट',
+    payWithMock: 'टेस्ट गेटवे से भुगतान करें',
     myEarnings: 'मेरी कमाई',
     jobEarnings: 'कमाई और भुगतान',
     empty: 'अभी कोई कमाई नहीं — नियोक्ता के काम पूरा करने के बाद दिखेगी।',

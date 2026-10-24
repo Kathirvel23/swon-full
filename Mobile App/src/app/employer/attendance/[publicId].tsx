@@ -287,7 +287,7 @@ export default function EmployerAttendanceScreen() {
     act(async () => {
       const res = await staffApi.applyIncentive(publicId);
       showAlert(
-        'Manager incentive',
+        en.attendance.managerIncentive,
         `${res.pct}% → ₹${Math.round(res.incentivePaise / 100).toLocaleString('en-IN')} added to the manager's earnings.`,
       );
     });
@@ -346,7 +346,7 @@ export default function EmployerAttendanceScreen() {
         <View style={s.btnRow}>
           {token.data ? (
             <View style={s.grow}>
-              <Button label="SHOW QR" variant="primary" size="md" onPress={() => setQrOpen(true)} />
+              <Button label={en.attendance.showQr} variant="primary" size="md" onPress={() => setQrOpen(true)} />
             </View>
           ) : null}
           <View style={s.grow}>
@@ -389,7 +389,7 @@ export default function EmployerAttendanceScreen() {
       ))}
 
       <Text accessibilityRole="header" style={s.sectionTitle}>
-        Attendance manager
+        {en.attendance.managerRole}
       </Text>
       {manager ? (
         <View style={s.wcard}>

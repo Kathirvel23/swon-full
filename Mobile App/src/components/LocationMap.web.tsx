@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { activeMessages } from '@/i18n';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Colors, Fonts, Radius, Spacing, TypeScale } from '@/constants/theme';
@@ -131,7 +132,7 @@ export function LocationMap({ point, recenterKey, onChange }: Props) {
       <View ref={hostRef} style={styles.fill} />
       {failed ? (
         <View style={styles.fallback} pointerEvents="none">
-          <Text style={styles.fallbackText}>Map unavailable on web</Text>
+          <Text style={styles.fallbackText}>{activeMessages.common.mapUnavailable}</Text>
         </View>
       ) : null}
     </View>

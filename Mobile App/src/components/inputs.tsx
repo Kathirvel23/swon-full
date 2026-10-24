@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { activeMessages } from '@/i18n';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -47,8 +48,8 @@ export function Dropdown({
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <Pressable style={styles.backdrop} onPress={() => setOpen(false)}>
-          <Pressable style={styles.modal} onPress={() => {}}>
+        <Pressable style={styles.backdrop} accessibilityRole="button" accessibilityLabel={activeMessages.common.cancel} onPress={() => setOpen(false)}>
+          <Pressable style={styles.modal} accessible={false} onPress={() => {}}>
             <Text style={styles.modalTitle}>{label}</Text>
             <ScrollView style={styles.list} keyboardShouldPersistTaps="handled">
               {options.map((o) => {
@@ -96,7 +97,7 @@ export function DateField({
   value,
   onChange,
   error,
-  placeholder = 'Pick a date',
+  placeholder = activeMessages.common.pickDate,
 }: {
   label: string;
   value: string;
@@ -145,7 +146,7 @@ export function DateField({
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <Pressable style={styles.backdrop} onPress={() => setOpen(false)}>
+        <Pressable style={styles.backdrop} accessibilityRole="button" accessibilityLabel={activeMessages.common.cancel} onPress={() => setOpen(false)}>
           <Pressable style={[styles.modal, styles.calModal]} onPress={() => {}}>
             <Text style={styles.modalTitle}>{label}</Text>
             <View style={styles.calHeader}>
@@ -192,8 +193,8 @@ export function DateField({
                 );
               })}
             </View>
-            <Pressable style={styles.doneBtn} onPress={() => setOpen(false)}>
-              <Text style={styles.doneText}>Done</Text>
+            <Pressable style={styles.doneBtn} accessibilityRole="button" accessibilityLabel={activeMessages.common.done} onPress={() => setOpen(false)}>
+              <Text style={styles.doneText}>{activeMessages.common.done}</Text>
             </Pressable>
           </Pressable>
         </Pressable>

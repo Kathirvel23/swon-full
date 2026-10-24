@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { activeMessages } from '@/i18n';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -119,8 +120,8 @@ export function MultiSelectField({
         animationType="fade"
         onRequestClose={() => setOpen(false)}
       >
-        <Pressable style={styles.backdrop} onPress={() => setOpen(false)}>
-          <Pressable style={styles.card} onPress={() => {}}>
+        <Pressable style={styles.backdrop} accessibilityRole="button" accessibilityLabel={activeMessages.common.cancel} onPress={() => setOpen(false)}>
+          <Pressable style={styles.card} accessible={false} onPress={() => {}}>
             <View style={styles.cardHead}>
               <Text style={styles.cardTitle}>{label}</Text>
               <Text style={styles.cardSub}>
@@ -129,7 +130,7 @@ export function MultiSelectField({
             </View>
             <TextInput
               accessibilityLabel={label}
-              placeholder="Search…"
+              placeholder={activeMessages.common.search}
               placeholderTextColor={Colors.light.textMuted}
               value={query}
               onChangeText={setQuery}
@@ -168,10 +169,11 @@ export function MultiSelectField({
             </ScrollView>
             <Pressable
               accessibilityRole="button"
+              accessibilityLabel={activeMessages.common.done}
               onPress={() => setOpen(false)}
               style={styles.done}
             >
-              <Text style={styles.doneText}>Done</Text>
+              <Text style={styles.doneText}>{activeMessages.common.done}</Text>
             </Pressable>
           </Pressable>
         </Pressable>

@@ -1,6 +1,13 @@
 /** Tamil locale — mirrors strings.ts (en) key-for-key. DRAFT awaiting owner wording approval; wiring lands after approval. */
 export const ta = {
   common: {
+    done: 'முடிந்தது',
+    search: 'தேடு',
+    filters: 'வடிகட்டிகள்',
+    sort: 'வரிசைப்படுத்து',
+    clear: 'அழி',
+    pickDate: 'தேதியைத் தேர்ந்தெடு',
+    mapUnavailable: 'வரைபடம் கிடைக்கவில்லை',
     appName: 'SWON',
     tagline: 'வாய்ப்புகளைத் தேடுங்கள். உடனே இணையுங்கள். நியாயமாக சம்பாதியுங்கள்.',
     back: '← திரும்பு',
@@ -338,6 +345,7 @@ export const ta = {
     homeNote: 'முதலாளி திரைகள் மாட்யூல் அலைகளுடன் வரும் (முதலில் H2–H4).',
   },
   jobs: {
+    viewOpportunity: 'வாய்ப்பைப் பார்',
     // worker discovery
     title: 'வேலை வாய்ப்புகளைத் தேடுங்கள்',
     searchHint: 'வாய்ப்புகளைத் தேடு',
@@ -424,6 +432,15 @@ export const ta = {
     },
   },
   attendance: {
+    showQr: 'QR காட்டு',
+    managerRole: 'வருகை மேலாளர்',
+    managerIncentive: 'மேலாளர் ஊக்கம்',
+    present: 'வந்துள்ளார்',
+    absent: 'வரவில்லை',
+    notMarked: 'குறிக்கப்படவில்லை',
+    notMarkedYet: 'இன்னும் குறிக்கப்படவில்லை',
+    markedAbsent: 'வரவில்லை எனக் குறிக்கப்பட்டது',
+    notYourEvent: 'இது உங்கள் நிகழ்வு அல்ல',
     // worker
     todayShift: 'இன்றைய ஷிஃப்ட்',
     notOnShift: 'இன்று ஷிஃப்ட் இல்லை — வேலைக்கு எடுக்கப்பட்ட ஷிஃப்ட்கள் அன்று இங்கே வரும்.',
@@ -470,6 +487,14 @@ export const ta = {
     } as Record<string, string>,
   },
   payments: {
+    step1Title: 'வேலை முடிந்தது',
+    step1Sub: 'தொழிலாளர் நேரத்துடன் வெளியேறுகிறார்',
+    step2Title: 'ஹோஸ்ட் நாளை அனுமதிக்கிறார்',
+    step2Sub: 'தொகை உறுதியாகிறது',
+    pendingTitle: 'பணம் நிலுவையில்',
+    approvedEmpty: 'அனுமதிக்கப்பட்ட வருமானம் இங்கே பதிவாகும்',
+    referencePlaceholder: 'UPI குறிப்பு / செக் எண் / குறிப்பு',
+    payWithMock: 'டெஸ்ட் கேட்வே மூலம் செலுத்து',
     myEarnings: 'என் வருமானம்',
     jobEarnings: 'வருமானம் & பணம்',
     empty: 'இன்னும் வருமானம் இல்லை — முதலாளி வாய்ப்பை முடித்த பின் இங்கே வரும்.',

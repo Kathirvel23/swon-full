@@ -32,18 +32,22 @@ export async function requestCurrentPosition(): Promise<GeoPoint> {
     throw new GeoError('denied', 'Location permission not granted');
   }
   let pos: Location.LocationObject;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     pos = await Promise.race([
       Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
-      new Promise<never>((_, reject) =>
-        setTimeout(
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
           () => reject(new GeoError('unavailable', 'Location timed out')),
           POSITION_TIMEOUT_MS,
-        ),
-      ),
+        );
+      }),
     ]);
   } catch {
     throw new GeoError('unavailable', 'Position unavailable');
+  } finally {
+    // the losing branch of the race must not leave a pending timer behind
+    if (timer) clearTimeout(timer);
   }
   return { latitude: pos.coords.latitude, longitude: pos.coords.longitude };
 }
