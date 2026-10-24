@@ -42,31 +42,31 @@ describe('TokenService access tokens', () => {
 
 function makeStore(): SessionStore & { rows: SessionRow[] } {
   const rows: SessionRow[] = [];
-  let n = 1;
   return {
     rows,
-    findByRefreshHash: (h) => rows.find((r) => r.refreshTokenHash === h) ?? null,
-    findById: (id) => rows.find((r) => r.id === id) ?? null,
-    create: (data) => {
+    findByRefreshHash: async (h) => rows.find((r) => r.refreshTokenHash === h) ?? null,
+    findById: async (id) => rows.find((r) => r.id === id) ?? null,
+    create: async (data) => {
       const row: SessionRow = {
-        id: `ses_${n++}`,
         revokedAt: null,
         lastUsedAt: null,
-        familyId: 'fam_new',
         ...data,
-      } as SessionRow;
+      };
       rows.push(row);
       return row;
     },
-    revoke: (id, rotated) => {
+    revoke: async (id, rotated) => {
       const row = rows.find((r) => r.id === id);
       if (row) {
         row.revokedAt = new Date();
         if (rotated) row.lastUsedAt = new Date();
       }
     },
-    revokeFamily: (familyId) => {
+    revokeFamily: async (familyId) => {
       rows.filter((r) => r.familyId === familyId && !r.revokedAt).forEach((r) => (r.revokedAt = new Date()));
+    },
+    revokeAllForAccount: async (accountId) => {
+      rows.filter((r) => r.accountId === accountId && !r.revokedAt).forEach((r) => (r.revokedAt = new Date()));
     },
   };
 }

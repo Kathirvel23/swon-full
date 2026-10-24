@@ -221,7 +221,11 @@ export class JobsService implements OnModuleInit {
     withBadges: boolean,
   ): Promise<JobFeedItem> {
     // §18: address + exact coordinates shared with workers only post-hire.
-    const ownerView = viewer.isOwner || viewer.workerProfileId === null; // employer/admin viewers
+    // Owner-only: isOwner already covers the employer viewing their own job.
+    // (The old `workerProfileId === null` fallback also exposed ANY job's
+    // exact address to profile-less accounts — e.g. an employer browsing
+    // another employer's listing.)
+    const ownerView = viewer.isOwner;
     const canSeeAddress = ownerView || viewer.hasCrewSeat;
 
     const base = {
@@ -605,6 +609,12 @@ export class JobsService implements OnModuleInit {
     assertJobAction(job.status as JobStatus, 'COMPLETE', 'EMPLOYER', { attendanceResolved: true });
     await this.prisma.job.update({ where: { id: job.id }, data: { status: 'COMPLETED' } });
     const earnings = await this.payments.finalizeJobEarnings(job.id);
+    // J7/M3: close ACTIVE crew seats once the job is done — a COMPLETED seat must
+    // never block the worker from later overlapping bookings (double-job guard).
+    await this.prisma.crewMember.updateMany({
+      where: { jobId: job.id, status: 'ACTIVE' },
+      data: { status: 'COMPLETED' },
+    });
     if (earnings.eligible > 0) {
       await this.dispatcher.enqueue({
         eventKey: 'EARNINGS_READY',

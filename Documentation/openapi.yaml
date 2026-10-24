@@ -57,6 +57,25 @@ paths:
         '201': { description: session, content: { application/json: { schema: { $ref: '#/components/schemas/TokenPair' } } } }
         '401': { $ref: '#/components/responses/Error' }   # OTP_INVALID / OTP_EXPIRED
         '403': { $ref: '#/components/responses/Error' }   # ACCOUNT_SUSPENDED / CLOSED
+  /auth/msg91/verify:
+    post:
+      tags: [auth]
+      security: []
+      summary: Verify MSG91 widget access-token → token pair (server-validated)
+      description: >
+        The app verifies the OTP with the MSG91 widget SDK and sends the widget
+        access-token here. The server validates it with MSG91 (server Authkey,
+        backend-only) before issuing any WorkBridge session.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [accessToken], properties: { accessToken: { type: string, minLength: 20 } } }
+      responses:
+        '201': { description: session, content: { application/json: { schema: { $ref: '#/components/schemas/TokenPair' } } } }
+        '401': { $ref: '#/components/responses/Error' }   # MSG91_VERIFY_FAILED
+        '403': { $ref: '#/components/responses/Error' }   # ACCOUNT_SUSPENDED / CLOSED
+        '503': { $ref: '#/components/responses/Error' }   # provider unreachable / not configured
   /auth/refresh:
     post:
       tags: [auth]
@@ -130,6 +149,19 @@ paths:
         '201': { description: onboarding complete → account ACTIVE }
         '409': { $ref: '#/components/responses/Error' }   # STATE_INVALID (already onboarded)
         '422': { $ref: '#/components/responses/Error' }
+  /me/delete-account:
+    post:
+      tags: [me]
+      summary: Self-serve account deletion (Play Store requirement) — anonymises the account, erases uploaded documents, revokes every session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [confirm], properties: { confirm: { type: string, enum: [DELETE] } }, additionalProperties: false }
+      responses:
+        '201': { description: deleted — idempotent, a replay reports alreadyDeleted }
+        '403': { $ref: '#/components/responses/Error' }   # FORBIDDEN (admin accounts cannot self-delete)
+        '422': { $ref: '#/components/responses/Error' }   # VALIDATION_FAILED (confirmation literal missing)
   /me/org:
     patch:
       tags: [me]

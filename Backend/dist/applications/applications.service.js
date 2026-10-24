@@ -14,6 +14,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { DispatcherService } from '../notifications/dispatcher.service.js';
 import { decodeOffset } from '../jobs/jobs.service.js';
 import { assertApplicationAction, assertCanApply, assertWithdraw, statusAfterFirstApplication, statusAfterHire, statusAfterRelease, windowsOverlap, } from './applications.domain.js';
+const ACTIVE_JOB_STATUSES = ['OPEN', 'HIRING', 'FILLED', 'IN_PROGRESS'];
 const isoDate = (d) => d.toISOString().slice(0, 10);
 const decodeQueueOffset = decodeOffset;
 let ApplicationsService = class ApplicationsService {
@@ -73,7 +74,12 @@ let ApplicationsService = class ApplicationsService {
     }
     async assertNoConflict(db, workerProfileId, job) {
         const rows = await db.crewMember.findMany({
-            where: { workerProfileId, status: 'ACTIVE', jobId: { not: job.id } },
+            where: {
+                workerProfileId,
+                status: 'ACTIVE',
+                jobId: { not: job.id },
+                job: { status: { in: ACTIVE_JOB_STATUSES } },
+            },
             select: { job: { select: { startsOn: true, endsOn: true, title: true } } },
         });
         const s = isoDate(job.startsOn);
@@ -404,7 +410,12 @@ let ApplicationsService = class ApplicationsService {
         const workerIds = page.map((r) => r.workerProfile.id);
         const overlapping = workerIds.length
             ? await this.prisma.crewMember.findMany({
-                where: { workerProfileId: { in: workerIds }, status: 'ACTIVE', jobId: { not: job.id } },
+                where: {
+                    workerProfileId: { in: workerIds },
+                    status: 'ACTIVE',
+                    jobId: { not: job.id },
+                    job: { status: { in: ACTIVE_JOB_STATUSES } },
+                },
                 select: { workerProfileId: true, job: { select: { startsOn: true, endsOn: true } } },
             })
             : [];

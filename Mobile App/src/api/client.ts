@@ -74,30 +74,52 @@ type RequestOptions = {
 };
 
 /**
- * Silent refresh (§15): one refresh-token exchange, rotated pair persisted,
- * caller retries with the new access token. Returns null when refresh isn't
- * possible (no token / refresh rejected) → caller surfaces the 401.
+ * Silent refresh (§15): rotate the stored pair once and persist it.
+ *
+ * Result is a discriminated union so callers can tell a definitive rejection
+ * (wipe the session) apart from a transient failure (keep it and retry).
+ * A module-level promise makes refresh single-flight: concurrent 401s share
+ * ONE exchange instead of racing and invalidating each other's rotated token.
  */
-async function tryRefresh(): Promise<string | null> {
+type RefreshOutcome =
+  | { status: 'ok'; accessToken: string }
+  | { status: 'invalid' } // backend definitively rejected the stored pair
+  | { status: 'unavailable' }; // transient (network/5xx) — keep the session
+
+let refreshInFlight: Promise<RefreshOutcome> | null = null;
+
+export function refreshSession(): Promise<RefreshOutcome> {
+  if (!refreshInFlight) {
+    refreshInFlight = performRefresh().finally(() => {
+      refreshInFlight = null;
+    });
+  }
+  return refreshInFlight;
+}
+
+async function performRefresh(): Promise<RefreshOutcome> {
   const { refreshToken, setTokens } = useSession.getState();
-  if (!refreshToken) return null;
+  if (!refreshToken) return { status: 'invalid' };
   try {
     const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
       method: 'POST',
       headers: { accept: 'application/json', 'content-type': 'application/json' },
       body: JSON.stringify({ refreshToken }),
     });
-    if (!res.ok) return null;
+    // Definitive rejection: the stored pair is dead (expired / rotated / reused).
+    if (res.status === 401) return { status: 'invalid' };
+    // 5xx / unexpected 4xx / malformed body → retryable; never wipe the session.
+    if (!res.ok) return { status: 'unavailable' };
     const payload = (await res.json()) as {
       data?: { accessToken?: string; refreshToken?: string };
     };
     const access = payload.data?.accessToken;
     const refresh = payload.data?.refreshToken;
-    if (!access || !refresh) return null;
+    if (!access || !refresh) return { status: 'unavailable' };
     await setTokens(access, refresh);
-    return access;
+    return { status: 'ok', accessToken: access };
   } catch {
-    return null;
+    return { status: 'unavailable' };
   }
 }
 
@@ -134,9 +156,21 @@ async function request<T>(path: string, method: string, options: RequestOptions 
 
   // Expired access token → silent refresh once, then retry the same request.
   if (response.status === 401 && !options.retried && path !== '/auth/refresh') {
-    const fresh = await tryRefresh();
-    if (fresh) {
-      return request<T>(path, method, { ...options, accessToken: fresh, retried: true });
+    const outcome = await refreshSession();
+    if (outcome.status === 'ok') {
+      return request<T>(path, method, { ...options, accessToken: outcome.accessToken, retried: true });
+    }
+    if (outcome.status === 'invalid') {
+      // The stored pair is definitively dead → clear it; the role guards listen
+      // to the session-expired signal and redirect to /login.
+      await useSession.getState().clearSession();
+    } else {
+      // Transient refresh failure → KEEP the session; surface a retryable error
+      // instead of the raw 401 (which would bounce the user to /login).
+      throw new AppError({
+        kind: 'network',
+        message: 'Session refresh failed. Check your connection and try again.',
+      });
     }
   }
 
@@ -152,10 +186,11 @@ async function request<T>(path: string, method: string, options: RequestOptions 
     // Stale claims after onboarding (role granted AFTER the token was minted):
     // refresh re-reads role from the account row (§15), then retry once.
     if (response.status === 403 && !options.retried && envelope.error?.code === 'ROLE_REQUIRED') {
-      const fresh = await tryRefresh();
-      if (fresh) {
-        return request<T>(path, method, { ...options, accessToken: fresh, retried: true });
+      const outcome = await refreshSession();
+      if (outcome.status === 'ok') {
+        return request<T>(path, method, { ...options, accessToken: outcome.accessToken, retried: true });
       }
+      // invalid/unavailable: fall through and throw the original 403
     }
     throw new AppError({
       kind: kindForStatus(response.status),
@@ -194,6 +229,14 @@ export const api = {
 
 /** User-facing message for any thrown value (AppError → server copy, else generic). */
 export function errorMessage(error: unknown): string {
-  if (error instanceof AppError) return error.message;
+  if (error instanceof AppError) {
+    // Server failures hide internals by design; append the catalog code + request
+    // id so support/first-line diagnosis can locate the exact server log entry.
+    if (error.status != null && error.status >= 500) {
+      const ref = error.requestId ? ` · ref ${error.requestId}` : '';
+      return `${error.message} [${error.code ?? `HTTP_${error.status}`}${ref}]`;
+    }
+    return error.message;
+  }
   return 'Something went wrong. Please try again.';
 }

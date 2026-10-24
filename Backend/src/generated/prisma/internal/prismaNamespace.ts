@@ -424,6 +424,10 @@ export const ModelName = {
   Earning: 'Earning',
   PaymentTransaction: 'PaymentTransaction',
   PaymentEarning: 'PaymentEarning',
+  Payout: 'Payout',
+  PayoutAttempt: 'PayoutAttempt',
+  PaymentWebhookEvent: 'PaymentWebhookEvent',
+  PaymentRefund: 'PaymentRefund',
   Rating: 'Rating',
   Notification: 'Notification',
   Complaint: 'Complaint',
@@ -453,7 +457,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "account" | "workerProfile" | "employerProfile" | "kycSubmission" | "kycDocument" | "kycConsent" | "documentAccessLog" | "session" | "otpChallenge" | "pushToken" | "area" | "jobCategory" | "skill" | "welfareItem" | "workerSkill" | "job" | "jobWorkDay" | "jobSkill" | "jobWelfare" | "application" | "quickMatchOffer" | "crewMember" | "jobStaffAssignment" | "attendanceRecord" | "earning" | "paymentTransaction" | "paymentEarning" | "rating" | "notification" | "complaint" | "complaintEvent" | "availabilitySlot" | "notificationOutbox" | "notificationDelivery" | "notificationPref" | "smsLog" | "auditLog" | "sanction" | "platformConfig" | "idempotencyKey" | "matchLog"
+    modelProps: "account" | "workerProfile" | "employerProfile" | "kycSubmission" | "kycDocument" | "kycConsent" | "documentAccessLog" | "session" | "otpChallenge" | "pushToken" | "area" | "jobCategory" | "skill" | "welfareItem" | "workerSkill" | "job" | "jobWorkDay" | "jobSkill" | "jobWelfare" | "application" | "quickMatchOffer" | "crewMember" | "jobStaffAssignment" | "attendanceRecord" | "earning" | "paymentTransaction" | "paymentEarning" | "payout" | "payoutAttempt" | "paymentWebhookEvent" | "paymentRefund" | "rating" | "notification" | "complaint" | "complaintEvent" | "availabilitySlot" | "notificationOutbox" | "notificationDelivery" | "notificationPref" | "smsLog" | "auditLog" | "sanction" | "platformConfig" | "idempotencyKey" | "matchLog"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2239,6 +2243,270 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    Payout: {
+      payload: Prisma.$PayoutPayload<ExtArgs>
+      fields: Prisma.PayoutFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.PayoutFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PayoutPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.PayoutFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PayoutPayload>
+        }
+        findFirst: {
+          args: Prisma.PayoutFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PayoutPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.PayoutFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PayoutPayload>
+        }
+        findMany: {
+          args: Prisma.PayoutFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PayoutPayload>[]
+        }
+        create: {
+          args: Prisma.PayoutCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PayoutPayload>
+        }
+        createMany: {
+          args: Prisma.PayoutCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        delete: {
+          args: Prisma.PayoutDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PayoutPayload>
+        }
+        update: {
+          args: Prisma.PayoutUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PayoutPayload>
+        }
+        deleteMany: {
+          args: Prisma.PayoutDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.PayoutUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        upsert: {
+          args: Prisma.PayoutUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PayoutPayload>
+        }
+        aggregate: {
+          args: Prisma.PayoutAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregatePayout>
+        }
+        groupBy: {
+          args: Prisma.PayoutGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PayoutGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.PayoutCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PayoutCountAggregateOutputType> | number
+        }
+      }
+    }
+    PayoutAttempt: {
+      payload: Prisma.$PayoutAttemptPayload<ExtArgs>
+      fields: Prisma.PayoutAttemptFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.PayoutAttemptFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PayoutAttemptPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.PayoutAttemptFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PayoutAttemptPayload>
+        }
+        findFirst: {
+          args: Prisma.PayoutAttemptFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PayoutAttemptPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.PayoutAttemptFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PayoutAttemptPayload>
+        }
+        findMany: {
+          args: Prisma.PayoutAttemptFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PayoutAttemptPayload>[]
+        }
+        create: {
+          args: Prisma.PayoutAttemptCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PayoutAttemptPayload>
+        }
+        createMany: {
+          args: Prisma.PayoutAttemptCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        delete: {
+          args: Prisma.PayoutAttemptDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PayoutAttemptPayload>
+        }
+        update: {
+          args: Prisma.PayoutAttemptUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PayoutAttemptPayload>
+        }
+        deleteMany: {
+          args: Prisma.PayoutAttemptDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.PayoutAttemptUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        upsert: {
+          args: Prisma.PayoutAttemptUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PayoutAttemptPayload>
+        }
+        aggregate: {
+          args: Prisma.PayoutAttemptAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregatePayoutAttempt>
+        }
+        groupBy: {
+          args: Prisma.PayoutAttemptGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PayoutAttemptGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.PayoutAttemptCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PayoutAttemptCountAggregateOutputType> | number
+        }
+      }
+    }
+    PaymentWebhookEvent: {
+      payload: Prisma.$PaymentWebhookEventPayload<ExtArgs>
+      fields: Prisma.PaymentWebhookEventFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.PaymentWebhookEventFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentWebhookEventPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.PaymentWebhookEventFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentWebhookEventPayload>
+        }
+        findFirst: {
+          args: Prisma.PaymentWebhookEventFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentWebhookEventPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.PaymentWebhookEventFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentWebhookEventPayload>
+        }
+        findMany: {
+          args: Prisma.PaymentWebhookEventFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentWebhookEventPayload>[]
+        }
+        create: {
+          args: Prisma.PaymentWebhookEventCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentWebhookEventPayload>
+        }
+        createMany: {
+          args: Prisma.PaymentWebhookEventCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        delete: {
+          args: Prisma.PaymentWebhookEventDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentWebhookEventPayload>
+        }
+        update: {
+          args: Prisma.PaymentWebhookEventUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentWebhookEventPayload>
+        }
+        deleteMany: {
+          args: Prisma.PaymentWebhookEventDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.PaymentWebhookEventUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        upsert: {
+          args: Prisma.PaymentWebhookEventUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentWebhookEventPayload>
+        }
+        aggregate: {
+          args: Prisma.PaymentWebhookEventAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregatePaymentWebhookEvent>
+        }
+        groupBy: {
+          args: Prisma.PaymentWebhookEventGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PaymentWebhookEventGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.PaymentWebhookEventCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PaymentWebhookEventCountAggregateOutputType> | number
+        }
+      }
+    }
+    PaymentRefund: {
+      payload: Prisma.$PaymentRefundPayload<ExtArgs>
+      fields: Prisma.PaymentRefundFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.PaymentRefundFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentRefundPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.PaymentRefundFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentRefundPayload>
+        }
+        findFirst: {
+          args: Prisma.PaymentRefundFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentRefundPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.PaymentRefundFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentRefundPayload>
+        }
+        findMany: {
+          args: Prisma.PaymentRefundFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentRefundPayload>[]
+        }
+        create: {
+          args: Prisma.PaymentRefundCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentRefundPayload>
+        }
+        createMany: {
+          args: Prisma.PaymentRefundCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        delete: {
+          args: Prisma.PaymentRefundDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentRefundPayload>
+        }
+        update: {
+          args: Prisma.PaymentRefundUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentRefundPayload>
+        }
+        deleteMany: {
+          args: Prisma.PaymentRefundDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.PaymentRefundUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        upsert: {
+          args: Prisma.PaymentRefundUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentRefundPayload>
+        }
+        aggregate: {
+          args: Prisma.PaymentRefundAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregatePaymentRefund>
+        }
+        groupBy: {
+          args: Prisma.PaymentRefundGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PaymentRefundGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.PaymentRefundCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PaymentRefundCountAggregateOutputType> | number
+        }
+      }
+    }
     Rating: {
       payload: Prisma.$RatingPayload<ExtArgs>
       fields: Prisma.RatingFieldRefs
@@ -3227,8 +3495,10 @@ export const WorkerProfileScalarFieldEnum = {
   city: 'city',
   areaId: 'areaId',
   bio: 'bio',
+  workType: 'workType',
   experienceYears: 'experienceYears',
   openToWork: 'openToWork',
+  recipientRef: 'recipientRef',
   avgRatingMilli: 'avgRatingMilli',
   ratingsCount: 'ratingsCount',
   jobsDoneCount: 'jobsDoneCount',
@@ -3614,6 +3884,12 @@ export const EarningScalarFieldEnum = {
   holdComplaintId: 'holdComplaintId',
   approvedAt: 'approvedAt',
   paidAt: 'paidAt',
+  grossPaise: 'grossPaise',
+  commissionRateBp: 'commissionRateBp',
+  commissionPaise: 'commissionPaise',
+  netPayablePaise: 'netPayablePaise',
+  commissionPolicyVersion: 'commissionPolicyVersion',
+  pricedAt: 'pricedAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -3624,14 +3900,26 @@ export type EarningScalarFieldEnum = (typeof EarningScalarFieldEnum)[keyof typeo
 export const PaymentTransactionScalarFieldEnum = {
   id: 'id',
   publicId: 'publicId',
+  kind: 'kind',
   status: 'status',
+  jobId: 'jobId',
   amountPaise: 'amountPaise',
+  grossPaise: 'grossPaise',
+  commissionPaise: 'commissionPaise',
+  gatewayFeePaise: 'gatewayFeePaise',
+  taxPaise: 'taxPaise',
   currency: 'currency',
   reference: 'reference',
+  provider: 'provider',
+  providerOrderId: 'providerOrderId',
+  providerPaymentId: 'providerPaymentId',
+  failureReason: 'failureReason',
+  metadata: 'metadata',
   evidenceStorageKey: 'evidenceStorageKey',
   recordedByAccountId: 'recordedByAccountId',
   paidAt: 'paidAt',
-  createdAt: 'createdAt'
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
 } as const
 
 export type PaymentTransactionScalarFieldEnum = (typeof PaymentTransactionScalarFieldEnum)[keyof typeof PaymentTransactionScalarFieldEnum]
@@ -3640,10 +3928,80 @@ export type PaymentTransactionScalarFieldEnum = (typeof PaymentTransactionScalar
 export const PaymentEarningScalarFieldEnum = {
   earningId: 'earningId',
   paymentTransactionId: 'paymentTransactionId',
-  amountPaise: 'amountPaise'
+  amountPaise: 'amountPaise',
+  grossPaise: 'grossPaise',
+  commissionPaise: 'commissionPaise',
+  netPaise: 'netPaise'
 } as const
 
 export type PaymentEarningScalarFieldEnum = (typeof PaymentEarningScalarFieldEnum)[keyof typeof PaymentEarningScalarFieldEnum]
+
+
+export const PayoutScalarFieldEnum = {
+  id: 'id',
+  publicId: 'publicId',
+  transactionId: 'transactionId',
+  earningId: 'earningId',
+  workerProfileId: 'workerProfileId',
+  amountPaise: 'amountPaise',
+  status: 'status',
+  provider: 'provider',
+  providerTransferId: 'providerTransferId',
+  recipientRef: 'recipientRef',
+  attempts: 'attempts',
+  failureReason: 'failureReason',
+  initiatedAt: 'initiatedAt',
+  paidAt: 'paidAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type PayoutScalarFieldEnum = (typeof PayoutScalarFieldEnum)[keyof typeof PayoutScalarFieldEnum]
+
+
+export const PayoutAttemptScalarFieldEnum = {
+  id: 'id',
+  payoutId: 'payoutId',
+  attemptNo: 'attemptNo',
+  status: 'status',
+  providerRef: 'providerRef',
+  errorCode: 'errorCode',
+  errorMessage: 'errorMessage',
+  createdAt: 'createdAt'
+} as const
+
+export type PayoutAttemptScalarFieldEnum = (typeof PayoutAttemptScalarFieldEnum)[keyof typeof PayoutAttemptScalarFieldEnum]
+
+
+export const PaymentWebhookEventScalarFieldEnum = {
+  id: 'id',
+  provider: 'provider',
+  eventId: 'eventId',
+  type: 'type',
+  payload: 'payload',
+  status: 'status',
+  errorMessage: 'errorMessage',
+  receivedAt: 'receivedAt',
+  processedAt: 'processedAt'
+} as const
+
+export type PaymentWebhookEventScalarFieldEnum = (typeof PaymentWebhookEventScalarFieldEnum)[keyof typeof PaymentWebhookEventScalarFieldEnum]
+
+
+export const PaymentRefundScalarFieldEnum = {
+  id: 'id',
+  publicId: 'publicId',
+  transactionId: 'transactionId',
+  amountPaise: 'amountPaise',
+  reason: 'reason',
+  status: 'status',
+  providerRefundId: 'providerRefundId',
+  requestedByAccountId: 'requestedByAccountId',
+  createdAt: 'createdAt',
+  processedAt: 'processedAt'
+} as const
+
+export type PaymentRefundScalarFieldEnum = (typeof PaymentRefundScalarFieldEnum)[keyof typeof PaymentRefundScalarFieldEnum]
 
 
 export const RatingScalarFieldEnum = {
@@ -3901,7 +4259,9 @@ export const WorkerProfileOrderByRelevanceFieldEnum = {
   fullName: 'fullName',
   photoStorageKey: 'photoStorageKey',
   city: 'city',
-  bio: 'bio'
+  bio: 'bio',
+  workType: 'workType',
+  recipientRef: 'recipientRef'
 } as const
 
 export type WorkerProfileOrderByRelevanceFieldEnum = (typeof WorkerProfileOrderByRelevanceFieldEnum)[keyof typeof WorkerProfileOrderByRelevanceFieldEnum]
@@ -4132,13 +4492,61 @@ export type EarningOrderByRelevanceFieldEnum = (typeof EarningOrderByRelevanceFi
 
 export const PaymentTransactionOrderByRelevanceFieldEnum = {
   publicId: 'publicId',
+  kind: 'kind',
   status: 'status',
   currency: 'currency',
   reference: 'reference',
+  provider: 'provider',
+  providerOrderId: 'providerOrderId',
+  providerPaymentId: 'providerPaymentId',
+  failureReason: 'failureReason',
   evidenceStorageKey: 'evidenceStorageKey'
 } as const
 
 export type PaymentTransactionOrderByRelevanceFieldEnum = (typeof PaymentTransactionOrderByRelevanceFieldEnum)[keyof typeof PaymentTransactionOrderByRelevanceFieldEnum]
+
+
+export const PayoutOrderByRelevanceFieldEnum = {
+  publicId: 'publicId',
+  status: 'status',
+  provider: 'provider',
+  providerTransferId: 'providerTransferId',
+  recipientRef: 'recipientRef',
+  failureReason: 'failureReason'
+} as const
+
+export type PayoutOrderByRelevanceFieldEnum = (typeof PayoutOrderByRelevanceFieldEnum)[keyof typeof PayoutOrderByRelevanceFieldEnum]
+
+
+export const PayoutAttemptOrderByRelevanceFieldEnum = {
+  status: 'status',
+  providerRef: 'providerRef',
+  errorCode: 'errorCode',
+  errorMessage: 'errorMessage'
+} as const
+
+export type PayoutAttemptOrderByRelevanceFieldEnum = (typeof PayoutAttemptOrderByRelevanceFieldEnum)[keyof typeof PayoutAttemptOrderByRelevanceFieldEnum]
+
+
+export const PaymentWebhookEventOrderByRelevanceFieldEnum = {
+  provider: 'provider',
+  eventId: 'eventId',
+  type: 'type',
+  status: 'status',
+  errorMessage: 'errorMessage'
+} as const
+
+export type PaymentWebhookEventOrderByRelevanceFieldEnum = (typeof PaymentWebhookEventOrderByRelevanceFieldEnum)[keyof typeof PaymentWebhookEventOrderByRelevanceFieldEnum]
+
+
+export const PaymentRefundOrderByRelevanceFieldEnum = {
+  publicId: 'publicId',
+  reason: 'reason',
+  status: 'status',
+  providerRefundId: 'providerRefundId'
+} as const
+
+export type PaymentRefundOrderByRelevanceFieldEnum = (typeof PaymentRefundOrderByRelevanceFieldEnum)[keyof typeof PaymentRefundOrderByRelevanceFieldEnum]
 
 
 export const RatingOrderByRelevanceFieldEnum = {
@@ -4527,6 +4935,10 @@ export type GlobalOmitConfig = {
   earning?: Prisma.EarningOmit
   paymentTransaction?: Prisma.PaymentTransactionOmit
   paymentEarning?: Prisma.PaymentEarningOmit
+  payout?: Prisma.PayoutOmit
+  payoutAttempt?: Prisma.PayoutAttemptOmit
+  paymentWebhookEvent?: Prisma.PaymentWebhookEventOmit
+  paymentRefund?: Prisma.PaymentRefundOmit
   rating?: Prisma.RatingOmit
   notification?: Prisma.NotificationOmit
   complaint?: Prisma.ComplaintOmit

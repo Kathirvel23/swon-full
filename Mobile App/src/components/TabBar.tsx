@@ -3,8 +3,8 @@ import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Colors, Elevation, Fonts, Radius, TypeScale } from '@/constants/theme';
-import { en } from '@/i18n/strings';
+import { Colors, Elevation, Fonts, Radius } from '@/constants/theme';
+import { useT, type Messages } from '@/i18n';
 
 /**
  * V3 tab bar (UI_UX_DESIGN §4): five equal columns, active = teal icon +
@@ -27,24 +27,25 @@ type TabDef = {
   label: string;
 };
 
-const WORKER_TABS: TabDef[] = [
-  { key: 'home', icon: 'home-outline', iconActive: 'home', href: '/worker', label: en.nav.worker.home },
-  { key: 'explore', icon: 'compass-outline', iconActive: 'compass', href: '/jobs', label: en.nav.worker.explore },
-  { key: 'work', icon: 'briefcase-outline', iconActive: 'briefcase', href: '/attendance', label: en.nav.worker.work },
-  { key: 'earnings', icon: 'wallet-outline', iconActive: 'wallet', href: '/earnings', label: en.nav.worker.earnings },
-  { key: 'profile', icon: 'person-outline', iconActive: 'person', href: '/worker/profile', label: en.nav.worker.profile },
+const workerTabs = (t: Messages): TabDef[] => [
+  { key: 'home', icon: 'home-outline', iconActive: 'home', href: '/worker', label: t.nav.worker.home },
+  { key: 'explore', icon: 'compass-outline', iconActive: 'compass', href: '/jobs', label: t.nav.worker.explore },
+  { key: 'work', icon: 'briefcase-outline', iconActive: 'briefcase', href: '/attendance', label: t.nav.worker.work },
+  { key: 'earnings', icon: 'wallet-outline', iconActive: 'wallet', href: '/earnings', label: t.nav.worker.earnings },
+  { key: 'profile', icon: 'person-outline', iconActive: 'person', href: '/worker/profile', label: t.nav.worker.profile },
 ];
 
-const HOST_TABS: TabDef[] = [
-  { key: 'home', icon: 'home-outline', iconActive: 'home', href: '/employer', label: en.nav.host.home },
-  { key: 'opportunities', icon: 'list-outline', iconActive: 'list', href: '/employer/jobs', label: en.nav.host.opportunities },
-  { key: 'workers', icon: 'people-outline', iconActive: 'people', href: '/employer/workers', label: en.nav.host.workers },
-  { key: 'payments', icon: 'card-outline', iconActive: 'card', href: '/employer/payments', label: en.nav.host.payments },
-  { key: 'profile', icon: 'person-outline', iconActive: 'person', href: '/employer/profile', label: en.nav.host.profile },
+const hostTabs = (t: Messages): TabDef[] => [
+  { key: 'home', icon: 'home-outline', iconActive: 'home', href: '/employer', label: t.nav.host.home },
+  { key: 'opportunities', icon: 'list-outline', iconActive: 'list', href: '/employer/jobs', label: t.nav.host.opportunities },
+  { key: 'workers', icon: 'people-outline', iconActive: 'people', href: '/employer/workers', label: t.nav.host.workers },
+  { key: 'payments', icon: 'card-outline', iconActive: 'card', href: '/employer/payments', label: t.nav.host.payments },
+  { key: 'profile', icon: 'person-outline', iconActive: 'person', href: '/employer/profile', label: t.nav.host.profile },
 ];
 
-export function tabBarConfig(role: TabRole): TabDef[] {
-  return role === 'host' ? HOST_TABS : WORKER_TABS;
+/** Tab copy comes from the active locale, so the bar re-labels on switch. */
+export function tabBarConfig(role: TabRole, t: Messages): TabDef[] {
+  return role === 'host' ? hostTabs(t) : workerTabs(t);
 }
 
 export function TabBar({
@@ -57,9 +58,10 @@ export function TabBar({
   /** gallery/demo mode: renders the bar without navigating */
   preview?: boolean;
 }) {
+  const { t } = useT();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const tabs = tabBarConfig(role);
+  const tabs = tabBarConfig(role, t);
   return (
     <View
       style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 10) }]}
@@ -69,7 +71,10 @@ export function TabBar({
         const isActive = t.key === active;
         const onPress = () => {
           if (preview || isActive) return;
-          router.push(t.href as never);
+          // navigate() instead of push(): tab taps must never stack duplicate
+          // screens — Back then leaves the tab area instead of re-visit the
+          // same tab (router.navigate ships with the installed expo-router).
+          router.navigate(t.href as never);
         };
         return (
           <Pressable
@@ -86,11 +91,11 @@ export function TabBar({
               <Ionicons
                 name={isActive ? t.iconActive : t.icon}
                 size={22}
-                color={isActive ? Colors.light.primaryDark : Colors.light.textMuted}
+                color={isActive ? Colors.light.primary : Colors.light.textMuted}
               />
             </View>
             <Text
-              numberOfLines={1}
+              numberOfLines={2}
               style={[styles.label, isActive && styles.labelActive]}
             >
               {t.label}
@@ -135,11 +140,12 @@ const styles = StyleSheet.create({
     transform: [{ translateY: -1 }],
   },
   label: {
-    ...TypeScale.caption,
-    fontSize: 10.5,
-    lineHeight: 13,
+    fontSize: 11,
+    lineHeight: 14,
     fontWeight: '700',
     color: Colors.light.textMuted,
+    textAlign: 'center',
+    paddingHorizontal: 2,
   },
   labelActive: {
     color: Colors.light.primaryDark,

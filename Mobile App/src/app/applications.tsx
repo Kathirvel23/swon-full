@@ -21,7 +21,7 @@ import {
   Spacing,
   TypeScale,
 } from '@/constants/theme';
-import { en } from '@/i18n/strings';
+import { activeMessages as en, useT } from '@/i18n';
 import { showAlert } from '@/lib/alert';
 
 /**
@@ -31,15 +31,6 @@ import { showAlert } from '@/lib/alert';
  * canvas stat boxes and an action row. Same queries, same withdraw/detail
  * handlers; the status history stays honest (only what the server told us).
  */
-
-/** Prototype §w-activity English copy (no i18n keys yet). */
-const ACTIVITY_SUB = "Everything you've sent — and what happened next";
-const NEW_LABEL = 'New';
-const SENT_PREFIX = 'Sent';
-const ACCEPTED_IN = 'accepted in';
-const FILTER_EMPTY = 'Nothing in this filter yet.';
-const KYC_VERIFIED = 'KYC verified';
-const KYC_PENDING = 'KYC pending';
 
 type Filter = 'ALL' | 'SENT' | 'RESPONSES' | 'HIRED';
 
@@ -88,12 +79,13 @@ function initialsFor(name: string): string {
 
 /** Prototype `.kyc` — green check when verified, amber while pending. */
 function KycFlag({ verified }: { verified?: boolean }) {
+  const { t } = useT();
   if (verified == null) return null;
   const color = verified ? Colors.light.success : Colors.light.amber;
   return (
     <View
       accessibilityRole="text"
-      accessibilityLabel={`Your identity verification ${verified ? 'verified' : 'pending'}`}
+      accessibilityLabel={verified ? t.apps.identityOk : t.apps.identityPending}
       style={styles.kyc}
     >
       <Ionicons
@@ -101,12 +93,13 @@ function KycFlag({ verified }: { verified?: boolean }) {
         size={13}
         color={color}
       />
-      <Text style={[styles.kycText, { color }]}>{verified ? KYC_VERIFIED : KYC_PENDING}</Text>
+      <Text style={[styles.kycText, { color }]}>{verified ? t.apps.kycVerified : t.apps.kycPending}</Text>
     </View>
   );
 }
 
 export default function ApplicationsScreen() {
+  const { t } = useT();
   const router = useRouter();
   const queryClient = useQueryClient();
   const [filter, setFilter] = useState<Filter>('ALL');
@@ -152,16 +145,16 @@ export default function ApplicationsScreen() {
     <Screen
       title={en.apps.myApplications}
       headerLeft={<View />}
-      headerSub={<Text style={styles.headerSub}>{ACTIVITY_SUB}</Text>}
+      headerSub={<Text style={styles.headerSub}>{t.apps.activitySub}</Text>}
       headerRight={
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={NEW_LABEL}
+          accessibilityLabel={t.apps.newLabel}
           onPress={() => router.push('/jobs')}
           style={({ pressed }) => [styles.tinyBtn, pressed && styles.tinyBtnPressed]}
         >
-          <Ionicons name="add" size={16} color={Colors.light.onPrimary} />
-          <Text style={styles.tinyBtnText}>{NEW_LABEL}</Text>
+          <Ionicons name="add" size={16} color={Colors.light.primary} />
+          <Text style={styles.tinyBtnText}>{t.apps.newLabel}</Text>
         </Pressable>
       }
     >
@@ -183,7 +176,7 @@ export default function ApplicationsScreen() {
 
       {rows.length === 0 && !mine.isLoading ? (
         <View style={styles.emptyBox}>
-          <Text style={styles.emptyText}>{all.length === 0 ? en.apps.empty : FILTER_EMPTY}</Text>
+          <Text style={styles.emptyText}>{all.length === 0 ? en.apps.empty : t.apps.filterEmpty}</Text>
         </View>
       ) : null}
 
@@ -230,9 +223,9 @@ export default function ApplicationsScreen() {
             </View>
 
             <Text style={styles.wcStamp}>
-              {`${SENT_PREFIX} ${sent ?? '—'}${
+              {`${t.apps.sentStamp(sent ?? '—')}${
                 app.status === 'HIRED' && took
-                  ? ` → ${ACCEPTED_IN} ${took}`
+                  ? ` → ${t.apps.acceptedIn(took)}`
                   : decided
                     ? ` → ${decided}`
                     : ''
@@ -299,7 +292,7 @@ export default function ApplicationsScreen() {
 const styles = StyleSheet.create({
   headerSub: {
     ...TypeScale.caption,
-    color: Colors.light.onPrimarySoft,
+    color: Colors.light.textMuted,
     fontFamily: Fonts.bodySemi,
   },
   tinyBtn: {
@@ -310,15 +303,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: Spacing.mid,
     borderRadius: Radius.btn,
-    backgroundColor: Colors.light.onBrandSurface,
+    backgroundColor: Colors.light.card,
     borderWidth: 1.5,
-    borderColor: Colors.light.onBrandBorder,
+    borderColor: Colors.light.border,
   },
   tinyBtnPressed: { opacity: 0.82 },
   tinyBtnText: {
     ...TypeScale.caption,
     fontFamily: Fonts.bodyExtra,
-    color: Colors.light.onPrimary,
+    color: Colors.light.primary,
   },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
 

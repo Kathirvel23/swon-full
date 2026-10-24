@@ -93,6 +93,13 @@ export declare class AdminController {
             };
         };
     }>;
+    deleteAccount(req: AuthenticatedRequest, publicId: string): Promise<{
+        data: {
+            publicId: string;
+            phoneReleased: boolean;
+            alreadyDeleted: boolean;
+        };
+    }>;
     jobs(status?: string, hidden?: string, query?: string): Promise<{
         data: {
             publicId: string;
@@ -127,6 +134,21 @@ export declare class AdminController {
     }>;
     payments(): Promise<{
         data: {
+            metrics: {
+                collectionsCount: number;
+                collectedPaise: string;
+                commissionPaise: string;
+                workerAllocationsPaise: string;
+                outstandingPayoutsPaise: string;
+                paidPayoutsPaise: string;
+                failedPayoutsPaise: string;
+                refundedPaise: string;
+                refundsCount: number;
+                payoutCounts: {
+                    [k: string]: number;
+                };
+                reconciliationDifferencePaise: string;
+            };
             awaitingPayment: {
                 publicId: string;
                 amountPaise: string;
@@ -204,6 +226,170 @@ export declare class AdminController {
                     readonly overlap: 5;
                 };
             };
+        };
+    }>;
+    paymentOrders(limit?: string, offset?: string, status?: string, jobPublicId?: string, reference?: string, from?: string, to?: string): Promise<{
+        data: {
+            publicId: string;
+            status: string;
+            jobPublicId: string | null;
+            jobTitle: string | null;
+            grossPaise: string;
+            commissionPaise: string;
+            netPaise: string;
+            gatewayFeePaise: string;
+            taxPaise: string;
+            amountPaise: string;
+            reference: string;
+            provider: string | null;
+            providerOrderId: string | null;
+            failureReason: string | null;
+            payouts: number;
+            refund: {
+                publicId: string;
+                status: string;
+            } | null;
+            createdAt: string;
+            paidAt: string | null;
+        }[];
+        meta: {
+            total: number;
+            take: number;
+            skip: number;
+            next: number | null;
+        };
+    }>;
+    paymentOrder(publicId: string): Promise<{
+        data: {
+            publicId: string;
+            kind: string;
+            status: string;
+            jobPublicId: string | null;
+            jobTitle: string | null;
+            grossPaise: string;
+            commissionPaise: string;
+            netPaise: string;
+            amountPaise: string;
+            gatewayFeePaise: string;
+            taxPaise: string;
+            currency: string;
+            reference: string;
+            provider: string | null;
+            providerOrderId: string | null;
+            providerPaymentId: string | null;
+            failureReason: string | null;
+            recordedBy: {
+                publicId: string;
+                phone: string;
+            } | null;
+            allocations: {
+                earningPublicId: string;
+                earningStatus: string;
+                workerPublicId: string;
+                workerName: string;
+                grossPaise: string;
+                commissionPaise: string;
+                netPaise: string;
+            }[];
+            payouts: {
+                publicId: string;
+                status: string;
+                amountPaise: string;
+                workerPublicId: string;
+                workerName: string;
+                providerTransferId: string | null;
+                attempts: number;
+                failureReason: string | null;
+                createdAt: string;
+                paidAt: string | null;
+            }[];
+            refund: {
+                publicId: string;
+                status: string;
+                amountPaise: string;
+                reason: string;
+                providerRefundId: string | null;
+                createdAt: string;
+            } | null;
+            createdAt: string;
+            paidAt: string | null;
+        };
+    }>;
+    refundOrder(req: AuthenticatedRequest, publicId: string, body: {
+        reason?: string;
+    }): Promise<{
+        data: {
+            publicId: string;
+            kind: "COLLECTION";
+            status: "PENDING" | "CANCELLED" | "PAID" | "FAILED" | "PROCESSING" | "CREATED" | "EXPIRED" | "REFUNDED";
+            jobPublicId: string;
+            jobTitle: string;
+            grossPaise: number;
+            commissionPaise: number;
+            netPaise: number;
+            gatewayFeePaise: number;
+            taxPaise: number;
+            amountPaise: number;
+            currency: "INR";
+            allocations: {
+                earningPublicId: string;
+                workerPublicId: string;
+                workerName: string;
+                grossPaise: number;
+                commissionPaise: number;
+                netPaise: number;
+            }[];
+            createdAt: string;
+            provider?: string | null | undefined;
+            providerOrderId?: string | null | undefined;
+            checkoutUrl?: string | null | undefined;
+            failureReason?: string | null | undefined;
+            payouts?: {
+                publicId: string;
+                status: "PENDING" | "PAID" | "FAILED" | "PROCESSING" | "REVERSED";
+                amountPaise: number;
+                failureReason?: string | null | undefined;
+                providerTransferId?: string | null | undefined;
+            }[] | undefined;
+            paidAt?: string | null | undefined;
+        };
+    }>;
+    paymentPayouts(limit?: string, offset?: string, status?: string, jobPublicId?: string): Promise<{
+        data: {
+            publicId: string;
+            status: string;
+            amountPaise: string;
+            workerPublicId: string;
+            workerName: string;
+            earningPublicId: string;
+            orderPublicId: string;
+            jobPublicId: string | null;
+            jobTitle: string | null;
+            providerTransferId: string | null;
+            attempts: number;
+            failureReason: string | null;
+            createdAt: string;
+            paidAt: string | null;
+        }[];
+        meta: {
+            total: number;
+            take: number;
+            skip: number;
+            next: number | null;
+        };
+    }>;
+    retryPayout(req: AuthenticatedRequest, publicId: string): Promise<{
+        data: {
+            publicId: string;
+            retried: boolean;
+        };
+    }>;
+    failPayout(req: AuthenticatedRequest, publicId: string, body: {
+        reason?: string;
+    }): Promise<{
+        data: {
+            publicId: string;
+            status: string;
         };
     }>;
     configSet(req: AuthenticatedRequest, key: string, body: {

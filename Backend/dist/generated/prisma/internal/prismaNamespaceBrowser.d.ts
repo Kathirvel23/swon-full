@@ -38,6 +38,10 @@ export declare const ModelName: {
     readonly Earning: "Earning";
     readonly PaymentTransaction: "PaymentTransaction";
     readonly PaymentEarning: "PaymentEarning";
+    readonly Payout: "Payout";
+    readonly PayoutAttempt: "PayoutAttempt";
+    readonly PaymentWebhookEvent: "PaymentWebhookEvent";
+    readonly PaymentRefund: "PaymentRefund";
     readonly Rating: "Rating";
     readonly Notification: "Notification";
     readonly Complaint: "Complaint";
@@ -83,8 +87,10 @@ export declare const WorkerProfileScalarFieldEnum: {
     readonly city: "city";
     readonly areaId: "areaId";
     readonly bio: "bio";
+    readonly workType: "workType";
     readonly experienceYears: "experienceYears";
     readonly openToWork: "openToWork";
+    readonly recipientRef: "recipientRef";
     readonly avgRatingMilli: "avgRatingMilli";
     readonly ratingsCount: "ratingsCount";
     readonly jobsDoneCount: "jobsDoneCount";
@@ -401,6 +407,12 @@ export declare const EarningScalarFieldEnum: {
     readonly holdComplaintId: "holdComplaintId";
     readonly approvedAt: "approvedAt";
     readonly paidAt: "paidAt";
+    readonly grossPaise: "grossPaise";
+    readonly commissionRateBp: "commissionRateBp";
+    readonly commissionPaise: "commissionPaise";
+    readonly netPayablePaise: "netPayablePaise";
+    readonly commissionPolicyVersion: "commissionPolicyVersion";
+    readonly pricedAt: "pricedAt";
     readonly createdAt: "createdAt";
     readonly updatedAt: "updatedAt";
 };
@@ -408,22 +420,92 @@ export type EarningScalarFieldEnum = (typeof EarningScalarFieldEnum)[keyof typeo
 export declare const PaymentTransactionScalarFieldEnum: {
     readonly id: "id";
     readonly publicId: "publicId";
+    readonly kind: "kind";
     readonly status: "status";
+    readonly jobId: "jobId";
     readonly amountPaise: "amountPaise";
+    readonly grossPaise: "grossPaise";
+    readonly commissionPaise: "commissionPaise";
+    readonly gatewayFeePaise: "gatewayFeePaise";
+    readonly taxPaise: "taxPaise";
     readonly currency: "currency";
     readonly reference: "reference";
+    readonly provider: "provider";
+    readonly providerOrderId: "providerOrderId";
+    readonly providerPaymentId: "providerPaymentId";
+    readonly failureReason: "failureReason";
+    readonly metadata: "metadata";
     readonly evidenceStorageKey: "evidenceStorageKey";
     readonly recordedByAccountId: "recordedByAccountId";
     readonly paidAt: "paidAt";
     readonly createdAt: "createdAt";
+    readonly updatedAt: "updatedAt";
 };
 export type PaymentTransactionScalarFieldEnum = (typeof PaymentTransactionScalarFieldEnum)[keyof typeof PaymentTransactionScalarFieldEnum];
 export declare const PaymentEarningScalarFieldEnum: {
     readonly earningId: "earningId";
     readonly paymentTransactionId: "paymentTransactionId";
     readonly amountPaise: "amountPaise";
+    readonly grossPaise: "grossPaise";
+    readonly commissionPaise: "commissionPaise";
+    readonly netPaise: "netPaise";
 };
 export type PaymentEarningScalarFieldEnum = (typeof PaymentEarningScalarFieldEnum)[keyof typeof PaymentEarningScalarFieldEnum];
+export declare const PayoutScalarFieldEnum: {
+    readonly id: "id";
+    readonly publicId: "publicId";
+    readonly transactionId: "transactionId";
+    readonly earningId: "earningId";
+    readonly workerProfileId: "workerProfileId";
+    readonly amountPaise: "amountPaise";
+    readonly status: "status";
+    readonly provider: "provider";
+    readonly providerTransferId: "providerTransferId";
+    readonly recipientRef: "recipientRef";
+    readonly attempts: "attempts";
+    readonly failureReason: "failureReason";
+    readonly initiatedAt: "initiatedAt";
+    readonly paidAt: "paidAt";
+    readonly createdAt: "createdAt";
+    readonly updatedAt: "updatedAt";
+};
+export type PayoutScalarFieldEnum = (typeof PayoutScalarFieldEnum)[keyof typeof PayoutScalarFieldEnum];
+export declare const PayoutAttemptScalarFieldEnum: {
+    readonly id: "id";
+    readonly payoutId: "payoutId";
+    readonly attemptNo: "attemptNo";
+    readonly status: "status";
+    readonly providerRef: "providerRef";
+    readonly errorCode: "errorCode";
+    readonly errorMessage: "errorMessage";
+    readonly createdAt: "createdAt";
+};
+export type PayoutAttemptScalarFieldEnum = (typeof PayoutAttemptScalarFieldEnum)[keyof typeof PayoutAttemptScalarFieldEnum];
+export declare const PaymentWebhookEventScalarFieldEnum: {
+    readonly id: "id";
+    readonly provider: "provider";
+    readonly eventId: "eventId";
+    readonly type: "type";
+    readonly payload: "payload";
+    readonly status: "status";
+    readonly errorMessage: "errorMessage";
+    readonly receivedAt: "receivedAt";
+    readonly processedAt: "processedAt";
+};
+export type PaymentWebhookEventScalarFieldEnum = (typeof PaymentWebhookEventScalarFieldEnum)[keyof typeof PaymentWebhookEventScalarFieldEnum];
+export declare const PaymentRefundScalarFieldEnum: {
+    readonly id: "id";
+    readonly publicId: "publicId";
+    readonly transactionId: "transactionId";
+    readonly amountPaise: "amountPaise";
+    readonly reason: "reason";
+    readonly status: "status";
+    readonly providerRefundId: "providerRefundId";
+    readonly requestedByAccountId: "requestedByAccountId";
+    readonly createdAt: "createdAt";
+    readonly processedAt: "processedAt";
+};
+export type PaymentRefundScalarFieldEnum = (typeof PaymentRefundScalarFieldEnum)[keyof typeof PaymentRefundScalarFieldEnum];
 export declare const RatingScalarFieldEnum: {
     readonly id: "id";
     readonly publicId: "publicId";
@@ -623,6 +705,8 @@ export declare const WorkerProfileOrderByRelevanceFieldEnum: {
     readonly photoStorageKey: "photoStorageKey";
     readonly city: "city";
     readonly bio: "bio";
+    readonly workType: "workType";
+    readonly recipientRef: "recipientRef";
 };
 export type WorkerProfileOrderByRelevanceFieldEnum = (typeof WorkerProfileOrderByRelevanceFieldEnum)[keyof typeof WorkerProfileOrderByRelevanceFieldEnum];
 export declare const JsonNullValueFilter: {
@@ -784,12 +868,48 @@ export declare const EarningOrderByRelevanceFieldEnum: {
 export type EarningOrderByRelevanceFieldEnum = (typeof EarningOrderByRelevanceFieldEnum)[keyof typeof EarningOrderByRelevanceFieldEnum];
 export declare const PaymentTransactionOrderByRelevanceFieldEnum: {
     readonly publicId: "publicId";
+    readonly kind: "kind";
     readonly status: "status";
     readonly currency: "currency";
     readonly reference: "reference";
+    readonly provider: "provider";
+    readonly providerOrderId: "providerOrderId";
+    readonly providerPaymentId: "providerPaymentId";
+    readonly failureReason: "failureReason";
     readonly evidenceStorageKey: "evidenceStorageKey";
 };
 export type PaymentTransactionOrderByRelevanceFieldEnum = (typeof PaymentTransactionOrderByRelevanceFieldEnum)[keyof typeof PaymentTransactionOrderByRelevanceFieldEnum];
+export declare const PayoutOrderByRelevanceFieldEnum: {
+    readonly publicId: "publicId";
+    readonly status: "status";
+    readonly provider: "provider";
+    readonly providerTransferId: "providerTransferId";
+    readonly recipientRef: "recipientRef";
+    readonly failureReason: "failureReason";
+};
+export type PayoutOrderByRelevanceFieldEnum = (typeof PayoutOrderByRelevanceFieldEnum)[keyof typeof PayoutOrderByRelevanceFieldEnum];
+export declare const PayoutAttemptOrderByRelevanceFieldEnum: {
+    readonly status: "status";
+    readonly providerRef: "providerRef";
+    readonly errorCode: "errorCode";
+    readonly errorMessage: "errorMessage";
+};
+export type PayoutAttemptOrderByRelevanceFieldEnum = (typeof PayoutAttemptOrderByRelevanceFieldEnum)[keyof typeof PayoutAttemptOrderByRelevanceFieldEnum];
+export declare const PaymentWebhookEventOrderByRelevanceFieldEnum: {
+    readonly provider: "provider";
+    readonly eventId: "eventId";
+    readonly type: "type";
+    readonly status: "status";
+    readonly errorMessage: "errorMessage";
+};
+export type PaymentWebhookEventOrderByRelevanceFieldEnum = (typeof PaymentWebhookEventOrderByRelevanceFieldEnum)[keyof typeof PaymentWebhookEventOrderByRelevanceFieldEnum];
+export declare const PaymentRefundOrderByRelevanceFieldEnum: {
+    readonly publicId: "publicId";
+    readonly reason: "reason";
+    readonly status: "status";
+    readonly providerRefundId: "providerRefundId";
+};
+export type PaymentRefundOrderByRelevanceFieldEnum = (typeof PaymentRefundOrderByRelevanceFieldEnum)[keyof typeof PaymentRefundOrderByRelevanceFieldEnum];
 export declare const RatingOrderByRelevanceFieldEnum: {
     readonly publicId: "publicId";
     readonly raterRole: "raterRole";

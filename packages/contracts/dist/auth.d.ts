@@ -20,6 +20,19 @@ export declare const otpVerifyInputSchema: z.ZodObject<{
     code: z.ZodString;
 }, z.core.$strip>;
 export type OtpVerifyInput = z.infer<typeof otpVerifyInputSchema>;
+/**
+ * MSG91 OTP Widget (SecureOTPWidgetT6UF) — server-side verification.
+ *
+ * The mobile app sends/receives/verifies the OTP through the official MSG91
+ * widget SDK (client-side) and then hands the resulting widget ACCESS TOKEN to
+ * the backend. The backend validates that token directly with MSG91 using the
+ * server-only Authkey, and ONLY THEN mints a WorkBridge session. A client-side
+ * success flag is never sufficient.
+ */
+export declare const msg91VerifyInputSchema: z.ZodObject<{
+    accessToken: z.ZodString;
+}, z.core.$strip>;
+export type Msg91VerifyInput = z.infer<typeof msg91VerifyInputSchema>;
 export declare const tokenPairSchema: z.ZodObject<{
     accessToken: z.ZodString;
     refreshToken: z.ZodString;
@@ -110,5 +123,6 @@ export declare const sessionDtoSchema: z.ZodObject<{
 export type SessionDto = z.infer<typeof sessionDtoSchema>;
 export declare const otpRequestErrors: readonly ["OTP_COOLDOWN", "RATE_LIMITED", "SMS_QUOTA_EXCEEDED", "VALIDATION_FAILED"];
 export declare const otpVerifyErrors: readonly ["OTP_INVALID", "OTP_EXPIRED", "OTP_MAX_ATTEMPTS", "NOT_FOUND"];
+export declare const msg91VerifyErrors: readonly ["MSG91_VERIFY_FAILED", "TOKEN_INVALID", "RATE_LIMITED", "SERVICE_UNAVAILABLE", "ACCOUNT_SUSPENDED", "ACCOUNT_CLOSED"];
 export declare const refreshErrors: readonly ["TOKEN_INVALID", "REFRESH_TOKEN_REUSED", "ACCOUNT_SUSPENDED", "ACCOUNT_CLOSED"];
 //# sourceMappingURL=auth.d.ts.map

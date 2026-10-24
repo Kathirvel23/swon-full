@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SWON — Find Opportunities · Map-First (Rapido-style) v2</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600,800&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet" />
+
+<style>
+  /* ===== SWON design tokens (mirror of Mobile App/src/constants/theme.ts — light mode) ===== */
+  :root{
+    --ink:#10201E; --canvas:#F6F3EC; --card:#FFFFFF; --line:#EFEAE0; --border:#E4DDD0;
+    --muted:#4F5F5C; --sel:#EAE4D7;
+    --teal:#0F766E; --teal-dark:#115E59; --teal-deep:#0B4540; --teal-light:#CCFBF1; --tint:#EFFCF9;
+    --on-teal:#FFFFFF; --on-teal-soft:rgba(255,255,255,.82);
+    --orange:#F97316; --amber:#F59E09;
+    --st-draft-fg:#475569; --st-draft-bg:#F1F5F9;
+    --st-open-fg:#15803D;  --st-open-bg:#DCFCE7;
+    --st-hiring-fg:#B45309;--st-hiring-bg:#FEF3C7;
+    --st-filled-fg:#115E59;--st-filled-bg:#CCFBF1;
+    --st-done-fg:#1D4ED8;  --st-done-bg:#DBEAFE;
+    --shadow-card:0 1px 3px rgba(16,32,30,.10);
+    --shadow-lift:0 12px 26px -14px rgba(16,32,30,.35);
+    --shadow-pop:0 18px 40px -16px rgba(11,69,64,.55);
+    --r-lg:18px; --r-md:12px; --r-btn:14px; --r-pill:999px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0; padding:0}
+  body{
+    font-family:'Manrope',system-ui,sans-serif; color:var(--ink);
+    background:
+      radial-gradient(900px 500px at 12% -8%, #EFFCF9 0%, transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, #FFF3E8 0%, transparent 55%),
+      var(--canvas);
+    min-height:100vh; display:flex; flex-direction:column; align-items:center;
+    padding:34px 16px 64px;
+  }
+  .display{font-family:'Bricolage Grotesque',sans-serif; font-weight:800}
+
+  /* ===== page chrome (not part of the app) ===== */
+  .page-head{max-width:920px; text-align:center; margin-bottom:26px}
+  .page-head h1{font-family:'Bricolage Grotesque',sans-serif; font-weight:800; font-size:30px; line-height:36px; margin:0 0 6px}
+  .page-head p{margin:0; color:var(--muted); font-size:14.5px; line-height:21px}
+  .tag{display:inline-flex; gap:7px; align-items:center; background:var(--tint); border:1px solid #CBEDE6; color:var(--teal-dark);
+       font-weight:800; font-size:11.5px; letter-spacing:.4px; text-transform:uppercase; padding:5px 12px; border-radius:var(--r-pill); margin-bottom:12px}
+
+  /* ===== phone frame ===== */
+  .phone{
+    width:394px; height:848px; background:#0B1514; border-radius:52px; padding:11px;
+    box-shadow:0 40px 80px -30px rgba(11,69,64,.55), 0 0 0 2px #1d2b29 inset;
+    position:relative; flex:none;
+  }
+  .screen{
+    position:relative; width:100%; height:100%; background:var(--canvas);
+    border-radius:42px; overflow:hidden; display:flex; flex-direction:column;
+  }
+  .notch{position:absolute; top:14px; left:50%; transform:translateX(-50%); width:118px; height:26px;
+         background:#0B1514; border-radius:var(--r-pill); z-index:60}
+
+  /* ===== app header (teal gradient, like Screen header) ===== */
+  .app-bar{
+    position:relative; padding:56px 16px 14px; color:var(--on-teal);
+    background:linear-gradient(135deg,var(--teal) 0%, var(--teal-deep) 100%);
+    overflow:hidden; flex:none; z-index:10;
+  }
+  .app-bar::after{content:''; position:absolute; right:-70px; top:-90px; width:240px; height:240px; border-radius:50%;
+    background:radial-gradient(circle, rgba(253,224,71,.30) 0%, rgba(249,115,22,.14) 45%, transparent 70%)}
+  .app-bar .row{display:flex; align-items:flex-start; justify-content:space-between; gap:12px; position:relative; z-index:2}
+  .app-bar h2{font-family:'Bricolage Grotesque',sans-serif; font-weight:800; font-size:24px; line-height:28px; margin:0}
+  .app-bar .sub{font-size:12px; line-height:16px; font-weight:600; color:var(--on-teal-soft); margin-top:3px}
+  .btn-filters{
+    border:1.5px solid rgba(255,255,255,.55); cursor:pointer; color:#fff; font-family:'Manrope'; font-weight:800;
+    font-size:14px; padding:9px 15px; border-radius:var(--r-btn); background:rgba(255,255,255,.10);
+    display:flex; align-items:center; gap:7px; backdrop-filter:blur(4px);
+  }
+  .btn-filters:active{transform:scale(.97)}
+
+  /* ===== map stage (full-bleed — map owns the screen) ===== */
+  .stage{position:relative; flex:1; min-height:0; overflow:hidden; background:#E8EDE8}
+  #map{position:absolute; inset:0; background:#E8EDE8}
+  #map.stylised{
+    background:
+      radial-gradient(420px 300px at 26% 62%, #DDEBE2 0%, transparent 70%),
+      radial-gradient(420px 300px at 78% 30%, #DDEBE2 0%, transparent 70%),
+      linear-gradient(#EDF1EA,#E7EDE6);
+  }
+  #map.stylised .roads{position:absolute; inset:0}
+  #pins{position:absolute; inset:0; pointer-events:none; z-index:5; overflow:hidden}
+  .map-note{
+    position:absolute; top:46px; left:50%; transform:translateX(-50%); z-index:500;
+    background:rgba(16,32,30,.86); color:#fff; font-size:11px; font-weight:700; padding:6px 12px;
+    border-radius:var(--r-pill); backdrop-filter:blur(6px); white-space:nowrap; max-width:92%;
+  }
+
+  /* recenter FAB — above the collapsed sheet */
+  .fab{
+    position:absolute; right:14px; z-index:550; width:46px; height:46px; border-radius:50%;
+    background:var(--teal); color:#fff; border:0; cursor:pointer; display:grid; place-items:center;
+    box-shadow:var(--shadow-lift); transition:transform .12s ease;
+  }
+  .fab:active{transform:scale(.94)}
+  .fab svg{width:22px; height:22px}
+
+  /* ===== pins (SWON status tokens, seats-open count inside) ===== */
+  .pin{
+    position:absolute; width:36px; height:46px; pointer-events:auto; cursor:pointer;
+    display:flex; flex-direction:column; align-items:center; justify-content:flex-end;
+    transform:translate(-50%,-100%);
+  }
+  .pin .bub{
+    width:32px; height:32px; border-radius:50%; border:2.5px solid #fff; display:grid; place-items:center;
+    font-weight:800; font-size:12.5px; font-family:'Manrope'; box-shadow:0 5px 12px -4px rgba(16,32,30,.5);
+    transition:transform .14s ease, box-shadow .14s ease;
+  }
+  .pin .tail{width:0; height:0; border-left:5px solid transparent; border-right:5px solid transparent; border-top:7px solid transparent; margin-top:-2px}
+  .pin[data-st="OPEN"] .bub{background:var(--st-open-bg); color:var(--st-open-fg)}
+  .pin[data-st="OPEN"] .tail{border-top-color:var(--st-open-bg)}
+  .pin[data-st="HIRING"] .bub{background:var(--st-hiring-bg); color:var(--st-hiring-fg)}
+  .pin[data-st="HIRING"] .tail{border-top-color:var(--st-hiring-bg)}
+  .pin[data-st="FILLED"] .bub{background:var(--st-filled-bg); color:var(--st-filled-fg)}
+  .pin[data-st="FILLED"] .tail{border-top-color:var(--st-filled-bg)}
+  .pin[data-st="COMPLETED"] .bub{background:var(--st-done-bg); color:var(--st-done-fg)}
+  .pin[data-st="COMPLETED"] .tail{border-top-color:var(--st-done-bg)}
+  .pin.sel{z-index:10}
+  .pin.sel .bub{transform:scale(1.18); box-shadow:0 0 0 3px var(--teal), 0 6px 14px -4px rgba(16,32,30,.55)}
+  .pin .tip{
+    position:absolute; bottom:52px; left:50%; transform:translateX(-50%); background:var(--ink); color:#fff;
+    font-size:11px; font-weight:800; padding:4px 9px; border-radius:var(--r-pill); white-space:nowrap;
+    opacity:0; pointer-events:none; transition:.14s ease; z-index:12;
+  }
+  .pin.sel .tip, .pin:hover .tip{opacity:1}
+
+  /* ===== 3-state bottom sheet (Rapido pattern) ===== */
+  .sheet{
+    position:absolute; left:0; right:0; bottom:0; z-index:600;
+    background:var(--card); border-radius:var(--r-lg) var(--r-lg) 0 0;
+    box-shadow:0 -4px 16px -6px rgba(16,32,30,.35);
+    display:flex; flex-direction:column; will-change:transform;
+  }
+  .sheet.anim{transition:transform .22s cubic-bezier(.2,.8,.25,1)}
+  .sheet-drag{
+    padding:8px 14px 6px; flex:none; touch-action:none; user-select:none;
+    cursor:grab;
+  }
+  .sheet-drag:active{cursor:grabbing}
+  .grip{width:38px; height:4px; border-radius:9px; background:#E2DACC; margin:0 auto 8px}
+  .search{
+    display:flex; align-items:center; gap:9px; background:var(--card); border:1.5px solid var(--border);
+    border-radius:var(--r-pill); padding:11px 15px; transition:border-color .14s ease, box-shadow .14s ease;
+  }
+  .search:focus-within{border-color:var(--teal); box-shadow:0 0 0 3px rgba(15,118,110,.16)}
+  .search svg{width:19px; height:19px; color:var(--teal); flex:none}
+  .search input{
+    border:0; outline:0; flex:1; font-family:'Manrope'; font-size:15px; font-weight:600; color:var(--ink);
+    background:transparent; min-width:0;
+  }
+  .search input::placeholder{color:var(--muted); font-weight:600}
+  .preview-row{
+    display:flex; align-items:center; justify-content:space-between; min-height:26px;
+    padding:4px 2px 0; cursor:pointer;
+  }
+  .preview-row .count{font-size:12px; font-weight:800; color:var(--muted)}
+  .preview-row svg{width:16px; height:16px; color:var(--muted); transition:transform .18s ease}
+  .preview-row svg.down{transform:rotate(180deg)}
+
+  /* floating location chip — rides the sheet edge */
+  .loc-chip{
+    position:absolute; top:-36px; left:14px; max-width:74%;
+    display:flex; align-items:center; gap:6px;
+    background:var(--card); border:1px solid var(--line); border-radius:var(--r-pill);
+    padding:6px 12px; font-size:12px; font-weight:700; color:var(--ink);
+    box-shadow:var(--shadow-card); white-space:nowrap; overflow:hidden;
+  }
+  .loc-chip svg{width:13px; height:13px; color:var(--teal); flex:none}
+
+  /* selected-job card (marker → sheet preview) */
+  .sel-card{
+    margin:0 14px 8px; padding:12px 13px; flex:none;
+    background:var(--tint); border:1px solid #CBEDE6; border-radius:var(--r-md);
+    display:none; position:relative;
+  }
+  .sel-card.show{display:block}
+  .sel-card .close{
+    position:absolute; right:8px; top:8px; border:0; width:28px; height:28px; border-radius:50%;
+    background:var(--sel); color:var(--ink); font-size:14px; cursor:pointer; line-height:1;
+  }
+  .sel-title{font-family:'Bricolage Grotesque',sans-serif; font-weight:800; font-size:16.5px; line-height:20px; padding-right:32px; margin-top:6px}
+  .sel-line{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-top:7px}
+  .sel-meta{font-size:12.5px; font-weight:600; color:var(--muted); margin-top:5px}
+  .sel-card .btn{margin-top:10px}
+
+  /* scrollable list inside the sheet */
+  .sheet-scroll{flex:1; min-height:0; overflow-y:auto; padding:0 14px 18px; overscroll-behavior:contain; scrollbar-width:thin}
+  .sheet-scroll::-webkit-scrollbar{width:5px}
+  .sheet-scroll::-webkit-scrollbar-thumb{background:#DDD5C6; border-radius:9px}
+  .chip-row{display:flex; gap:8px; overflow-x:auto; padding:2px 0 10px; scrollbar-width:none; flex:none}
+  .chip-row::-webkit-scrollbar{display:none}
+  .chip{
+    border:1px solid var(--border); background:var(--card); color:var(--ink); border-radius:var(--r-pill);
+    font-weight:700; font-size:13.5px; padding:8px 15px; cursor:pointer; white-space:nowrap; transition:.14s ease;
+    font-family:'Manrope';
+  }
+  .chip.on{background:var(--teal); border-color:var(--teal); color:#fff; box-shadow:0 6px 14px -8px rgba(15,118,110,.7)}
+
+  /* ===== opportunity card (worker .opp — same shape as app OpportunityCard) ===== */
+  .opp{
+    background:var(--card); border:1px solid var(--line); border-radius:var(--r-lg);
+    overflow:hidden; box-shadow:var(--shadow-card); margin-bottom:14px; cursor:pointer;
+    transition:border-color .14s ease, transform .14s ease, box-shadow .14s ease;
+  }
+  .opp:active{transform:scale(.995)}
+  .opp.sel{border-color:var(--teal); box-shadow:0 0 0 2px rgba(15,118,110,.35), var(--shadow-card)}
+  .opp-media{position:relative; height:112px; background:linear-gradient(135deg,var(--teal) 0%,var(--teal-deep) 100%)}
+  .opp-media .glyph{position:absolute; right:14px; bottom:10px; font-size:52px; opacity:.16; filter:grayscale(.2)}
+  .opp-media .scrim{position:absolute; inset:auto 0 0 0; height:70px; background:linear-gradient(to top, rgba(16,32,30,.55), transparent)}
+  .badges{position:absolute; top:10px; left:10px; right:10px; display:flex; justify-content:space-between; gap:8px}
+  .pill-dark{background:var(--ink); color:#fff; font-weight:800; font-size:11.5px; padding:4px 10px; border-radius:var(--r-pill)}
+  .dates{position:absolute; left:10px; bottom:10px; display:flex; align-items:center; gap:5px; color:#fff; font-weight:800; font-size:11.5px}
+  .status{font-weight:800; font-size:11.5px; padding:4px 10px; border-radius:var(--r-pill); display:inline-block}
+  .s-OPEN{background:var(--st-open-bg); color:var(--st-open-fg)}
+  .s-HIRING{background:var(--st-hiring-bg); color:var(--st-hiring-fg)}
+  .s-FILLED{background:var(--st-filled-bg); color:var(--st-filled-fg)}
+  .s-COMPLETED{background:var(--st-done-bg); color:var(--st-done-fg)}
+  .opp-body{padding:13px 14px 14px}
+  .opp-title{font-family:'Bricolage Grotesque',sans-serif; font-weight:800; font-size:17px; line-height:20px}
+  .host{display:flex; align-items:center; gap:7px; margin-top:6px; font-size:13px; font-weight:700; color:var(--muted); flex-wrap:wrap}
+  .host .star{color:var(--amber); font-weight:800; font-size:12.5px}
+  .host .kyc{color:var(--teal-dark); background:var(--tint); border:1px solid #CBEDE6; font-size:10.5px; font-weight:800;
+             padding:2px 7px; border-radius:var(--r-pill); letter-spacing:.3px}
+  .area{display:flex; align-items:center; gap:6px; margin-top:7px; font-size:13px; font-weight:600; color:var(--muted)}
+  .opp-meta{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:9px; flex-wrap:wrap}
+  .seats{display:flex; align-items:center; gap:8px}
+  .dots{display:flex; gap:4px}
+  .dot{width:9px; height:9px; border-radius:50%; border:1.5px solid var(--teal)}
+  .dot.on{background:var(--teal)}
+  .seat-n{font-weight:800; font-size:12px; color:var(--teal-dark)}
+  .money{display:flex; align-items:baseline; gap:4px}
+  .money b{font-family:'Bricolage Grotesque',sans-serif; font-weight:800; font-size:17px}
+  .money span{font-size:14px; font-weight:600; color:var(--muted)}
+  .facts{display:flex; gap:12px; margin-top:9px; flex-wrap:wrap}
+  .fact{display:flex; align-items:center; gap:5px; font-size:11.5px; font-weight:700; color:var(--teal-dark)}
+  .fact svg{width:13px; height:13px}
+
+  .btn{
+    font-family:'Manrope'; font-weight:800; font-size:14.5px; border-radius:var(--r-btn);
+    padding:12px 14px; cursor:pointer; border:1px solid transparent; width:100%; transition:.14s ease;
+  }
+  .btn:active{transform:scale(.99)}
+  .btn-primary{background:var(--teal); color:#fff; box-shadow:0 8px 18px -8px rgba(15,118,110,.55)}
+  .btn-secondary{background:var(--card); color:var(--teal-dark); border-color:var(--border)}
+
+  /* loading / empty states */
+  .skel{
+    height:170px; border-radius:var(--r-lg); margin-bottom:14px;
+    background:linear-gradient(90deg,#EFEAE0 25%,#F7F3EA 37%,#EFEAE0 63%); background-size:400% 100%;
+    animation:sh 1.3s ease infinite;
+  }
+  @keyframes sh{0%{background-position:100% 50%}100%{background-position:0 50%}}
+  .empty{
+    display:flex; flex-direction:column; align-items:center; gap:10px; text-align:center;
+    background:var(--card); border:1px solid var(--line); border-radius:var(--r-lg); padding:26px 18px;
+  }
+  .empty p{margin:0; font-size:13.5px; font-weight:600; color:var(--muted)}
+  .empty .btn{width:auto; padding:10px 20px}
+
+  /* ===== worker tab bar ===== */
+  .tabbar{
+    flex:none; display:flex; justify-content:space-around; align-items:center; padding:8px 6px 20px;
+    background:rgba(255,255,255,.96); border-top:1px solid var(--line); box-shadow:0 -8px 20px -14px rgba(16,32,30,.35);
+    z-index:10;
+  }
+  .tab{display:flex; flex-direction:column; align-items:center; gap:3px; font-size:10.5px; font-weight:800;
+       color:var(--muted); background:none; border:0; cursor:pointer; font-family:'Manrope'; min-width:56px}
+  .tab svg{width:23px; height:23px}
+  .tab.on{color:var(--teal)}
+  .tab.on .tab-ico{background:var(--tint); border-radius:var(--r-pill); padding:3px 14px}
+  .tab-ico{padding:3px 14px}
+
+  /* ===== filters modal + toast (screen level) ===== */
+  .modal{position:absolute; inset:0; background:rgba(16,32,30,.45); z-index:900; display:none}
+  .modal.show{display:block}
+  .modal-card{
+    position:absolute; left:0; right:0; bottom:0; background:var(--card);
+    border-radius:var(--r-lg) var(--r-lg) 0 0; padding:14px 16px 26px; box-shadow:var(--shadow-pop);
+  }
+  .m-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:4px}
+  .m-head h3{font-family:'Bricolage Grotesque',sans-serif; font-weight:800; font-size:18px; margin:0}
+  .m-head .btn{width:auto; padding:8px 18px; font-size:13.5px}
+  .m-label{font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.5px; color:var(--muted); margin:12px 0 8px}
+  .toast{
+    position:absolute; left:50%; bottom:96px; transform:translate(-50%, 10px); z-index:950;
+    background:var(--ink); color:#fff; font-size:12.5px; font-weight:700; padding:9px 16px;
+    border-radius:var(--r-pill); opacity:0; pointer-events:none; transition:.22s ease; max-width:86%;
+    text-align:center; box-shadow:var(--shadow-pop);
+  }
+  .toast.show{opacity:1; transform:translate(-50%, 0)}
+
+  /* ===== notes under the phone ===== */
+  .notes{max-width:860px; margin-top:34px; display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:14px; width:100%}
+  .note{background:var(--card); border:1px solid var(--line); border-radius:var(--r-lg); padding:15px 16px; box-shadow:var(--shadow-card)}
+  .note h4{margin:0 0 6px; font-family:'Bricolage Grotesque',sans-serif; font-weight:800; font-size:15px; color:var(--teal-dark)}
+  .note p{margin:0; font-size:13px; line-height:19px; color:var(--muted)}
+  .note code{background:var(--tint); padding:1px 5px; border-radius:5px; font-size:12px; color:var(--teal-dark)}
+
+  @media (max-width:440px){
+    .phone{transform:scale(.92); transform-origin:top center}
+  }
+</style>
+</head>
+
+<body>
+  <header class="page-head">
+    <div class="tag">● Concept mockup · v2 — map-first</div>
+    <h1>Find Opportunities — Rapido-style Map-First</h1>
+    <p>Worker discovery feed reimagined around a <b>full-screen map</b>: drag the bottom sheet between <b>collapsed / half / expanded</b>, search &amp; filter in the sheet, tap a pin ↔ tap a card — both stay in sync. Pins plot the <b>service-area centroid</b> (never the exact address — address-hidden-until-hired rule). Google Maps (your API key) tiles.</p>
+  </header>
+
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="screen">
+
+      <!-- ===== header ===== -->
+      <header class="app-bar">
+        <div class="row">
+          <div>
+            <h2>Find Opportunities</h2>
+            <div class="sub" id="headSub">…</div>
+          </div>
+          <button class="btn-filters" id="btnFilters">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h12M20 17h0"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="17" r="2"/></svg>
+            Filters
+          </button>
+        </div>
+      </header>
+
+      <!-- ===== map stage ===== -->
+      <div class="stage" id="stage">
+        <div id="map"></div>
+        <div id="pins"></div>
+        <div class="map-note">Coimbatore + Tiruppur · area centroid, never exact address</div>
+
+        <button class="fab" id="fab" aria-label="Recenter on my location" title="Recenter">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+        </button>
+
+        <!-- ===== 3-state sheet ===== -->
+        <div class="sheet" id="sheet">
+          <div class="loc-chip" id="locChip">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>
+            <span id="locChipText">Location off — showing all areas</span>
+          </div>
+
+          <!-- drag zone: tap = search, vertical drag = resize -->
+          <div class="sheet-drag" id="sheetDrag">
+            <div class="grip"></div>
+            <label class="search">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <input id="searchInput" type="text" placeholder="Find work near you" autocomplete="off" />
+            </label>
+            <div class="preview-row" id="previewRow">
+              <span class="count" id="nearbyCount">…</span>
+              <svg id="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m6 15 6-6 6 6"/></svg>
+            </div>
+          </div>
+
+          <!-- marker → sheet preview -->
+          <div class="sel-card" id="selCard">
+            <button class="close" id="selClose" aria-label="Close preview">✕</button>
+            <div id="selCardBody"></div>
+          </div>
+
+          <div class="sheet-scroll" id="list"><!-- chips + cards injected by JS --></div>
+        </div>
+      </div>
+
+      <!-- ===== worker tab bar ===== -->
+      <nav class="tabbar">
+        <button class="tab"><span class="tab-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.8V21h14V9.8"/><path d="M9.5 21v-6h5v6"/></svg></span>Home</button>
+        <button class="tab on"><span class="tab-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3z"/></svg></span>Explore</button>
+        <button class="tab"><span class="tab-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7.5" width="18" height="12.5" rx="2.5"/><path d="M8.5 7.5V6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v1.5"/><path d="M3 12.5h18"/></svg></span>My Work</button>
+        <button class="tab"><span class="tab-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18"/><path d="M16 15.5h2"/></svg></span>Earnings</button>
+        <button class="tab"><span class="tab-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.7"/><path d="M4.5 20.5c0-4 3.4-6.3 7.5-6.3s7.5 2.3 7.5 6.3"/></svg></span>Profile</button>
+      </nav>
+
+      <!-- ===== filters modal (reuses the same sort/category state) ===== -->
+      <div class="modal" id="modal">
+        <div class="modal-card">
+          <div class="grip"></div>
+          <div class="m-head">
+            <h3>Filters</h3>
+            <button class="btn btn-primary" id="modalDone">Done</button>
+          </div>
+          <div class="m-label">Sort</div>
+          <div class="chip-row" id="modalSort"></div>
+          <div class="m-label">Category</div>
+          <div class="chip-row" id="modalCat"></div>
+        </div>
+      </div>
+
+      <div class="toast" id="toast"></div>
+
+    </div>
+  </div>
+
+  <!-- ===== implementation notes (outside the phone) ===== -->
+  <section class="notes">
+    <div class="note">
+      <h4>🖐 Rapido interaction model</h4>
+      <p>Map is the screen; the list lives in a draggable sheet with three states — <b>collapsed</b> (search prompt), <b>half</b> (search + chips + cards), <b>expanded</b> (full scroll). Drag only from the sheet header, so map pan/zoom and list scrolling never fight the drag.</p>
+    </div>
+    <div class="note">
+      <h4>🔁 Pin ↔ card sync</h4>
+      <p>Tap a pin → pin highlights, the sheet opens the job preview (title, host, pay, distance, date, seats left, <b>View details</b>). Tap a card → its pin highlights and the map frames it. Deselect with ✕ or by tapping the map.</p>
+    </div>
+    <div class="note">
+      <h4>🔒 Privacy-safe plotting (§18)</h4>
+      <p>Pins use the <b>area centroid</b> only — exact <code>addressLine</code> stays hidden until hired. Jobs sharing an area get a small deterministic ring offset so every pin stays tappable without adding precision.</p>
+    </div>
+    <div class="note">
+      <h4>🔑 Your Google key + real data</h4>
+      <p>Map tiles load via <b>your</b> Maps JavaScript key (restrict it in Google Cloud → HTTP referrers before sharing this file; in the app the key goes in <code>Mobile App/.env.local</code> as <code>GOOGLE_MAPS_API_KEY</code>, never committed). Cards/pins use demo data shaped exactly like the real <code>JobCard</code>; the app version reads live API data. If the key fails, a stylised fallback map keeps the demo usable.</p>
+    </div>
+  </section>
+
+<script>
+/* ======================================================================
+   SWON · Find Opportunities — map-first demo (Rapido-style)
+   Demo data shaped like the real JobCard (Mobile App/src/api/jobs.ts).
+   ====================================================================== */
+
+/* DEMO data — real app reads these from GET /jobs */
+const JOBS = [
+  {id:'j1', title:'Warehouse Loading Crew',   host:'Sri Logistics Pvt Ltd', rating:4.6, status:'OPEN',      pay:720, unit:'/day', day:12, dates:'12 → 14 Oct', area:'Gandhipuram',   city:'Coimbatore', dist:2.4,  seats:8,  hired:3, cat:'Warehouse',   skills:['Loading','Team work'],    glyph:'📦'},
+  {id:'j2', title:'Packers & Loaders',        host:'Sri Logistics Pvt Ltd', rating:4.6, status:'HIRING',    pay:750, unit:'/day', day:13, dates:'13 Oct',      area:'Gandhipuram',   city:'Coimbatore', dist:2.4,  seats:6,  hired:2, cat:'Warehouse',   skills:['Loading','Packing'],      glyph:'🧱'},
+  {id:'j3', title:'Textile Quality Checkers', host:'Anaim Textiles',        rating:4.4, status:'HIRING',    pay:180, unit:'/hr',  day:11, dates:'11 Oct',      area:'Nallur',        city:'Tiruppur',   dist:38.5, seats:10, hired:6, cat:'Textile',     skills:['QC','Attention to detail'],glyph:'🧵'},
+  {id:'j4', title:'Retail Promo Executives',  host:'FreshMart Retail',      rating:4.2, status:'FILLED',    pay:900, unit:'/day', day:12, dates:'12 → 13 Oct', area:'RS Puram',      city:'Coimbatore', dist:1.2,  seats:4,  hired:4, cat:'Retail',      skills:['Communication'],          glyph:'🛍️'},
+  {id:'j5', title:'Event Setup Crew',         host:'Kovai Events',          rating:4.7, status:'OPEN',      pay:750, unit:'/day', day:18, dates:'18 Oct',      area:'Peelamedu',     city:'Coimbatore', dist:4.8,  seats:12, hired:0, cat:'Events',      skills:['Setup','Team work'],      glyph:'🎪'},
+  {id:'j6', title:'Night Kitchen Support',    host:'Hotel Aryas',           rating:4.5, status:'OPEN',      pay:800, unit:'/day', day:14, dates:'14 → 16 Oct', area:'Saibaba Colony',city:'Coimbatore', dist:3.6,  seats:8,  hired:5, cat:'Kitchen',     skills:['Kitchen','Night shift'],  glyph:'🍳'},
+  {id:'j7', title:'Delivery Riders',          host:'SwiftShip Deliveries',  rating:4.3, status:'OPEN',      pay:950, unit:'/day', day:11, dates:'11 Oct',      area:'Ganapathy',     city:'Coimbatore', dist:3.1,  seats:10, hired:7, cat:'Delivery',    skills:['Two-wheeler','Navigation'],glyph:'🛵'},
+  {id:'j8', title:'Housekeeping Team',        host:'CleanCo Services',      rating:4.1, status:'HIRING',    pay:700, unit:'/day', day:15, dates:'15 → 16 Oct', area:'Vadavalli',     city:'Coimbatore', dist:6.1,  seats:5,  hired:1, cat:'Cleaning',    skills:['Cleaning'],               glyph:'🧽'},
+  {id:'j9', title:'Construction Helpers',     host:'BuildRight Constructions', rating:4.0, status:'OPEN',  pay:850, unit:'/day', day:12, dates:'12 → 20 Oct', area:'Sulur',         city:'Coimbatore', dist:9.4,  seats:20, hired:14,cat:'Construction',skills:['Physical work'],          glyph:'🏗️'},
+  {id:'j10',title:'Fabric Cutting Assistants',host:'Tiruppur Knit Co.',     rating:4.5, status:'OPEN',      pay:165, unit:'/hr',  day:12, dates:'12 Oct',      area:'Mangalam',      city:'Tiruppur',   dist:41.2, seats:8,  hired:3, cat:'Textile',     skills:['Cutting','Machine ops'],  glyph:'✂️'},
+  {id:'j11',title:'Loading Support (past)',   host:'Sri Logistics Pvt Ltd', rating:4.6, status:'COMPLETED', pay:700, unit:'/day', day:5,  dates:'5 → 7 Oct',   area:'Ganapathy',     city:'Coimbatore', dist:3.1,  seats:6,  hired:6, cat:'Warehouse',   skills:['Loading'],                glyph:'✅'},
+];
+
+const LOC_OFF = 'Location off — showing all areas';
+const LOC_HERE = 'Current location';
+
+/* ---------------- state ---------------- */
+let sort = 'DATE';                 // 'DATE' | 'PAY'
+let cat  = null;                   // category filter (null = All)
+let loading = true;                // initial skeleton (simulated fetch)
+let selId = null;                  // selected job (pin + card sync)
+let locState = LOC_OFF;
+let stageH = 0, collapsedH = 132;
+let SNAP = {expanded:0, half:0, collapsed:0};
+let cur = 'half';                  // current sheet snap
+let curY = 0;
+let markerSig = null;              // last plotted id-set (refit on change)
+
+/* ---------------- element refs ---------------- */
+const $ = id => document.getElementById(id);
+const stage = $('stage'), sheet = $('sheet'), dragZone = $('sheetDrag');
+const list = $('list'), searchInput = $('searchInput');
+const headSub = $('headSub'), nearbyCount = $('nearbyCount'), chev = $('chev');
+const previewRow = $('previewRow');
+const selCard = $('selCard'), selCardBody = $('selCardBody');
+const locChipText = $('locChipText'), pinsLayer = $('pins');
+const modal = $('modal'), toastEl = $('toast');
+const fab = $('fab');
+
+/* ---------------- helpers ---------------- */
+const leftOf = j => Math.max(j.seats - j.hired, 0);
+const payLabel = j => `₹${j.pay}`;
+const byDate = (a,b) => a.day - b.day;
+const byPay  = (a,b) => b.pay - a.pay;
+const clamp = (v,a,b) => Math.min(Math.max(v,a),b);
+
+function toast(msg){
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(()=>toastEl.classList.remove('show'), 2600);
+}
+
+function matches(j, q){
+  if (!q) return true;
+  return (j.title+' '+j.host+' '+j.area+' '+j.city+' '+j.cat+' '+j.skills.join(' ')).toLowerCase().includes(q);
+}
+
+/* top-5 categories by count (same rule as the app feed chips) */
+function chipCats(){
+  const counts = new Map();
+  for (const j of JOBS) counts.set(j.cat, (counts.get(j.cat)||0)+1);
+  return [...counts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,5).map(([name])=>name);
+}
+const CATEGORIES = chipCats();
+
+/* ---------------- card markup ---------------- */
+const dots = j => Array.from({length:j.seats}, (_,i)=>`<span class="dot ${i<j.hired?'on':''}"></span>`).join('');
+
+function cardHtml(j){
+  return `
+  <article class="opp ${j.id===selId?'sel':''}" data-id="${j.id}">
+    <div class="opp-media">
+      <div class="glyph">${j.glyph}</div><div class="scrim"></div>
+      <div class="badges">
+        <span class="status s-${j.status}">${j.status}</span>
+        <span class="pill-dark">${j.dist>0?j.dist+' km':'Same area'}</span>
+      </div>
+      <div class="dates">🗓 ${j.dates}</div>
+    </div>
+    <div class="opp-body">
+      <div class="opp-title">${j.title}</div>
+      <div class="host">${j.host} <span class="star">★ ${j.rating.toFixed(1)}</span> <span class="kyc">KYC</span></div>
+      <div class="area">📍 ${j.area}, ${j.city}</div>
+      <div class="opp-meta">
+        <div class="seats"><div class="dots">${dots(j)}</div><span class="seat-n">${leftOf(j)} of ${j.seats} open</span></div>
+        <div class="money"><b>${payLabel(j)}</b><span>${j.unit}</span></div>
+      </div>
+      <div class="facts">
+        <span class="fact"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m5 13 4 4 10-10"/></svg>KYC verified</span>
+        <span class="fact"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m5 13 4 4 10-10"/></svg>Skills match</span>
+      </div>
+    </div>
+  </article>`;
+}
+
+function selCardHtml(j){
+  return `
+    <span class="status s-${j.status}">${j.status}</span>
+    <div class="sel-title">${j.title}</div>
+    <div class="host">${j.host} <span class="star">★ ${j.rating.toFixed(1)}</span> <span class="kyc">KYC</span></div>
+    <div class="sel-meta">🗓 ${j.dates} · 📍 ${j.area}, ${j.city} · ${j.dist>0?j.dist+' km away':'Same area'}</div>
+    <div class="sel-line">
+      <div class="money"><b>${payLabel(j)}</b><span>${j.unit}</span></div>
+      <div class="seat-n">${leftOf(j)} of ${j.seats} open</div>
+    </div>
+    <button class="btn btn-primary" data-detail="${j.id}">View details</button>`;
+}
+
+/* ---------------- chips (sheet row + modal share this state) ---------------- */
+function chipRow(kind, activeVal){
+  const chip = (k,v,label) => `<button class="chip ${activeVal===v?'on':''}" data-kind="${k}" data-val="${v}">${label}</button>`;
+  if (kind==='sort') return chip('sort','DATE','Date') + chip('sort','PAY','Pay');
+  return `<button class="chip ${cat===null?'on':''}" data-kind="cat" data-val="__all">All</button>` +
+         CATEGORIES.map(name=>chip('cat',name,name)).join('');
+}
+
+/* ---------------- render (list + header + chips) ---------------- */
+function render(){
+  const q = searchInput.value.trim().toLowerCase();
+  const loaded = JOBS.filter(j=>matches(j,q));                                  // search-level (header sub, like the app)
+  let items = (cat ? loaded.filter(j=>j.cat===cat) : loaded).slice()
+              .sort(sort==='PAY'?byPay:byDate);
+
+  /* header sub */
+  if (loaded.length) {
+    headSub.textContent = `${loaded.length} open roles around ${loaded[0].city}`;
+    headSub.style.visibility = 'visible';
+  } else headSub.style.visibility = 'hidden';
+
+  /* preview count */
+  nearbyCount.textContent = loading ? '…'
+    : items.length ? `${items.length} nearby${loaded.length?' · '+loaded[0].city:''}` : 'No matches';
+
+  /* chips: sheet row (sort + All + categories) and modal rows */
+  list.innerHTML =
+    `<div class="chip-row">${chipRow('sort',sort)}${chipRow('cat',cat)}</div>` +
+    (loading
+      ? `<div class="skel"></div><div class="skel"></div><div class="skel"></div>`
+      : items.length
+        ? items.map(cardHtml).join('')
+        : `<div class="empty">
+             <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#4F5F5C" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+             <p>No opportunities match your search.</p>
+             <button class="btn btn-secondary" id="clearAll">Clear filters</button>
+           </div>`);
+  $('modalSort').innerHTML = chipRow('sort',sort);
+  $('modalCat').innerHTML  = chipRow('cat',cat);
+
+  /* selection survives only while its job is in the filtered set */
+  if (selId && !items.some(j=>j.id===selId)) deselect();
+
+  plotMarkers(items, true);
+}
+
+/* ======================================================================
+   MAP — Google Maps JS (owner's key) with graceful stylised fallback
+   ====================================================================== */
+let map = null, mapReady = false, offline = false, fitPending = false, rafId = 0;
+let pinEls = new Map();   // jobId -> .pin element
+
+/* deterministic ring offset for jobs sharing an area (same math as the app) */
+function ringPoint(base, i, n){
+  if (n<=1 || i<=0) return base;
+  const a = (2*Math.PI*Math.min(i,n-1))/n - Math.PI/2;
+  const r = 0.0026, sc = 1/Math.cos(base.lat*Math.PI/180);
+  return { lat:+(base.lat + Math.sin(a)*r).toFixed(6), lng:+(base.lng + Math.cos(a)*r*sc).toFixed(6) };
+}
+
+/* area centroids — the ONLY coordinates ever plotted (§18) */
+const AREA = {
+  'Gandhipuram|Coimbatore':{lat:11.017,lng:76.973},
+  'Nallur|Tiruppur':{lat:11.126,lng:77.319},
+  'RS Puram|Coimbatore':{lat:11.005,lng:76.982},
+  'Peelamedu|Coimbatore':{lat:11.045,lng:77.006},
+  'Saibaba Colony|Coimbatore':{lat:11.024,lng:76.953},
+  'Ganapathy|Coimbatore':{lat:11.032,lng:76.967},
+  'Vadavalli|Coimbatore':{lat:11.03,lng:76.914},
+  'Sulur|Coimbatore':{lat:11.077,lng:77.076},
+  'Mangalam|Tiruppur':{lat:11.0825,lng:77.354},
+};
+const areaOf = j => AREA[`${j.area}|${j.city}`] || null;
+
+function pinHtml(j, selected){
+  return `<div class="pin ${selected?'sel':''}" data-id="${j.id}" data-st="${j.status}" title="${j.title}">
+    <span class="tip">${j.title} · ${payLabel(j)}${j.unit}</span>
+    <div class="bub">${leftOf(j)}</div>
+    <div class="tail"></div>
+  </div>`;
+}
+
+function renderPins(items){
+  pinsLayer.innerHTML = '';
+  pinEls.clear();
+  const groups = new Map();
+  for (const j of items){
+    if (!areaOf(j)) continue;
+    const k = `${j.area}|${j.city}`;
+    (groups.get(k) ?? groups.set(k,[]).get(k)).push(j);
+  }
+  for (const [k, group] of groups){
+    const base = AREA[k];
+    group.forEach((j, i)=>{
+      const p = ringPoint(base, i, group.length);
+      const wrap = document.createElement('div');
+      wrap.innerHTML = pinHtml(j, j.id===selId);
+      const el = wrap.firstElementChild;
+      el._latlng = p;
+      el.addEventListener('click', ev=>{ ev.stopPropagation(); selectFromMarker(j); });
+      pinsLayer.appendChild(el);
+      pinEls.set(j.id, el);
+    });
+  }
+  layoutPins();
+}
+
+/* position pins against the Google projection (or linear fallback) */
+function layoutPins(){
+  const w = stage.clientWidth, h = stage.clientHeight;
+  const proj = (mapReady && map && map.getProjection()) ? map.getProjection() : null;
+  for (const el of pinEls.values()){
+    const ll = el._latlng;
+    let x, y, visible = true;
+    if (proj){
+      const pt = proj.fromLatLngToContainerPoint(new google.maps.LatLng(ll.lat, ll.lng));
+      x = pt.x; y = pt.y;
+      visible = x > -40 && x < w+40 && y > -40 && y < h+40;
+    } else if (offline){
+      /* linear projection over the demo footprint (stylised fallback) */
+      const b = {minLat:10.95,maxLat:11.16,minLng:76.90,maxLng:77.38};
+      x = ((ll.lng-b.minLng)/(b.maxLng-b.minLng))*88*w/100 + w*0.06;
+      y = ((b.maxLat-ll.lat)/(b.maxLat-b.minLat))*80*h/100 + h*0.10;
+    } else {
+      el.style.visibility = 'hidden';   // no projection yet — don't stack at the corner
+      continue;
+    }
+    el.style.visibility = 'visible';
+    el.style.left = x+'px';
+    el.style.top  = y+'px';
+    el.style.display = visible ? '' : 'none';
+  }
+}
+
+function scheduleLayout(){
+  if (rafId) return;
+  rafId = requestAnimationFrame(()=>{ rafId = 0; layoutPins(); });
+}
+
+/* plot the filtered set; refit only when the id-set actually changes */
+function plotMarkers(items, allowFit){
+  const sig = items.map(j=>j.id).join(',');
+  if (sig !== markerSig){
+    markerSig = sig;
+    renderPins(items);
+    if (allowFit) { fitPending = true; maybeFit(); }
+  } else layoutPins();
+}
+
+function sheetPad(){ /* pixel padding that keeps framing clear of the visible sheet */
+  return { top:96, right:56, bottom:(stageH - SNAP.half) + 56, left:56 };
+}
+
+function maybeFit(){
+  if (!fitPending || !mapReady) return;
+  const items = [...pinEls.keys()].map(id=>JOBS.find(j=>j.id===id)).filter(Boolean);
+  if (!items.length){ fitPending = false; return; }
+  const pts = items.map(j=>{ const a=areaOf(j); return new google.maps.LatLng(a.lat,a.lng); });
+  const b = new google.maps.LatLngBounds();
+  pts.forEach(p=>b.extend(p));
+  map.fitBounds(b, sheetPad());
+  fitPending = false;
+}
+
+/* frame one job clear of the sheet (keeps marker in the visible map area).
+   Uses zoom→px/degree math (no projection read) so a simultaneous zoom can't
+   skew the target: center lands half the visible-sheet height above the pin. */
+function focusOn(j){
+  if (!mapReady || offline) return;
+  const a = areaOf(j); if (!a) return;
+  const vis = stageH - SNAP[cur];                 // visible sheet px in current state
+  const z = Math.max(map.getZoom(), 13);
+  const cos = Math.cos(a.lat * Math.PI / 180);
+  const ppd = 111320 * Math.pow(2, z) / (156543.03392 * cos);   // container px per degree lat
+  const dLat = (vis / 2) / ppd;
+  map.panTo(new google.maps.LatLng(a.lat - dLat, a.lng));
+  if (map.getZoom() < 13) map.setZoom(13);
+}
+
+function initFallback(msg){
+  offline = true; mapReady = false;
+  const el = $('map');
+  el.classList.add('stylised');
+  el.innerHTML = `<div class="roads">
+    <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;opacity:.5">
+      <path d="M0,70 C30,55 55,62 100,40" stroke="#fff" stroke-width="3" fill="none"/>
+      <path d="M18,100 C30,60 40,30 60,0" stroke="#fff" stroke-width="2.4" fill="none"/>
+      <path d="M100,85 C70,80 40,88 0,95" stroke="#fff" stroke-width="2" fill="none"/>
+    </svg></div>`;
+  layoutPins();
+  toast(msg);
+}
+
+/* called by the Maps script `callback=` */
+function initSwonMap(){
+  try{
+    map = new google.maps.Map($('map'), {
+      center:{lat:11.06, lng:77.15}, zoom:10, maxZoom:16,
+      disableDefaultUI:true,
+      zoomControl:true,
+      zoomControlOptions:{position: google.maps.ControlPosition.RIGHT_TOP},
+      attributionControl:true,
+      attributionControlOptions:{position: google.maps.ControlPosition.TOP_LEFT},
+      gestureHandling:'greedy',
+    });
+    map.addListener('click', ()=>deselect());
+    map.addListener('bounds_changed', scheduleLayout);
+    map.addListener('idle', ()=>{ scheduleLayout(); maybeFit(); });
+    mapReady = true;
+  }catch(e){
+    initFallback('Map failed to load — stylised view');
+  }
+}
+/* invalid/rejected key hook (documented Maps API callback) */
+window.gm_authFailure = ()=>initFallback('Google Maps key rejected — stylised view');
+</script>
+<script>
+/* ======================================================================
+   Sheet physics (3 states), selection sync, search/filters, geolocation
+   ====================================================================== */
+
+/* ---------- measure + snap geometry ---------- */
+function measure(){
+  stageH = stage.clientHeight;
+  collapsedH = dragZone.offsetHeight + 2;
+  const halfH = Math.max(Math.round(stageH*0.55), collapsedH + 90);
+  SNAP = { expanded:0, half:Math.max(stageH-halfH,0), collapsed:Math.max(stageH-collapsedH,0) };
+  applyY(SNAP[cur], false);
+  fab.style.bottom = (SNAP.collapsed + 14) + 'px';
+}
+function applyY(y, anim){
+  curY = y;
+  sheet.classList.toggle('anim', !!anim);
+  sheet.style.transform = `translateY(${y}px)`;
+}
+function setSnap(k, anim=true){ cur = k; applyY(SNAP[k], anim); chev.classList.toggle('down', cur==='expanded'); }
+function nearest(y){
+  const keys = ['expanded','half','collapsed'];
+  let best = cur, bd = Infinity;
+  for (const k of keys){
+    const d = Math.abs(y - SNAP[k]) * (k===cur ? 1/1.4 : 1);   // bias toward the side you came from
+    if (d < bd){ bd = d; best = k; }
+  }
+  return best;
+}
+
+/* ---------- drag (header zone only; taps & typing pass through) ---------- */
+let dragStart = null, dragBase = 0, dragging = false, suppressClick = false;
+dragZone.addEventListener('pointerdown', e=>{
+  dragStart = {x:e.clientX, y:e.clientY};
+  dragBase = curY;
+  dragging = false;
+  suppressClick = false;             // fresh gesture — a prior drag must not eat this tap
+});
+window.addEventListener('pointermove', e=>{
+  if (!dragStart) return;
+  const dx = e.clientX - dragStart.x, dy = e.clientY - dragStart.y;
+  if (!dragging){
+    if (Math.abs(dy) > 6 && Math.abs(dy) > Math.abs(dx)){
+      dragging = true; suppressClick = true;
+      sheet.classList.remove('anim');
+      document.activeElement && document.activeElement.blur && document.activeElement.blur();
+      dragZone.setPointerCapture && dragZone.setPointerCapture(e.pointerId);
+    } else if (Math.abs(dx) > 8){
+      dragStart = null;                       // horizontal intent → abandon (typing/swipes)
+      return;
+    }
+  }
+  if (dragging) applyY(clamp(dragBase + dy, 0, SNAP.collapsed), false);
+});
+window.addEventListener('pointerup', ()=>{
+  if (!dragStart) return;
+  const was = dragging;
+  dragStart = null; dragging = false;
+  if (was) setSnap(nearest(curY));   // suppressClick is re-armed on the next pointerdown
+});
+previewRow.addEventListener('click', ()=>{
+  if (suppressClick){ suppressClick = false; return; }   // a drag just ended — not a tap
+  setSnap(cur==='collapsed' ? 'half' : cur==='half' ? 'expanded' : 'collapsed');
+});
+searchInput.addEventListener('focus', ()=>{ if (cur==='collapsed') setSnap('half'); });
+
+/* ---------- selection sync (pin ↔ card) ---------- */
+function setSelClasses(){
+  for (const [id, el] of pinEls) el.classList.toggle('sel', id===selId);
+  document.querySelectorAll('.opp.sel').forEach(el=>el.classList.remove('sel'));
+  if (selId){
+    const card = list.querySelector(`.opp[data-id="${selId}"]`);
+    if (card) card.classList.add('sel');
+  }
+}
+function showSelCard(j){
+  if (!j){ selCard.classList.remove('show'); return; }
+  selCardBody.innerHTML = selCardHtml(j);
+  selCard.classList.add('show');
+  locChipText.textContent = `${j.area}, ${j.city}`;
+}
+function deselect(){
+  selId = null;
+  setSelClasses();
+  showSelCard(null);
+  locChipText.textContent = locState;
+}
+function selectFromMarker(j){
+  selId = j.id;
+  if (cur==='collapsed') setSnap('half');      // preview must be visible
+  setSelClasses();
+  showSelCard(j);
+  focusOn(j);
+}
+function selectFromCard(j){
+  selId = j.id;
+  setSelClasses();
+  showSelCard(j);
+  focusOn(j);                                   // frame the pin; sheet state preserved
+  const card = list.querySelector(`.opp[data-id="${j.id}"]`);
+  if (card) card.scrollIntoView({block:'nearest', behavior:'smooth'});
+}
+
+/* ---------- list interactions ---------- */
+list.addEventListener('click', e=>{
+  if (e.target.id==='clearAll'){
+    searchInput.value=''; cat=null; sort='DATE'; render(); return;
+  }
+  const chip = e.target.closest('.chip');
+  if (chip){
+    if (chip.dataset.kind==='sort') sort = chip.dataset.val;
+    else cat = chip.dataset.val==='__all' ? null : chip.dataset.val;
+    render();
+    return;
+  }
+  const card = e.target.closest('.opp');
+  if (card) selectFromCard(JOBS.find(j=>j.id===card.dataset.id));
+});
+modal.addEventListener('click', e=>{
+  if (e.target===modal){ modal.classList.remove('show'); return; }
+  const chip = e.target.closest('.chip');
+  if (chip){
+    if (chip.dataset.kind==='sort') sort = chip.dataset.val;
+    else cat = chip.dataset.val==='__all' ? null : chip.dataset.val;
+    render();
+  }
+});
+$('modalDone').addEventListener('click', ()=>modal.classList.remove('show'));
+$('btnFilters').addEventListener('click', ()=>modal.classList.add('show'));
+$('selClose').addEventListener('click', deselect);
+selCardBody.addEventListener('click', e=>{
+  const b = e.target.closest('[data-detail]');
+  if (b) toast(`→ opens /job/${b.dataset.detail} — existing detail route (KYC + apply)`);
+});
+searchInput.addEventListener('input', render);
+
+/* ---------- recenter FAB (device location stays on-device) ---------- */
+fab.addEventListener('click', ()=>{
+  if (!navigator.geolocation){
+    locState = LOC_OFF; locChipText.textContent = LOC_OFF;
+    toast('Location unavailable — showing all areas');
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(pos=>{
+    locState = LOC_HERE; locChipText.textContent = LOC_HERE;
+    if (mapReady){
+      map.panTo({lat:pos.coords.latitude, lng:pos.coords.longitude});
+      if (map.getZoom() < 14) map.setZoom(14);
+    }
+    toast('Centered on your location');
+  }, ()=>{
+    locState = LOC_OFF; locChipText.textContent = LOC_OFF;
+    toast('Location off — showing all areas');
+  }, {timeout:8000, maximumAge:60000});
+});
+
+/* ---------- boot ---------- */
+window.addEventListener('resize', ()=>{ measure(); layoutPins(); });
+window.addEventListener('load', ()=>{ measure(); layoutPins(); });   // after fonts settle
+measure();
+render();                       // skeleton first…
+setTimeout(()=>{ loading = false; render(); }, 700);   // …then cards (simulated fetch)
+</script>
+<!-- Google Maps last: initSwonMap/gm_authFailure are defined above before the callback can fire -->
+<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDX2r6apKR7DGj2iZ_gof8PJbPlYlhkDF4&callback=initSwonMap" async defer onerror="initFallback('Google Maps unreachable — stylised view')"></script>
+</body>
+</html>

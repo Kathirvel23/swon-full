@@ -17,8 +17,9 @@ import { Timeline } from '@/components/feedback';
 import { AttentionBanner } from '@/components/marketplace';
 import { Button, Screen } from '@/components/screen';
 import { Colors, Elevation, Fonts, Radius, Spacing, statusColors, TypeScale } from '@/constants/theme';
-import { en } from '@/i18n/strings';
+import { activeMessages as en, useT } from '@/i18n';
 import { showAlert } from '@/lib/alert';
+import { useSession } from '@/store/session';
 
 /**
  * Party-facing complaints: list my cases with their timelines, file a new
@@ -30,6 +31,7 @@ import { showAlert } from '@/lib/alert';
 
 /** Status pill built from the shared theme colour map + the i18n labels. */
 function StatusPill({ status, label }: { status: string; label: string }) {
+  useT();
   const { fg, bg } = statusColors(status);
   return (
     <View
@@ -54,6 +56,7 @@ function TypeChip({
   onPress: () => void;
   testID: string;
 }) {
+  useT();
   return (
     <Pressable
       testID={testID}
@@ -69,8 +72,14 @@ function TypeChip({
 }
 
 export default function ComplaintsScreen() {
+  useT();
   const router = useRouter();
   const qc = useQueryClient();
+  // Root-level screen shared by both roles — Back goes to the OWNING tab home
+  // (never router.back() in tab context: it can pop to nothing or re-visit
+  // duplicate instances).
+  const accountRole = useSession((state) => state.account?.role);
+  const goHome = () => router.navigate(accountRole === 'employer' ? '/employer' : '/worker');
   const params = useLocalSearchParams<{ linkType?: string; linkPublicId?: string }>();
   const [composing, setComposing] = useState(false);
   const [replyTo, setReplyTo] = useState<string | null>(null);
@@ -254,7 +263,7 @@ export default function ComplaintsScreen() {
       ))}
 
       <Button label={en.common.retry} onPress={() => void list.refetch()} />
-      <Button label={en.common.back} onPress={() => router.back()} />
+      <Button label={en.common.back} onPress={goHome} />
     </Screen>
   );
 }

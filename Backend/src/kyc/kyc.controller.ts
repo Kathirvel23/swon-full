@@ -6,6 +6,7 @@ import type { Request } from 'express';
 import { authOf, type AuthenticatedRequest } from '../common/guards.js';
 import { ZodBody } from '../common/zod.js';
 import { KycService } from './kyc.service.js';
+import { RateLimitService } from './rate-limit.js';
 
 const MAX_KYC_FILE_BYTES = 5 * 1024 * 1024; // multer early-stop; exact cap enforced by domain docRules (config.kyc.maxBytes)
 
@@ -16,7 +17,15 @@ const MAX_KYC_FILE_BYTES = 5 * 1024 * 1024; // multer early-stop; exact cap enfo
  */
 @Controller('kyc')
 export class KycController {
-  constructor(private readonly kyc: KycService) {}
+  constructor(
+    private readonly kyc: KycService,
+    private readonly rate: RateLimitService,
+  ) {}
+
+  /** Correlation id set by the global RequestIdInterceptor (bootstrap.ts). */
+  private requestId(req: AuthenticatedRequest): string | null {
+    return (req as AuthenticatedRequest & { requestId?: string }).requestId ?? null;
+  }
 
   @Get()
   async active(@Req() req: AuthenticatedRequest) {
@@ -30,6 +39,7 @@ export class KycController {
     @Req() req: AuthenticatedRequest,
   ) {
     const auth = authOf(req);
+    this.rate.check('create', this.rate.clientKey(req));
     return { data: await this.kyc.create(auth.accountIdBig, body, { ip: req.ip }) };
   }
 
@@ -39,6 +49,7 @@ export class KycController {
     @Req() req: AuthenticatedRequest,
   ) {
     const auth = authOf(req);
+    this.rate.check('ticket', this.rate.clientKey(req));
     return { data: await this.kyc.issueTicket(auth.accountIdBig, body.docType, originOf(req)) };
   }
 
@@ -62,13 +73,15 @@ export class KycController {
   ) {
     if (!file) throw new BadRequestException('Attach the document as multipart field "file"');
     const auth = authOf(req);
+    this.rate.check('upload', this.rate.clientKey(req));
     return { data: await this.kyc.saveDocument(auth.accountIdBig, ticket, file) };
   }
 
   @Post('submit')
   async submit(@Req() req: AuthenticatedRequest) {
     const auth = authOf(req);
-    return { data: await this.kyc.submit(auth.accountIdBig) };
+    this.rate.check('submit', this.rate.clientKey(req));
+    return { data: await this.kyc.submit(auth.accountIdBig, { ip: req.ip, requestId: this.requestId(req) }) };
   }
 }
 

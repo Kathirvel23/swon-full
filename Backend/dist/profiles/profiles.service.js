@@ -8,7 +8,7 @@ var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
 import { randomUUID } from 'node:crypto';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Injectable } from '@nestjs/common';
 import { ApiError } from '../common/api-error.js';
@@ -32,6 +32,7 @@ let ProfilesService = class ProfilesService {
                 },
                 employerProfile: { include: { area: { select: { publicId: true, name: true } } } },
                 notificationPref: true,
+                kycSubmissions: { orderBy: { createdAt: 'desc' }, take: 1, select: { status: true } },
             },
         });
         if (!account)
@@ -48,6 +49,7 @@ let ProfilesService = class ProfilesService {
                 bio: account.workerProfile.bio,
                 experienceYears: account.workerProfile.experienceYears,
                 openToWork: account.workerProfile.openToWork,
+                workType: account.workerProfile.workType ?? null,
                 skills: account.workerProfile.skills.map((ws) => ({
                     skillId: ws.skill.publicId,
                     name: ws.skill.name,
@@ -57,7 +59,7 @@ let ProfilesService = class ProfilesService {
                 ratingsCount: account.workerProfile.ratingsCount,
                 jobsDoneCount: account.workerProfile.jobsDoneCount,
                 profileCompletePct: account.workerProfile.profileCompletePct,
-                kycBadge: false,
+                kycBadge: account.kycSubmissions[0]?.status === 'VERIFIED',
                 availability: account.workerProfile.availability.map((slot) => ({
                     publicId: slot.publicId,
                     date: slot.workDate.toISOString().slice(0, 10),
@@ -113,16 +115,30 @@ let ProfilesService = class ProfilesService {
         }
         if (input.role === 'worker') {
             const areaId = input.areaId ? await this.resolveAreaId(input.areaId) : null;
-            await this.prisma.workerProfile.create({
+            const workerProfile = await this.prisma.workerProfile.create({
                 data: {
                     accountId: account.id,
                     fullName: input.fullName,
                     city: input.city ?? null,
                     areaId,
                     bio: input.bio ?? null,
-                    experienceYears: input.experienceYears ?? null,
+                    workType: input.workType ?? null,
                 },
             });
+            if (input.skills && input.skills.length > 0) {
+                const skills = await this.prisma.skill.findMany({
+                    where: { publicId: { in: input.skills } },
+                });
+                const byPublicId = new Map(skills.map((s) => [s.publicId, s.id]));
+                for (const publicId of input.skills) {
+                    const skillId = byPublicId.get(publicId);
+                    if (!skillId)
+                        throw new ApiError('NOT_FOUND', 'Skill not found');
+                    await this.prisma.workerSkill.create({
+                        data: { workerProfileId: workerProfile.id, skillId },
+                    });
+                }
+            }
         }
         else {
             const areaId = await this.resolveAreaId(input.areaId);
@@ -173,6 +189,7 @@ let ProfilesService = class ProfilesService {
                 ...(areaId !== undefined ? { areaId } : {}),
                 ...(patch.experienceYears !== undefined ? { experienceYears: patch.experienceYears } : {}),
                 ...(patch.openToWork !== undefined ? { openToWork: patch.openToWork } : {}),
+                ...(patch.workType !== undefined ? { workType: patch.workType } : {}),
             },
         });
         await this.recomputeWorkerPct(accountId);
@@ -312,6 +329,82 @@ let ProfilesService = class ProfilesService {
             where: { id: p.id },
             data: { profileCompletePct: pct },
         });
+    }
+    async deleteMyAccount(accountId) {
+        const account = await this.prisma.account.findUnique({
+            where: { id: accountId },
+            select: {
+                id: true,
+                publicId: true,
+                phone: true,
+                role: true,
+                status: true,
+                workerProfile: { select: { photoStorageKey: true } },
+                kycSubmissions: { select: { documents: { select: { storageKey: true } } } },
+            },
+        });
+        if (!account)
+            throw new ApiError('NOT_FOUND', 'Account not found');
+        if (account.role === 'admin') {
+            throw new ApiError('FORBIDDEN', 'Admin accounts cannot be self-deleted');
+        }
+        if (account.status === 'CLOSED' && account.phone.startsWith('deleted+')) {
+            return { deleted: true, alreadyDeleted: true, removedFiles: 0 };
+        }
+        const keys = [
+            account.workerProfile?.photoStorageKey ?? '',
+            ...account.kycSubmissions.flatMap((sub) => sub.documents.map((doc) => doc.storageKey)),
+        ].filter((key) => key.length > 0);
+        await this.prisma.$transaction(async (tx) => {
+            await tx.session.updateMany({
+                where: { accountId, revokedAt: null },
+                data: { revokedAt: new Date() },
+            });
+            await tx.pushToken.deleteMany({ where: { accountId } });
+            await tx.workerProfile.updateMany({
+                where: { accountId },
+                data: {
+                    fullName: 'Deleted user',
+                    photoStorageKey: null,
+                    city: null,
+                    areaId: null,
+                    bio: null,
+                    openToWork: false,
+                    recipientRef: null,
+                },
+            });
+            await tx.employerProfile.updateMany({
+                where: { accountId },
+                data: {
+                    orgName: 'Deleted account',
+                    contactName: 'Deleted user',
+                    addressLine: '',
+                    panRef: null,
+                    gstin: null,
+                },
+            });
+            await tx.account.update({
+                where: { id: accountId },
+                data: { status: 'CLOSED', closedAt: new Date(), phone: `deleted+${account.publicId}@swon.invalid`, lastLoginAt: null },
+            });
+            await tx.auditLog.create({
+                data: {
+                    actorAccountId: accountId,
+                    actorRole: (account.role ?? 'worker').toUpperCase(),
+                    action: 'ACCOUNT_DELETED_SELF',
+                    entityType: 'ACCOUNT',
+                    entityPublicId: account.publicId,
+                    beforeJson: { status: account.status, role: account.role, documents: keys.length },
+                    afterJson: { status: 'CLOSED', anonymised: true, sessionsRevoked: true, phoneReserved: true },
+                },
+            });
+        });
+        const dir = process.env.UPLOAD_DIR ?? join(process.cwd(), 'uploads');
+        let removed = 0;
+        for (const key of keys) {
+            await unlink(join(dir, key)).then(() => { removed += 1; }, () => undefined);
+        }
+        return { deleted: true, alreadyDeleted: false, removedFiles: removed };
     }
 };
 ProfilesService = __decorate([

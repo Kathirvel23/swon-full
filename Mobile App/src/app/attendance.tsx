@@ -26,7 +26,7 @@ import {
   statusColors,
   TypeScale,
 } from '@/constants/theme';
-import { en } from '@/i18n/strings';
+import { activeMessages as en, useT } from '@/i18n';
 import { showAlert } from '@/lib/alert';
 
 /**
@@ -52,16 +52,6 @@ const STATUS_TONE: Record<string, string> = {
 };
 
 /** V3 copy for the rotating check-in code and hero rows (no i18n keys yet). */
-const CODE_LABEL = 'Check-in code refreshes in';
-const SITE_LABEL = 'Site';
-const DATE_LABEL = 'Date';
-const HOST_LABEL = 'Host';
-const CHECKED_IN_LABEL = 'Checked in';
-const TODAY_WORK_CAP = "TODAY'S WORK";
-const ELAPSED_LABEL = 'ELAPSED';
-const SHIFT_PROGRESS_CAP = 'SHIFT PROGRESS';
-const SITE_NOTE = 'Check in from the site — location is verified at check-in.';
-const APPROVAL_NOTE = 'Host approves the day → payment moves to “Ready to approve”.';
 
 function formatClock(time: string): string {
   const [hRaw, mRaw] = time.split(':');
@@ -94,6 +84,7 @@ function atDate(date: string, time: string): Date {
 
 /** Prototype .work-ring — 150px conic shift progress on the dark hero. */
 function ShiftRing({ percent, center }: { percent: number; center: ReactNode }) {
+  useT();
   const size = 150;
   const stroke = 12;
   const r = (size - stroke) / 2;
@@ -133,6 +124,7 @@ function ShiftRing({ percent, center }: { percent: number; center: ReactNode }) 
 
 /** Dark info card — prototype .work-info (white-glass rows). */
 function InfoRow({ label, value, tone }: { label: string; value: string; tone?: 'yellow' | 'green' }) {
+  useT();
   return (
     <View style={styles.infoRow}>
       <Text style={styles.infoLabel}>{label}</Text>
@@ -150,6 +142,7 @@ function InfoRow({ label, value, tone }: { label: string; value: string; tone?: 
 }
 
 export default function TodayScreen() {
+  const { t } = useT();
   const router = useRouter();
   const queryClient = useQueryClient();
   const reduced = useReducedMotion();
@@ -158,6 +151,8 @@ export default function TodayScreen() {
 
   // live clock for the code ring + elapsed timer — ticks from an effect
   const [now, setNow] = useState<number | null>(null);
+  // check-in/out busy-guard (double-tap protection): one mark request at a time
+  const [marking, setMarking] = useState(false);
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
@@ -202,13 +197,15 @@ export default function TodayScreen() {
 
   const mark = (action: 'IN' | 'OUT') => {
     const s = today.data;
-    if (!s?.token || !s.job) return;
+    if (!s?.token || !s.job || marking) return; // busy — no second check-in/out
+    setMarking(true);
     void attendanceApi
       .check({ payload: s.token.payload, action })
       .then(refresh)
       .catch((e: unknown) =>
         showAlert(action === 'IN' ? en.attendance.checkIn : en.attendance.checkOut, errorMessage(e)),
-      );
+      )
+      .finally(() => setMarking(false));
   };
 
   const status = state?.record?.status;
@@ -295,7 +292,7 @@ export default function TodayScreen() {
               <>
                 <View style={styles.timerBlock}>
                   <Text style={styles.timer}>{hhmmss(elapsedSec)}</Text>
-                  <Text style={styles.timerLabel}>{ELAPSED_LABEL}</Text>
+                  <Text style={styles.timerLabel}>{t.attendance.elapsed}</Text>
                 </View>
 
                 {shiftPercent != null ? (
@@ -306,21 +303,21 @@ export default function TodayScreen() {
                         center={
                           <>
                             <Text style={styles.ringValue}>{`${Math.round(shiftPercent)}%`}</Text>
-                            <Text style={styles.ringLabel}>{ELAPSED_LABEL}</Text>
+                            <Text style={styles.ringLabel}>{t.attendance.elapsed}</Text>
                           </>
                         }
                       />
                     </View>
-                    <Text style={styles.ringCap}>{`${SHIFT_PROGRESS_CAP} · ${windowValue}`}</Text>
+                    <Text style={styles.ringCap}>{`${t.attendance.shiftProgress} · ${windowValue}`}</Text>
                   </>
                 ) : null}
 
                 <View style={styles.info}>
-                  <InfoRow label="Job" value={state.job.title} />
-                  {hostName ? <InfoRow label={HOST_LABEL} value={hostName} /> : null}
-                  <InfoRow label={SITE_LABEL} value={`${state.job.areaName}, ${state.job.city}`} />
+                  <InfoRow label={t.attendance.jobLabel} value={state.job.title} />
+                  {hostName ? <InfoRow label={t.attendance.host} value={hostName} /> : null}
+                  <InfoRow label={t.attendance.site} value={`${state.job.areaName}, ${state.job.city}`} />
                   <InfoRow
-                    label={CHECKED_IN_LABEL}
+                    label={t.attendance.checkedIn}
                     value={
                       state.record?.checkInAt
                         ? new Date(state.record.checkInAt).toLocaleTimeString('en-IN', {
@@ -330,17 +327,17 @@ export default function TodayScreen() {
                         : '—'
                     }
                   />
-                  {payLabel ? <InfoRow label="Today's pay" value={payLabel} tone="green" /> : null}
+                  {payLabel ? <InfoRow label={t.attendance.todayPay} value={payLabel} tone="green" /> : null}
                 </View>
 
                 <View style={styles.heroBtn}>
-                  <Button label={en.attendance.checkOut} variant="warm" size="lg" onPress={() => mark('OUT')} />
+                  <Button label={en.attendance.checkOut} variant="warm" size="lg" disabled={marking} onPress={() => mark('OUT')} />
                 </View>
-                <Text style={styles.heroNote}>{APPROVAL_NOTE}</Text>
+                <Text style={styles.heroNote}>{t.attendance.approvalNote}</Text>
               </>
             ) : (
               <>
-                <Text style={styles.heroCap}>{TODAY_WORK_CAP}</Text>
+                <Text style={styles.heroCap}>{t.attendance.todayWork}</Text>
                 <Text style={styles.heroTitle}>{state.job.title}</Text>
                 <Text style={styles.heroSub}>
                   {hostName
@@ -350,23 +347,23 @@ export default function TodayScreen() {
 
                 <View style={styles.info}>
                   <InfoRow label={en.attendance.shiftAt} value={windowValue} />
-                  <InfoRow label={SITE_LABEL} value={`${state.job.areaName}, ${state.job.city}`} />
+                  <InfoRow label={t.attendance.site} value={`${state.job.areaName}, ${state.job.city}`} />
                   <InfoRow
-                    label="Exact address"
-                    value={detail && detail.addressLine !== '' ? detail.addressLine : 'After check-in'}
+                    label={t.attendance.exactAddress}
+                    value={detail && detail.addressLine !== '' ? detail.addressLine : t.attendance.afterCheckIn}
                     tone="yellow"
                   />
-                  <InfoRow label={DATE_LABEL} value={state.workDate} />
-                  {payLabel ? <InfoRow label="Today's pay" value={payLabel} tone="green" /> : null}
+                  <InfoRow label={t.attendance.date} value={state.workDate} />
+                  {payLabel ? <InfoRow label={t.attendance.todayPay} value={payLabel} tone="green" /> : null}
                 </View>
 
                 <View style={styles.alertBox}>
                   <Ionicons name="alert-circle" size={18} color={Colors.light.yellow} />
-                  <Text style={styles.alertText}>{SITE_NOTE}</Text>
+                  <Text style={styles.alertText}>{t.attendance.siteNote}</Text>
                 </View>
 
                 <View style={styles.heroBtn}>
-                  <Button label={en.attendance.checkIn} variant="money" size="lg" onPress={() => mark('IN')} />
+                  <Button label={en.attendance.checkIn} variant="money" size="lg" disabled={marking} onPress={() => mark('IN')} />
                 </View>
               </>
             )}
@@ -379,7 +376,7 @@ export default function TodayScreen() {
               <CountdownRing
                 remaining={mmss(remainingSec)}
                 percent={ringPercent}
-                label={CODE_LABEL}
+                label={t.attendance.codeRefresh}
                 size={80}
               />
             </View>
@@ -416,7 +413,7 @@ export default function TodayScreen() {
               </Text>
             </View>
             <View style={styles.statRow}>
-              <Text style={styles.statLabel}>{DATE_LABEL}</Text>
+              <Text style={styles.statLabel}>{t.attendance.date}</Text>
               <Text style={styles.statValue}>{state.workDate}</Text>
             </View>
           </View>

@@ -22,6 +22,7 @@ export const ERROR_CODES = {
     OTP_EXPIRED: 401,
     OTP_MAX_ATTEMPTS: 401,
     OTP_COOLDOWN: 429,
+    MSG91_VERIFY_FAILED: 401, // widget access-token rejected by MSG91 (Phase: MSG91 OTP)
     REFRESH_TOKEN_REUSED: 401, // family revoked (§15 theft detection)
     // --- 403 authorization --------------------------------------------------
     FORBIDDEN: 403,

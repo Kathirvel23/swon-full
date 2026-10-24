@@ -111,6 +111,18 @@ export interface PrismaClient<in LogOpts extends Prisma.LogLevel = never, in out
     get paymentEarning(): Prisma.PaymentEarningDelegate<ExtArgs, {
         omit: OmitOpts;
     }>;
+    get payout(): Prisma.PayoutDelegate<ExtArgs, {
+        omit: OmitOpts;
+    }>;
+    get payoutAttempt(): Prisma.PayoutAttemptDelegate<ExtArgs, {
+        omit: OmitOpts;
+    }>;
+    get paymentWebhookEvent(): Prisma.PaymentWebhookEventDelegate<ExtArgs, {
+        omit: OmitOpts;
+    }>;
+    get paymentRefund(): Prisma.PaymentRefundDelegate<ExtArgs, {
+        omit: OmitOpts;
+    }>;
     get rating(): Prisma.RatingDelegate<ExtArgs, {
         omit: OmitOpts;
     }>;

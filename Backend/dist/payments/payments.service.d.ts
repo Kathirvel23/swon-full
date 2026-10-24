@@ -1,11 +1,14 @@
+import { ConfigService } from '@nestjs/config';
 import { DispatcherService } from '../notifications/dispatcher.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { ApproveEarnings, MarkPaid, PaymentTransactionDto } from '@workbridge/contracts';
 export declare class PaymentsService {
     private readonly prisma;
     private readonly dispatcher;
-    constructor(prisma: PrismaService, dispatcher: DispatcherService);
+    private readonly config;
+    constructor(prisma: PrismaService, dispatcher: DispatcherService, config: ConfigService);
     private idem;
+    private currentPolicy;
     private jobLite;
     private approvedMinutes;
     private toDto;
@@ -16,7 +19,7 @@ export declare class PaymentsService {
     }): Promise<{
         data: {
             publicId: string;
-            status: "PENDING" | "ELIGIBLE" | "APPROVED" | "PROCESSING" | "PAID" | "FAILED" | "ON_HOLD" | "CANCELLED";
+            status: "PENDING" | "CANCELLED" | "PAID" | "FAILED" | "PROCESSING" | "ELIGIBLE" | "APPROVED" | "ON_HOLD";
             amountPaise: number;
             adjustmentPaise: number;
             currency: "INR";
@@ -49,7 +52,7 @@ export declare class PaymentsService {
     }): Promise<{
         data: {
             publicId: string;
-            status: "PENDING" | "ELIGIBLE" | "APPROVED" | "PROCESSING" | "PAID" | "FAILED" | "ON_HOLD" | "CANCELLED";
+            status: "PENDING" | "CANCELLED" | "PAID" | "FAILED" | "PROCESSING" | "ELIGIBLE" | "APPROVED" | "ON_HOLD";
             amountPaise: number;
             adjustmentPaise: number;
             currency: "INR";
@@ -83,4 +86,5 @@ export declare class PaymentsService {
         eligible: number;
         cancelled: number;
     }>;
+    repriceEarningForWorker(jobId: bigint, workerProfileId: bigint): Promise<void>;
 }

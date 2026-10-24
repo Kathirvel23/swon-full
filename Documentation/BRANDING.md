@@ -6,7 +6,7 @@
 
 - **Product name: SWON** — always this capitalization. Never Swan / SWAN / Swon, and never prefixed to feature names (no "SWON Job", "SWON Match").
 - **Admin web title:** SWON Admin.
-- **Kept as technical identifiers (deliberately unchanged):** repository folder `WorkBridge/`, package names (`workbridge-mobile`, `workbridge-backend`, `workbridge-admin`, `@workbridge/contracts`), database names (`workbridge_dev` / `workbridge_test`), API health service id (`workbridge-api`), Expo `slug`/`scheme`, Android `package` (`com.anonymous.workbridge`), route paths (`/jobs`, `/employer/quickmatch/…`), and all code identifiers (models, endpoints, event keys, error codes). Changing these would break tests, deep links or deployments for zero user benefit.
+- **Kept as technical identifiers (deliberately unchanged):** repository folder `WorkBridge/`, package names (`workbridge-mobile`, `workbridge-backend`, `workbridge-admin`, `@workbridge/contracts`), database names (`workbridge_dev` / `workbridge_test`), API health service id (`workbridge-api`), Expo `slug`/`scheme`, Android `package` (`com.swon.app` since 2026-10-23 — see RELEASE-FIX-AUDIT F-03), route paths (`/jobs`, `/employer/quickmatch/…`), and all code identifiers (models, endpoints, event keys, error codes). Changing these would break tests, deep links or deployments for zero user benefit.
 
 ## Product vocabulary (user-facing layer)
 

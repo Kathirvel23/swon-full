@@ -13,9 +13,10 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 import { Controller, Get, NotFoundException, Param, Res } from '@nestjs/common';
 import { readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
+const PHOTO_KEY_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.[a-z0-9]{2,5}$/;
 let FilesController = class FilesController {
     async serve(key, res) {
-        if (!key || key !== basename(key) || key.includes('..')) {
+        if (!key || key !== basename(key) || key.includes('..') || !PHOTO_KEY_RE.test(key)) {
             throw new NotFoundException('File not found');
         }
         const dir = process.env.UPLOAD_DIR ?? join(process.cwd(), 'uploads');

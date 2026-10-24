@@ -78,6 +78,10 @@ export const ModelName = {
   Earning: 'Earning',
   PaymentTransaction: 'PaymentTransaction',
   PaymentEarning: 'PaymentEarning',
+  Payout: 'Payout',
+  PayoutAttempt: 'PayoutAttempt',
+  PaymentWebhookEvent: 'PaymentWebhookEvent',
+  PaymentRefund: 'PaymentRefund',
   Rating: 'Rating',
   Notification: 'Notification',
   Complaint: 'Complaint',
@@ -135,8 +139,10 @@ export const WorkerProfileScalarFieldEnum = {
   city: 'city',
   areaId: 'areaId',
   bio: 'bio',
+  workType: 'workType',
   experienceYears: 'experienceYears',
   openToWork: 'openToWork',
+  recipientRef: 'recipientRef',
   avgRatingMilli: 'avgRatingMilli',
   ratingsCount: 'ratingsCount',
   jobsDoneCount: 'jobsDoneCount',
@@ -522,6 +528,12 @@ export const EarningScalarFieldEnum = {
   holdComplaintId: 'holdComplaintId',
   approvedAt: 'approvedAt',
   paidAt: 'paidAt',
+  grossPaise: 'grossPaise',
+  commissionRateBp: 'commissionRateBp',
+  commissionPaise: 'commissionPaise',
+  netPayablePaise: 'netPayablePaise',
+  commissionPolicyVersion: 'commissionPolicyVersion',
+  pricedAt: 'pricedAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -532,14 +544,26 @@ export type EarningScalarFieldEnum = (typeof EarningScalarFieldEnum)[keyof typeo
 export const PaymentTransactionScalarFieldEnum = {
   id: 'id',
   publicId: 'publicId',
+  kind: 'kind',
   status: 'status',
+  jobId: 'jobId',
   amountPaise: 'amountPaise',
+  grossPaise: 'grossPaise',
+  commissionPaise: 'commissionPaise',
+  gatewayFeePaise: 'gatewayFeePaise',
+  taxPaise: 'taxPaise',
   currency: 'currency',
   reference: 'reference',
+  provider: 'provider',
+  providerOrderId: 'providerOrderId',
+  providerPaymentId: 'providerPaymentId',
+  failureReason: 'failureReason',
+  metadata: 'metadata',
   evidenceStorageKey: 'evidenceStorageKey',
   recordedByAccountId: 'recordedByAccountId',
   paidAt: 'paidAt',
-  createdAt: 'createdAt'
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
 } as const
 
 export type PaymentTransactionScalarFieldEnum = (typeof PaymentTransactionScalarFieldEnum)[keyof typeof PaymentTransactionScalarFieldEnum]
@@ -548,10 +572,80 @@ export type PaymentTransactionScalarFieldEnum = (typeof PaymentTransactionScalar
 export const PaymentEarningScalarFieldEnum = {
   earningId: 'earningId',
   paymentTransactionId: 'paymentTransactionId',
-  amountPaise: 'amountPaise'
+  amountPaise: 'amountPaise',
+  grossPaise: 'grossPaise',
+  commissionPaise: 'commissionPaise',
+  netPaise: 'netPaise'
 } as const
 
 export type PaymentEarningScalarFieldEnum = (typeof PaymentEarningScalarFieldEnum)[keyof typeof PaymentEarningScalarFieldEnum]
+
+
+export const PayoutScalarFieldEnum = {
+  id: 'id',
+  publicId: 'publicId',
+  transactionId: 'transactionId',
+  earningId: 'earningId',
+  workerProfileId: 'workerProfileId',
+  amountPaise: 'amountPaise',
+  status: 'status',
+  provider: 'provider',
+  providerTransferId: 'providerTransferId',
+  recipientRef: 'recipientRef',
+  attempts: 'attempts',
+  failureReason: 'failureReason',
+  initiatedAt: 'initiatedAt',
+  paidAt: 'paidAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type PayoutScalarFieldEnum = (typeof PayoutScalarFieldEnum)[keyof typeof PayoutScalarFieldEnum]
+
+
+export const PayoutAttemptScalarFieldEnum = {
+  id: 'id',
+  payoutId: 'payoutId',
+  attemptNo: 'attemptNo',
+  status: 'status',
+  providerRef: 'providerRef',
+  errorCode: 'errorCode',
+  errorMessage: 'errorMessage',
+  createdAt: 'createdAt'
+} as const
+
+export type PayoutAttemptScalarFieldEnum = (typeof PayoutAttemptScalarFieldEnum)[keyof typeof PayoutAttemptScalarFieldEnum]
+
+
+export const PaymentWebhookEventScalarFieldEnum = {
+  id: 'id',
+  provider: 'provider',
+  eventId: 'eventId',
+  type: 'type',
+  payload: 'payload',
+  status: 'status',
+  errorMessage: 'errorMessage',
+  receivedAt: 'receivedAt',
+  processedAt: 'processedAt'
+} as const
+
+export type PaymentWebhookEventScalarFieldEnum = (typeof PaymentWebhookEventScalarFieldEnum)[keyof typeof PaymentWebhookEventScalarFieldEnum]
+
+
+export const PaymentRefundScalarFieldEnum = {
+  id: 'id',
+  publicId: 'publicId',
+  transactionId: 'transactionId',
+  amountPaise: 'amountPaise',
+  reason: 'reason',
+  status: 'status',
+  providerRefundId: 'providerRefundId',
+  requestedByAccountId: 'requestedByAccountId',
+  createdAt: 'createdAt',
+  processedAt: 'processedAt'
+} as const
+
+export type PaymentRefundScalarFieldEnum = (typeof PaymentRefundScalarFieldEnum)[keyof typeof PaymentRefundScalarFieldEnum]
 
 
 export const RatingScalarFieldEnum = {
@@ -809,7 +903,9 @@ export const WorkerProfileOrderByRelevanceFieldEnum = {
   fullName: 'fullName',
   photoStorageKey: 'photoStorageKey',
   city: 'city',
-  bio: 'bio'
+  bio: 'bio',
+  workType: 'workType',
+  recipientRef: 'recipientRef'
 } as const
 
 export type WorkerProfileOrderByRelevanceFieldEnum = (typeof WorkerProfileOrderByRelevanceFieldEnum)[keyof typeof WorkerProfileOrderByRelevanceFieldEnum]
@@ -1040,13 +1136,61 @@ export type EarningOrderByRelevanceFieldEnum = (typeof EarningOrderByRelevanceFi
 
 export const PaymentTransactionOrderByRelevanceFieldEnum = {
   publicId: 'publicId',
+  kind: 'kind',
   status: 'status',
   currency: 'currency',
   reference: 'reference',
+  provider: 'provider',
+  providerOrderId: 'providerOrderId',
+  providerPaymentId: 'providerPaymentId',
+  failureReason: 'failureReason',
   evidenceStorageKey: 'evidenceStorageKey'
 } as const
 
 export type PaymentTransactionOrderByRelevanceFieldEnum = (typeof PaymentTransactionOrderByRelevanceFieldEnum)[keyof typeof PaymentTransactionOrderByRelevanceFieldEnum]
+
+
+export const PayoutOrderByRelevanceFieldEnum = {
+  publicId: 'publicId',
+  status: 'status',
+  provider: 'provider',
+  providerTransferId: 'providerTransferId',
+  recipientRef: 'recipientRef',
+  failureReason: 'failureReason'
+} as const
+
+export type PayoutOrderByRelevanceFieldEnum = (typeof PayoutOrderByRelevanceFieldEnum)[keyof typeof PayoutOrderByRelevanceFieldEnum]
+
+
+export const PayoutAttemptOrderByRelevanceFieldEnum = {
+  status: 'status',
+  providerRef: 'providerRef',
+  errorCode: 'errorCode',
+  errorMessage: 'errorMessage'
+} as const
+
+export type PayoutAttemptOrderByRelevanceFieldEnum = (typeof PayoutAttemptOrderByRelevanceFieldEnum)[keyof typeof PayoutAttemptOrderByRelevanceFieldEnum]
+
+
+export const PaymentWebhookEventOrderByRelevanceFieldEnum = {
+  provider: 'provider',
+  eventId: 'eventId',
+  type: 'type',
+  status: 'status',
+  errorMessage: 'errorMessage'
+} as const
+
+export type PaymentWebhookEventOrderByRelevanceFieldEnum = (typeof PaymentWebhookEventOrderByRelevanceFieldEnum)[keyof typeof PaymentWebhookEventOrderByRelevanceFieldEnum]
+
+
+export const PaymentRefundOrderByRelevanceFieldEnum = {
+  publicId: 'publicId',
+  reason: 'reason',
+  status: 'status',
+  providerRefundId: 'providerRefundId'
+} as const
+
+export type PaymentRefundOrderByRelevanceFieldEnum = (typeof PaymentRefundOrderByRelevanceFieldEnum)[keyof typeof PaymentRefundOrderByRelevanceFieldEnum]
 
 
 export const RatingOrderByRelevanceFieldEnum = {

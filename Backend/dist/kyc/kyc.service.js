@@ -17,7 +17,7 @@ import { ApiError } from '../common/api-error.js';
 import { hmacish, maskPhone, safeEqualHex, sha256Hex } from '../common/crypto.js';
 import { DispatcherService } from '../notifications/dispatcher.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { assertCanCreate, assertDecidable, assertPicks, assertSubmittable, decryptIdNumber, docRules, encryptIdNumber, idNumberHmac, maskIdNumber, } from './kyc.domain.js';
+import { assertCanCreate, assertDecidable, assertPicks, assertSubmittable, decryptIdNumber, docRules, encryptIdNumber, idNumberHmac, maskIdNumber, sniffImageType, } from './kyc.domain.js';
 const EXT_BY_MIME = {
     'image/jpeg': 'jpg',
     'image/png': 'png',
@@ -53,7 +53,14 @@ let KycService = class KycService {
             publicId: sub.publicId,
             status: sub.status,
             idType: sub.idType,
-            idNumberMasked: maskIdNumber(decryptIdNumber(Buffer.from(sub.idNumberEnc), this.secret())),
+            idNumberMasked: (() => {
+                try {
+                    return maskIdNumber(decryptIdNumber(Buffer.from(sub.idNumberEnc), this.secret()));
+                }
+                catch {
+                    return 'XXXXXXXXXX';
+                }
+            })(),
             attempts: sub.attempts,
             maxAttempts: this.maxAttempts(),
             rejectionReason: sub.rejectionReason,
@@ -199,7 +206,8 @@ let KycService = class KycService {
         if (payload.a !== accountId.toString()) {
             throw new ApiError('FORBIDDEN', 'Upload ticket belongs to another account');
         }
-        docRules(file.mimetype, file.size, this.maxBytes());
+        const canonicalMime = docRules(file.buffer, this.maxBytes(), file.mimetype);
+        const ext = EXT_BY_MIME[canonicalMime] ?? 'bin';
         const sub = await this.rawLatest(accountId);
         if (!sub)
             throw new ApiError('NOT_FOUND', 'Start identity verification first');
@@ -210,7 +218,6 @@ let KycService = class KycService {
         if (!doc || doc.submissionId !== sub.id || doc.docType !== payload.d) {
             throw new ApiError('VALIDATION_FAILED', 'Upload ticket is invalid or expired');
         }
-        const ext = EXT_BY_MIME[file.mimetype] ?? 'bin';
         const dir = process.env.UPLOAD_DIR ?? join(process.cwd(), 'uploads');
         await mkdir(dir, { recursive: true });
         const storageKey = `kyc-${randomUUID()}.${ext}`;
@@ -221,7 +228,7 @@ let KycService = class KycService {
         const contentSha = createHash('sha256').update(file.buffer).digest('hex');
         const updated = await this.prisma.kycDocument.update({
             where: { id: doc.id },
-            data: { storageKey, contentSha, mime: file.mimetype, sizeBytes: file.size },
+            data: { storageKey, contentSha, mime: canonicalMime, sizeBytes: file.size },
         });
         return {
             document: {
@@ -233,7 +240,7 @@ let KycService = class KycService {
             },
         };
     }
-    async submit(accountId) {
+    async submit(accountId, meta = {}) {
         const sub = await this.rawLatest(accountId);
         if (!sub)
             throw new ApiError('NOT_FOUND', 'Start identity verification first');
@@ -249,6 +256,22 @@ let KycService = class KycService {
             where: { id: sub.id },
             data: { status: 'SUBMITTED', submittedAt: new Date() },
             include: { documents: true },
+        });
+        const accountRole = (await this.prisma.account.findUnique({
+            where: { id: accountId },
+            select: { role: true },
+        }))?.role;
+        await this.prisma.auditLog.create({
+            data: {
+                actorAccountId: accountId,
+                actorRole: accountRole ?? null,
+                action: 'KYC_SUBMITTED',
+                entityType: 'KYC',
+                entityPublicId: updated.publicId,
+                afterJson: { status: 'SUBMITTED', attempts: updated.attempts },
+                requestId: meta.requestId ?? null,
+                ipHash: meta.ip ? sha256Hex(meta.ip) : null,
+            },
         });
         const admins = await this.prisma.account.findMany({
             where: { role: 'admin' },
@@ -384,9 +407,10 @@ let KycService = class KycService {
         await this.prisma.documentAccessLog.create({
             data: { documentId: doc.id, actorId, action: 'VIEW' },
         });
-        return { buffer, mime: doc.mime };
+        const servedMime = sniffImageType(buffer) ?? (doc.mime.startsWith('image/') ? doc.mime : 'application/octet-stream');
+        return { buffer, mime: servedMime };
     }
-    async adminDecide(adminId, publicId, input) {
+    async adminDecide(adminId, publicId, input, meta = {}) {
         const row = await this.adminRow({ publicId });
         if (!row)
             throw new ApiError('NOT_FOUND', 'Submission not found');
@@ -404,6 +428,19 @@ let KycService = class KycService {
                 decidedByAccountId: adminId,
             },
             include: { documents: true },
+        });
+        await this.prisma.auditLog.create({
+            data: {
+                actorAccountId: adminId,
+                actorRole: 'admin',
+                action: 'KYC_DECIDED',
+                entityType: 'KYC',
+                entityPublicId: row.publicId,
+                beforeJson: { status: row.status },
+                afterJson: { status, outcome: status === 'REJECTED' ? 'REJECTED' : 'VERIFIED' },
+                requestId: meta.requestId ?? null,
+                ipHash: meta.ip ? sha256Hex(meta.ip) : null,
+            },
         });
         await this.dispatcher.enqueue({
             eventKey: 'KYC_DECISION',

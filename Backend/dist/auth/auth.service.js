@@ -17,6 +17,7 @@ import { maskPhone, sha256Hex } from '../common/crypto.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { computeEmployerCompletePct } from '../profiles/completeness.js';
 import { OtpService } from './otp.service.js';
+import { MSG91_VERIFIER } from './msg91.service.js';
 import { SMS_PORT } from './sms.service.js';
 import { TokenService } from './token.service.js';
 let AuthService = class AuthService {
@@ -24,13 +25,15 @@ let AuthService = class AuthService {
     otp;
     tokens;
     sms;
+    msg91;
     config;
     rateBuckets = new Map();
-    constructor(prisma, otp, tokens, sms, config) {
+    constructor(prisma, otp, tokens, sms, msg91, config) {
         this.prisma = prisma;
         this.otp = otp;
         this.tokens = tokens;
         this.sms = sms;
+        this.msg91 = msg91;
         this.config = config;
     }
     async requestOtp(phone, meta) {
@@ -38,7 +41,21 @@ let AuthService = class AuthService {
         return this.otp.request(phone, (code) => this.sms.sendOtp(phone, code));
     }
     async verifyOtp(challengeId, code, meta) {
+        const challenge = await this.otp.store.findById(challengeId);
+        this.checkRate(`${meta.ip ?? 'unknown'}|${challenge?.phone ?? challengeId}`);
         const { phone } = await this.otp.verify(challengeId, code);
+        return this.completeLogin(phone, meta);
+    }
+    async verifyMsg91(accessToken, meta) {
+        this.checkRate(`${meta.ip ?? 'unknown'}|msg91`, 10);
+        const { identifier } = await this.msg91.verifyAccessToken(accessToken);
+        const phone = normalizeMsg91Phone(identifier);
+        if (!phone) {
+            throw new ApiError('MSG91_VERIFY_FAILED', 'Verified number is not a supported Indian mobile');
+        }
+        return this.completeLogin(phone, meta);
+    }
+    async completeLogin(phone, meta) {
         let account = await this.prisma.account.findUnique({ where: { phone } });
         let isNewAccount = false;
         const adminPhones = this.config.get('admin.phones') ?? [];
@@ -103,6 +120,7 @@ let AuthService = class AuthService {
         };
     }
     async refresh(refreshToken, meta) {
+        this.checkRate(`${meta.ip ?? 'unknown'}|refresh`, 30);
         const rotated = await this.tokens.rotateRefresh(refreshToken, meta);
         const session = rotated.session;
         const account = await this.prisma.account.findUnique({
@@ -209,9 +227,17 @@ let AuthService = class AuthService {
 AuthService = __decorate([
     Injectable(),
     __param(3, Inject(SMS_PORT)),
+    __param(4, Inject(MSG91_VERIFIER)),
     __metadata("design:paramtypes", [PrismaService,
         OtpService,
-        TokenService, Object, ConfigService])
+        TokenService, Object, Object, ConfigService])
 ], AuthService);
 export { AuthService };
+export function normalizeMsg91Phone(identifier) {
+    if (identifier.includes('@'))
+        return null;
+    const digits = identifier.replace(/\D/g, '');
+    const phone = digits.length === 10 ? `+91${digits}` : `+${digits}`;
+    return /^\+91[6-9]\d{9}$/.test(phone) ? phone : null;
+}
 //# sourceMappingURL=auth.service.js.map

@@ -7,6 +7,7 @@ import { maskPhone, sha256Hex } from '../common/crypto.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { computeEmployerCompletePct } from '../profiles/completeness.js';
 import { OtpService } from './otp.service.js';
+import { MSG91_VERIFIER, type Msg91VerifierPort } from './msg91.service.js';
 import { SMS_PORT, type SmsPort } from './sms.service.js';
 import { TokenService } from './token.service.js';
 
@@ -30,6 +31,7 @@ export class AuthService {
     private readonly otp: OtpService,
     private readonly tokens: TokenService,
     @Inject(SMS_PORT) private readonly sms: SmsPort,
+    @Inject(MSG91_VERIFIER) private readonly msg91: Msg91VerifierPort,
     private readonly config: ConfigService,
   ) {}
 
@@ -39,8 +41,42 @@ export class AuthService {
   }
 
   async verifyOtp(challengeId: string, code: string, meta: RequestMeta) {
+    // Brute-force wall: same sliding window as OTP request (§23), keyed per
+    // IP + phone so a device behind NAT cannot hammer another phone's
+    // challenge. Checked BEFORE the attempt consumes anything.
+    const challenge = await this.otp.store.findById(challengeId);
+    this.checkRate(`${meta.ip ?? 'unknown'}|${challenge?.phone ?? challengeId}`);
     const { phone } = await this.otp.verify(challengeId, code);
+    return this.completeLogin(phone, meta);
+  }
 
+  /**
+   * MSG91 widget login: the mobile app verified the OTP with the MSG91 widget
+   * SDK and handed us the widget ACCESS TOKEN. We validate it directly with
+   * MSG91 (server Authkey) before trusting the identifier — a client-side
+   * success flag is never sufficient. Only after MSG91 confirms do we resolve
+   * the account and mint WorkBridge tokens (same rules as OTP verify).
+   */
+  async verifyMsg91(accessToken: string, meta: RequestMeta) {
+    // Abuse protection: same in-memory sliding window as OTP verify (§23).
+    this.checkRate(`${meta.ip ?? 'unknown'}|msg91`, 10);
+    const { identifier } = await this.msg91.verifyAccessToken(accessToken);
+    const phone = normalizeMsg91Phone(identifier);
+    if (!phone) {
+      // Non-Indian / unusable identifier: reject rather than create a bogus
+      // account. WorkBridge is India-mobile-first (phoneSchema: +91[6-9]…).
+      throw new ApiError('MSG91_VERIFY_FAILED', 'Verified number is not a supported Indian mobile');
+    }
+    return this.completeLogin(phone, meta);
+  }
+
+  /**
+   * Shared post-verification login (used by both the simulated OTP verify and
+   * the MSG91 widget verify): find-or-create the account, enforce status, audit,
+   * then mint the rotating session + access JWT. Behaviour is byte-for-byte the
+   * same regardless of which OTP channel proved the phone number.
+   */
+  private async completeLogin(phone: string, meta: RequestMeta) {
     let account = await this.prisma.account.findUnique({ where: { phone } });
     let isNewAccount = false;
 
@@ -113,6 +149,9 @@ export class AuthService {
   }
 
   async refresh(refreshToken: string, meta: RequestMeta) {
+    // Refresh hammering (token-guessing / replay spam): 30/min per IP, same
+    // in-memory sliding window as the OTP limits.
+    this.checkRate(`${meta.ip ?? 'unknown'}|refresh`, 30);
     const rotated = await this.tokens.rotateRefresh(refreshToken, meta);
     const session = rotated.session;
     const account = await this.prisma.account.findUnique({
@@ -213,7 +252,10 @@ export class AuthService {
     };
   }
 
-  /** Sliding-window per-IP limit for OTP requests — 10/min, in-memory (§23). */
+  /**
+   * Sliding-window in-memory limit (§23) — reused by OTP request (10/min per
+   * IP), OTP verify (10/min per IP+phone) and refresh (30/min per IP).
+   */
   private checkRate(ip: string, max = 10, windowMs = 60_000): void {
     const now = Date.now();
     const recent = (this.rateBuckets.get(ip) ?? []).filter((t) => now - t < windowMs);
@@ -223,4 +265,18 @@ export class AuthService {
     recent.push(now);
     this.rateBuckets.set(ip, recent);
   }
+}
+
+/**
+ * Normalize the MSG91-verified identifier to WorkBridge's E.164 form.
+ * MSG91 returns the mobile as digits with country code and no "+" (e.g.
+ * "919876543210"). WorkBridge is Indian-mobile-first, so only a valid
+ * +91[6-9]XXXXXXXXX number is accepted; anything else returns null and the
+ * caller rejects the login. Emails are not part of the phone-first flow.
+ */
+export function normalizeMsg91Phone(identifier: string): string | null {
+  if (identifier.includes('@')) return null;
+  const digits = identifier.replace(/\D/g, '');
+  const phone = digits.length === 10 ? `+91${digits}` : `+${digits}`;
+  return /^\+91[6-9]\d{9}$/.test(phone) ? phone : null;
 }

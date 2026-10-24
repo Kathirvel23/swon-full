@@ -1,9 +1,9 @@
-# WorkBridge — Project Audit
+﻿# WorkBridge — Project Audit
 
 **Project:** WorkBridge (working name — not final brand)
 **Version:** V1
 **Status:** In Development
-**Last Updated:** 2026-09-29
+**Last Updated:** 2026-10-11
 
 ## Current Progress
 
@@ -619,3 +619,136 @@ a11y 6 · i18n 6 · worker UX 8 · host UX 8 · admin 9 => **~8/10**.
   `ta.ts` wiring and legal launch. Then the owner-only launch items (SMS+DLT,
   store accounts, Gate 0 re-sign) → real deployment. Headline stays 95% (15/15
   modules built; UI shown on the §1 scorecard, not the frozen module %).
+
+---
+
+## 2026-10-11 � Full-product audit ? root-cause fixes ? UI/UX refinement (owner brief)
+
+### Completed
+- **Audit (Stage A):** parallel full-repo audits of Mobile App (37 route files), Backend
+  (NestJS modules/guards/Prisma/migrations), Admin console (React/Vite), and repo docs/
+  deployment config. Outputs: `screen-inventory.md` (all screens + status), 
+  `workflow-test-matrix.md` (14 critical journeys), plus audit findings by severity.
+- **Backend P0/P1 fixed (10):** GET /files/:key IDOR (KYC identity docs readable by ANY
+  authenticated user � now a UUID photo-key allowlist); dead /welfare/catalog (host
+  post-job welfare chips silently empty � WelfareModule created + registered); plaintext
+  OTP removed from logs; @ZodBody validation on earnings approve/mark-paid + attendance
+  approve (empty batch ? 400 VALIDATION_FAILED instead of TypeError 500); �18 leak �
+  exact address+coords went to every non-worker account (`workerProfileId === null`) ?
+  owner-only; attendance corrections now recompute `durationMinutes` (direct payout
+  input); OTP verify 10/min + refresh 30/min rate limits; 15 tsc errors across 4 spec
+  files fixed (specs only, no weakened assertions); duplicate `test:e2e` key; git hygiene:
+  `uploads/` (109 real KYC files), `admin_phone.txt`, `q.sql` untracked + .gitignore'd
+  (kept on disk; history purge = owner decision).
+- **Mobile P0/P1 fixed (9 + hygiene):** Android keyboard flap on /login (root cause:
+  default pan mode + focus-autoscroll fight, no autofill hints ? `resize` +
+  tel/sms-otp/textContentType); role guards on worker/employer areas (hydration-safe,
+  no cold-start bounce); global 401 ? clearSession ? /login recovery (session-expired
+  emitter); Apply double-submit (stable per-job idempotency key + single-flight guard);
+  host Hire/Reject double-tap (useMutation pending + disabled buttons); TabBar
+  `push`?`navigate` (unbounded duplicate stack); unsafe tab-context Back buttons
+  (jobs/complaints/inbox); jobs `?q=` param staleness; P2s: attendance busy-guard,
+  worker-profile flash-timer cleanup, HIRING pill ? product term "Bond".
+- **Admin fixed (8):** production sign-in impossible (devCode-only path vs OTP_SIM off
+  in prod) ? real OTP-entry flow with dev auto-verify preserved; per-keystroke search
+  requests + stale-response races (Users/Jobs/Audit) ? 300 ms debounce + AbortController;
+  KYC review stale detail pane + blob-URL memory leak; failed document fetch = infinite
+  "loading" pill ? per-doc loading/loaded/error + Retry (+silent 401 refresh in api.blob);
+  sign-out mislabelled "Reload session" + server session surviving 30 days ? "Sign out"
+  + real POST /auth/logout; config page stale local edits after save; complaints status
+  bleed ? legal-transition list mirroring server + per-case reset; HealthTile 60 s poll
+  + P3 cleanups (redundant ternary, unused params, void shims).
+- **UI/UX polish (Stage D, this pass):** auth-flow hierarchy + i18n complete - login
+  hero/form hierarchy (phone field = dominant element; decorative stats -> compact trust
+  line), OTP resend-success feedback, role/onboarding token consistency, worker-home
+  section titles + "Retry"->"Refresh" all i18n'd. i18n parity now **472/472** (was 443).
+  Details in `ui-ux-improvements.md` §2. Mobile gates re-run after: tsc 0 · lint 0 ·
+  jest 16/16.
+- **Deliverables created:** `screen-inventory.md`, `workflow-test-matrix.md`,
+  `ui-ux-improvements.md`, `deployment-readiness.md`, `remaining-issues.md`.
+
+### Verification (executed AFTER the fixes, in-session)
+- Mobile: `npx tsc --noEmit` 0 � `npx expo lint` 0 � `npx jest` 16/16.
+- Backend: `npx tsc --noEmit` 0 (baseline was exit 2) � oxlint 0 � vitest 235/235 (15 files).
+- Admin: `npx tsc --noEmit` 0 � `npm run build` 0 (268 kB / 83 kB gzip).
+- Production API `https://api.swon.in/api/v1/health` ? 200 (session start).
+- NOT VERIFIED: Android device/emulator (RAM-limited machine, none attached) ? all
+  mobile fixes are static-only; backend e2e suite (needs local MySQL run); live prod
+  click-throughs (no authorized test accounts in this pass).
+
+### Decisions
+- Google Maps stays postponed per brief: frozen map work untouched except the two
+  sanctioned surgical jobs.tsx fixes; the demo HTML key must never ship in the app.
+- @ZodBody tightening accepted as contract-compatible (envelope unchanged; invalid
+  bodies now 400 instead of 500).
+- KYC files untracked but history NOT rewritten � needs owner decision (filter-repo +
+  force-push + remote purge; see remaining-issues.md �4).
+
+### Issues / limits (honest)
+- Production logins remain impossible until the owner wires a real SMS vendor + DLT
+  (OTP_SIM forced off in prod; DevSmsAdapter is the only adapter shipped).
+- Residual P2/P3 backlog = 25 tracked items (helmet headers, in-memory rate limits,
+  session-sid liveness, N+1 feeds, 500-row matching caps, ta.ts runtime owner-gated�)
+  in `remaining-issues.md`.
+- README + older entries reference `.github/workflows/ci.yml` � CI does not exist.
+- audit.md cites pre-squash commit hashes (79c6db9, b1dfea8) absent from the current
+  7-commit history.
+
+### Next
+1. Close out the auth-flow polish pass ? finalize `ui-ux-improvements.md` �2.
+2. Owner items: SMS vendor + DLT; git-history purge decision; final app id/versionCode/
+   EAS setup; map-provider decision.
+3. Android device verification pass (keyboard fix, guards, apply/decide) ? flip the
+   NOT VERIFIED rows in `workflow-test-matrix.md`.
+4. Then the controlled client-testing build (no APK built in this task, per brief).
+
+## 2026-10-23 — Play Store release pass (owner brief: fix every listed flaw, audit the fixes, list the server-side work)
+
+### Completed
+- **Seventeen release defects fixed — F-01…F-17, each with its own issue → fix → evidence record in the new `RELEASE-FIX-AUDIT-2026-10-23.md`:**
+  - F-01 CRITICAL — the API could not boot in production at all: `PAYMENT_PROVIDER` defaulted to `mock`, which the config guard refuses under `NODE_ENV=production`, so the process died before listening (this is the crash-loop behind the `api.swon.in` 502). Production now defaults to `disabled` and a new `DisabledPaymentGateway` refuses every money-moving operation with a retryable 503.
+  - F-02 — a store build offered a "Pay with mock gateway" button the production API refuses; the entry is now `APP_ENV`-gated and the screen explains that online payment is not enabled yet.
+  - F-03 — app identity `com.anonymous.workbridge` → **`com.swon.app`** (Gradle applicationId + namespace + Kotlin package moved, Expo config and every doc updated). `in.swon.app` was rejected by the Kotlin compiler (`in` is a reserved word) — proven by a failed build, not assumed.
+  - F-04 CRITICAL — release builds were signed with the public debug key; a real RSA-4096 upload key now lives OUTSIDE the repo (`C:/Users/kathi/swon-signing/`) and a release build without it fails loudly.
+  - F-05 — release manifest: `RECORD_AUDIO` + `SYSTEM_ALERT_WINDOW` removed at merge time (the plain declarations defeated the first attempt — caught by reading the merged manifest), cleartext off, debug-only override kept for LAN development.
+  - F-06 — self-serve account deletion: `POST /me/delete-account` (contract literal `confirm: "DELETE"`) + "Danger zone" in Settings; anonymises the profile, erases images, revokes sessions, tombstones the phone, audits, idempotent.
+  - F-07 — privacy policy + public account-deletion page written (`Documentation/legal/`), every statement derived from actual code behaviour.
+  - F-08 — Android App Bundle produced + versioning rule documented + `eas.json` (dev/preview/production).
+  - F-09 — `Mobile App/src/config/env.ts` now fails closed: a production bundle without an explicit https API URL cannot build.
+  - F-10 — `userInterfaceStyle` declared `light` (the app ships one palette; dark mode was promised to the OS but not implemented).
+  - F-11 — the only lint warning (react-hook-form `watch()` ×4 in `(auth)/profile.tsx`) fixed with `useWatch` → expo lint 0 problems.
+  - F-12 — `Mobile App/.env` was tracked in a PUBLIC repo; untracked + ignored (verified with `git check-ignore`).
+  - F-13 — a stale `.git/index.lock` was blocking every repository write; removed after confirming no git process ran.
+  - F-14 — two Tamil strings had lost their number placeholder (parity script reported them structurally); both now use `${n}` → parity exit 0.
+  - F-15 — three doc/code contradictions corrected: the 21-Oct report's forest-green palette claim (code ships teal `#0F766E`), the brand note's package identifier, the README's non-existent CI file.
+  - F-16 — Play assets generated (512×512 icon, 1024×500 feature graphic, visually inspected twice) + `PLAY-STORE-LISTING.md` (listing text, data-safety answers, content rating, test accounts, smoke list).
+  - F-17 HIGH — **real product bug found through a flaky suite:** `staff.service.ts` computed "today" from the machine's UTC date while attendance uses IST, so between 00:00 and 05:30 IST an event manager marking a crew member was told "That date is not a work day". One shared `Backend/src/common/ist.ts` now owns the IST clock and both modules use it.
+- **New audit documents:** `RELEASE-FIX-AUDIT-2026-10-23.md` (fixes + evidence), `VPS-SERVER-ACTIONS-AUDIT.md` (everything needing server/console/device access, with exact commands and verification), `PLAY-STORE-LISTING.md`, `Documentation/legal/*`.
+- **New tests:** account-deletion e2e (2 cases, real DB), payment-provider-config (5), IST boundary (5).
+
+### Verification (executed in-session, real output)
+- Backend: unit **291/291 (23 files)** · `tsc --noEmit` 0 · oxlint 0 · `nest build` exit 0 · `prisma migrate status` = 14 migrations, schema up to date.
+- Backend e2e: staff suite **11/11 re-run at 02:25 IST** (the window that failed pre-fix) · **full suite ×2 → 135/135 passed, 14/14 files, both runs** (161.67 s / 152.65 s). The earlier red runs were the suite's own 5 s hook timeout under an accumulated test DB — raised to 30 s (F-18), not a product defect.
+- Mobile: `tsc --noEmit` 0 · jest **41/41 (5 suites)** · expo lint **0 problems**.
+- Admin: `tsc --noEmit` 0 · vite build 0 (277.61 kB / 85.27 kB gzip).
+- i18n parity: **618 keys × en/ta/hi, 0 missing / 0 extra / 0 kind / 0 placeholder mismatches**.
+- Android release: `bundleRelease` + `assembleRelease` **BUILD SUCCESSFUL in 25m 23s** — `app-release.aab` 53,616,401 bytes, sha256 `e67e5f96…81a566`, ABIs arm64-v8a + armeabi-v7a; APK signed by the new upload key (SHA-1 `a3a8b124…b49f183a`, NOT the debug key); package `com.swon.app` v1.0.0 (code 1), targetSdk 36; merged manifest + APK confirmed: cleartext false, no RECORD_AUDIO, no SYSTEM_ALERT_WINDOW.
+
+### Decisions
+- App id is **`com.swon.app`** — irreversible after the first Play upload; confirm before publishing.
+- Production runs with **payments disabled** (`PAYMENT_PROVIDER` unset), never `mock`; the app hides the checkout in production builds.
+- Account deletion **anonymises and keeps the phone reserved**; money/attendance rows survive without personal data (accounting retention), stated in the published policy.
+- Release builds stay **unminified** (R8 changes runtime behaviour and no device was available to smoke-test it) — recorded as a deliberate hold, not an oversight.
+- Kept `READ/WRITE_EXTERNAL_STORAGE` (API≤32) to avoid breaking the photo picker on older devices; removed the two permissions the app never uses.
+
+### Issues / limits (honest)
+- **No Android device or emulator** in this environment: every mobile claim is static (types, tests, bundle configuration); on-device screenshots are still outstanding.
+- **The production API is still 502** (verified 3×): the code cause is fixed in the repo, but the server must be restarted/redeployed — owner action, companion audit §1–2.
+- **109 KYC identity images remain in the history of a public GitHub repo** (`Kathirvel23/swon-full`, visibility verified public): make private + purge history — owner action, companion audit §9.
+- Real OTP delivery needs the MSG91 authkey on the server, the new package/SHA-1 whitelisted and DLT approval — owner action, companion audit §4.
+- Virtualised lists, a real dark theme, httpOnly admin tokens and the 15-minute JWT revocation lag stay in `remaining-issues.md` (P2/P3, each a behavioural change needing its own pass).
+
+### Next
+1. Owner/server: restart + redeploy the API, MSG91 + DLT, GitHub privacy, host the legal pages (VPS audit §1–9).
+2. Play Console: upload the AAB, data safety + content rating, test accounts, screenshots, closed test first.
+3. First post-release UI task: migrate the long feeds/queues to `FlatList`.

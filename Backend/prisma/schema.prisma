@@ -65,8 +65,12 @@ model WorkerProfile {
   city                String?
   areaId              BigInt?  @map("area_id")
   bio                 String?
+  workType            String?  @map("work_type") // CHECK: DAILY|CONTRACT — minimal-profile engagement preference
   experienceYears     Int?     @map("experience_years")
   openToWork          Boolean  @default(false) @map("open_to_work") // ranking signal (§36a #17)
+  /// Phase 1 payouts: opaque provider recipient reference (mock). Real bank/UPI
+  /// onboarding lands in Phase 2 — never store raw account numbers here.
+  recipientRef        String?  @map("recipient_ref")
   avgRatingMilli      Int      @default(0) @map("avg_rating_milli") // denorm ×1000 — set by M4
   ratingsCount        Int      @default(0) @map("ratings_count")
   jobsDoneCount       Int      @default(0) @map("jobs_done_count")
@@ -85,6 +89,7 @@ model WorkerProfile {
   staffAssignments JobStaffAssignment[]
   attendances     AttendanceRecord[]
   earnings        Earning[]
+  payouts         Payout[]
 
   @@index([areaId])
   @@map("worker_profile")
@@ -387,6 +392,7 @@ model Job {
   earnings      Earning[]
   ratings       Rating[]
   matchLogs     MatchLog[]
+  paymentTransactions PaymentTransaction[]
 
   // Discovery path (status, category, city, area, date) + my-jobs + sweep
   @@index([status, categoryId, city, areaId, startsOn])
@@ -585,6 +591,13 @@ model Earning {
   holdComplaintId   BigInt?   @map("hold_complaint_id")
   approvedAt        DateTime? @map("approved_at")
   paidAt            DateTime? @map("paid_at")
+  // ---- Phase 1 commission snapshot (set once at finalization; never recomputed) ----
+  grossPaise        BigInt?   @map("gross_paise") // == amountPaise at pricing time
+  commissionRateBp  Int?      @map("commission_rate_bp") // basis points (500 = 5.00%)
+  commissionPaise   BigInt?   @map("commission_paise")
+  netPayablePaise   BigInt?   @map("net_payable_paise") // gross - commission
+  commissionPolicyVersion Int? @map("commission_policy_version")
+  pricedAt          DateTime? @map("priced_at")
   createdAt         DateTime  @default(now()) @map("created_at")
   updatedAt         DateTime  @updatedAt @map("updated_at")
 
@@ -592,6 +605,7 @@ model Earning {
   worker     WorkerProfile     @relation(fields: [workerProfileId], references: [id])
   holdComplaint Complaint?     @relation(fields: [holdComplaintId], references: [id])
   payments   PaymentEarning[]
+  payouts    Payout[]
 
   @@unique([jobId, workerProfileId]) // one earning per (job, worker)
   @@index([jobId, status])
@@ -602,32 +616,136 @@ model Earning {
 model PaymentTransaction {
   id                BigInt    @id @default(autoincrement())
   publicId          String    @unique @default(cuid()) @map("public_id")
-  status            String    @default("PROCESSING") // CHECK: PROCESSING|PAID|FAILED
-  amountPaise       BigInt    @map("amount_paise")
+  /// COLLECTION (Phase 1 employer charge) | MANUAL_SETTLEMENT (legacy offline record)
+  kind              String    @default("MANUAL_SETTLEMENT") @map("kind")
+  status            String    @default("PROCESSING") // CHECK: CREATED|PENDING|PROCESSING|PAID|FAILED|CANCELLED|EXPIRED|REFUNDED
+  jobId             BigInt?   @map("job_id")
+  amountPaise       BigInt    @map("amount_paise") // amount charged/settled (gross for COLLECTION)
+  grossPaise        BigInt    @default(0) @map("gross_paise") // snapshot: sum of worker wages
+  commissionPaise   BigInt    @default(0) @map("commission_paise") // platform commission snapshot
+  gatewayFeePaise   BigInt    @default(0) @map("gateway_fee_paise") // Phase 1: always 0
+  taxPaise          BigInt    @default(0) @map("tax_paise") // Phase 1: always 0 (GST/TDS later)
   currency          String    @default("INR")
   reference         String    @db.VarChar(64) // manual UTR / provider ref
+  provider          String?   @map("provider") // 'mock' in Phase 1
+  providerOrderId   String?   @unique @map("provider_order_id")
+  providerPaymentId String?   @map("provider_payment_id")
+  failureReason     String?   @map("failure_reason") @db.VarChar(255)
+  metadata          Json?     @map("metadata") // mock simulation hint + provider payload summary
   evidenceStorageKey String?  @map("evidence_storage_key")
   recordedByAccountId BigInt? @map("recorded_by_account_id")
   paidAt            DateTime? @map("paid_at")
   createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
 
   recorder Account?           @relation("PaymentRecorder", fields: [recordedByAccountId], references: [id])
+  job      Job?               @relation(fields: [jobId], references: [id])
   earnings PaymentEarning[]
+  payouts  Payout[]
+  refund   PaymentRefund?
 
   @@index([status, createdAt])
+  @@index([jobId, kind, status])
   @@map("payment_transaction")
 }
 
 model PaymentEarning {
   earningId           BigInt @map("earning_id")
   paymentTransactionId BigInt @map("payment_transaction_id")
+  /// Allocated amount: net payable to the worker for COLLECTION rows; the
+  /// settled amount for legacy MANUAL_SETTLEMENT rows.
   amountPaise         BigInt @map("amount_paise")
+  grossPaise          BigInt? @map("gross_paise")
+  commissionPaise     BigInt? @map("commission_paise")
+  netPaise            BigInt? @map("net_paise")
 
   earning Earning           @relation(fields: [earningId], references: [id])
   txn     PaymentTransaction @relation(fields: [paymentTransactionId], references: [id])
 
   @@id([earningId, paymentTransactionId]) // batch-capable (§13.4-1)
   @@map("payment_earning")
+}
+
+// ---------------------------------------------------------------------------
+// Phase 1 — payouts, webhook events, refunds
+// ---------------------------------------------------------------------------
+
+model Payout {
+  id                 BigInt    @id @default(autoincrement())
+  publicId           String    @unique @default(cuid()) @map("public_id")
+  transactionId      BigInt    @map("payment_transaction_id")
+  earningId          BigInt    @map("earning_id")
+  workerProfileId    BigInt    @map("worker_profile_id")
+  amountPaise        BigInt    @map("amount_paise") // net payable snapshot
+  status             String    @default("PENDING") // CHECK: PENDING|PROCESSING|PAID|FAILED|REVERSED
+  provider           String?   @map("provider")
+  providerTransferId String?   @unique @map("provider_transfer_id")
+  recipientRef       String?   @map("recipient_ref") // opaque mock recipient (Phase 2: provider token)
+  attempts           Int       @default(0)
+  failureReason      String?   @map("failure_reason") @db.VarChar(255)
+  initiatedAt        DateTime? @map("initiated_at")
+  paidAt             DateTime? @map("paid_at")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  transaction PaymentTransaction @relation(fields: [transactionId], references: [id])
+  earning     Earning            @relation(fields: [earningId], references: [id])
+  worker      WorkerProfile      @relation(fields: [workerProfileId], references: [id])
+  attemptsLog PayoutAttempt[]
+
+  @@unique([transactionId, earningId]) // one payout per allocation
+  @@index([status, createdAt])
+  @@index([workerProfileId, status])
+  @@map("payout")
+}
+
+model PayoutAttempt {
+  id           BigInt   @id @default(autoincrement())
+  payoutId     BigInt   @map("payout_id")
+  attemptNo    Int      @map("attempt_no")
+  status       String // PROCESSING|PAID|FAILED
+  providerRef  String?  @map("provider_ref")
+  errorCode    String?  @map("error_code") @db.VarChar(40)
+  errorMessage String?  @map("error_message") @db.VarChar(255)
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  payout Payout @relation(fields: [payoutId], references: [id])
+
+  @@unique([payoutId, attemptNo])
+  @@map("payout_attempt")
+}
+
+model PaymentWebhookEvent {
+  id           BigInt    @id @default(autoincrement())
+  provider     String
+  eventId      String    @map("event_id")
+  type         String
+  payload      Json
+  status       String    @default("RECEIVED") // RECEIVED|APPLIED|IGNORED|FAILED
+  errorMessage String?   @map("error_message") @db.VarChar(255)
+  receivedAt   DateTime  @default(now()) @map("received_at")
+  processedAt  DateTime? @map("processed_at")
+
+  @@unique([provider, eventId]) // replay/dedupe guard
+  @@index([status, receivedAt])
+  @@map("payment_webhook_event")
+}
+
+model PaymentRefund {
+  id                   BigInt    @id @default(autoincrement())
+  publicId             String    @unique @default(cuid()) @map("public_id")
+  transactionId        BigInt    @unique @map("payment_transaction_id") // Phase 1: full refunds only
+  amountPaise          BigInt    @map("amount_paise")
+  reason               String    @db.VarChar(255)
+  status               String    @default("SUCCEEDED") // PENDING|SUCCEEDED|FAILED
+  providerRefundId     String?   @map("provider_refund_id")
+  requestedByAccountId BigInt?   @map("requested_by_account_id")
+  createdAt            DateTime  @default(now()) @map("created_at")
+  processedAt          DateTime? @map("processed_at")
+
+  transaction PaymentTransaction @relation(fields: [transactionId], references: [id])
+
+  @@map("payment_refund")
 }
 
 // ---------------------------------------------------------------------------

@@ -1,9 +1,17 @@
 import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 
 import { ApiError } from '../common/api-error.js';
 import { withIdempotency, type IdempotencyDelegate } from '../common/idempotency.js';
 import { DispatcherService } from '../notifications/dispatcher.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import {
+  assertAllocationInvariant,
+  COMMISSION_POLICY_KEY,
+  resolveCommissionPolicy,
+  splitGross,
+  type ResolvedCommissionPolicy,
+} from './commission.js';
 import { assertEarningAction, computeEarningAmount, reconciles } from './payments.domain.js';
 import type {
   ApproveEarnings,
@@ -50,10 +58,17 @@ export class PaymentsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly dispatcher: DispatcherService,
+    private readonly config: ConfigService,
   ) {}
 
   private idem(): IdempotencyDelegate {
     return this.prisma.idempotencyKey as unknown as IdempotencyDelegate;
+  }
+
+  /** Current admin-configured commission policy (validated, integer bps). */
+  private async currentPolicy(): Promise<ResolvedCommissionPolicy> {
+    const row = await this.prisma.platformConfig.findUnique({ where: { key: COMMISSION_POLICY_KEY } });
+    return resolveCommissionPolicy(row?.valueJson ?? null, row?.version ?? 0);
   }
 
   private async jobLite(jobId: bigint): Promise<JobLite> {
@@ -183,6 +198,11 @@ export class PaymentsService {
 
   /** P2: ELIGIBLE → APPROVED (amount locked, PAYMENT_APPROVED to workers). */
   async approve(accountId: bigint, body: ApproveEarnings, idempotencyKey?: string) {
+    // Contract min(1): an empty batch would pass the length-equality check
+    // (0 === 0) and crash the records[0] audit/dispatch access with a 500.
+    if (body.earningIds.length === 0) {
+      throw new ApiError('VALIDATION_FAILED', 'earningIds must not be empty');
+    }
     return withIdempotency(this.idem(), {
       key: idempotencyKey,
       route: 'POST /earnings/approve',
@@ -279,6 +299,17 @@ export class PaymentsService {
           );
         }
 
+        // Q4=A: manual settlement records the same commission/allocation
+        // snapshot as a gateway collection, but creates NO payout rows — the
+        // employer asserts an offline transfer; the platform does not claim it.
+        const policy = await this.currentPolicy();
+        const allocations = earnings.map((e, i) => {
+          const rateBp = e.commissionRateBp ?? policy.rateBp;
+          const split = splitGross(locked[i], rateBp);
+          return { earningId: e.id, rateBp, ...split };
+        });
+        const totals = assertAllocationInvariant(allocations);
+
         const now = body.paidAt ? new Date(body.paidAt) : new Date();
         const tx = await this.prisma.$transaction(async (db) => {
           // Re-read inside the transaction: PAID is immutable (P4) even
@@ -292,9 +323,14 @@ export class PaymentsService {
           }
           const payment = await db.paymentTransaction.create({
             data: {
+              kind: 'MANUAL_SETTLEMENT',
               status: 'PAID',
               reference: body.reference,
-              amountPaise: BigInt(body.totalPaise),
+              amountPaise: totals.grossPaise,
+              grossPaise: totals.grossPaise,
+              commissionPaise: totals.commissionPaise,
+              gatewayFeePaise: 0n,
+              taxPaise: 0n,
               currency: body.currency,
               paidAt: now,
               evidenceStorageKey: body.evidenceUploadTicket ?? null,
@@ -302,10 +338,13 @@ export class PaymentsService {
             },
           });
           await db.paymentEarning.createMany({
-            data: earnings.map((e, i) => ({
+            data: allocations.map((a) => ({
               paymentTransactionId: payment.id,
-              earningId: e.id,
-              amountPaise: locked[i],
+              earningId: a.earningId,
+              amountPaise: a.netPaise,
+              grossPaise: a.grossPaise,
+              commissionPaise: a.commissionPaise,
+              netPaise: a.netPaise,
             })),
           });
           await db.earning.updateMany({
@@ -370,6 +409,8 @@ export class PaymentsService {
     const job = await this.jobLite(jobId);
     const earnings = await this.prisma.earning.findMany({ where: { jobId, status: 'PENDING' } });
     if (earnings.length === 0) return { eligible: 0, cancelled: 0 };
+    // Fail closed: an unconfigured/invalid policy must never price work silently.
+    const policy = await this.currentPolicy();
     const minutes = await this.approvedMinutes([jobId]);
     const approvedDays = await this.prisma.attendanceRecord.groupBy({
       by: ['workerProfileId'],
@@ -380,6 +421,7 @@ export class PaymentsService {
 
     let eligible = 0;
     let cancelled = 0;
+    const pricedAt = new Date();
     for (const e of earnings) {
       const approvedMinutes = minutes.get(`${jobId}:${e.workerProfileId}`) ?? 0;
       const days = daysByWorker.get(e.workerProfileId.toString()) ?? 0;
@@ -390,17 +432,99 @@ export class PaymentsService {
       if (amount <= 0n) {
         await this.prisma.earning.update({
           where: { id: e.id },
-          data: { status: 'CANCELLED', adjustmentReason: 'No approved attendance' },
+          data: {
+            status: 'CANCELLED',
+            amountPaise: 0n,
+            grossPaise: 0n,
+            commissionPaise: 0n,
+            netPayablePaise: 0n,
+            commissionRateBp: policy.rateBp,
+            commissionPolicyVersion: policy.policyVersion,
+            pricedAt,
+            adjustmentReason: 'No approved attendance',
+          },
         });
         cancelled += 1;
       } else {
+        const alloc = splitGross(amount, policy.rateBp);
         await this.prisma.earning.update({
           where: { id: e.id },
-          data: { status: 'ELIGIBLE', amountPaise: amount },
+          data: {
+            status: 'ELIGIBLE',
+            amountPaise: alloc.grossPaise,
+            grossPaise: alloc.grossPaise,
+            commissionRateBp: policy.rateBp,
+            commissionPaise: alloc.commissionPaise,
+            netPayablePaise: alloc.netPaise,
+            commissionPolicyVersion: policy.policyVersion,
+            pricedAt,
+          },
         });
         eligible += 1;
       }
     }
     return { eligible, cancelled };
+  }
+
+  /**
+   * Q1=A: attendance corrections are allowed only while the earning is still
+   * un-locked (PENDING/ELIGIBLE). Once APPROVED the amount is frozen.
+   * Repricing reuses the SNAPSHOTTED rate (a correction changes work, not the
+   * agreed commission) and is fully audited.
+   */
+  async repriceEarningForWorker(jobId: bigint, workerProfileId: bigint): Promise<void> {
+    const earning = await this.prisma.earning.findUnique({
+      where: { jobId_workerProfileId: { jobId, workerProfileId } },
+    });
+    if (!earning) return;
+    if (earning.status !== 'ELIGIBLE') return; // PENDING finalizes later; locked states are guarded upstream
+
+    const job = await this.jobLite(jobId);
+    const minutes = (await this.approvedMinutes([jobId], [workerProfileId])).get(`${jobId}:${workerProfileId}`) ?? 0;
+    const approvedDays = await this.prisma.attendanceRecord.count({
+      where: { jobId, workerProfileId, status: 'APPROVED' },
+    });
+    const gross = computeEarningAmount(job.payType, job.payAmountPaise, {
+      approvedDays,
+      approvedMinutes: minutes,
+    });
+    const rateBp = earning.commissionRateBp ?? (await this.currentPolicy()).rateBp;
+    const alloc = gross > 0n ? splitGross(gross, rateBp) : { grossPaise: 0n, commissionPaise: 0n, netPaise: 0n };
+    const before = {
+      status: earning.status,
+      amountPaise: earning.amountPaise.toString(),
+      commissionPaise: earning.commissionPaise?.toString() ?? null,
+      netPayablePaise: earning.netPayablePaise?.toString() ?? null,
+    };
+    await this.prisma.earning.update({
+      where: { id: earning.id },
+      data:
+        gross > 0n
+          ? {
+              amountPaise: alloc.grossPaise,
+              grossPaise: alloc.grossPaise,
+              commissionPaise: alloc.commissionPaise,
+              netPayablePaise: alloc.netPaise,
+              commissionRateBp: rateBp,
+              pricedAt: new Date(),
+            }
+          : { status: 'CANCELLED', amountPaise: 0n, grossPaise: 0n, commissionPaise: 0n, netPayablePaise: 0n, pricedAt: new Date() },
+    });
+    await this.prisma.auditLog.create({
+      data: {
+        actorRole: 'SYSTEM',
+        action: 'EARNING_REPRICED',
+        entityType: 'EARNING',
+        entityPublicId: earning.publicId,
+        beforeJson: before as never,
+        afterJson: {
+          status: gross > 0n ? 'ELIGIBLE' : 'CANCELLED',
+          amountPaise: alloc.grossPaise.toString(),
+          commissionPaise: alloc.commissionPaise.toString(),
+          netPayablePaise: alloc.netPaise.toString(),
+          commissionRateBp: rateBp,
+        } as never,
+      },
+    });
   }
 }

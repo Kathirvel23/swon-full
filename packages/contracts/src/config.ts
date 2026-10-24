@@ -58,7 +58,16 @@ export const catalogOutputSchema = z.object({
       nameTa: z.string().nullish(),
     }),
   ),
-  skills: z.array(z.object({ publicId: publicIdSchema, code: z.string(), name: z.string() })),
+  skills: z.array(
+    z.object({
+      publicId: publicIdSchema,
+      code: z.string(),
+      name: z.string(),
+      // Grouping for the field-of-work picker (skills may be uncategorised).
+      categoryId: publicIdSchema.nullish(),
+      categoryName: z.string().nullish(),
+    }),
+  ),
   categories: z.array(z.object({ publicId: publicIdSchema, code: z.string(), name: z.string() })),
 });
 export type CatalogOutput = z.infer<typeof catalogOutputSchema>;

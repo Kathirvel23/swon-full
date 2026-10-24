@@ -4,6 +4,13 @@ import { latSchema, lngSchema, publicIdSchema, roleSchema } from './common.js';
  * /me, /workers, /employers — own-account & profile operations (§14 rows 2–4).
  * UI hiding is UX only: every mutation is self-scoped server-side (§15).
  */
+/**
+ * Worker engagement preference — mutually exclusive on the minimal profile.
+ * `DAILY`    — daily wage work: paid per day, regular/ongoing.
+ * `CONTRACT` — contract/shift work: fixed period (project, event, weekend).
+ * Optional in the API (existing profiles predate it); the app asks for a choice.
+ */
+export const workerWorkTypeSchema = z.enum(['DAILY', 'CONTRACT']);
 // ---------------------------------------------------------------------------
 // Worker profile
 // ---------------------------------------------------------------------------
@@ -16,6 +23,7 @@ export const workerProfilePatchSchema = z
     experienceYears: z.number().int().min(0).max(50).optional(),
     photoUploadTicket: z.string().optional(), // result of presign flow (§14 file rules)
     openToWork: z.boolean().optional(),
+    workType: workerWorkTypeSchema.optional(),
 })
     .refine((v) => Object.keys(v).length > 0, 'Empty patch');
 export const skillsInputSchema = z.object({
@@ -48,6 +56,7 @@ export const workerProfileDtoSchema = z.object({
     bio: z.string().nullish(),
     experienceYears: z.number().int().nullish(),
     openToWork: z.boolean(),
+    workType: workerWorkTypeSchema.nullish(),
     skills: z.array(z.object({ skillId: publicIdSchema, name: z.string(), yearsHint: z.number().int().nullish() })),
     avgRatingMilli: z.number().int(),
     ratingsCount: z.number().int(),
@@ -127,7 +136,10 @@ export const onboardInputSchema = z.discriminatedUnion('role', [
         city: z.string().min(2).max(60).optional(),
         areaId: publicIdSchema.optional(),
         bio: z.string().max(500).optional(),
-        experienceYears: z.number().int().min(0).max(50).optional(),
+        // Field of work — up to 3 skills chosen at onboarding (catalog skills).
+        skills: z.array(publicIdSchema).max(3).optional(),
+        // Engagement preference — mutually exclusive (see workerWorkTypeSchema).
+        workType: workerWorkTypeSchema.optional(),
     }),
     z.object({
         role: z.literal('employer'),
@@ -141,3 +153,11 @@ export const onboardInputSchema = z.discriminatedUnion('role', [
         gstin: z.string().length(15).nullish(),
     }),
 ]);
+/**
+ * Self-serve account deletion (Play Store requirement, 2026-10-23).
+ * The literal makes an accidental call impossible: the client must send
+ * `{ "confirm": "DELETE" }` after an explicit user confirmation.
+ */
+export const deleteAccountInputSchema = z.object({
+    confirm: z.literal('DELETE'),
+});

@@ -1,0 +1,860 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SWON — Current App UI (interactive prototype)</title>
+<!--
+  SWON CURRENT-APP UI PROTOTYPE — 2026-10-11 (post audit/polish build)
+  Shows EVERY screen of the shipped Expo app (37 routes) + the admin console,
+  using the exact live design system: tokens from src/constants/theme.ts,
+  chrome from components/screen.tsx, tab bars from components/TabBar.tsx,
+  copy from src/i18n/strings.ts. Interactive: login→OTP→role→onboarding→home,
+  tab bars, back buttons, bottom-sheet states, admin OTP sign-in.
+  Photos: bundled CC-licensed assets (Mobile App/assets/jobs — see CREDITS.md).
+  Demo data only (prototype); the app itself uses the production API.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Manrope:wght@400..800&display=swap" rel="stylesheet">
+<style>
+/* ============ TOKENS — verbatim from Mobile App/src/constants/theme.ts (light) ============ */
+:root{
+  --primary:#0F766E; --primary-dark:#115E59; --primary-deep:#0B4540; --primary-light:#CCFBF1; --tint:#EFFCF9;
+  --success:#15803D; --warning:#B45309; --danger:#B91C1C; --info:#1D4ED8;
+  --canvas:#F6F3EC; --card:#FFFFFF; --line:#EFEAE0; --border:#E4DDD0; --selected:#EAE4D7;
+  --text:#10201E; --muted:#4F5F5C; --on-brand:#FFFFFF; --on-brand-soft:rgba(255,255,255,.82);
+  --orange:#F97316; --amber:#F59E09; --yellow:#FDE047; --coral:#EF5B47; --green:#16A34A; --blue:#2563EB; --lav:#8B7CF6;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
+  --r-sm:8px; --r-md:12px; --r-btn:14px; --r-lg:18px; --r-xl:24px; --r-2xl:30px; --r-pill:999px;
+  --shadow-card:0 1px 3px rgba(16,32,30,.10);
+  --shadow-lift:0 12px 26px -14px rgba(16,32,30,.35);
+  --shadow-btn:0 8px 18px -8px rgba(15,118,110,.55);
+  --shadow-pop:0 18px 40px -16px rgba(11,69,64,.55);
+  --shadow-bar:0 -8px 20px -14px rgba(16,32,30,.35);
+  --g-teal:linear-gradient(135deg,#0F766E 0%,#0B4540 100%);
+  --g-deep:linear-gradient(160deg,#0B4540 0%,#10201E 120%);
+  --g-warm:linear-gradient(135deg,#F97316 0%,#F59E0B 100%);
+  --g-money:linear-gradient(135deg,#16A34A 0%,#0F766E 100%);
+  --g-sun:linear-gradient(135deg,#FDE047 0%,#F97316 100%);
+  --g-home:radial-gradient(120% 90% at 85% 0%,rgba(249,115,22,.28) 0%,rgba(249,115,22,0) 45%),linear-gradient(160deg,#0F766E 0%,#0B4540 78%);
+  --font:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --display:"Bricolage Grotesque","Manrope",system-ui,sans-serif;
+  --motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 130'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.14' stroke-width='7' stroke-linecap='round'%3E%3Cpath d='M8 108 Q80 44 192 34'/%3E%3Cpath d='M44 122 Q106 66 194 64'/%3E%3Cpath d='M88 130 Q134 92 196 96'/%3E%3C/g%3E%3C/svg%3E");
+  --disabled:#A7BDB9; --scrim:rgba(16,32,30,.45); --danger-soft:#FEE2E2; --warn-soft:#FFF7ED; --coral-soft:#FFF1ED;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:var(--font);background:#1a2422;color:var(--text);display:flex;overflow:hidden}
+
+/* ============ SIDEBAR INDEX ============ */
+#idx{width:280px;min-width:280px;height:100%;overflow-y:auto;background:#10201E;color:#CBE3DF;padding:18px 14px 40px}
+#idx h1{font-family:var(--display);font-weight:800;font-size:19px;color:#fff;margin:2px 4px 2px}
+#idx .sub{font-size:11.5px;color:#7FA39D;margin:0 4px 14px;line-height:1.5}
+#idx .grp{font-size:10.5px;font-weight:800;letter-spacing:1px;color:#5F8B84;margin:16px 6px 6px;text-transform:uppercase}
+#idx a{display:flex;justify-content:space-between;gap:8px;align-items:baseline;padding:7px 10px;border-radius:10px;color:#CBE3DF;text-decoration:none;font-size:13px;font-weight:600;cursor:pointer}
+#idx a:hover{background:#1B312E;color:#fff}
+#idx a.on{background:var(--primary);color:#fff}
+#idx a small{color:#6E948E;font-weight:500;font-size:10.5px;white-space:nowrap}
+#idx a.on small{color:#BFE8E2}
+
+/* ============ STAGE + PHONE ============ */
+#stage{flex:1;height:100%;display:flex;align-items:center;justify-content:center;padding:26px;overflow:auto;background:radial-gradient(120% 90% at 85% 0%,rgba(249,115,22,.10) 0%,rgba(249,115,22,0) 45%),#1a2422}
+.phone{width:393px;height:852px;background:#000;border-radius:52px;padding:11px;box-shadow:0 40px 90px -30px rgba(0,0,0,.8);flex:none}
+.viewport{position:relative;width:100%;height:100%;border-radius:42px;overflow:hidden;background:var(--canvas);display:flex;flex-direction:column}
+.statusbar{height:44px;min-height:44px;background:var(--primary-deep);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 26px;font-size:13px;font-weight:700}
+.statusbar .dots{display:flex;gap:5px;align-items:center}
+.statusbar i{font-style:normal;opacity:.9;font-size:12px}
+#scr{flex:1;overflow-y:auto;overflow-x:hidden;position:relative;scrollbar-width:none}
+#scr::-webkit-scrollbar{display:none}
+
+/* ============ APP CHROME — components/screen.tsx ============ */
+.topbar{position:relative;overflow:hidden;background:var(--primary);background-image:var(--g-teal);padding:10px 16px 16px;border-radius:0 0 var(--r-xl) var(--r-xl);color:var(--on-brand)}
+.topbar::after{content:"";position:absolute;right:-26px;top:-34px;width:210px;height:130px;background:var(--motif) no-repeat;background-size:contain}
+.topbar .ttl{font-family:var(--display);font-weight:800;font-size:21px;line-height:26px;margin:0;position:relative;z-index:1}
+.topbar .row{display:flex;align-items:center;gap:8px;position:relative;z-index:1}
+.topbar .row .c{flex:1;min-width:0}
+.topbar .sub{font-size:13px;color:var(--on-brand-soft);font-weight:600;margin-top:1px}
+.topbar .iconbtn{width:44px;height:44px;min-width:44px;border:0;background:transparent;color:#fff;font-size:21px;cursor:pointer;border-radius:var(--r-md);display:flex;align-items:center;justify-content:center}
+.topbar .iconbtn:hover{background:var(--onBrandSurface,rgba(255,255,255,.16))}
+.topbar .glass{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);border-radius:var(--r-pill)}
+.content{padding:16px;display:flex;flex-direction:column;gap:16px;padding-bottom:96px}
+.content.tabbed{padding-bottom:80px}
+.content.bleed{padding:0;height:100%;display:block}
+
+/* ============ COMPONENTS — components/screen.tsx + ui.tsx ============ */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r-lg);padding:16px;box-shadow:var(--shadow-card)}
+.card .ct{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin:0 0 8px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:13px 16px;border-radius:var(--r-btn);border:0;font-family:var(--font);font-size:16px;font-weight:800;letter-spacing:.2px;cursor:pointer;width:100%;transition:transform .14s ease,opacity .14s ease}
+.btn:active{transform:translateY(1px) scale(.99);opacity:.96}
+.btn.lg{min-height:56px;font-size:18px}
+.btn.primary{background:var(--primary);color:#fff;box-shadow:var(--shadow-btn)}
+.btn.secondary{background:var(--card);color:var(--text);border:1.5px solid var(--border);box-shadow:var(--shadow-card)}
+.btn.ghost{background:transparent;color:var(--muted)}
+.btn.danger{background:var(--danger-soft);color:var(--danger)}
+.btn.warm{background:var(--orange);color:#fff;box-shadow:var(--shadow-lift)}
+.btn.money{background:var(--green);color:#fff;box-shadow:var(--shadow-lift)}
+.btn.onDark{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.35)}
+.btn[disabled]{background:var(--disabled);color:#fff;box-shadow:none;cursor:not-allowed}
+.btnrow{display:flex;gap:8px}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:var(--r-pill);font-size:12px;font-weight:800;white-space:nowrap}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:var(--r-pill);border:1.5px solid var(--border);background:var(--card);font-size:13.5px;font-weight:700;color:var(--text);cursor:pointer;white-space:nowrap}
+.chip.on{background:var(--tint);border-color:var(--primary);color:var(--primary-dark)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.field{display:flex;flex-direction:column;gap:6px}
+.field .fl{font-size:13px;font-weight:700;color:var(--text)}
+.field .fb{display:flex;align-items:center;gap:8px;min-height:52px;background:var(--canvas);border:1.5px solid var(--border);border-radius:var(--r-btn);padding:0 14px}
+.field .fb.focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(15,118,110,.18);background:var(--card)}
+.field .fb.err{border-color:var(--danger)}
+.field .fb .pfx{font-weight:800;color:var(--muted);font-size:16px}
+.field input,.field textarea{flex:1;border:0;outline:0;background:transparent;font-family:var(--font);font-size:16px;color:var(--text);min-width:0}
+.field .hint{font-size:12.5px;color:var(--muted)}
+.field .errmsg{display:flex;gap:5px;align-items:center;font-size:12.5px;color:var(--danger);font-weight:600}
+.rowitem{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.rowitem:last-child{border-bottom:0}
+.rowitem .g{flex:1;min-width:0}
+.rowitem .t{font-size:15.5px;font-weight:700}
+.rowitem .s{font-size:13px;color:var(--muted);margin-top:2px;line-height:1.4}
+.muted{color:var(--muted)}
+.cap{font-size:12px;font-weight:600;color:var(--muted)}
+.body{font-size:16px;line-height:24px}
+.sm{font-size:14px;line-height:20px}
+.b{font-weight:700}
+.xl{font-family:var(--display);font-weight:800;font-size:22px;line-height:28px}
+.mega{font-family:var(--display);font-weight:800;font-size:44px;line-height:48px}
+.hero-amt{font-family:var(--display);font-weight:800;font-size:34px;line-height:40px}
+.avatar{width:44px;height:44px;border-radius:var(--r-pill);background:var(--primary-light);color:var(--primary-dark);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;flex:none;overflow:hidden}
+.avatar.lg{width:72px;height:72px;font-size:26px}
+.avatar.sm{width:34px;height:34px;font-size:13px}
+.divider{height:1px;background:var(--line)}
+.banner{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:var(--r-md);font-size:13.5px;font-weight:600;line-height:1.5}
+.banner.warn{background:var(--warn-soft);color:var(--warning)}
+.banner.info{background:var(--tint);color:var(--primary-dark)}
+.banner.danger{background:var(--danger-soft);color:var(--danger)}
+.banner b{font-weight:800}
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:40px 24px;color:var(--muted)}
+.empty .ic{width:64px;height:64px;border-radius:var(--r-pill);background:var(--tint);color:var(--primary);display:flex;align-items:center;justify-content:center;font-size:28px}
+.skel{background:linear-gradient(90deg,#E2E8F0 25%,#EDF2F7 37%,#E2E8F0 63%);background-size:400% 100%;animation:sk 1.4s infinite;border-radius:var(--r-md)}
+@keyframes sk{0%{background-position:100% 50%}100%{background-position:0 50%}}
+.toggle{width:50px;height:30px;border-radius:var(--r-pill);background:var(--selected);position:relative;cursor:pointer;flex:none;transition:background .2s}
+.toggle::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:var(--shadow-card);transition:left .2s}
+.toggle.on{background:var(--primary)}
+.toggle.on::after{left:23px}
+.stars{display:flex;gap:6px;font-size:30px;cursor:pointer}
+.stars span{color:var(--selected)}
+.stars span.on{color:var(--amber)}
+.tag{display:inline-block;padding:6px 12px;border-radius:var(--r-pill);border:1.5px solid var(--border);background:var(--card);font-size:13px;font-weight:700;cursor:pointer}
+.tag.on{background:var(--tint);border-color:var(--primary);color:var(--primary-dark)}
+.jobcard{background:var(--card);border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--shadow-card);cursor:pointer}
+.jobcard .ph{height:104px;background:#DDE7E4 center/cover no-repeat;position:relative}
+.jobcard .ph .pill{position:absolute;top:10px;left:10px}
+.jobcard .bd{padding:12px 14px 14px}
+.jobcard .pay{font-family:var(--display);font-weight:800;font-size:18px;color:var(--green)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mini{background:var(--card);border:1px solid var(--border);border-radius:var(--r-lg);padding:14px;box-shadow:var(--shadow-card)}
+.mini .ic{width:38px;height:38px;border-radius:var(--r-md);display:flex;align-items:center;justify-content:center;font-size:18px;margin-bottom:8px}
+.mini .t{font-size:14.5px;font-weight:800}
+.mini .s{font-size:12px;color:var(--muted);margin-top:2px}
+
+/* ============ TAB BAR — components/TabBar.tsx ============ */
+.tabbar{position:absolute;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);box-shadow:var(--shadow-bar);padding:7px 4px 22px;z-index:5}
+.tabbar button{flex:1;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;padding:0;font-family:var(--font)}
+.tabbar .gl{width:56px;height:28px;border-radius:var(--r-pill);display:flex;align-items:center;justify-content:center;font-size:20px;color:var(--muted);transition:background .14s}
+.tabbar button.on .gl{background:var(--primary-light);color:var(--primary-dark)}
+.tabbar .lb{font-size:10.5px;font-weight:600;color:var(--muted)}
+.tabbar button.on .lb{font-weight:800;color:var(--primary-dark)}
+
+/* ============ MAP STAGE (explore) ============ */
+.mapstage{position:absolute;inset:0;background:
+  repeating-linear-gradient(0deg,transparent 0 54px,rgba(16,32,30,.06) 54px 57px),
+  repeating-linear-gradient(90deg,transparent 0 72px,rgba(16,32,30,.06) 72px 75px),
+  linear-gradient(160deg,#E9EFE7 0%,#DFE9E4 60%,#D6E3DE 100%)}
+.mapstage::before{content:"";position:absolute;left:-10%;top:18%;width:120%;height:34px;background:rgba(37,99,235,.14);transform:rotate(-9deg);border-radius:20px}
+.mapstage::after{content:"";position:absolute;left:30%;top:-5%;width:30px;height:110%;background:rgba(37,99,235,.10);transform:rotate(7deg);border-radius:20px}
+.area{position:absolute;background:rgba(15,118,110,.08);border:1.5px dashed rgba(15,118,110,.25);border-radius:18px;padding:8px 12px;font-size:12px;font-weight:800;color:var(--primary-dark)}
+.pin{position:absolute;transform:translate(-50%,-100%);cursor:pointer;filter:drop-shadow(0 4px 6px rgba(16,32,30,.35));z-index:2}
+.pin .bub{background:var(--card);border:2.5px solid var(--primary);color:var(--primary-dark);font-weight:800;font-size:13px;padding:7px 11px;border-radius:var(--r-pill);white-space:nowrap;display:flex;gap:5px;align-items:center}
+.pin.hot .bub{border-color:var(--orange);color:var(--orange)}
+.pin.sel .bub{background:var(--primary);color:#fff}
+.pin::after{content:"";display:block;width:0;height:0;margin:2px auto 0;border:6px solid transparent;border-top-color:var(--primary)}
+.pin.hot::after{border-top-color:var(--orange)}
+.mapfab{position:absolute;right:14px;width:48px;height:48px;border-radius:var(--r-pill);background:var(--card);border:1px solid var(--border);box-shadow:var(--shadow-lift);display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer;z-index:3}
+.lochip{position:absolute;left:14px;display:flex;gap:6px;align-items:center;background:var(--card);border:1px solid var(--border);box-shadow:var(--shadow-card);border-radius:var(--r-pill);padding:9px 14px;font-size:13px;font-weight:700;z-index:3}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:var(--r-xl) var(--r-xl) 0 0;box-shadow:var(--shadow-pop);z-index:4;display:flex;flex-direction:column;transition:height .22s cubic-bezier(.22,.8,.36,1)}
+.sheet .grip{width:40px;height:5px;border-radius:3px;background:var(--selected);margin:10px auto 4px;cursor:pointer}
+.sheet .shead{padding:2px 16px 10px;display:flex;flex-direction:column;gap:10px}
+.sheet .sbody{flex:1;overflow-y:auto;padding:0 16px 20px;display:flex;flex-direction:column;gap:12px;scrollbar-width:none}
+.sheet .sbody::-webkit-scrollbar{display:none}
+.searchbox{display:flex;align-items:center;gap:8px;background:var(--canvas);border:1.5px solid var(--border);border-radius:var(--r-btn);padding:12px 14px;font-size:15px;color:var(--muted);font-weight:600}
+
+/* ============ LOGIN (auth/login.tsx — polished) ============ */
+.authroot{min-height:100%;background:linear-gradient(160deg,var(--tint) 0%,var(--canvas) 55%);padding:34px 24px 40px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.wordmark{height:46px;filter:drop-shadow(0 2px 6px rgba(11,69,64,.25))}
+.eyebrow{font-size:11.5px;font-weight:800;letter-spacing:2px;color:var(--primary);margin:2px 0 0}
+.hl{font-family:var(--display);font-weight:800;font-size:23px;line-height:28px;text-align:center;margin:0}
+.subline{font-size:14px;color:var(--muted);margin:0;text-align:center;font-weight:600}
+.circles{display:flex;gap:10px;margin:6px 0 2px}
+.circles .c{width:56px;height:56px;border-radius:50%;background:#cfd8d5 center/cover no-repeat;border:3px solid #fff;box-shadow:var(--shadow-card)}
+.circles .c:nth-child(2){width:68px;height:68px;border-color:var(--primary-light)}
+.trustline{font-size:12px;color:var(--muted);text-align:center;font-weight:600;margin:4px 0 0}
+.kycpill{display:inline-flex;gap:6px;align-items:center;background:var(--tint);border:1.5px solid var(--primary-light);color:var(--primary-dark);font-size:12px;font-weight:800;padding:7px 13px;border-radius:var(--r-pill)}
+.authcard{width:100%;background:var(--card);border:1px solid var(--border);border-radius:var(--r-2xl);padding:24px 22px;box-shadow:var(--shadow-lift);display:flex;flex-direction:column;gap:14px}
+.authcard .phone-in input{font-size:18px;font-weight:700;letter-spacing:.5px}
+.otpboxes{display:flex;gap:8px;justify-content:center;margin:6px 0}
+.otpboxes .b6{width:46px;height:56px;border:1.5px solid var(--border);border-radius:var(--r-btn);background:var(--canvas);display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:800;font-size:26px}
+.otpboxes .b6.on{border-color:var(--primary);background:var(--card)}
+.resent{display:flex;gap:6px;align-items:center;justify-content:center;color:var(--success);font-size:13.5px;font-weight:800}
+.rolecard{flex:1;background:var(--card);border:1.5px solid var(--border);border-radius:var(--r-lg);padding:20px 16px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;text-align:center;box-shadow:var(--shadow-card)}
+.rolecard.onw{border-color:var(--primary);background:var(--tint)}
+.rolecard.onh{border-color:var(--coral);background:var(--coral-soft)}
+.rolecard .ic{width:56px;height:56px;border-radius:var(--r-lg);display:flex;align-items:center;justify-content:center;font-size:26px;background:var(--primary-light);color:var(--primary-dark)}
+.rolecard.host .ic{background:var(--coral-soft);color:var(--coral)}
+
+/* ============ ADMIN (desktop frame) ============ */
+.desk{position:absolute;inset:0;background:#F1F5F9;display:flex;flex-direction:column;font-size:13px}
+.deskbar{height:40px;background:#0B1720;color:#94A3B8;display:flex;align-items:center;gap:8px;padding:0 14px;font-size:12px;font-weight:700}
+.deskbar .dot{width:11px;height:11px;border-radius:50%}
+.deskbody{flex:1;display:flex;min-height:0}
+.deskside{width:172px;background:var(--card);border-right:1px solid var(--border);padding:12px 10px;display:flex;flex-direction:column;gap:2px}
+.deskside .lg{font-family:var(--display);font-weight:800;font-size:16px;color:var(--primary-dark);padding:6px 10px 12px}
+.deskside a{padding:8px 10px;border-radius:var(--r-sm);font-weight:700;color:var(--muted);cursor:pointer}
+.deskside a.on{background:var(--tint);color:var(--primary-dark)}
+.deskpage{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.dtable{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden}
+.dtable th{background:#F8FAFC;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);padding:9px 12px;border-bottom:1px solid var(--border)}
+.dtable td{padding:10px 12px;border-bottom:1px solid var(--line);font-weight:600}
+.dtable tr:last-child td{border-bottom:0}
+.donut{width:120px;height:120px;border-radius:50%;background:conic-gradient(var(--primary) 0 46%,var(--blue) 46% 68%,var(--amber) 68% 86%,var(--green) 86% 100%);position:relative}
+.donut::after{content:"";position:absolute;inset:26px;background:var(--card);border-radius:50%}
+.legend{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:6px}
+.bars{display:flex;align-items:flex-end;gap:10px;height:90px}
+.bars .bar{flex:1;background:var(--primary);border-radius:6px 6px 0 0;position:relative}
+.bars .bar span{position:absolute;top:-18px;left:0;right:0;text-align:center;font-size:10.5px;font-weight:800;color:var(--muted)}
+.bars .bar i{position:absolute;bottom:-18px;left:0;right:0;text-align:center;font-style:normal;font-size:10px;color:var(--muted)}
+
+/* misc */
+.toast{position:absolute;left:50%;transform:translateX(-50%);bottom:110px;background:#10201E;color:#fff;padding:11px 18px;border-radius:var(--r-pill);font-size:13.5px;font-weight:700;box-shadow:var(--shadow-pop);z-index:9;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+.scrim{position:absolute;inset:0;background:var(--scrim);z-index:7;display:flex;align-items:flex-end}
+.modal{background:var(--card);border-radius:var(--r-xl) var(--r-xl) 0 0;padding:20px;box-shadow:var(--shadow-pop);display:flex;flex-direction:column;gap:12px;max-height:78%;overflow-y:auto}
+.fab{position:absolute;right:16px;bottom:96px;width:56px;height:56px;border-radius:var(--r-pill);background:var(--primary);color:#fff;font-size:26px;border:0;box-shadow:var(--shadow-btn);display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:6}
+.note{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);background:rgba(255,255,255,.08);color:#9FC4BE;font-size:11px;padding:6px 14px;border-radius:var(--r-pill);backdrop-filter:blur(4px)}
+</style>
+</head>
+<body>
+<aside id="idx">
+  <h1>SWON — Current App UI</h1>
+  <p class="sub">Interactive prototype · 2026-10-11 build · exact live tokens, chrome &amp; copy. Demo data only.</p>
+  <div id="nav"></div>
+</aside>
+<main id="stage">
+  <div class="phone">
+    <div class="viewport">
+      <div class="statusbar"><span>9:41</span><span class="dots"><i>&#9679;&#9679;&#9679;&#9679;</i><i>&#128246;</i><i>&#128267; 96%</i></span></div>
+      <div id="scr"></div>
+      <div id="tabs"></div>
+      <div class="toast" id="toast"></div>
+    </div>
+  </div>
+  <div class="note">Prototype — buttons navigate between real screen designs; demo data never touches the production API.</div>
+</main>
+
+<script>
+/* ================= helpers (mirror components) ================= */
+const IMG="../Mobile%20App/assets/jobs/", BRAND="../Mobile%20App/assets/brand/";
+const photo={construction:IMG+"construction.jpg",warehouse:IMG+"warehouse.jpg",event:IMG+"event.jpg",delivery:IMG+"delivery.jpg",cleaning:IMG+"cleaning.jpg",hospitality:IMG+"hospitality.jpg"};
+const ST={DRAFT:["#475569","#F1F5F9"],OPEN:["#15803D","#DCFCE7"],HIRING:["#B45309","#FEF3C7"],FILLED:["#115E59","#CCFBF1"],CANCELLED:["#B91C1C","#FEE2E2"],COMPLETED:["#1D4ED8","#DBEAFE"],PENDING:["#475569","#F1F5F9"],ACTIVE:["#15803D","#DCFCE7"],ELIGIBLE:["#115E59","#CCFBF1"],PAID:["#15803D","#DCFCE7"],REJECTED:["#B91C1C","#FEE2E2"],NO_SHOW:["#B91C1C","#FEE2E2"],SUSPENDED:["#B91C1C","#FEE2E2"],APPLIED:["#0B4540","#CCFBF1"],SHORTLISTED:["#2563EB","#DBEAFE"],WAITLISTED:["#B45309","#FEF3C7"],HIRED:["#15803D","#DCFCE7"],WITHDRAWN:["#4F5F5C","#EFEAE0"],EXPIRED:["#4F5F5C","#EFEAE0"],RELEASED:["#4F5F5C","#EFEAE0"],NOT_STARTED:["#B45309","#FEF3C7"],CHECKED_IN:["#15803D","#DCFCE7"],CHECKED_OUT:["#1D4ED8","#DBEAFE"],APPROVED:["#15803D","#DCFCE7"],PROCESSING:["#1D4ED8","#DBEAFE"],FAILED:["#B91C1C","#FEE2E2"],ON_HOLD:["#B45309","#FEF3C7"],UNDER_REVIEW:["#2563EB","#DBEAFE"],RESOLVED:["#15803D","#DCFCE7"],VERIFIED:["#15803D","#DCFCE7"],SUBMITTED:["#1D4ED8","#DBEAFE"]};
+const pill=(s,l)=>{const c=ST[s]||ST.DRAFT;return `<span class="pill" style="background:${c[1]};color:${c[0]}">${l||s.replaceAll("_"," ")}</span>`};
+const topbar=(t,o={})=>`<div class="topbar">${o.back?`<div class="row"><button class="iconbtn" onclick="back()">&#8249;</button><div class="c"><h2 class="ttl">${t}</h2>${o.sub?`<div class="sub">${o.sub}</div>`:""}</div>${o.right||`<div style="width:44px"></div>`}</div>`:o.logo?`<div style="text-align:center;position:relative;z-index:1"><img class="wordmark" src="${BRAND}swon-wordmark-light.png" style="height:38px;margin-bottom:6px" onerror="this.style.display='none'"><h2 class="ttl" style="text-align:center">${t}</h2></div>`:(o.row?`<div class="row">${o.left||""}<div class="c"><h2 class="ttl">${t}</h2>${o.sub?`<div class="sub">${o.sub}</div>`:""}</div>${o.right||""}</div>`:`<h2 class="ttl">${t}</h2>`)}</div>`;
+const C=(t,b)=>`<div class="card">${t?`<p class="ct">${t}</p>`:""}${b}</div>`;
+const btn=(l,v="secondary",act="",lg=0,dis=0)=>`<button class="btn ${v} ${lg?"lg":""}" ${dis?"disabled":""} ${act?`onclick="${act}"`:""}>${l}</button>`;
+const fld=(l,v="",o={})=>`<div class="field"><span class="fl">${l}</span><div class="fb ${o.focus?"focus":""} ${o.err?"err":""}">${o.pfx?`<span class="pfx">${o.pfx}</span>`:""}<input value="${v}" placeholder="${o.ph||""}" ${o.type?`type="${o.type}"`:""}></div>${o.hint?`<span class="hint">${o.hint}</span>`:""}${o.err?`<span class="errmsg">&#9888; ${o.err}</span>`:""}</div>`;
+const area=(t,l,t2,t3)=>`<div class="area" style="left:${l};top:${t2}">${t}${t3?`<div style="font-weight:600;font-size:10.5px;color:var(--muted)">${t3}</div>`:""}</div>`;
+const pin=(x,y,txt,cls="")=>`<div class="pin ${cls}" style="left:${x};top:${y}"><div class="bub">${txt}</div></div>`;
+const jobCard=(o)=>`<div class="jobcard" onclick="go('${o.to||"jobdetail"}')"><div class="ph" style="background-image:url('${photo[o.img]}')">${o.status?pill(o.status,o.statusLabel):""}</div><div class="bd"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><div class="b" style="font-size:15.5px">${o.title}</div><div class="pay">${o.pay}</div></div><div class="sm muted" style="margin-top:3px">${o.where}</div>${o.meta?`<div class="cap" style="margin-top:6px">${o.meta}</div>`:""}</div></div>`;
+const toggle=(on=1,act="")=>`<div class="toggle ${on?"on":""}" ${act?`onclick="${act};this.classList.toggle('on')"`:""}></div>`;
+const initials=n=>n.split(" ").map(w=>w[0]).slice(0,2).join("").toUpperCase();
+
+/* tab bars — components/TabBar.tsx */
+const WT=[["home","&#8962;","Home","/worker"],["explore","&#9678;","Explore","/jobs"],["work","&#128188;","My Work","/attendance"],["earnings","&#128176;","Earnings","/earnings"],["profile","&#128100;","Profile","/worker/profile"]];
+const HT=[["home","&#8962;","Home","/employer"],["opportunities","&#9776;","Opportunities","/employer/jobs"],["workers","&#128101;","Workers","/employer/workers"],["payments","&#128179;","Payments","/employer/payments"],["profile","&#128100;","Profile","/employer/profile"]];
+const tabbar=(role,active)=>`<div class="tabbar">${(role==="host"?HT:WT).map(([k,i,l,h])=>`<button class="${k===active?"on":""}" onclick="tabGo('${h}')"><span class="gl">${i}</span><span class="lb">${l}</span></button>`).join("")}</div>`;
+
+/* toast + stack */
+let STACK=["login"];
+function toast(m){const t=document.getElementById("toast");t.textContent=m;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),1900)}
+function go(id,push=1){if(push&&S[id])STACK.push(id);render(id)}
+function back(){if(STACK.length>1)STACK.pop();render(STACK[STACK.length-1])}
+function tabGo(route){const id=routeTo[route];if(id){STACK=[id];render(id)}}
+function render(id){const scr=document.getElementById("scr");scr.scrollTop=0;const tb=typeof S[id].tabs==="function"?S[id].tabs():"";scr.innerHTML=(S[id]?S[id].html:"<p>missing</p>")+tb;document.getElementById("tabs").innerHTML="";syncNav(id)}
+
+/* ================= SCREENS ================= */
+const S={};
+
+/* ---------- AUTH ---------- */
+S.login={g:"Auth",html:`
+<div class="authroot">
+  <img class="wordmark" src="${BRAND}swon-wordmark.png" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'xl',textContent:'SWON'}))">
+  <p class="eyebrow">WORKER · OPPORTUNITY · HOST</p>
+  <h1 class="hl">Work Today.<br>A Better Tomorrow.</h1>
+  <p class="subline">Find work. Build trust. Get paid.</p>
+  <div class="circles">
+    <div class="c" style="background-image:url('${photo.delivery}')"></div>
+    <div class="c" style="background-image:url('${photo.construction}')"></div>
+    <div class="c" style="background-image:url('${photo.cleaning}')"></div>
+  </div>
+  <div class="authcard">
+    <div class="field phone-in"><span class="fl">Mobile number</span><div class="fb focus"><span class="pfx">+91</span><input value="" placeholder="98765 43210" inputmode="numeric"></div></div>
+    ${btn("Get OTP","primary","go('otp')",1)}
+    <p class="trustline">12,400+ workers · 3,200 opportunities this week · 4.8★ average trust</p>
+    <div style="text-align:center"><span class="kycpill">&#128737; KYC-protected marketplace</span></div>
+  </div>
+</div>`};
+
+S.otp={g:"Auth",html:`
+${topbar("Verify number",{back:1,sub:"+91 98765 43210"})}
+<div class="content">
+  <div class="card" style="text-align:center">
+    <p class="body muted" style="margin:4px 0 2px">Enter the 6-digit code sent to your phone</p>
+    <div class="otpboxes">${[4,8,1,3,0,""].map((d,i)=>`<div class="b6 ${d!==""?"on":""}">${d}</div>`).join("")}</div>
+    <div class="resent" id="resentRow" style="visibility:hidden">&#10003; New code sent</div>
+    <div class="cap" style="margin-top:8px">Resend code in <b style="color:var(--text)">00:28</b></div>
+    <div class="banner warn" style="margin-top:12px;text-align:left"><span>&#9889;</span><span><b>Dev mode:</b> your code is <b>481302</b> (OTP_SIM). In production it arrives by SMS.</span></div>
+  </div>
+  ${btn("Verify &amp; continue","primary","go('role')",1)}
+  ${btn("Change number","ghost","back()")}
+</div>`};
+
+S.role={g:"Auth",html:`
+${topbar("Who are you?",{logo:1})}
+<div class="content">
+  <p class="sm muted" style="text-align:center;margin:2px 0 6px">One account, one role — pick how you&#39;ll use SWON.</p>
+  <div style="display:flex;gap:12px">
+    <div class="rolecard onw" onclick="go('onboard')">
+      <div class="ic">&#128119;</div>
+      <div class="xl">I&#39;m a Worker</div>
+      <div class="sm muted">Find work, get bonded, get paid</div>
+      <div class="cap" style="margin-top:6px">Explore · Flight Requests · Attendance · Earnings</div>
+    </div>
+    <div class="rolecard host" onclick="toast('Host role — demo stays on Worker path')">
+      <div class="ic">&#127970;</div>
+      <div class="xl">I&#39;m a Host</div>
+      <div class="sm muted">Post work, bond crews, record payouts</div>
+      <div class="cap" style="margin-top:6px">Opportunities · Queue · Formation · Payments</div>
+    </div>
+  </div>
+</div>`};
+
+S.onboard={g:"Auth",html:`
+${topbar("Set up your profile",{back:1,sub:"Step 1 of 1"})}
+<div class="content">
+  ${C("",`
+    <div style="display:flex;gap:14px;align-items:center;margin-bottom:12px">
+      <div class="avatar lg">KS</div>
+      <div><div class="b">Add a photo</div><div class="sm muted">Hired workers are 3× more likely with one</div></div>
+    </div>
+    ${fld("Full name","Kathiravan S")}
+    ${fld("City","Chennai")}
+    ${fld("Area","Anna Nagar",{hint:"Exact address is never shared — area only (§18)."})}
+  `)}
+  ${C("About you",`<div class="field"><div class="fb" style="min-height:88px;align-items:flex-start;padding-top:12px"><textarea rows="3" placeholder="A line about your work experience"></textarea></div></div>`)}
+  ${btn("Save &amp; continue","primary","tabGo('/worker')",1)}
+</div>`};
+
+/* ---------- WORKER ---------- */
+S.home={g:"Worker",tabs:()=>tabbar("worker","home"),html:`
+${topbar("Your Flock",{row:1,left:`<div class="avatar">KS</div>`,sub:"Good morning, Kathiravan",right:`<button class="iconbtn glass" onclick="go('inbox')">&#128276;</button>`})}
+<div class="content tabbed">
+  <div class="searchbox" onclick="tabGo('/jobs')">&#128269; Search work, skills or location</div>
+  <div class="mini" style="background-image:var(--g-home);background-size:cover;border:0;color:#fff;padding:18px">
+    <div style="font-size:12.5px;font-weight:700;opacity:.85">THIS WEEK</div>
+    <div class="mega" style="color:#FDE047">&#8377;4,200</div>
+    <div style="font-size:13px;opacity:.9;font-weight:600">2 earning(s) · 1 not paid yet</div>
+    <div style="margin-top:10px">${btn("View earnings","onDark","tabGo('/earnings')")}</div>
+  </div>
+  <div style="display:flex;justify-content:space-between;align-items:center"><div class="xl">Recommended for you</div><span class="cap" style="color:var(--primary);font-weight:800">See all</span></div>
+  ${jobCard({img:"warehouse",title:"Warehouse loading crew",pay:"&#8377;700/day",where:"Guindy · 2.1 km · starts Mon",meta:"6 of 10 seats filled",to:"jobdetail"})}
+  ${jobCard({img:"event",title:"Exhibition setup helpers",pay:"&#8377;900/day",where:"Nungambakkam · 5.4 km",meta:"Matches your skills",to:"jobdetail"})}
+  <div class="xl">Nearby opportunities</div>
+  <div class="chips">${["All","Warehouse","Events","Delivery","Cleaning","Hospitality"].map((c,i)=>`<span class="chip ${i===0?"on":""}">${c}</span>`).join("")}</div>
+  ${jobCard({img:"delivery",title:"Food delivery riders",pay:"&#8377;25/hr",where:"T. Nagar · 3.8 km",to:"jobdetail"})}
+</div>`};
+
+S.explore={g:"Worker",tabs:()=>tabbar("worker","explore"),bleed:1,html:`
+<div style="position:absolute;inset:0;bottom:0">
+  <div class="mapstage"></div>
+  ${area("Anna Nagar","12%","16%","4 jobs")}${area("T. Nagar","55%","30%","7 jobs")}${area("Guindy","24%","62%","3 jobs")}
+  ${pin("30%","30%","&#8377;700 · 6 seats","sel")}${pin("64%","42%","&#8377;900","hot")}${pin("38%","68%","&#8377;25/hr")}${pin("72%","20%","&#8377;650 · 4 seats")}
+  <div class="lochip" style="top:12px">&#128205; Anna Nagar <span class="muted" style="font-weight:600">· 12 nearby</span></div>
+  <div class="mapfab" style="top:64px" title="Filters" onclick="openSheet('filters')">&#9776;</div>
+  <div class="mapfab" style="bottom:374px" title="Recenter">&#8982;</div>
+  <div class="sheet" id="sheet" style="height:290px;bottom:72px">
+    <div class="grip" onclick="cycleSheet()"></div>
+    <div class="shead">
+      <div class="searchbox">&#128269; Search work, skills or location</div>
+      <div class="chips">
+        <span class="chip on">&#8645; Soonest first</span>
+        <span class="chip">Pay: high to low</span>
+        <span class="chip">Warehouse</span><span class="chip">Events</span><span class="chip">+ Filter</span>
+      </div>
+    </div>
+    <div class="sbody">
+      ${jobCard({img:"warehouse",title:"Warehouse loading crew",pay:"&#8377;700/day",where:"Guindy · Same area · 6/10 seats",meta:"&#128994 WhiteWing Verified — ready to work",to:"jobdetail"})}
+      ${jobCard({img:"event",title:"Exhibition setup helpers",pay:"&#8377;900/day",where:"Nungambakkam · About 5 km away",to:"jobdetail"})}
+    </div>
+  </div>
+</div>`};
+
+S.jobdetail={g:"Worker",html:`
+<div style="position:relative;height:210px;background:#cfd8d5 center/cover no-repeat;background-image:linear-gradient(180deg,rgba(11,69,64,0) 40%,rgba(11,69,64,.55)),url('${photo.warehouse}')">
+  <button class="iconbtn" style="position:absolute;top:12px;left:12px;background:rgba(255,255,255,.92);border-radius:999px;width:42px;height:42px;box-shadow:var(--shadow-card)" onclick="back()">&#8249;</button>
+  <div style="position:absolute;bottom:12px;left:16px;right:16px;color:#fff">
+    ${pill("OPEN","Open for Flight Requests")}
+    <div class="xl" style="color:#fff;margin-top:6px">Warehouse loading crew</div>
+  </div>
+</div>
+<div class="content" style="padding-bottom:110px">
+  <div class="grid2">
+    ${C("",`<div class="cap">PAY</div><div class="hero-amt" style="color:var(--green)">&#8377;700</div><div class="cap">per day</div>`)}
+    ${C("",`<div class="cap">SEATS</div><div class="hero-amt">6/10</div><div class="cap">hired so far</div>`)}
+  </div>
+  <div class="chips">
+    <span class="chip on">&#10003; Matches your skills</span>
+    <span class="chip on">&#10003; Same area</span>
+    <span class="chip">&#128994 WhiteWing Verified — ready to work</span>
+  </div>
+  ${C("About the work",`<p class="body" style="margin:0">Load and sort parcels for a distribution centre. Morning shift with a 30-minute break. Gloves and trolley provided; closed footwear required.</p>`)}
+  ${C("Welfare provided",`<div class="rowitem"><span>&#128167;</span><div class="g"><div class="t">Drinking water on site</div></div></div><div class="rowitem"><span>&#127860;</span><div class="g"><div class="t">Lunch provided</div></div></div><div class="rowitem"><span>&#128652;</span><div class="g"><div class="t">Transport support after 8pm</div></div></div>`)}
+  ${C("Schedule",`<div class="rowitem"><div class="g"><div class="t">Mon 13 Oct – Fri 17 Oct</div><div class="s">09:00 – 18:00 · 5 work days</div></div></div><div class="rowitem"><div class="g"><div class="t">Anna Nagar (area only)</div><div class="s">&#128274; The full address is shared after you are hired</div></div></div>`)}
+  ${C("Host",`<div class="rowitem"><div class="avatar">SP</div><div class="g"><div class="t">Sri Power Logistics</div><div class="s">WhiteWing Verified host · 4.7★ · 38 opportunities done</div></div></div>`)}
+  <button class="btn secondary" onclick="go('complaints')">&#128683; Report this host</button>
+</div>
+<div style="position:absolute;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:12px 16px 26px;box-shadow:var(--shadow-bar);display:flex;gap:10px;align-items:center;z-index:6">
+  <div style="flex:1"><div class="hero-amt" style="color:var(--green);font-size:24px">&#8377;3,500</div><div class="cap">for the week</div></div>
+  <div style="flex:1.2">${btn("Send Flight Request","primary","toast('Flight Request sent ✓ — single-flight, one POST')",1)}</div>
+</div>`};
+
+S.apps={g:"Worker",tabs:()=>tabbar("worker","work"),html:`
+${topbar("My Flight Requests",{row:1,left:`<div style="width:44px"></div>`,right:`<button class="iconbtn glass" onclick="go('flash')">&#9889;</button>`})}
+<div class="content tabbed">
+  <div class="chips"><span class="chip on">Open (2)</span><span class="chip">All</span></div>
+  ${C("",`<div class="rowitem"><div class="g"><div class="t">Warehouse loading crew</div><div class="s">Sri Power Logistics · Guindy · Mon 13 Oct</div></div>${pill("SHORTLISTED","Shortlisted")}</div>
+  <div class="divider"></div>
+  <div class="rowitem"><div class="g"><div class="t">Exhibition setup helpers</div><div class="s">Culture Crew · Nungambakkam · Sat 11 Oct</div></div>${pill("APPLIED","Sent")}</div>`)}
+  ${C("Bonded",`<div class="rowitem"><div class="g"><div class="t">Cafeteria cleaning — night shift</div><div class="s">FreshSpace Facility · Adyar · seat confirmed</div></div>${pill("HIRED","Bonded")}</div>
+  <div class="btnrow" style="margin-top:10px">${btn("View attendance","secondary","tabGo('/attendance')")}${btn("Withdraw","danger","toast('Withdraw confirm dialog')")}</div>`)}
+</div>`};
+
+S.flash={g:"Worker",tabs:()=>tabbar("worker","work"),html:`
+${topbar("FlashMatch",{back:1,sub:"3 FlashMatch offers waiting for your answer"})}
+<div class="content">
+  ${C("",`<div style="display:flex;justify-content:space-between;align-items:center"><div><div class="t b" style="font-size:15.5px">Warehouse sorting — 2 people</div><div class="sm muted" style="margin-top:3px">Guindy · today 14:00–18:00 · &#8377;1,000</div></div>${pill("ON_HOLD","&#9203; 12 min left")}</div>
+  <div class="btnrow" style="margin-top:12px">${btn("Accept","primary","toast('Offer accepted — your Flight Request is in')")}${btn("Decline","secondary","toast('Offer declined')")}</div>`)}
+  ${C("",`<div style="display:flex;justify-content:space-between;align-items:center"><div><div class="t b" style="font-size:15.5px">Event crew — ticket scanning</div><div class="sm muted" style="margin-top:3px">Nungambakkam · Sat 09:00–17:00 · &#8377;1,400</div></div>${pill("PENDING","Waiting")}</div>
+  <div class="btnrow" style="margin-top:12px">${btn("Accept","primary","",0,1)}${btn("Decline","secondary","",0,1)}</div>`)}
+  ${C("Answered",`<div class="rowitem"><div class="g"><div class="t">Kitchen assist — dinner service</div><div class="s">T. Nagar · yesterday</div></div>${pill("ACTIVE","Accepted")}</div>`)}
+</div>`};
+
+S.attendance={g:"Worker",tabs:()=>tabbar("worker","work"),html:`
+${topbar("My Work",{row:1,left:`<div style="width:44px"></div>`})}
+<div class="content tabbed">
+  ${C("Today&#39;s shift",`
+    <div class="rowitem"><div class="g"><div class="t">Cafeteria cleaning — night shift</div><div class="s">FreshSpace Facility · Adyar · Shift 22:00–06:00</div></div>${pill("CHECKED_IN","Checked in")}</div>
+    <div class="grid2" style="margin-top:12px">
+      <div class="mini" style="box-shadow:none"><div class="cap">CHECKED IN AT</div><div class="xl">22:04</div></div>
+      <div class="mini" style="box-shadow:none"><div class="cap">MINUTES WORKED</div><div class="xl">318</div></div>
+    </div>
+    <div style="margin-top:12px">${btn("Check out","primary","toast('Checked out — 5h 18m worked')",1)}</div>
+    <p class="cap" style="text-align:center;margin:8px 0 0">Tap-marking works without a camera.</p>`)}
+  <div class="empty">
+    <div class="ic">&#128197;</div>
+    <div class="b">No shift tomorrow</div>
+    <div class="sm">Hired shifts appear here on the day.</div>
+  </div>
+</div>`};
+
+S.earnings={g:"Worker",tabs:()=>tabbar("worker","earnings"),html:`
+${topbar("My earnings",{row:1,left:`<div style="width:44px"></div>`})}
+<div class="content tabbed">
+  <div class="mini" style="background-image:var(--g-money);background-size:cover;border:0;color:#fff">
+    <div style="font-size:12.5px;font-weight:700;opacity:.85">TOTAL PAID</div>
+    <div class="mega">&#8377;18,900</div>
+    <div style="font-size:13px;opacity:.9;font-weight:600">3 paid opportunities · this month</div>
+  </div>
+  <div class="chips"><span class="chip on">All</span><span class="chip">Ready for approval</span><span class="chip">Approved</span><span class="chip">Paid</span></div>
+  ${C("",`
+  <div class="rowitem"><div class="g"><div class="t">Cafeteria cleaning — 5 days</div><div class="s">2,280 approved minutes · FreshSpace</div><div style="margin-top:6px">${pill("ELIGIBLE","Ready for approval")}</div></div><div class="b" style="color:var(--green)">&#8377;3,800</div></div>
+  <div class="divider"></div>
+  <div class="rowitem"><div class="g"><div class="t">Warehouse loading — 3 days</div><div class="s">1,440 approved minutes · Sri Power</div><div style="margin-top:6px">${pill("APPROVED","Approved — awaiting payout")}</div></div><div class="b" style="color:var(--green)">&#8377;2,100</div></div>
+  <div class="divider"></div>
+  <div class="rowitem"><div class="g"><div class="t">Event crew — 1 day</div><div class="s">480 approved minutes · Culture Crew</div><div style="margin-top:6px">${pill("PAID","Paid · UTR 8842…")}</div></div><div class="b" style="color:var(--green)">&#8377;1,400</div></div>`)}
+</div>`};
+
+S.verify={g:"Worker",tabs:()=>tabbar("worker","profile"),html:`
+${topbar("KYC &amp; Verification",{back:1,sub:"WhiteWing Verified — ready to work"})}
+<div class="content">
+  <div class="banner info"><span>&#128737;</span><span>Verification keeps the marketplace trusted. Documents are reviewed by admins only.</span></div>
+  ${C("Identity",`
+    <div class="rowitem"><span>&#128196;</span><div class="g"><div class="t">Aadhaar (front &amp; back)</div><div class="s">Submitted 8 Oct · under review</div></div>${pill("SUBMITTED","Submitted")}</div>
+    <div class="rowitem"><span>&#128100;</span><div class="g"><div class="t">Selfie with ID</div><div class="s">Match confirmed</div></div>${pill("VERIFIED","Verified")}</div>`)}
+  ${C("PAN",`
+    <div class="rowitem"><span>&#128196;</span><div class="g"><div class="t">PAN card</div><div class="s">Not uploaded yet</div></div>${pill("NONE","Pending")}</div>
+    <div style="margin-top:10px">${btn("Upload document","secondary","toast('Document picker')")}</div>`)}
+  ${C("Consent",`<p class="sm muted" style="margin:0">You consent to SWON verifying these documents with masked identifiers (KYC_CONSENT_VERSION v1.2, 2026-09-25).</p>`)}
+</div>`};
+
+S.rate={g:"Worker",tabs:()=>tabbar("worker","work"),html:`
+${topbar("Rate your shift",{back:1})}
+<div class="content">
+  ${C("Rate Sri Power Logistics",`
+    <div class="stars" onclick="[...this.children].forEach((s,i)=>s.classList.toggle('on',i<4))"><span class="on">&#9733;</span><span class="on">&#9733;</span><span class="on">&#9733;</span><span class="on">&#9733;</span><span>&#9733;</span></div>
+    <p class="cap" style="margin-top:8px">Your comment stays hidden until both sides rate (or 48 hours pass).</p>`)}
+  ${C("Tap what fits",`<div style="display:flex;flex-wrap:wrap;gap:8px">${["On time","Fair pay","Safe site","Good crew","Clear instructions","Would work again"].map((t,i)=>`<span class="tag ${i<2?"on":""}" onclick="this.classList.toggle('on')">${t}</span>`).join("")}</div>`)}
+  ${C("",`<div class="field"><span class="fl">How was it?</span><div class="fb" style="min-height:84px;align-items:flex-start;padding-top:12px"><textarea rows="3" placeholder="How was it? (optional, 300 chars)"></textarea></div></div>`)}
+  ${btn("Submit rating","primary","toast('Thanks — your rating is recorded');back()",1)}
+</div>`};
+
+S.wprofile={g:"Worker",tabs:()=>tabbar("worker","profile"),html:`
+${topbar("Profile",{row:1,left:`<div style="width:44px"></div>`})}
+<div class="content tabbed">
+  ${C("",`<div style="display:flex;gap:14px;align-items:center"><div class="avatar lg">KS</div><div><div class="xl">Kathiravan S</div><div class="sm muted">+91 98765 43210 · Anna Nagar</div><div style="margin-top:6px">${pill("VERIFIED","WhiteWing Verified")}</div></div></div>`)}
+  ${C("Trust",`<div class="grid2"><div class="mini" style="box-shadow:none"><div class="cap">RATING</div><div class="xl">4.8&#9733;</div><div class="cap">23 ratings</div></div><div class="mini" style="box-shadow:none"><div class="cap">DONE</div><div class="xl">17</div><div class="cap">opportunities</div></div></div>`)}
+  ${C("Skills",`<div style="display:flex;flex-wrap:wrap;gap:8px">${["Loading","Sorting","Cleaning","Food service"].map(s=>`<span class="chip on">${s}</span>`).join("")}${["+ Add skill"].map(s=>`<span class="chip">${s}</span>`).join("")}</div>`)}
+  ${C("Availability",`<div class="rowitem"><div class="g"><div class="t">Mon – Sat</div><div class="s">08:00 – 20:00</div></div><span class="cap" style="color:var(--primary);font-weight:800">Edit</span></div>`)}
+  ${btn("Refresh","secondary","toast('Profile refreshed')")}
+  ${btn("Sign out","danger","STACK=['login'];render('login')")}
+</div>`};
+
+/* ---------- SHARED ---------- */
+S.complaints={g:"Shared",tabs:()=>tabbar("worker","work"),html:`
+${topbar("Help &amp; complaints",{back:1})}
+<div class="content">
+  ${btn("&#128683; Report a problem","danger","openSheet('newCase')")}
+  ${C("My reports",`
+    <div class="rowitem"><div class="g"><div class="t">Payment problem — Event crew</div><div class="s">Raised 7 Oct · we will notify you on change</div></div>${pill("UNDER_REVIEW","Under review")}</div>
+    <div class="divider"></div>
+    <div class="rowitem"><div class="g"><div class="t">Safety concern — Guindy site</div><div class="s">Raised 2 Oct</div></div>${pill("RESOLVED","Resolved")}</div>`)}
+  <div class="banner info"><span>&#128276;</span><span>You will get a notification when the status changes.</span></div>
+</div>`};
+
+S.inbox={g:"Shared",tabs:()=>tabbar("worker","home"),html:`
+${topbar("Inbox",{back:1})}
+<div class="content">
+  ${C("Today",`
+    <div class="rowitem"><div class="avatar sm" style="background:var(--primary-light)">&#9889;</div><div class="g"><div class="t">FlashMatch offer</div><div class="s">Warehouse sorting — 2 people · 12 min left</div></div><span class="cap" style="color:var(--primary)">now</span></div>
+    <div class="rowitem"><div class="avatar sm" style="background:#DBEAFE">&#128188;</div><div class="g"><div class="t">You were shortlisted</div><div class="s">Warehouse loading crew · Sri Power Logistics</div></div><span class="cap">2h</span></div>`)}
+  ${C("Earlier",`
+    <div class="rowitem"><div class="avatar sm" style="background:#DCFCE7">&#8377;</div><div class="g"><div class="t">Payout recorded</div><div class="s">&#8377;1,400 · Event crew · UTR 8842…</div></div><span class="cap">Mon</span></div>
+    <div class="rowitem"><div class="avatar sm" style="background:#FEF3C7">&#9733;</div><div class="g"><div class="t">Rate your shift</div><div class="s">Cafeteria cleaning — night shift</div></div><span class="cap">Sun</span></div>`)}
+</div>`};
+
+S.prefs={g:"Shared",tabs:()=>tabbar("worker","profile"),html:`
+${topbar("Notification settings",{back:1})}
+<div class="content">
+  ${C("",`<div class="rowitem"><div class="g"><div class="t">Push notifications</div><div class="s">Offers, decisions, payouts</div></div>${toggle(1)}</div>
+  <div class="divider"></div>
+  <div class="rowitem"><div class="g"><div class="t">SMS messages</div><div class="s">Important updates only</div></div>${toggle(1)}</div>`)}
+  ${C("Quiet hours",`${fld("Silence push between","22:00-07:00",{hint:"Login codes are always delivered."})}`)}
+  ${btn("Save","primary","toast('Settings saved')",1)}
+</div>`};
+
+S.eventatt={g:"Shared",html:`
+${topbar("Attendance — Event crew",{back:1,sub:"Culture Crew · Nungambakkam · Sat 11 Oct"})}
+<div class="content">
+  <div class="searchbox">&#128269; Search 12 bonded workers</div>
+  ${C("Roster",`
+    <div class="rowitem"><div class="avatar sm">RK</div><div class="g"><div class="t">Ravi K.</div><div class="s">In 09:02 · Out 17:11 · 489 min</div></div>${pill("APPROVED","Approved")}</div>
+    <div class="rowitem"><div class="avatar sm">PS</div><div class="g"><div class="t">Priya S.</div><div class="s">In 09:00 · Out 17:04 · 484 min</div></div>${pill("CHECKED_OUT","Checked out")}</div>
+    <div class="rowitem"><div class="avatar sm">AM</div><div class="g"><div class="t">Arun M.</div><div class="s">In 09:14 · — · working</div></div>${pill("CHECKED_IN","Checked in")}</div>
+    <div class="rowitem"><div class="avatar sm">JT</div><div class="g"><div class="t">Jayanth T.</div><div class="s">Formation never arrived for this day</div></div>${pill("NO_SHOW","No-show")}</div>`)}
+  ${btn("Approve selected day","primary","toast('4 record(s) approved')",1)}
+</div>`};
+
+S.dev={g:"Shared",html:`
+${topbar("Dev tools",{back:1,sub:"internal · not shipped to store builds"})}
+<div class="content">
+  ${C("Environment",`<div class="rowitem"><div class="g"><div class="t">API base</div><div class="s">https://api.swon.in/api/v1</div></div>${pill("OPEN","prod")}</div><div class="rowitem"><div class="g"><div class="t">App env</div><div class="s">development</div></div>${pill("PENDING","dev")}</div>`)}
+  ${C("Shortcuts",`<div class="btnrow" style="flex-wrap:wrap">${btn("Design kit","secondary","go('designkit')")}${btn("Reset session","danger","STACK=['login'];render('login')")}</div>`)}
+</div>`};
+
+S.designkit={g:"Shared",html:`
+${topbar("Design kit",{back:1,sub:"components/ui.tsx gallery"})}
+<div class="content">
+  ${C("Buttons",`${btn("Primary","primary")}${btn("Secondary","secondary")}<div style="height:8px"></div>${btn("Warm (FlashMatch)","warm")}${btn("Money","money")}<div style="height:8px"></div>${btn("Danger","danger")}${btn("Disabled","primary","",0,1)}`)}
+  ${C("Status pills",`<div style="display:flex;flex-wrap:wrap;gap:8px">${["OPEN","HIRING","FILLED","APPLIED","SHORTLISTED","HIRED","PAID","REJECTED"].map(s=>pill(s)).join("")}</div>`)}
+  ${C("States",`<div class="skel" style="height:64px"></div><div style="height:8px"></div><div class="empty" style="padding:16px"><div class="ic">&#128196;</div><div class="sm">Empty state</div></div>`)}
+</div>`};
+
+/* ---------- HOST ---------- */
+S.hhome={g:"Host",tabs:()=>tabbar("host","home"),html:`
+${topbar("Host area",{row:1,left:`<div class="avatar">SP</div>`,sub:"Sri Power Logistics · verified host",right:`<button class="iconbtn glass" onclick="go('inbox')">&#128276;</button>`})}
+<div class="content tabbed">
+  <div class="mini" style="background-image:var(--g-home);background-size:cover;border:0;color:#fff">
+    <div style="font-size:12.5px;font-weight:700;opacity:.85">LIVE OPPORTUNITIES</div>
+    <div class="mega" style="color:#FDE047">3</div>
+    <div style="font-size:13px;opacity:.9;font-weight:600">18 Flight Requests waiting · 14 seats open</div>
+  </div>
+  <div class="grid2">
+    <div class="mini" onclick="tabGo('/employer/jobs')" style="cursor:pointer"><div class="ic" style="background:var(--tint);color:var(--primary)">&#128194;</div><div class="t">My Opportunities</div><div class="s">3 live · 1 draft</div></div>
+    <div class="mini" onclick="go('hqueue')" style="cursor:pointer"><div class="ic" style="background:#DBEAFE;color:var(--blue)">&#128101;</div><div class="t">Flight Requests</div><div class="s">18 waiting</div></div>
+    <div class="mini" onclick="tabGo('/employer/workers')" style="cursor:pointer"><div class="ic" style="background:#FEF3C7;color:var(--warning)">&#127942;</div><div class="t">Formation</div><div class="s">24 workers</div></div>
+    <div class="mini" onclick="tabGo('/employer/payments')" style="cursor:pointer"><div class="ic" style="background:#DCFCE7;color:var(--success)">&#8377;</div><div class="t">Payments</div><div class="s">&#8377;42,300 payable</div></div>
+  </div>
+  ${C("Needs you",`<div class="rowitem"><div class="g"><div class="t">Approve 6 finished days</div><div class="s">Warehouse loading crew</div></div>${btn("Open","secondary","go('hroster')")}</div>`)}
+</div>`};
+
+S.hjobs={g:"Host",tabs:()=>tabbar("host","opportunities"),html:`
+${topbar("My Opportunities",{row:1,left:`<div style="width:44px"></div>`})}
+<div class="content tabbed">
+  <div class="chips"><span class="chip on">Live (3)</span><span class="chip">Drafts (1)</span><span class="chip">All</span></div>
+  ${C("",`
+  <div class="rowitem"><div class="g"><div class="t">Warehouse loading crew</div><div class="s">Mon 13 Oct · 6/10 seats · 12 requests</div><div style="margin-top:6px">${pill("HIRING","Bond")}</div></div><button class="btn secondary" style="width:auto;padding:10px 14px" onclick="go('hqueue')">Queue</button></div>
+  <div class="divider"></div>
+  <div class="rowitem"><div class="g"><div class="t">Exhibition setup helpers</div><div class="s">Sat 11 Oct · 8/8 seats</div><div style="margin-top:6px">${pill("FILLED","Fully staffed")}</div></div></div>
+  <div class="divider"></div>
+  <div class="rowitem"><div class="g"><div class="t">Night security crew</div><div class="s">Fri 17 Oct · 0/4 seats</div><div style="margin-top:6px">${pill("OPEN","Open for Flight Requests")}</div></div></div>`)}
+  <button class="fab" onclick="go('hpost')">+</button>
+</div>`};
+
+S.hpost={g:"Host",html:`
+${topbar("Create Opportunity",{back:1})}
+<div class="content">
+  ${C("",`${fld("Opportunity title","",{ph:"e.g. Warehouse loading crew needed"})}${fld("What will they do?","",{ph:"Duties, requirements, anything a worker should know"})}`)}
+  ${C("Where &amp; when",`${fld("Category","Warehouse &amp; logistics")}${fld("Area","Guindy",{hint:"Exact address stays private until hire (§18)."})}<div class="grid2" style="margin-top:12px">${fld("Start date","2026-10-13")}${fld("End date","2026-10-17")}</div><div class="grid2" style="margin-top:12px">${fld("Day start","09:00")}${fld("Day end","18:00")}</div>`)}
+  ${C("Pay",`<div class="chips"><span class="chip">Per hour</span><span class="chip on">Per day</span><span class="chip">Total amount</span></div><div style="margin-top:12px">${fld("Pay amount (₹)","700")}</div><div style="margin-top:12px">${fld("People needed (1–500)","10")}</div>`)}
+  ${C("Welfare items",`<p class="hint" style="margin:0 0 10px">What will you provide? (water, meals, transport…)</p><div style="display:flex;flex-wrap:wrap;gap:8px"><span class="tag on">&#128167; Drinking water</span><span class="tag on">&#127860; Lunch</span><span class="tag">&#128652; Transport</span><span class="tag">&#129534; First aid</span></div>`)}
+  <div class="btnrow">${btn("Save as draft","secondary","toast('Draft saved')")}${btn("Publish now","primary","toast('Published — workers can see it now');back()")}</div>
+</div>`};
+
+S.hqueue={g:"Host",html:`
+${topbar("Flight Requests",{back:1,sub:"Warehouse loading crew · 6 of 10 seats filled"})}
+<div class="content">
+  <div class="chips"><span class="chip on">Queue (12)</span><span class="chip">Formation (6)</span></div>
+  ${C("",`<div class="rowitem"><div class="avatar sm">KM</div><div class="g"><div class="t">Kumar M. <span class="muted" style="font-weight:600">· 4.9★ · 21 done</span></div><div class="s">Loading, Sorting · 2.1 km · same dates</div><div style="margin-top:6px">${pill("APPLIED","Sent")}</div></div></div>
+  <div class="btnrow" style="margin-top:10px">${btn("Shortlist","secondary","toast('Decision saved')")}${btn("Bond","primary","toast('Decision saved — seat confirmed')")}${btn("Reject","danger","toast('Decision saved')")}</div>`)}
+  ${C("",`<div class="rowitem"><div class="avatar sm">ST</div><div class="g"><div class="t">Suresh T. <span class="muted" style="font-weight:600">· 4.2★ · 9 done</span></div><div class="s">Loading · 5.6 km</div><div class="banner danger" style="margin-top:8px"><span>&#9888;</span><span>Already in a Formation on overlapping dates — double-booking risk</span></div></div></div>
+  <div class="btnrow" style="margin-top:10px">${btn("Shortlist","secondary","",0,1)}${btn("Bond","primary","",0,1)}${btn("Reject","danger","",0,1)}</div>
+  <p class="cap" style="text-align:center;margin-top:8px">Buttons disable while a decision is saving — no duplicate decisions.</p>`)}
+</div>`};
+
+S.hworkers={g:"Host",tabs:()=>tabbar("host","workers"),html:`
+${topbar("Workers",{row:1,left:`<div style="width:44px"></div>`})}
+<div class="content tabbed">
+  <div class="searchbox">&#128269; Search bonded workers</div>
+  <div class="chips"><span class="chip on">Formation (24)</span><span class="chip">By job</span></div>
+  ${C("Warehouse loading crew",`
+    <div class="rowitem"><div class="avatar sm">KM</div><div class="g"><div class="t">Kumar M.</div><div class="s">4.9★ · bonded 13 Oct – 17 Oct</div></div>${pill("HIRED","Bonded")}</div>
+    <div class="rowitem"><div class="avatar sm">RD</div><div class="g"><div class="t">Ravi D.</div><div class="s">4.5★ · bonded 13 Oct – 17 Oct</div></div>${pill("HIRED","Bonded")}</div>
+    <div class="rowitem"><div class="avatar sm">PS</div><div class="g"><div class="t">Priya S.</div><div class="s">Released 12 Oct · reason recorded</div></div>${pill("RELEASED","Released")}</div>`)}
+</div>`};
+
+S.hroster={g:"Host",html:`
+${topbar("Attendance",{back:1,sub:"Warehouse loading crew · day 4 of 5"})}
+<div class="content">
+  <div class="chips"><span class="chip on">Thu 16 Oct</span><span class="chip">Wed 15</span><span class="chip">Tue 14</span><span class="chip">Mon 13</span></div>
+  ${C("Roster — 6 bonded",`
+    <div class="rowitem"><div class="avatar sm">KM</div><div class="g"><div class="t">Kumar M.</div><div class="s">In 09:01 · Out 18:03 · 542 min</div></div>${pill("CHECKED_OUT","Checked out")}</div>
+    <div class="rowitem"><div class="avatar sm">RD</div><div class="g"><div class="t">Ravi D.</div><div class="s">In 08:57 · Out 18:00 · 543 min</div></div>${pill("APPROVED","Approved")}</div>
+    <div class="rowitem"><div class="avatar sm">MS</div><div class="g"><div class="t">Mani S.</div><div class="s">In 09:22 · — · working</div></div>${pill("CHECKED_IN","Checked in")}</div>`)}
+  ${C("Rotating code",`<div style="text-align:center;padding:8px 0"><div style="display:inline-block;background:var(--canvas);border:2px dashed var(--border);border-radius:var(--r-md);padding:16px 26px;font-family:var(--display);font-weight:800;font-size:30px;letter-spacing:6px">4 8 1 3</div><p class="cap" style="margin-top:8px">Workers scan this rotating code (refreshes constantly). Tap-marking works without a camera.</p></div>`)}
+  <div class="btnrow">${btn("Approve selected day","secondary","toast('6 record(s) approved')")}${btn("Complete &amp; finalize earnings","primary","toast('Completed — 6 earning(s) ready')")}</div>
+</div>`};
+
+S.hern={g:"Host",html:`
+${topbar("Earnings &amp; payouts",{back:1,sub:"Warehouse loading crew"})}
+<div class="content">
+  <div class="mini" style="background-image:var(--g-money);background-size:cover;border:0;color:#fff">
+    <div style="font-size:12.5px;font-weight:700;opacity:.85">TOTAL PAYABLE NOW</div>
+    <div class="mega">&#8377;12,600</div>
+    <div style="font-size:13px;opacity:.9;font-weight:600">6 approved earnings · 5 days</div>
+  </div>
+  ${C("Ready for approval",`
+    <div class="rowitem"><div class="g"><div class="t">Kumar M.</div><div class="s">2,710 approved minutes · Day rate</div></div><div class="b">&#8377;2,100</div></div>
+    <div class="rowitem"><div class="g"><div class="t">Ravi D.</div><div class="s">2,715 approved minutes · Day rate</div></div><div class="b">&#8377;2,100</div></div>
+    <div style="margin-top:10px">${btn("Approve earnings (6)","primary","toast('6 earning(s) approved — validated batch, min 1')",1)}</div>`)}
+  ${C("Approved — awaiting payout",`
+    <div class="rowitem"><div class="g"><div class="t">Mani S.</div><div class="s">1,620 approved minutes</div><div style="margin-top:6px">${pill("APPROVED","Approved")}</div></div><div class="b">&#8377;1,260</div></div>
+    <div style="margin-top:10px">${btn("Record payout","money","toast('Payout recorded — UTR required')")}</div>`)}
+</div>`};
+
+S.hpays={g:"Host",tabs:()=>tabbar("host","payments"),html:`
+${topbar("Payments",{row:1,left:`<div style="width:44px"></div>`})}
+<div class="content tabbed">
+  <div class="mini" style="background-image:var(--g-money);background-size:cover;border:0;color:#fff">
+    <div style="font-size:12.5px;font-weight:700;opacity:.85">PAYABLE NOW</div>
+    <div class="mega">&#8377;42,300</div>
+    <div style="font-size:13px;opacity:.9;font-weight:600">across 3 live opportunities</div>
+  </div>
+  ${C("By opportunity",`
+    <div class="rowitem"><div class="g"><div class="t">Warehouse loading crew</div><div class="s">6 approved · 1 partially paid</div></div><div class="b" style="color:var(--green)">&#8377;12,600</div></div>
+    <div class="rowitem"><div class="g"><div class="t">Exhibition setup helpers</div><div class="s">8 approved · unpaid</div></div><div class="b" style="color:var(--green)">&#8377;11,200</div></div>
+    <div class="rowitem"><div class="g"><div class="t">Cafeteria cleaning</div><div class="s">fully paid · UTR recorded</div></div>${pill("PAID","Paid")}</div>`)}
+  ${C("Record payout",`${fld("Payment reference (UTR / bank ref, min 6 chars)","",{ph:"e.g. HDFC0001234"})}${btn("Record payout","money","toast('Payout recorded')",1)}`)}
+</div>`};
+
+S.hflash={g:"Host",html:`
+${topbar("FlashMatch",{back:1,sub:"Invite nearby workers in one tap"})}
+<div class="content">
+  ${C("Launch",`<p class="body" style="margin:0 0 12px">Invite nearby workers to this Opportunity in one tap.</p>
+  <div class="grid2">${fld("People needed","2")}${fld("Distance (km)","5")}</div>
+  <div style="margin-top:12px">${fld("What they will do","e.g. Warehouse sorting — 2 people, 9am–6pm")}</div>
+  <div style="margin-top:12px">${btn("Start FlashMatch","warm","toast('Wave 1: invited 14 worker(s)')",1)}</div>`)}
+  ${C("Candidates",`
+    <div class="rowitem"><div class="avatar sm">KM</div><div class="g"><div class="t">Kumar M.</div><div class="s">Why: Nearby · Strong skills · Highly reliable</div></div><div class="b" style="color:var(--primary)">872/1000</div></div>
+    <div class="rowitem"><div class="avatar sm">RD</div><div class="g"><div class="t">Ravi D.</div><div class="s">Why: Nearby · Open to work</div></div><div class="b" style="color:var(--primary)">741/1000</div></div>
+    <p class="cap" style="margin-top:8px">9 not shown</p>`)}
+</div>`};
+
+S.hqhire={g:"Host",html:`
+${topbar("Quick Hire",{back:1,sub:"Direct bond without the queue"})}
+<div class="content">
+  ${C("Pick a trusted worker",`<div class="searchbox">&#128269; Search by name or phone</div>
+  <div class="rowitem" style="margin-top:8px"><div class="avatar sm">KM</div><div class="g"><div class="t">Kumar M.</div><div class="s">4.9★ · 21 done · worked with you 4×</div></div>${pill("ELIGIBLE","Eligible")}</div>`)}
+  ${C("Opportunity",`<div class="rowitem"><div class="g"><div class="t">Warehouse loading crew</div><div class="s">Mon 13 Oct · 4 seats open</div></div><span class="cap" style="color:var(--primary);font-weight:800">Change</span></div>`)}
+  ${btn("Bond directly","primary","toast('Bonded — seat confirmed');back()",1)}
+  <p class="cap" style="text-align:center">KYC and schedule-conflict checks still apply — Quick Hire skips only the queue.</p>
+</div>`};
+
+S.hprofile={g:"Host",tabs:()=>tabbar("host","profile"),html:`
+${topbar("Host profile",{row:1,left:`<div style="width:44px"></div>`})}
+<div class="content tabbed">
+  ${C("",`<div style="display:flex;gap:14px;align-items:center"><div class="avatar lg">SP</div><div><div class="xl">Sri Power Logistics</div><div class="sm muted">Guindy, Chennai · +91 44 2233 4455</div><div style="margin-top:6px">${pill("VERIFIED","WhiteWing Verified host")}</div></div></div>`)}
+  ${C("Trust",`<div class="grid2"><div class="mini" style="box-shadow:none"><div class="cap">RATING</div><div class="xl">4.7&#9733;</div><div class="cap">61 ratings</div></div><div class="mini" style="box-shadow:none"><div class="cap">DONE</div><div class="xl">38</div><div class="cap">opportunities</div></div></div>`)}
+  ${C("Organisation",`<div class="rowitem"><div class="g"><div class="t">GSTIN</div><div class="s">33ABCDE1234F1Z5</div></div>${pill("VERIFIED","Verified")}</div>`)}
+  ${btn("Sign out","danger","STACK=['login'];render('login')")}
+</div>`};
+
+/* ---------- ADMIN (desktop frame) ---------- */
+function desk(active,body){return `<div class="desk">
+  <div class="deskbar"><span class="dot" style="background:#FF5F57"></span><span class="dot" style="background:#FEBC2E"></span><span class="dot" style="background:#28C840"></span><span style="margin-left:10px">SWON Admin Console — api.swon.in</span></div>
+  <div class="deskbody">
+    <div class="deskside"><div class="lg">SWON Admin</div>${[["dashboard","Dashboard"],["kyc","KYC review"],["accounts","Accounts"],["jobs","Jobs"],["complaints","Complaints"],["payments","Payments"],["config","Config"],["audit","Audit log"]].map(([k,l])=>`<a class="${k===active?"on":""}" onclick="go('a'+k)">${l}</a>`).join("")}<div style="flex:1"></div><a onclick="go('asignin')" style="color:var(--danger)">Sign out</a></div>
+    <div class="deskpage">${body}</div>
+  </div></div>`}
+
+S.asignin={g:"Admin",html:desk("",`
+<div style="max-width:360px;margin:40px auto;background:var(--card);border:1px solid var(--border);border-radius:var(--r-lg);padding:26px;box-shadow:var(--shadow-lift);display:flex;flex-direction:column;gap:14px">
+  <div class="xl" style="text-align:center">SWON Admin</div>
+  <p class="sm muted" style="text-align:center;margin:0">Sign in with the admin phone. A 6-digit code arrives by SMS (dev auto-verify in dev mode).</p>
+  <div class="otpboxes" style="margin:6px 0">${[4,8,"","","",""].map(d=>`<div class="b6 ${d!==""?"on":""}">${d}</div>`).join("")}</div>
+  <p class="cap" style="text-align:center">Resend in <b>00:24</b></p>
+  ${btn("Verify","primary","go('adashboard')",1)}
+  <p class="cap" style="text-align:center">Production: OTP entry replaces the dev code path.</p>
+</div>`)};
+
+S.adashboard={g:"Admin",html:desk("dashboard",`
+<div style="display:flex;justify-content:space-between;align-items:center"><div class="xl">Dashboard</div><span class="cap">Health: <b style="color:var(--success)">OK · polled 60s</b></span></div>
+<div class="grid2" style="grid-template-columns:repeat(4,1fr)">
+  ${[["Accounts","1,842","&#128101;","var(--tint)","var(--primary)"],["Live jobs","37","&#128194;","#DBEAFE","var(--blue)"],["KYC pending","12","&#128737;","#FEF3C7","var(--warning)"],["Payable","&#8377;1.4L","&#8377;","#DCFCE7","var(--success)"]].map(([t,v,i,bg,c])=>`<div class="mini"><div class="ic" style="background:${bg};color:${c}">${i}</div><div class="t" style="font-size:20px;font-family:var(--display)">${v}</div><div class="s">${t}</div></div>`).join("")}
+</div>
+<div style="display:flex;gap:12px">
+  <div class="mini" style="flex:1;display:flex;gap:18px;align-items:center"><div class="donut"></div><div class="legend"><span><i style="background:var(--primary)"></i>Warehouse 46%</span><span><i style="background:var(--blue)"></i>Events 22%</span><span><i style="background:var(--amber)"></i>Hospitality 18%</span><span><i style="background:var(--green)"></i>Other 14%</span></div></div>
+  <div class="mini" style="flex:1"><div class="cap" style="margin-bottom:14px">HIRINGS THIS WEEK</div><div class="bars">${[["Mon",62,"12"],["Tue",80,"16"],["Wed",48,"9"],["Thu",92,"18"],["Fri",70,"14"]].map(([d,h,n])=>`<div class="bar" style="height:${h}%"><span>${n}</span><i>${d}</i></div>`).join("")}</div></div>
+</div>`)};
+
+S.akyc={g:"Admin",html:desk("kyc",`
+<div class="xl">KYC review</div>
+<div style="display:flex;gap:12px;align-items:flex-start">
+  <div class="mini" style="flex:1.1">
+    <div class="searchbox">Search by name or phone</div>
+    <div class="rowitem" style="margin-top:6px;background:var(--tint);border-radius:var(--r-sm);padding:10px"><div class="avatar sm">AR</div><div class="g"><div class="t">Arun R.</div><div class="s">+91 90000 11111 · worker · submitted 2h ago</div></div>${pill("SUBMITTED","Pending")}</div>
+    <div class="rowitem"><div class="avatar sm">MV</div><div class="g"><div class="t">Meena V.</div><div class="s">+91 90000 22222 · host · submitted 5h ago</div></div>${pill("SUBMITTED","Pending")}</div>
+    <div class="rowitem"><div class="avatar sm">JB</div><div class="g"><div class="t">Joseph B.</div><div class="s">+91 90000 33333 · worker · yesterday</div></div>${pill("VERIFIED","Verified")}</div>
+  </div>
+  <div class="mini" style="flex:1">
+    <div class="t">Arun R. — worker</div>
+    <div class="s" style="margin-bottom:10px">Aadhaar ending 4421 · PAN matched · selfie match 0.94</div>
+    <div style="display:flex;gap:8px;margin-bottom:10px">${["Aadhaar front","Aadhaar back","Selfie"].map(d=>`<div style="flex:1;height:74px;border-radius:var(--r-sm);background:linear-gradient(135deg,#DDE7E4,#C9D8D3);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--muted)">${d}</div>`).join("")}</div>
+    <div class="banner warn" style="margin-bottom:10px"><span>&#9888;</span><span>Documents stream through the admin-only route; blob URLs are revoked on close.</span></div>
+    <div class="btnrow">${btn("Reject","danger","toast('Decision saved')")}${btn("Approve","primary","toast('Decision saved')")}</div>
+  </div>
+</div>`)};
+
+S.aaccounts={g:"Admin",html:desk("accounts",`
+<div class="xl">Accounts</div>
+<div class="searchbox" style="max-width:420px">Search name / phone (debounced 300ms)</div>
+<table class="dtable"><tr><th>User</th><th>Role</th><th>KYC</th><th>Status</th><th></th></tr>
+${[["Kathiravan S","worker","VERIFIED","Active"],["Sri Power Logistics","host","VERIFIED","Active"],["Arun R.","worker","Pending","Active"],["Meena V.","host","Pending","Active"],["Fake Tester","worker","Failed","Suspended"]].map(([n,r,k,s])=>`<tr><td>${n}</td><td>${r}</td><td>${pill(k==="VERIFIED"?"VERIFIED":k==="Pending"?"SUBMITTED":"FAILED",k)}</td><td>${pill(s==="Active"?"ACTIVE":"SUSPENDED",s)}</td><td style="text-align:right">${btn("Suspend","danger")}</td></tr>`).join("")}</table>
+<p class="cap">List aborts stale requests (AbortController) — an older response never overwrites a newer one.</p>`)};
+
+S.ajobs={g:"Admin",html:desk("jobs",`
+<div class="xl">Jobs moderation</div>
+<div class="searchbox" style="max-width:420px">Search opportunities</div>
+<table class="dtable"><tr><th>Title</th><th>Host</th><th>Status</th><th>Reported</th><th></th></tr>
+${[["Warehouse loading crew","Sri Power Logistics","HIRING","0"],["Exhibition setup helpers","Culture Crew","FILLED","0"],["Night security crew","SafeGuard LLP","OPEN","2"],["Packing line — urgent","Unknown Co","OPEN","5"]].map(([t,h,st,r])=>`<tr><td>${t}</td><td>${h}</td><td>${pill(st)}</td><td>${r==="0"?'<span class="muted">—</span>':`<b style="color:var(--danger)">${r}</b>`}</td><td style="text-align:right">${st==="OPEN"&&r!=="0"?btn("Hide","danger"):btn("Restore","secondary")}</td></tr>`).join("")}</table>`)};
+
+S.acomplaints={g:"Admin",html:desk("complaints",`
+<div class="xl">Complaints</div>
+<div style="display:flex;gap:12px;align-items:flex-start">
+  <div class="mini" style="flex:1">
+    <div class="rowitem" style="background:var(--tint);border-radius:var(--r-sm);padding:10px"><div class="g"><div class="t">Payment problem — #C-104</div><div class="s">Worker vs Sri Power Logistics · HIGH</div></div>${pill("OPEN","Open")}</div>
+    <div class="rowitem"><div class="g"><div class="t">No-show — #C-103</div><div class="s">Host vs Kumar M. · MEDIUM</div></div>${pill("UNDER_REVIEW","Under review")}</div>
+    <div class="rowitem"><div class="g"><div class="t">Safety concern — #C-099</div><div class="s">Worker vs Night site · HIGH</div></div>${pill("RESOLVED","Resolved")}</div>
+  </div>
+  <div class="mini" style="flex:1">
+    <div class="t">Case #C-104 — decision</div>
+    <div class="s" style="margin:6px 0 10px">Legal next states mirror the server table (complaints.domain.ts) — invalid moves are not offered.</div>
+    <div class="field"><span class="fl">Next status</span><div class="fb"><input value="" placeholder="Choose the next status…"></div></div>
+    <div style="margin-top:10px">${btn("Apply decision","primary","",1,1)}</div>
+    <p class="cap" style="margin-top:8px">Apply stays disabled until a valid target is chosen; state resets per case.</p>
+  </div>
+</div>`)};
+
+S.apayments={g:"Admin",html:desk("payments",`
+<div class="xl">Payments overview</div>
+<div style="display:flex;gap:12px">${[["Payable now","&#8377;1,42,300"],["On hold","&#8377;18,400"],["Released (7d)","&#8377;2,06,900"]].map(([t,v])=>`<div class="mini" style="flex:1"><div class="cap">${t.toUpperCase()}</div><div class="t" style="font-size:20px;font-family:var(--display);color:var(--green)">${v}</div></div>`).join("")}</div>
+<table class="dtable"><tr><th>Job</th><th>Host</th><th>Amount</th><th>State</th><th></th></tr>
+${[["Warehouse loading","Sri Power","&#8377;12,600","ON_HOLD"],["Exhibition setup","Culture Crew","&#8377;11,200","PROCESSING"],["Cafeteria cleaning","FreshSpace","&#8377;37,800","PAID"]].map(([j,h,a,s])=>`<tr><td>${j}</td><td>${h}</td><td>${a}</td><td>${pill(s)}</td><td style="text-align:right">${s==="ON_HOLD"?btn("Release hold","secondary"):""}</td></tr>`).join("")}</table>`)};
+
+S.aconfig={g:"Admin",html:desk("config",`
+<div class="xl">Platform config</div>
+<div class="mini"><div class="t">otp.cool</div><div class="s" style="margin:6px 0 8px">Cooldown between OTP sends (seconds)</div><div class="field"><div class="fb"><input value="60"></div></div><div style="margin-top:10px;display:flex;gap:8px">${btn("Save","primary")}</div><p class="cap" style="margin-top:8px">After save the editor resets to the fresh server value (no stale writes).</p></div>
+<div class="mini"><div class="t">match.radius</div><div class="s" style="margin:6px 0 8px">FlashMatch default radius (km)</div><div class="field"><div class="fb"><input value="5"></div></div><div style="margin-top:10px">${btn("Save","primary")}</div></div>`)};
+
+S.aaudit={g:"Admin",html:desk("audit",`
+<div class="xl">Audit log</div>
+<div style="display:flex;gap:8px"><div class="searchbox" style="flex:1">Search actor / action</div><div class="searchbox" style="flex:none;width:150px">Action ▾</div></div>
+<table class="dtable"><tr><th>When</th><th>Actor</th><th>Action</th><th>Target</th></tr>
+${[["11 Oct 09:12","admin +91 90…001","KYC_APPROVE","acct 8842"],["11 Oct 08:58","host 5512","JOB_HIDE","job C-2211"],["10 Oct 22:41","admin +91 90…001","CONFIG_UPDATE","otp.cool"],["10 Oct 19:03","worker 7741","COMPLAINT_CREATE","C-104"]].map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</table>
+<p class="cap">Search is debounced; in-flight requests abort on new keystrokes.</p>`)};
+
+/* route → screen map for tab bars */
+const routeTo={"/worker":"home","/jobs":"explore","/attendance":"attendance","/earnings":"earnings","/worker/profile":"wprofile","/employer":"hhome","/employer/jobs":"hjobs","/employer/workers":"hworkers","/employer/payments":"hpays","/employer/profile":"hprofile"};
+
+/* bottom sheet (explore) states — 3-state like the app */
+let sheetState=1;const SHEET=[170,290,560];
+function cycleSheet(){sheetState=(sheetState+1)%3;document.getElementById("sheet").style.height=SHEET[sheetState]+"px"}
+function openSheet(kind){
+  const scr=document.getElementById("scr");
+  const m=document.createElement("div");m.className="scrim";
+  m.innerHTML=`<div class="modal">
+    <div class="xl">${kind==="filters"?"Filters":"Report a problem"}</div>
+    ${kind==="filters"?`
+      <div class="cap">CATEGORY</div><div style="display:flex;flex-wrap:wrap;gap:8px">${["Warehouse","Events","Delivery","Cleaning","Hospitality"].map((c,i)=>`<span class="tag ${i===1?"on":""}" onclick="this.classList.toggle('on')">${c}</span>`).join("")}</div>
+      <div class="cap" style="margin-top:6px">SORT</div><div style="display:flex;gap:8px"><span class="tag on">Soonest first</span><span class="tag">Pay: high to low</span></div>
+      <div class="cap" style="margin-top:6px">MAX DISTANCE</div><div class="field"><div class="fb"><input value="8 km"></div></div>`:`
+      <div class="cap">TYPE</div><div style="display:flex;flex-wrap:wrap;gap:8px">${["Payment problem","Safety concern","Harassment","Worker did not show","Fraud","Something else"].map((c,i)=>`<span class="tag ${i===0?"on":""}" onclick="this.classList.toggle('on')">${c}</span>`).join("")}</div>
+      <div class="cap" style="margin-top:6px">HOW SERIOUS?</div><div style="display:flex;gap:8px"><span class="tag">Low</span><span class="tag on">Medium</span><span class="tag">High</span></div>
+      <div class="field" style="margin-top:6px"><span class="fl">What happened?</span><div class="fb" style="min-height:80px;align-items:flex-start;padding-top:12px"><textarea rows="3" placeholder="At least 20 characters — what happened, when, who was involved."></textarea></div></div>`}
+    <div class="btnrow">${btn("Cancel","secondary","this.closest('.scrim').remove()")}${btn(kind==="filters"?"Apply filters":"Send report","primary","this.closest('.scrim').remove();toast('"+(kind==="filters"?"Filters applied":"Report sent — track it here")+"')")}</div>
+  </div>`;
+  m.addEventListener("click",e=>{if(e.target===m)m.remove()});
+  scr.appendChild(m);
+}
+
+/* ================= sidebar index ================= */
+const INDEX=[
+ ["Auth",[["login","/login","phone → OTP"],["otp","/otp","6-digit verify"],["role","/role","worker or host"],["onboard","/profile","onboarding form"]]],
+ ["Worker",[["home","/worker","home · Your Flock"],["explore","/jobs","map-first explore"],["jobdetail","/job/:id","opportunity detail"],["apps","/applications","my Flight Requests"],["flash","/offers","FlashMatch offers"],["attendance","/attendance","check in/out"],["earnings","/earnings","earnings list"],["verify","/verify","KYC & verification"],["rate","/rate","rate your shift"],["wprofile","/worker/profile","profile & sessions"]]],
+ ["Host",[["hhome","/employer","host dashboard"],["hjobs","/employer/jobs","my opportunities"],["hpost","/employer/post","create opportunity"],["hqueue","/employer/queue/:id","queue & decisions"],["hworkers","/employer/workers","Formation roster"],["hroster","/employer/attendance/:id","day roster"],["hern","/employer/earnings/:id","approve earnings"],["hpays","/employer/payments","payouts"],["hflash","/employer/quickmatch/:id","FlashMatch launch"],["hqhire","/employer/quickhire","quick hire"],["hprofile","/employer/profile","org profile"]]],
+ ["Shared",[["complaints","/complaints","help & complaints"],["inbox","/inbox","notifications"],["prefs","/prefs","notification settings"],["eventatt","/event-attendance/:id","event roster"],["dev","/dev","internal"],["designkit","/design-kit","component gallery"]]],
+ ["Admin (desktop)",[["asignin","admin","OTP sign-in"],["adashboard","admin","stats & charts"],["akyc","admin","KYC review"],["aaccounts","admin","accounts"],["ajobs","admin","jobs moderation"],["acomplaints","admin","complaints"],["apayments","admin","payments"],["aconfig","admin","platform config"],["aaudit","admin","audit log"]]]
+];
+document.getElementById("nav").innerHTML=INDEX.map(([g,items])=>`<div class="grp">${g}</div>`+items.map(([id,r,d])=>`<a id="n-${id}" onclick="STACK=['${id}'];render('${id}')">${r}<small>${d}</small></a>`).join("")).join("");
+function syncNav(id){document.querySelectorAll("#idx a").forEach(a=>a.classList.toggle("on",a.id==="n-"+id))}
+render("login");
+</script>
+</body>
+</html>

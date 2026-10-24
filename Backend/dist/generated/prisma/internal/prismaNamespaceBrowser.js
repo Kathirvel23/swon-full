@@ -36,6 +36,10 @@ export const ModelName = {
     Earning: 'Earning',
     PaymentTransaction: 'PaymentTransaction',
     PaymentEarning: 'PaymentEarning',
+    Payout: 'Payout',
+    PayoutAttempt: 'PayoutAttempt',
+    PaymentWebhookEvent: 'PaymentWebhookEvent',
+    PaymentRefund: 'PaymentRefund',
     Rating: 'Rating',
     Notification: 'Notification',
     Complaint: 'Complaint',
@@ -78,8 +82,10 @@ export const WorkerProfileScalarFieldEnum = {
     city: 'city',
     areaId: 'areaId',
     bio: 'bio',
+    workType: 'workType',
     experienceYears: 'experienceYears',
     openToWork: 'openToWork',
+    recipientRef: 'recipientRef',
     avgRatingMilli: 'avgRatingMilli',
     ratingsCount: 'ratingsCount',
     jobsDoneCount: 'jobsDoneCount',
@@ -373,25 +379,97 @@ export const EarningScalarFieldEnum = {
     holdComplaintId: 'holdComplaintId',
     approvedAt: 'approvedAt',
     paidAt: 'paidAt',
+    grossPaise: 'grossPaise',
+    commissionRateBp: 'commissionRateBp',
+    commissionPaise: 'commissionPaise',
+    netPayablePaise: 'netPayablePaise',
+    commissionPolicyVersion: 'commissionPolicyVersion',
+    pricedAt: 'pricedAt',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
 };
 export const PaymentTransactionScalarFieldEnum = {
     id: 'id',
     publicId: 'publicId',
+    kind: 'kind',
     status: 'status',
+    jobId: 'jobId',
     amountPaise: 'amountPaise',
+    grossPaise: 'grossPaise',
+    commissionPaise: 'commissionPaise',
+    gatewayFeePaise: 'gatewayFeePaise',
+    taxPaise: 'taxPaise',
     currency: 'currency',
     reference: 'reference',
+    provider: 'provider',
+    providerOrderId: 'providerOrderId',
+    providerPaymentId: 'providerPaymentId',
+    failureReason: 'failureReason',
+    metadata: 'metadata',
     evidenceStorageKey: 'evidenceStorageKey',
     recordedByAccountId: 'recordedByAccountId',
     paidAt: 'paidAt',
-    createdAt: 'createdAt'
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
 };
 export const PaymentEarningScalarFieldEnum = {
     earningId: 'earningId',
     paymentTransactionId: 'paymentTransactionId',
-    amountPaise: 'amountPaise'
+    amountPaise: 'amountPaise',
+    grossPaise: 'grossPaise',
+    commissionPaise: 'commissionPaise',
+    netPaise: 'netPaise'
+};
+export const PayoutScalarFieldEnum = {
+    id: 'id',
+    publicId: 'publicId',
+    transactionId: 'transactionId',
+    earningId: 'earningId',
+    workerProfileId: 'workerProfileId',
+    amountPaise: 'amountPaise',
+    status: 'status',
+    provider: 'provider',
+    providerTransferId: 'providerTransferId',
+    recipientRef: 'recipientRef',
+    attempts: 'attempts',
+    failureReason: 'failureReason',
+    initiatedAt: 'initiatedAt',
+    paidAt: 'paidAt',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+};
+export const PayoutAttemptScalarFieldEnum = {
+    id: 'id',
+    payoutId: 'payoutId',
+    attemptNo: 'attemptNo',
+    status: 'status',
+    providerRef: 'providerRef',
+    errorCode: 'errorCode',
+    errorMessage: 'errorMessage',
+    createdAt: 'createdAt'
+};
+export const PaymentWebhookEventScalarFieldEnum = {
+    id: 'id',
+    provider: 'provider',
+    eventId: 'eventId',
+    type: 'type',
+    payload: 'payload',
+    status: 'status',
+    errorMessage: 'errorMessage',
+    receivedAt: 'receivedAt',
+    processedAt: 'processedAt'
+};
+export const PaymentRefundScalarFieldEnum = {
+    id: 'id',
+    publicId: 'publicId',
+    transactionId: 'transactionId',
+    amountPaise: 'amountPaise',
+    reason: 'reason',
+    status: 'status',
+    providerRefundId: 'providerRefundId',
+    requestedByAccountId: 'requestedByAccountId',
+    createdAt: 'createdAt',
+    processedAt: 'processedAt'
 };
 export const RatingScalarFieldEnum = {
     id: 'id',
@@ -572,7 +650,9 @@ export const WorkerProfileOrderByRelevanceFieldEnum = {
     fullName: 'fullName',
     photoStorageKey: 'photoStorageKey',
     city: 'city',
-    bio: 'bio'
+    bio: 'bio',
+    workType: 'workType',
+    recipientRef: 'recipientRef'
 };
 export const JsonNullValueFilter = {
     DbNull: DbNull,
@@ -711,10 +791,42 @@ export const EarningOrderByRelevanceFieldEnum = {
 };
 export const PaymentTransactionOrderByRelevanceFieldEnum = {
     publicId: 'publicId',
+    kind: 'kind',
     status: 'status',
     currency: 'currency',
     reference: 'reference',
+    provider: 'provider',
+    providerOrderId: 'providerOrderId',
+    providerPaymentId: 'providerPaymentId',
+    failureReason: 'failureReason',
     evidenceStorageKey: 'evidenceStorageKey'
+};
+export const PayoutOrderByRelevanceFieldEnum = {
+    publicId: 'publicId',
+    status: 'status',
+    provider: 'provider',
+    providerTransferId: 'providerTransferId',
+    recipientRef: 'recipientRef',
+    failureReason: 'failureReason'
+};
+export const PayoutAttemptOrderByRelevanceFieldEnum = {
+    status: 'status',
+    providerRef: 'providerRef',
+    errorCode: 'errorCode',
+    errorMessage: 'errorMessage'
+};
+export const PaymentWebhookEventOrderByRelevanceFieldEnum = {
+    provider: 'provider',
+    eventId: 'eventId',
+    type: 'type',
+    status: 'status',
+    errorMessage: 'errorMessage'
+};
+export const PaymentRefundOrderByRelevanceFieldEnum = {
+    publicId: 'publicId',
+    reason: 'reason',
+    status: 'status',
+    providerRefundId: 'providerRefundId'
 };
 export const RatingOrderByRelevanceFieldEnum = {
     publicId: 'publicId',

@@ -5,12 +5,13 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { errorMessage } from '@/api/client';
+import { APP_ENV } from '@/config/env';
 import { paymentsApi, type EarningRow } from '@/api/attendance';
 import { MoneyDisplay } from '@/components/marketplace';
 import { Button, Screen } from '@/components/screen';
 import { Avatar, StatusChip, TextField } from '@/components/ui';
 import { Colors, Elevation, Fonts, Gradients, Radius, Spacing, TypeScale, statusColors } from '@/constants/theme';
-import { en } from '@/i18n/strings';
+import { activeMessages as en, useT } from '@/i18n';
 import { showAlert } from '@/lib/alert';
 
 /**
@@ -23,6 +24,7 @@ import { showAlert } from '@/lib/alert';
  */
 
 function EarningLine({ row }: { row: EarningRow }) {
+  useT();
   const amount = row.amountPaise + row.adjustmentPaise;
   const name = row.worker?.fullName ?? row.job.title;
   return (
@@ -46,6 +48,10 @@ function EarningLine({ row }: { row: EarningRow }) {
 }
 
 export default function EmployerEarningsScreen() {
+  useT();
+  // Online payments are mock-only until Phase 2: never offer the checkout in a
+  // store build (the production API answers 503 on payment routes by design).
+  const paymentsLive = APP_ENV !== 'production';
   const router = useRouter();
   const queryClient = useQueryClient();
   const { publicId } = useLocalSearchParams<{ publicId: string }>();
@@ -212,6 +218,15 @@ export default function EmployerEarningsScreen() {
             autoCapitalize="characters"
           />
           <Button label={en.payments.markPaid} variant="money" onPress={payNow} />
+          {paymentsLive ? (
+            <Button
+              label="Pay with mock gateway"
+              variant="primary"
+              onPress={() => router.push(`/employer/pay/${publicId}` as never)}
+            />
+          ) : (
+            <Text style={s.stateFoot}>{en.payments.notLive}</Text>
+          )}
           <Text style={s.stateFoot}>
             Recording updates TrustScore &amp; earnings history for the worker.
           </Text>

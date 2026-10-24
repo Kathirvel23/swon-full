@@ -26,7 +26,7 @@ import {
   TextField,
 } from '@/components/ui';
 import { Colors, Fonts, Gradients, Radius, Spacing, TypeScale } from '@/constants/theme';
-import { en } from '@/i18n/strings';
+import { activeMessages as en, useT } from '@/i18n';
 
 /**
  * `/design-kit` — the plan's U2 gallery: every token and component rendered
@@ -86,6 +86,7 @@ const TYPE_ENTRIES: [string, (typeof TypeScale)[keyof typeof TypeScale]][] = [
 ];
 
 function Swatch({ name, hex }: { name: string; hex: string }) {
+  useT();
   return (
     <View style={styles.swatchRow}>
       <View style={[styles.swatch, { backgroundColor: hex }]} />
@@ -97,6 +98,7 @@ function Swatch({ name, hex }: { name: string; hex: string }) {
 }
 
 export default function DesignKitScreen() {
+  useT();
   const [sheetOpen, setSheetOpen] = useState(false);
   if (!__DEV__) {
     return (

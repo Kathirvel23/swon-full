@@ -12,7 +12,7 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 };
 import { Controller, Delete, Get, Post, Req } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { logoutInputSchema, otpRequestInputSchema, otpVerifyOutputSchema, otpVerifyInputSchema, publicIdSchema, refreshInputSchema, } from '@workbridge/contracts';
+import { logoutInputSchema, msg91VerifyInputSchema, otpRequestInputSchema, otpVerifyOutputSchema, otpVerifyInputSchema, publicIdSchema, refreshInputSchema, } from '@workbridge/contracts';
 import { z } from 'zod';
 import { authOf, Public } from '../common/guards.js';
 import { ZodBody, ZodParams } from '../common/zod.js';
@@ -38,6 +38,14 @@ let AuthController = class AuthController {
     }
     async verifyOtp(body, req) {
         const out = await this.auth.verifyOtp(body.challengeId, body.code, {
+            ip: req.ip ?? null,
+            userAgent: req.headers['user-agent'] ?? null,
+            requestId: req.requestId ?? null,
+        });
+        return { data: otpVerifyOutputSchema.parse(out) };
+    }
+    async verifyMsg91(body, req) {
+        const out = await this.auth.verifyMsg91(body.accessToken, {
             ip: req.ip ?? null,
             userAgent: req.headers['user-agent'] ?? null,
             requestId: req.requestId ?? null,
@@ -82,6 +90,15 @@ __decorate([
     __metadata("design:paramtypes", [Object, Object]),
     __metadata("design:returntype", Promise)
 ], AuthController.prototype, "verifyOtp", null);
+__decorate([
+    Public(),
+    Post('msg91/verify'),
+    __param(0, ZodBody(msg91VerifyInputSchema)),
+    __param(1, Req()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:returntype", Promise)
+], AuthController.prototype, "verifyMsg91", null);
 __decorate([
     Public(),
     Post('refresh'),

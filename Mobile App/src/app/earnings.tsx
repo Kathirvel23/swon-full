@@ -22,35 +22,10 @@ import {
   statusColors,
   TypeScale,
 } from '@/constants/theme';
-import { en } from '@/i18n/strings';
+import { activeMessages as en, useT } from '@/i18n';
+import type { Messages } from '@/i18n';
 
 type Filter = 'ALL' | 'WAITING' | 'PAID';
-
-/** V3 copy without an i18n key yet. */
-const ADJUST_LABEL = 'Adjustment';
-const PAID_ON = 'Paid';
-
-/** Prototype §w-earnings English copy (no i18n keys yet — literals only). */
-const MONTH_LABEL = 'THIS MONTH';
-const EARNINGS_SUB = 'Paid + pending across all opportunities';
-const HOW_LABEL = 'How it works';
-const HOW_TITLE = 'How earnings work';
-const HOW_SUB = 'SWON tracks the record — money moves your usual way (no gateway in V1)';
-const HOW_DONE = 'Got it';
-const HISTORY_LABEL = 'Payment history';
-const PENDING_WORD = 'pending';
-const RECEIVED_WORD = 'received';
-const CHART_LABEL = 'Earnings by day';
-const AWAITING = 'awaiting payout';
-const WITHIN_24H = 'host records within 24h';
-
-/** Payment rail copy — the prototype `.timeline` steps of §w-earnings. */
-const TL_WORK = 'Work complete';
-const TL_APPROVED = 'Host approves the day';
-const TL_APPROVED_SUB = 'Amount locks in';
-const TL_PENDING = 'Payment pending — host records within 24h';
-const TL_RECORDED = 'Payment recorded';
-const TL_RECORDED_SUB = 'Reference stored, TrustScore updated';
 
 type RailState = 'done' | 'wait' | 'current';
 type RailItem = { label: string; sub?: string; state: RailState };
@@ -90,8 +65,9 @@ function weekday(date: string): string {
  * its own token colours for the screens that already use it.
  */
 function PaymentRail({ items }: { items: RailItem[] }) {
+  const { t } = useT();
   return (
-    <View accessibilityLabel="Payment timeline" style={styles.rail}>
+    <View accessibilityLabel={t.payments.railA11y} style={styles.rail}>
       {items.map((it, i) => {
         const last = i === items.length - 1;
         return (
@@ -118,33 +94,36 @@ function PaymentRail({ items }: { items: RailItem[] }) {
 }
 
 /** Timeline built ONLY from what the server already told us about the row. */
-function paymentRail(row: EarningRow): RailItem[] {
-  const approved =
-    row.approvedAt != null || ['APPROVED', 'PROCESSING', 'PAID'].includes(row.status);
-  const paid = row.paidAt != null || row.status === 'PAID';
-  return [
-    {
-      label: TL_WORK,
-      sub: stamp(row.job.endsOn),
-      state: approved ? 'done' : 'current',
-    },
-    {
-      label: TL_APPROVED,
-      sub: approved ? stamp(row.approvedAt) ?? TL_APPROVED_SUB : undefined,
-      state: approved ? 'done' : 'current',
-    },
-    paid
-      ? { label: TL_RECORDED, sub: stamp(row.paidAt) ?? TL_RECORDED_SUB, state: 'done' }
-      : { label: TL_PENDING, state: 'wait' },
-  ];
-}
+function paymentRail(row: EarningRow, t: Messages): RailItem[]
+  {
+    const p = t.payments;
+    const approved =
+      row.approvedAt != null || ['APPROVED', 'PROCESSING', 'PAID'].includes(row.status);
+    const paid = row.paidAt != null || row.status === 'PAID';
+    return [
+      {
+        label: p.railWork,
+        sub: stamp(row.job.endsOn),
+        state: approved ? 'done' : 'current',
+      },
+      {
+        label: p.railApproved,
+        sub: approved ? stamp(row.approvedAt) ?? p.railApprovedSub : undefined,
+        state: approved ? 'done' : 'current',
+      },
+      paid
+        ? { label: p.railRecorded, sub: stamp(row.paidAt) ?? p.railRecordedSub, state: 'done' }
+        : { label: p.railPending, state: 'wait' },
+    ];
+  }
 
 /** Prototype `.chart` — 118px, teal bars, money-green peak with a soft glow. */
 function WeekChart({ data }: { data: { label: string; value: number }[] }) {
+  const { t } = useT();
   const max = Math.max(1, ...data.map((d) => d.value));
   const peak = data.reduce((best, d, i) => (d.value > data[best].value ? i : best), 0);
   return (
-    <View accessibilityLabel={CHART_LABEL} style={styles.chart}>
+    <View accessibilityLabel={t.payments.chartLabel} style={styles.chart}>
       {data.map((d, i) => {
         const isPeak = i === peak && d.value > 0;
         const height = d.value <= 0 ? 6 : Math.max(8, Math.round((d.value / max) * 76));
@@ -173,6 +152,7 @@ function WeekChart({ data }: { data: { label: string; value: number }[] }) {
  * editable by the worker (P2/P4 are employer-side role-guarded).
  */
 export default function EarningsScreen() {
+  const { t } = useT();
   const router = useRouter();
   const [filter, setFilter] = useState<Filter>('ALL');
   const [infoOpen, setInfoOpen] = useState(false);
@@ -227,32 +207,37 @@ export default function EarningsScreen() {
 
   const bannerMessage =
     totalWaiting > 0
-      ? `${rupees(totalWaiting)} ${AWAITING} · ${WITHIN_24H}`
-      : `${rupees(totalPaid)} ${RECEIVED_WORD}`;
+      ? `${rupees(totalWaiting)} ${t.payments.awaitingWord} · ${t.payments.within24h}`
+      : `${rupees(totalPaid)} ${t.payments.receivedWord}`;
 
   return (
     <Screen
       title={en.payments.myEarnings}
       headerLeft={<View />}
-      headerSub={<Text style={styles.headerSub}>{EARNINGS_SUB}</Text>}
+      headerSub={<Text style={styles.headerSub}>{t.payments.earningsSub}</Text>}
       headerRight={
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={HOW_LABEL}
+          accessibilityLabel={t.payments.howLabel}
           onPress={() => setInfoOpen(true)}
           style={({ pressed }) => [styles.tinyBtn, pressed && styles.tinyBtnPressed]}
         >
-          <Text style={styles.tinyBtnText}>{HOW_LABEL}</Text>
+          <Text style={styles.tinyBtnText}>{t.payments.howLabel}</Text>
         </Pressable>
       }
       tab="earnings"
     >
+      <Button
+        label={t.payments.payoutStatus}
+        variant="secondary"
+        onPress={() => router.push('/payouts' as never)}
+      />
       {list.isError ? <Text style={styles.error}>{errorMessage(list.error)}</Text> : null}
 
       {/* month summary — money is the dominant figure on the screen */}
       <View style={styles.summary}>
         <View style={styles.summaryTop}>
-          <Text style={styles.summaryKicker}>{MONTH_LABEL}</Text>
+          <Text style={styles.summaryKicker}>{t.payments.monthLabel}</Text>
           {deltaPercent != null ? (
             <View style={[styles.delta, { backgroundColor: deltaTone.bg }]}>
               <Text style={[styles.deltaText, { color: deltaTone.fg }]}>
@@ -263,9 +248,9 @@ export default function EarningsScreen() {
           ) : null}
         </View>
         <MoneyDisplay amount={Math.round(monthAmount / 100)} size="lg" />
-        <Text style={styles.summarySub}>{`${rupees(totalWaiting)} ${PENDING_WORD} · ${rupees(
+        <Text style={styles.summarySub}>{`${rupees(totalWaiting)} ${t.payments.pendingWord} · ${rupees(
           totalPaid,
-        )} ${RECEIVED_WORD}`}</Text>
+        )} ${t.payments.receivedWord}`}</Text>
         {totalWaiting > 0 || totalPaid > 0 ? (
           <AttentionBanner tone="green" icon="cash-outline" message={bannerMessage} />
         ) : null}
@@ -282,7 +267,7 @@ export default function EarningsScreen() {
         <Chip label={en.payments.status.PAID} selected={filter === 'PAID'} onPress={() => setFilter('PAID')} />
       </View>
 
-      <Text style={styles.sectionHead}>{HISTORY_LABEL}</Text>
+      <Text style={styles.sectionHead}>{t.payments.historyLabel}</Text>
 
       {rows.length === 0 && !list.isLoading ? (
         <View style={styles.empty}>
@@ -318,13 +303,13 @@ export default function EarningsScreen() {
           {e.status !== 'PAID' && e.status !== 'CANCELLED' ? (
             <>
               <View style={styles.hairline} />
-              <PaymentRail items={paymentRail(e)} />
+              <PaymentRail items={paymentRail(e, t)} />
             </>
           ) : null}
 
           {e.adjustmentPaise !== 0 ? (
             <View style={styles.adjust}>
-              <Text style={styles.adjustLabel}>{ADJUST_LABEL}</Text>
+              <Text style={styles.adjustLabel}>{t.payments.adjust}</Text>
               <Text style={styles.adjustValue}>
                 {rupees(e.adjustmentPaise)}
                 {e.adjustmentReason ? ` · ${e.adjustmentReason}` : ''}
@@ -333,7 +318,9 @@ export default function EarningsScreen() {
           ) : null}
 
           {e.paidAt ? (
-            <Text style={styles.paid}>{`${PAID_ON} ${new Date(e.paidAt).toLocaleDateString('en-IN')}`}</Text>
+            <Text
+              style={styles.paid}
+            >{`${t.payments.paidOn(new Date(e.paidAt).toLocaleDateString('en-IN'))}`}</Text>
           ) : null}
 
           {e.status === 'APPROVED' ? (
@@ -348,17 +335,17 @@ export default function EarningsScreen() {
       <Button label={en.common.retry} onPress={() => void list.refetch()} />
       <Button label={en.common.back} onPress={() => router.back()} />
 
-      <Sheet visible={infoOpen} onClose={() => setInfoOpen(false)} title={HOW_TITLE}>
-        <Text style={styles.sheetSub}>{HOW_SUB}</Text>
+      <Sheet visible={infoOpen} onClose={() => setInfoOpen(false)} title={t.payments.howTitle}>
+        <Text style={styles.sheetSub}>{t.payments.howSub}</Text>
         <PaymentRail
           items={[
-            { label: TL_WORK, sub: 'Worker checks out with hours', state: 'done' },
-            { label: TL_APPROVED, sub: TL_APPROVED_SUB, state: 'done' },
-            { label: TL_PENDING, sub: 'Host pays outside SWON', state: 'wait' },
-            { label: TL_RECORDED, sub: TL_RECORDED_SUB, state: 'current' },
+            { label: t.payments.railWork, sub: t.payments.railCheckSub, state: 'done' },
+            { label: t.payments.railApproved, sub: t.payments.railApprovedSub, state: 'done' },
+            { label: t.payments.railPending, sub: t.payments.railOutsideSub, state: 'wait' },
+            { label: t.payments.railRecorded, sub: t.payments.railRecordedSub, state: 'current' },
           ]}
         />
-        <Button label={HOW_DONE} variant="primary" onPress={() => setInfoOpen(false)} />
+        <Button label={t.payments.howDone} variant="primary" onPress={() => setInfoOpen(false)} />
       </Sheet>
     </Screen>
   );
@@ -367,7 +354,7 @@ export default function EarningsScreen() {
 const styles = StyleSheet.create({
   headerSub: {
     ...TypeScale.caption,
-    color: Colors.light.onPrimarySoft,
+    color: Colors.light.textMuted,
     fontFamily: Fonts.bodySemi,
   },
   tinyBtn: {
@@ -375,15 +362,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: Spacing.mid,
     borderRadius: Radius.btn,
-    backgroundColor: Colors.light.onBrandSurface,
+    backgroundColor: Colors.light.card,
     borderWidth: 1.5,
-    borderColor: Colors.light.onBrandBorder,
+    borderColor: Colors.light.border,
   },
   tinyBtnPressed: { opacity: 0.82 },
   tinyBtnText: {
     ...TypeScale.caption,
     fontFamily: Fonts.bodyExtra,
-    color: Colors.light.onPrimary,
+    color: Colors.light.primary,
   },
 
   summary: {

@@ -8,7 +8,7 @@ import { ProgressRing } from '@/components/marketplace';
 import { Enter } from '@/components/motion';
 import { Button, Screen } from '@/components/screen';
 import { Colors, Elevation, Fonts, Radius, Spacing, TypeScale } from '@/constants/theme';
-import { en } from '@/i18n/strings';
+import { activeMessages as en, useT } from '@/i18n';
 
 /**
  * Employer candidates view (§16, V3 #e-queue cards): server-scored workers
@@ -19,6 +19,7 @@ import { en } from '@/i18n/strings';
 
 /** Prototype `.match-ring` — conic green arc, display number, MATCH caption. */
 function MatchPlate({ percent, size = 52 }: { percent: number; size?: number }) {
+  useT();
   return (
     <View style={{ width: size, height: size }}>
       <ProgressRing percent={percent} size={size} stroke={5} color={Colors.light.green}>
@@ -30,6 +31,7 @@ function MatchPlate({ percent, size = 52 }: { percent: number; size?: number }) 
 }
 
 export default function CandidatesScreen() {
+  useT();
   const router = useRouter();
   const { publicId } = useLocalSearchParams<{ publicId: string }>();
 

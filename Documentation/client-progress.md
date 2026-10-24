@@ -29,7 +29,8 @@ All fifteen modules are built and validated: **Authentication & Account**, **Use
 
 ## Currently Working On
 
-- **Nothing in code — the build is complete.** The project now moves to owner testing:
+- **The app is prepared for the Play Store.** On 23-Oct the release build was made store-ready: the app has its own identity (`com.swon.app`), it is signed with a proper release key (not the debug key), it asks only for the permissions it uses, users can now delete their own account from the app, and the privacy policy plus a web deletion page are written and ready to publish. What still needs a human: the server restart and app deployment, the SMS/OTP account, and the Play Console account itself.
+- **The build is complete.** Owner testing:
   - App: http://localhost:8081 → sign in with any phone (the dev build shows the code on screen) → worker: find work → apply → **Today's shift** → **My earnings** → **Rate your shift** → **Your offers** (quick match) → **My reports** (complaints); employer: **My jobs → Applications & crew** (queue, hire) → **Quick match** → **See candidates** → **Attendance** → **Earnings & payouts**
   - Admin console: http://localhost:5173 → sign in with an admin phone (code shown on screen) → all eight tabs
   - Login codes are simulated in development (shown on screen) — real SMS arrives after the provider step below

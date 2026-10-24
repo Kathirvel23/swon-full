@@ -1,15 +1,29 @@
 import { BricolageGrotesque_600SemiBold, BricolageGrotesque_800ExtraBold } from '@expo-google-fonts/bricolage-grotesque';
 import { Manrope_400Regular, Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold } from '@expo-google-fonts/manrope';
+import { NotoSansDevanagari_500Medium, NotoSansDevanagari_700Bold } from '@expo-google-fonts/noto-sans-devanagari';
+import { NotoSansTamil_500Medium, NotoSansTamil_700Bold } from '@expo-google-fonts/noto-sans-tamil';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useSession } from '@/store/session';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { SplashScreen } from '@/components/SplashScreen';
+import { LocaleProvider, useT } from '@/i18n';
+
+/**
+ * Holds the navigator until the saved language has been read, so the first frame
+ * is never painted in the wrong language. The splash (rendered outside this gate)
+ * covers the few milliseconds it takes.
+ */
+function ReadyGate({ children }: { children: ReactNode }) {
+  const { ready } = useT();
+  return ready ? <>{children}</> : null;
+}
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -41,6 +55,10 @@ export default function RootLayout() {
     Manrope_600SemiBold,
     Manrope_700Bold,
     Manrope_800ExtraBold,
+    NotoSansTamil_500Medium,
+    NotoSansTamil_700Bold,
+    NotoSansDevanagari_500Medium,
+    NotoSansDevanagari_700Bold,
   });
 
   useEffect(() => {
@@ -53,14 +71,18 @@ export default function RootLayout() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <SafeAreaProvider>
-        <StatusBar style="auto" />
-        <OfflineBanner />
-        <Stack screenOptions={{ headerShown: false }} />
-        {!splashHidden ? (
-          <SplashScreen ready={hydrated} onHidden={() => setSplashHidden(true)} />
-        ) : null}
-      </SafeAreaProvider>
+      <LocaleProvider>
+        <SafeAreaProvider>
+          <StatusBar style="auto" />
+          <OfflineBanner />
+          <ReadyGate>
+            <Stack screenOptions={{ headerShown: false }} />
+          </ReadyGate>
+          {!splashHidden ? (
+            <SplashScreen ready={hydrated} onHidden={() => setSplashHidden(true)} />
+          ) : null}
+        </SafeAreaProvider>
+      </LocaleProvider>
     </QueryClientProvider>
   );
 }

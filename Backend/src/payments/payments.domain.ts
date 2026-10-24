@@ -81,3 +81,83 @@ export function reconciles(
   const sum = lockedAmounts.reduce((acc, n) => acc + n, 0n);
   return sum === totalPaise;
 }
+
+// ---------------------------------------------------------------------------
+// Phase 1 — collections, payouts, refunds
+// ---------------------------------------------------------------------------
+
+export type CollectionStatus =
+  | 'CREATED' | 'PENDING' | 'PROCESSING' | 'PAID' | 'FAILED' | 'CANCELLED' | 'EXPIRED' | 'REFUNDED';
+
+/** Terminal states can never be reopened; SUCCESS is the only money-bearing state. */
+export function isCollectionTerminal(status: string): boolean {
+  return ['PAID', 'FAILED', 'CANCELLED', 'EXPIRED', 'REFUNDED'].includes(status);
+}
+
+/**
+ * Provider-neutral collection transitions (webhook-applied). Out-of-order and
+ * duplicate events are resolved by this table: a terminal state never moves.
+ */
+const COLLECTION_RULES: Record<string, readonly CollectionStatus[]> = {
+  CREATED: ['PENDING', 'PROCESSING', 'PAID', 'FAILED', 'CANCELLED', 'EXPIRED'],
+  PENDING: ['PROCESSING', 'PAID', 'FAILED', 'CANCELLED', 'EXPIRED'],
+  PROCESSING: ['PAID', 'FAILED', 'CANCELLED', 'EXPIRED'],
+  PAID: ['REFUNDED'],
+};
+
+export function assertCollectionTransition(from: string, to: CollectionStatus): void {
+  if (from === to) return; // idempotent replay
+  const allowed = COLLECTION_RULES[from] ?? [];
+  if (!allowed.includes(to)) {
+    throw new ApiError('STATE_INVALID', `Collection in ${from} cannot move to ${to}`);
+  }
+}
+
+export type PayoutStatus = 'PENDING' | 'PROCESSING' | 'PAID' | 'FAILED' | 'REVERSED';
+
+const PAYOUT_RULES: Record<string, readonly PayoutStatus[]> = {
+  PENDING: ['PROCESSING', 'FAILED', 'PAID', 'REVERSED'],
+  PROCESSING: ['PAID', 'FAILED', 'REVERSED'],
+  FAILED: ['PROCESSING', 'REVERSED'], // admin retry
+  PAID: [], // terminal — never reversed by this engine (Q3=A: no clawback)
+  REVERSED: [],
+};
+
+export function assertPayoutTransition(from: string, to: PayoutStatus): void {
+  if (from === to) return;
+  const allowed = PAYOUT_RULES[from] ?? [];
+  if (!allowed.includes(to)) {
+    throw new ApiError('STATE_INVALID', `Payout in ${from} cannot move to ${to}`);
+  }
+}
+
+/** Q3=A: a refund is allowed only while every allocation is still unpaid. */
+export function assertRefundEligible(collectionStatus: string, payoutStatuses: string[]): void {
+  if (collectionStatus !== 'PAID') {
+    throw new ApiError('STATE_INVALID', 'Only a confirmed collection can be refunded');
+  }
+  if (payoutStatuses.some((s) => s === 'PAID')) {
+    throw new ApiError('STATE_INVALID', 'Cannot refund — a worker payout has already been paid');
+  }
+}
+
+/**
+ * Q3b=A: a refund returns allocated earnings to APPROVED so a new collection
+ * can be attempted. PAID earnings are never touched.
+ */
+export function assertRefundReversal(status: string): void {
+  if (status !== 'PROCESSING' && status !== 'APPROVED') {
+    throw new ApiError('EARNING_STATE_INVALID', `Earning in ${status} cannot be returned to APPROVED`);
+  }
+}
+
+/** The only statuses that may contribute to a new collection. */
+export function assertCollectable(status: string): void {
+  if (status === 'ON_HOLD') {
+    throw new ApiError('EARNING_STATE_INVALID', 'An earning on hold cannot be collected');
+  }
+  if (status !== 'APPROVED') {
+    throw new ApiError('EARNING_STATE_INVALID', `Earning in ${status} is not approved for collection`);
+  }
+}
+

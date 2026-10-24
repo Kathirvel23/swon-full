@@ -104,7 +104,16 @@ async function onboardWorker(token: string): Promise<void> {
 }
 
 const ID_NUMBER = 'ABCDE1234F';
-const JPE = () => Buffer.from('fake-jpeg-bytes-not-a-real-image-but-valid-mime');
+// Real minimal JPEG bytes — uploads are now validated against MAGIC BYTES,
+// so a text string claimed as image/* is correctly rejected.
+const JPE = () =>
+  Buffer.from([
+    0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x00, 0x00, 0x01,
+  ]);
+const PNG_1x1 = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+  'base64',
+);
 
 beforeAll(async () => {
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
@@ -191,6 +200,95 @@ describe('Wave 2 KYC lifecycle (e2e, real DB)', () => {
     expect(put.body.data.document.sizeBytes).toBeGreaterThan(0);
   });
 
+  it('upload validation: non-image bytes claimed image/png are rejected', async () => {
+    const ticket = await http()
+      .post('/api/v1/kyc/documents/upload-ticket')
+      .set('Authorization', `Bearer ${workerToken}`)
+      .send({ docType: 'ID_FRONT' })
+      .expect(201);
+    const res = await http()
+      .put(new URL(ticket.body.data.uploadUrl).pathname)
+      .set('Authorization', `Bearer ${workerToken}`)
+      .attach('file', Buffer.from('just some text, not an image'), {
+        filename: 'x.png',
+        contentType: 'image/png',
+      });
+    expect(res.status, `non-image body: ${JSON.stringify(res.body)}`).toBe(413);
+    expect(res.body.error.code).toBe('FILE_TYPE_NOT_ALLOWED');
+  });
+
+  it('upload validation: spoofed MIME (PNG bytes claimed as JPEG) is rejected', async () => {
+    const ticket = await http()
+      .post('/api/v1/kyc/documents/upload-ticket')
+      .set('Authorization', `Bearer ${workerToken}`)
+      .send({ docType: 'ID_FRONT' })
+      .expect(201);
+    const res = await http()
+      .put(new URL(ticket.body.data.uploadUrl).pathname)
+      .set('Authorization', `Bearer ${workerToken}`)
+      .attach('file', PNG_1x1, { filename: 'x.jpg', contentType: 'image/jpeg' });
+    expect(res.status, `spoof body: ${JSON.stringify(res.body)}`).toBe(413);
+    expect(res.body.error.code).toBe('FILE_TYPE_NOT_ALLOWED');
+  });
+
+  it('upload validation: empty file is rejected', async () => {
+    const ticket = await http()
+      .post('/api/v1/kyc/documents/upload-ticket')
+      .set('Authorization', `Bearer ${workerToken}`)
+      .send({ docType: 'ID_FRONT' })
+      .expect(201);
+    const res = await http()
+      .put(new URL(ticket.body.data.uploadUrl).pathname)
+      .set('Authorization', `Bearer ${workerToken}`)
+      .attach('file', Buffer.alloc(0), { filename: 'x.jpg', contentType: 'image/jpeg' });
+    // Multer may drop a zero-byte part (400) or the domain rejects it (422);
+    // the 413 path is PayloadTooLarge. Either way it must be refused.
+    expect(res.status, `empty body: ${JSON.stringify(res.body)}`).toBeGreaterThanOrEqual(400);
+    expect(res.status).not.toBe(200);
+  });
+
+  it('upload validation: oversized file is rejected by the size cap', async () => {
+    const ticket = await http()
+      .post('/api/v1/kyc/documents/upload-ticket')
+      .set('Authorization', `Bearer ${workerToken}`)
+      .send({ docType: 'ID_FRONT' })
+      .expect(201);
+    const big = Buffer.concat([JPE(), Buffer.alloc(5 * 1024 * 1024 + 10)]);
+    const res = await http()
+      .put(new URL(ticket.body.data.uploadUrl).pathname)
+      .set('Authorization', `Bearer ${workerToken}`)
+      .attach('file', big, { filename: 'x.jpg', contentType: 'image/jpeg' });
+    // Multer (PayloadTooLarge 413) or the domain (FILE_TOO_LARGE 413) both refuse.
+    expect(res.status, `oversize body: ${JSON.stringify(res.body)}`).toBe(413);
+  });
+
+  it('upload security: a ticket minted by one user cannot be used by another', async () => {
+    const ticket = await http()
+      .post('/api/v1/kyc/documents/upload-ticket')
+      .set('Authorization', `Bearer ${workerToken}`)
+      .send({ docType: 'ID_FRONT' })
+      .expect(201);
+    const otherToken = await login(K2);
+    const res = await http()
+      .put(new URL(ticket.body.data.uploadUrl).pathname)
+      .set('Authorization', `Bearer ${otherToken}`)
+      .attach('file', JPE(), { filename: 'x.jpg', contentType: 'image/jpeg' });
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('FORBIDDEN');
+  });
+
+  it('upload security: an unauthenticated PUT to the upload target is rejected', async () => {
+    const ticket = await http()
+      .post('/api/v1/kyc/documents/upload-ticket')
+      .set('Authorization', `Bearer ${workerToken}`)
+      .send({ docType: 'ID_FRONT' })
+      .expect(201);
+    const res = await http()
+      .put(new URL(ticket.body.data.uploadUrl).pathname)
+      .attach('file', JPE(), { filename: 'x.jpg', contentType: 'image/jpeg' });
+    expect(res.status).toBe(401);
+  });
+
   it('K1: submit → SUBMITTED + consent-checked; active submission blocks K0', async () => {
     const res = await http()
       .post('/api/v1/kyc/submit')
@@ -198,6 +296,14 @@ describe('Wave 2 KYC lifecycle (e2e, real DB)', () => {
       .expect(201);
     expect(res.body.data.submission.status).toBe('SUBMITTED');
     expect(res.body.data.submission.submittedAt).toBeTruthy();
+
+    // Phase 2: submit writes an append-only audit-log row (actor + outcome).
+    const audit = await prisma.auditLog.findFirst({
+      where: { action: 'KYC_SUBMITTED', entityPublicId: res.body.data.submission.publicId },
+    });
+    expect(audit).toBeTruthy();
+    expect(audit!.actorRole).toBe('worker');
+    expect((audit!.afterJson as { status: string }).status).toBe('SUBMITTED');
 
     const again = await http()
       .post('/api/v1/kyc')
@@ -277,6 +383,14 @@ describe('Wave 2 KYC lifecycle (e2e, real DB)', () => {
     });
     expect(note).toBeTruthy();
     expect((note!.bodyParams as { status: string }).status).toBe('REJECTED');
+
+    // Phase 2: decision writes an audit-log row naming the admin + outcome.
+    const dec = await prisma.auditLog.findFirst({
+      where: { action: 'KYC_DECIDED', entityPublicId: submissionPublicId },
+    });
+    expect(dec).toBeTruthy();
+    expect(dec!.actorRole).toBe('admin');
+    expect((dec!.afterJson as { status: string }).status).toBe('REJECTED');
   });
 
   it('K5: rejected → resubmit (same ID, attempts+1) → SUBMITTED again', async () => {

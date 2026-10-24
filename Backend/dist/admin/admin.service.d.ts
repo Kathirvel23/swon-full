@@ -1,5 +1,6 @@
 import { DispatcherService } from '../notifications/dispatcher.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { Phase1PaymentsService } from '../payments/phase1-payments.service.js';
 interface Caller {
     accountId: bigint;
     role: 'worker' | 'employer' | 'admin' | null;
@@ -11,7 +12,8 @@ export type SanctionInput = {
 export declare class AdminService {
     private readonly prisma;
     private readonly dispatcher;
-    constructor(prisma: PrismaService, dispatcher: DispatcherService);
+    private readonly phase1;
+    constructor(prisma: PrismaService, dispatcher: DispatcherService, phase1: Phase1PaymentsService);
     stats(): Promise<{
         accounts: number;
         workers: number;
@@ -99,6 +101,11 @@ export declare class AdminService {
             reason: string;
         };
     }>;
+    resetAccount(caller: Caller, publicId: string): Promise<{
+        publicId: string;
+        phoneReleased: boolean;
+        alreadyDeleted: boolean;
+    }>;
     jobsList(q: {
         status?: string;
         hidden?: string;
@@ -128,6 +135,21 @@ export declare class AdminService {
         hidden: boolean;
     }>;
     paymentsOverview(): Promise<{
+        metrics: {
+            collectionsCount: number;
+            collectedPaise: string;
+            commissionPaise: string;
+            workerAllocationsPaise: string;
+            outstandingPayoutsPaise: string;
+            paidPayoutsPaise: string;
+            failedPayoutsPaise: string;
+            refundedPaise: string;
+            refundsCount: number;
+            payoutCounts: {
+                [k: string]: number;
+            };
+            reconciliationDifferencePaise: string;
+        };
         awaitingPayment: {
             publicId: string;
             amountPaise: string;
@@ -205,6 +227,172 @@ export declare class AdminService {
         valueJson: import("@prisma/client/runtime/client").JsonValue;
         version: number;
         updatedAt: string;
+    }>;
+    private listWindow;
+    paymentsOrders(q: {
+        limit?: number;
+        offset?: number;
+        status?: string;
+        jobPublicId?: string;
+        reference?: string;
+        from?: string;
+        to?: string;
+    }): Promise<{
+        data: {
+            publicId: string;
+            status: string;
+            jobPublicId: string | null;
+            jobTitle: string | null;
+            grossPaise: string;
+            commissionPaise: string;
+            netPaise: string;
+            gatewayFeePaise: string;
+            taxPaise: string;
+            amountPaise: string;
+            reference: string;
+            provider: string | null;
+            providerOrderId: string | null;
+            failureReason: string | null;
+            payouts: number;
+            refund: {
+                publicId: string;
+                status: string;
+            } | null;
+            createdAt: string;
+            paidAt: string | null;
+        }[];
+        meta: {
+            total: number;
+            take: number;
+            skip: number;
+            next: number | null;
+        };
+    }>;
+    paymentOrderDetail(publicId: string): Promise<{
+        publicId: string;
+        kind: string;
+        status: string;
+        jobPublicId: string | null;
+        jobTitle: string | null;
+        grossPaise: string;
+        commissionPaise: string;
+        netPaise: string;
+        amountPaise: string;
+        gatewayFeePaise: string;
+        taxPaise: string;
+        currency: string;
+        reference: string;
+        provider: string | null;
+        providerOrderId: string | null;
+        providerPaymentId: string | null;
+        failureReason: string | null;
+        recordedBy: {
+            publicId: string;
+            phone: string;
+        } | null;
+        allocations: {
+            earningPublicId: string;
+            earningStatus: string;
+            workerPublicId: string;
+            workerName: string;
+            grossPaise: string;
+            commissionPaise: string;
+            netPaise: string;
+        }[];
+        payouts: {
+            publicId: string;
+            status: string;
+            amountPaise: string;
+            workerPublicId: string;
+            workerName: string;
+            providerTransferId: string | null;
+            attempts: number;
+            failureReason: string | null;
+            createdAt: string;
+            paidAt: string | null;
+        }[];
+        refund: {
+            publicId: string;
+            status: string;
+            amountPaise: string;
+            reason: string;
+            providerRefundId: string | null;
+            createdAt: string;
+        } | null;
+        createdAt: string;
+        paidAt: string | null;
+    }>;
+    paymentsPayouts(q: {
+        limit?: number;
+        offset?: number;
+        status?: string;
+        jobPublicId?: string;
+    }): Promise<{
+        data: {
+            publicId: string;
+            status: string;
+            amountPaise: string;
+            workerPublicId: string;
+            workerName: string;
+            earningPublicId: string;
+            orderPublicId: string;
+            jobPublicId: string | null;
+            jobTitle: string | null;
+            providerTransferId: string | null;
+            attempts: number;
+            failureReason: string | null;
+            createdAt: string;
+            paidAt: string | null;
+        }[];
+        meta: {
+            total: number;
+            take: number;
+            skip: number;
+            next: number | null;
+        };
+    }>;
+    refundOrder(caller: Caller, orderPublicId: string, reason: string): Promise<{
+        publicId: string;
+        kind: "COLLECTION";
+        status: "PENDING" | "CANCELLED" | "PAID" | "FAILED" | "PROCESSING" | "CREATED" | "EXPIRED" | "REFUNDED";
+        jobPublicId: string;
+        jobTitle: string;
+        grossPaise: number;
+        commissionPaise: number;
+        netPaise: number;
+        gatewayFeePaise: number;
+        taxPaise: number;
+        amountPaise: number;
+        currency: "INR";
+        allocations: {
+            earningPublicId: string;
+            workerPublicId: string;
+            workerName: string;
+            grossPaise: number;
+            commissionPaise: number;
+            netPaise: number;
+        }[];
+        createdAt: string;
+        provider?: string | null | undefined;
+        providerOrderId?: string | null | undefined;
+        checkoutUrl?: string | null | undefined;
+        failureReason?: string | null | undefined;
+        payouts?: {
+            publicId: string;
+            status: "PENDING" | "PAID" | "FAILED" | "PROCESSING" | "REVERSED";
+            amountPaise: number;
+            failureReason?: string | null | undefined;
+            providerTransferId?: string | null | undefined;
+        }[] | undefined;
+        paidAt?: string | null | undefined;
+    }>;
+    retryPayout(caller: Caller, payoutPublicId: string): Promise<{
+        publicId: string;
+        retried: boolean;
+    }>;
+    forceFailPayout(caller: Caller, payoutPublicId: string, reason: string): Promise<{
+        publicId: string;
+        status: string;
     }>;
 }
 export {};

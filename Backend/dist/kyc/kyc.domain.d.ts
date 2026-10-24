@@ -19,4 +19,6 @@ export declare function assertDecidable(status: KycStatus, input: {
     idNumberMatched: boolean;
 }): KycStatus;
 export declare function gateAllows(kycStatus: string | null | undefined, _gate: 'HIRE' | 'PUBLISH'): boolean;
-export declare function docRules(mime: string, bytes: number, maxBytes: number): true;
+export type KycImageMime = 'image/jpeg' | 'image/png' | 'image/webp';
+export declare function sniffImageType(buffer: Buffer): KycImageMime | null;
+export declare function docRules(buffer: Buffer, maxBytes: number, claimedMime?: string): KycImageMime;

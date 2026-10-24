@@ -7,7 +7,8 @@ import { errorMessage } from '@/api/client';
 import { notificationsApi } from '@/api/kyc';
 import { Button, Screen } from '@/components/screen';
 import { Colors, Elevation, Fonts, Radius, Spacing, TypeScale } from '@/constants/theme';
-import { en } from '@/i18n/strings';
+import { activeMessages as en, useT } from '@/i18n';
+import { useSession } from '@/store/session';
 
 /**
  * Wave 2 (M3-core): in-app notification inbox — unread-first page from
@@ -17,8 +18,13 @@ import { en } from '@/i18n/strings';
  * with an orange unread dot.
  */
 export default function InboxScreen() {
+  useT();
   const router = useRouter();
   const queryClient = useQueryClient();
+  // Shared root screen (both roles push it from their homes) — Back goes to
+  // the OWNING tab home, never router.back() in tab context.
+  const accountRole = useSession((state) => state.account?.role);
+  const goHome = () => router.navigate(accountRole === 'employer' ? '/employer' : '/worker');
 
   const inbox = useQuery({ queryKey: ['inbox'], queryFn: () => notificationsApi.list({ limit: 30 }), retry: 1 });
   const unread = useQuery({ queryKey: ['inbox-unread'], queryFn: notificationsApi.unreadCount, retry: 1 });
@@ -83,7 +89,7 @@ export default function InboxScreen() {
       })}
 
       <Button label={en.prefs.open} onPress={() => router.push('/prefs')} />
-      <Button label={en.common.back} onPress={() => router.back()} />
+      <Button label={en.common.back} onPress={goHome} />
     </Screen>
   );
 }

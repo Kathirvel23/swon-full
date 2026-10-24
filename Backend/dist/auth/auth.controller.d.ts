@@ -31,6 +31,25 @@ export declare class AuthController {
             };
         };
     }>;
+    verifyMsg91(body: {
+        accessToken: string;
+    }, req: Request): Promise<{
+        data: {
+            accessToken: string;
+            refreshToken: string;
+            tokenType: "Bearer";
+            expiresInSec: number;
+            account: {
+                publicId: string;
+                role: "worker" | "employer" | "admin" | null;
+                status: "PENDING_VERIFICATION" | "ACTIVE" | "SUSPENDED" | "CLOSED";
+                phoneMasked: string;
+                isNewAccount: boolean;
+                profileCompletePct: number;
+                kycStatus: "DRAFT" | "REJECTED" | "SUBMITTED" | "UNDER_REVIEW" | "VERIFIED" | "NONE";
+            };
+        };
+    }>;
     refresh(body: {
         refreshToken: string;
     }, req: Request): Promise<{

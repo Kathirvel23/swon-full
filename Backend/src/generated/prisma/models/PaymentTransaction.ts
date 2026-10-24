@@ -28,106 +28,194 @@ export type AggregatePaymentTransaction = {
 
 export type PaymentTransactionAvgAggregateOutputType = {
   id: number | null
+  jobId: number | null
   amountPaise: number | null
+  grossPaise: number | null
+  commissionPaise: number | null
+  gatewayFeePaise: number | null
+  taxPaise: number | null
   recordedByAccountId: number | null
 }
 
 export type PaymentTransactionSumAggregateOutputType = {
   id: bigint | null
+  jobId: bigint | null
   amountPaise: bigint | null
+  grossPaise: bigint | null
+  commissionPaise: bigint | null
+  gatewayFeePaise: bigint | null
+  taxPaise: bigint | null
   recordedByAccountId: bigint | null
 }
 
 export type PaymentTransactionMinAggregateOutputType = {
   id: bigint | null
   publicId: string | null
+  kind: string | null
   status: string | null
+  jobId: bigint | null
   amountPaise: bigint | null
+  grossPaise: bigint | null
+  commissionPaise: bigint | null
+  gatewayFeePaise: bigint | null
+  taxPaise: bigint | null
   currency: string | null
   reference: string | null
+  provider: string | null
+  providerOrderId: string | null
+  providerPaymentId: string | null
+  failureReason: string | null
   evidenceStorageKey: string | null
   recordedByAccountId: bigint | null
   paidAt: Date | null
   createdAt: Date | null
+  updatedAt: Date | null
 }
 
 export type PaymentTransactionMaxAggregateOutputType = {
   id: bigint | null
   publicId: string | null
+  kind: string | null
   status: string | null
+  jobId: bigint | null
   amountPaise: bigint | null
+  grossPaise: bigint | null
+  commissionPaise: bigint | null
+  gatewayFeePaise: bigint | null
+  taxPaise: bigint | null
   currency: string | null
   reference: string | null
+  provider: string | null
+  providerOrderId: string | null
+  providerPaymentId: string | null
+  failureReason: string | null
   evidenceStorageKey: string | null
   recordedByAccountId: bigint | null
   paidAt: Date | null
   createdAt: Date | null
+  updatedAt: Date | null
 }
 
 export type PaymentTransactionCountAggregateOutputType = {
   id: number
   publicId: number
+  kind: number
   status: number
+  jobId: number
   amountPaise: number
+  grossPaise: number
+  commissionPaise: number
+  gatewayFeePaise: number
+  taxPaise: number
   currency: number
   reference: number
+  provider: number
+  providerOrderId: number
+  providerPaymentId: number
+  failureReason: number
+  metadata: number
   evidenceStorageKey: number
   recordedByAccountId: number
   paidAt: number
   createdAt: number
+  updatedAt: number
   _all: number
 }
 
 
 export type PaymentTransactionAvgAggregateInputType = {
   id?: true
+  jobId?: true
   amountPaise?: true
+  grossPaise?: true
+  commissionPaise?: true
+  gatewayFeePaise?: true
+  taxPaise?: true
   recordedByAccountId?: true
 }
 
 export type PaymentTransactionSumAggregateInputType = {
   id?: true
+  jobId?: true
   amountPaise?: true
+  grossPaise?: true
+  commissionPaise?: true
+  gatewayFeePaise?: true
+  taxPaise?: true
   recordedByAccountId?: true
 }
 
 export type PaymentTransactionMinAggregateInputType = {
   id?: true
   publicId?: true
+  kind?: true
   status?: true
+  jobId?: true
   amountPaise?: true
+  grossPaise?: true
+  commissionPaise?: true
+  gatewayFeePaise?: true
+  taxPaise?: true
   currency?: true
   reference?: true
+  provider?: true
+  providerOrderId?: true
+  providerPaymentId?: true
+  failureReason?: true
   evidenceStorageKey?: true
   recordedByAccountId?: true
   paidAt?: true
   createdAt?: true
+  updatedAt?: true
 }
 
 export type PaymentTransactionMaxAggregateInputType = {
   id?: true
   publicId?: true
+  kind?: true
   status?: true
+  jobId?: true
   amountPaise?: true
+  grossPaise?: true
+  commissionPaise?: true
+  gatewayFeePaise?: true
+  taxPaise?: true
   currency?: true
   reference?: true
+  provider?: true
+  providerOrderId?: true
+  providerPaymentId?: true
+  failureReason?: true
   evidenceStorageKey?: true
   recordedByAccountId?: true
   paidAt?: true
   createdAt?: true
+  updatedAt?: true
 }
 
 export type PaymentTransactionCountAggregateInputType = {
   id?: true
   publicId?: true
+  kind?: true
   status?: true
+  jobId?: true
   amountPaise?: true
+  grossPaise?: true
+  commissionPaise?: true
+  gatewayFeePaise?: true
+  taxPaise?: true
   currency?: true
   reference?: true
+  provider?: true
+  providerOrderId?: true
+  providerPaymentId?: true
+  failureReason?: true
+  metadata?: true
   evidenceStorageKey?: true
   recordedByAccountId?: true
   paidAt?: true
   createdAt?: true
+  updatedAt?: true
   _all?: true
 }
 
@@ -220,14 +308,26 @@ export type PaymentTransactionGroupByArgs<ExtArgs extends runtime.Types.Extensio
 export type PaymentTransactionGroupByOutputType = {
   id: bigint
   publicId: string
+  kind: string
   status: string
+  jobId: bigint | null
   amountPaise: bigint
+  grossPaise: bigint
+  commissionPaise: bigint
+  gatewayFeePaise: bigint
+  taxPaise: bigint
   currency: string
   reference: string
+  provider: string | null
+  providerOrderId: string | null
+  providerPaymentId: string | null
+  failureReason: string | null
+  metadata: runtime.JsonValue | null
   evidenceStorageKey: string | null
   recordedByAccountId: bigint | null
   paidAt: Date | null
   createdAt: Date
+  updatedAt: Date
   _count: PaymentTransactionCountAggregateOutputType | null
   _avg: PaymentTransactionAvgAggregateOutputType | null
   _sum: PaymentTransactionSumAggregateOutputType | null
@@ -256,63 +356,120 @@ export type PaymentTransactionWhereInput = {
   NOT?: Prisma.PaymentTransactionWhereInput | Prisma.PaymentTransactionWhereInput[]
   id?: Prisma.BigIntFilter<"PaymentTransaction"> | bigint | number
   publicId?: Prisma.StringFilter<"PaymentTransaction"> | string
+  kind?: Prisma.StringFilter<"PaymentTransaction"> | string
   status?: Prisma.StringFilter<"PaymentTransaction"> | string
+  jobId?: Prisma.BigIntNullableFilter<"PaymentTransaction"> | bigint | number | null
   amountPaise?: Prisma.BigIntFilter<"PaymentTransaction"> | bigint | number
+  grossPaise?: Prisma.BigIntFilter<"PaymentTransaction"> | bigint | number
+  commissionPaise?: Prisma.BigIntFilter<"PaymentTransaction"> | bigint | number
+  gatewayFeePaise?: Prisma.BigIntFilter<"PaymentTransaction"> | bigint | number
+  taxPaise?: Prisma.BigIntFilter<"PaymentTransaction"> | bigint | number
   currency?: Prisma.StringFilter<"PaymentTransaction"> | string
   reference?: Prisma.StringFilter<"PaymentTransaction"> | string
+  provider?: Prisma.StringNullableFilter<"PaymentTransaction"> | string | null
+  providerOrderId?: Prisma.StringNullableFilter<"PaymentTransaction"> | string | null
+  providerPaymentId?: Prisma.StringNullableFilter<"PaymentTransaction"> | string | null
+  failureReason?: Prisma.StringNullableFilter<"PaymentTransaction"> | string | null
+  metadata?: Prisma.JsonNullableFilter<"PaymentTransaction">
   evidenceStorageKey?: Prisma.StringNullableFilter<"PaymentTransaction"> | string | null
   recordedByAccountId?: Prisma.BigIntNullableFilter<"PaymentTransaction"> | bigint | number | null
   paidAt?: Prisma.DateTimeNullableFilter<"PaymentTransaction"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"PaymentTransaction"> | Date | string
+  updatedAt?: Prisma.DateTimeFilter<"PaymentTransaction"> | Date | string
   recorder?: Prisma.XOR<Prisma.AccountNullableScalarRelationFilter, Prisma.AccountWhereInput> | null
+  job?: Prisma.XOR<Prisma.JobNullableScalarRelationFilter, Prisma.JobWhereInput> | null
   earnings?: Prisma.PaymentEarningListRelationFilter
+  payouts?: Prisma.PayoutListRelationFilter
+  refund?: Prisma.XOR<Prisma.PaymentRefundNullableScalarRelationFilter, Prisma.PaymentRefundWhereInput> | null
 }
 
 export type PaymentTransactionOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   publicId?: Prisma.SortOrder
+  kind?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  jobId?: Prisma.SortOrderInput | Prisma.SortOrder
   amountPaise?: Prisma.SortOrder
+  grossPaise?: Prisma.SortOrder
+  commissionPaise?: Prisma.SortOrder
+  gatewayFeePaise?: Prisma.SortOrder
+  taxPaise?: Prisma.SortOrder
   currency?: Prisma.SortOrder
   reference?: Prisma.SortOrder
+  provider?: Prisma.SortOrderInput | Prisma.SortOrder
+  providerOrderId?: Prisma.SortOrderInput | Prisma.SortOrder
+  providerPaymentId?: Prisma.SortOrderInput | Prisma.SortOrder
+  failureReason?: Prisma.SortOrderInput | Prisma.SortOrder
+  metadata?: Prisma.SortOrderInput | Prisma.SortOrder
   evidenceStorageKey?: Prisma.SortOrderInput | Prisma.SortOrder
   recordedByAccountId?: Prisma.SortOrderInput | Prisma.SortOrder
   paidAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  updatedAt?: Prisma.SortOrder
   recorder?: Prisma.AccountOrderByWithRelationInput
+  job?: Prisma.JobOrderByWithRelationInput
   earnings?: Prisma.PaymentEarningOrderByRelationAggregateInput
+  payouts?: Prisma.PayoutOrderByRelationAggregateInput
+  refund?: Prisma.PaymentRefundOrderByWithRelationInput
   _relevance?: Prisma.PaymentTransactionOrderByRelevanceInput
 }
 
 export type PaymentTransactionWhereUniqueInput = Prisma.AtLeast<{
   id?: bigint | number
   publicId?: string
+  providerOrderId?: string
   AND?: Prisma.PaymentTransactionWhereInput | Prisma.PaymentTransactionWhereInput[]
   OR?: Prisma.PaymentTransactionWhereInput[]
   NOT?: Prisma.PaymentTransactionWhereInput | Prisma.PaymentTransactionWhereInput[]
+  kind?: Prisma.StringFilter<"PaymentTransaction"> | string
   status?: Prisma.StringFilter<"PaymentTransaction"> | string
+  jobId?: Prisma.BigIntNullableFilter<"PaymentTransaction"> | bigint | number | null
   amountPaise?: Prisma.BigIntFilter<"PaymentTransaction"> | bigint | number
+  grossPaise?: Prisma.BigIntFilter<"PaymentTransaction"> | bigint | number
+  commissionPaise?: Prisma.BigIntFilter<"PaymentTransaction"> | bigint | number
+  gatewayFeePaise?: Prisma.BigIntFilter<"PaymentTransaction"> | bigint | number
+  taxPaise?: Prisma.BigIntFilter<"PaymentTransaction"> | bigint | number
   currency?: Prisma.StringFilter<"PaymentTransaction"> | string
   reference?: Prisma.StringFilter<"PaymentTransaction"> | string
+  provider?: Prisma.StringNullableFilter<"PaymentTransaction"> | string | null
+  providerPaymentId?: Prisma.StringNullableFilter<"PaymentTransaction"> | string | null
+  failureReason?: Prisma.StringNullableFilter<"PaymentTransaction"> | string | null
+  metadata?: Prisma.JsonNullableFilter<"PaymentTransaction">
   evidenceStorageKey?: Prisma.StringNullableFilter<"PaymentTransaction"> | string | null
   recordedByAccountId?: Prisma.BigIntNullableFilter<"PaymentTransaction"> | bigint | number | null
   paidAt?: Prisma.DateTimeNullableFilter<"PaymentTransaction"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"PaymentTransaction"> | Date | string
+  updatedAt?: Prisma.DateTimeFilter<"PaymentTransaction"> | Date | string
   recorder?: Prisma.XOR<Prisma.AccountNullableScalarRelationFilter, Prisma.AccountWhereInput> | null
+  job?: Prisma.XOR<Prisma.JobNullableScalarRelationFilter, Prisma.JobWhereInput> | null
   earnings?: Prisma.PaymentEarningListRelationFilter
-}, "id" | "publicId">
+  payouts?: Prisma.PayoutListRelationFilter
+  refund?: Prisma.XOR<Prisma.PaymentRefundNullableScalarRelationFilter, Prisma.PaymentRefundWhereInput> | null
+}, "id" | "publicId" | "providerOrderId">
 
 export type PaymentTransactionOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   publicId?: Prisma.SortOrder
+  kind?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  jobId?: Prisma.SortOrderInput | Prisma.SortOrder
   amountPaise?: Prisma.SortOrder
+  grossPaise?: Prisma.SortOrder
+  commissionPaise?: Prisma.SortOrder
+  gatewayFeePaise?: Prisma.SortOrder
+  taxPaise?: Prisma.SortOrder
   currency?: Prisma.SortOrder
   reference?: Prisma.SortOrder
+  provider?: Prisma.SortOrderInput | Prisma.SortOrder
+  providerOrderId?: Prisma.SortOrderInput | Prisma.SortOrder
+  providerPaymentId?: Prisma.SortOrderInput | Prisma.SortOrder
+  failureReason?: Prisma.SortOrderInput | Prisma.SortOrder
+  metadata?: Prisma.SortOrderInput | Prisma.SortOrder
   evidenceStorageKey?: Prisma.SortOrderInput | Prisma.SortOrder
   recordedByAccountId?: Prisma.SortOrderInput | Prisma.SortOrder
   paidAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  updatedAt?: Prisma.SortOrder
   _count?: Prisma.PaymentTransactionCountOrderByAggregateInput
   _avg?: Prisma.PaymentTransactionAvgOrderByAggregateInput
   _max?: Prisma.PaymentTransactionMaxOrderByAggregateInput
@@ -326,108 +483,211 @@ export type PaymentTransactionScalarWhereWithAggregatesInput = {
   NOT?: Prisma.PaymentTransactionScalarWhereWithAggregatesInput | Prisma.PaymentTransactionScalarWhereWithAggregatesInput[]
   id?: Prisma.BigIntWithAggregatesFilter<"PaymentTransaction"> | bigint | number
   publicId?: Prisma.StringWithAggregatesFilter<"PaymentTransaction"> | string
+  kind?: Prisma.StringWithAggregatesFilter<"PaymentTransaction"> | string
   status?: Prisma.StringWithAggregatesFilter<"PaymentTransaction"> | string
+  jobId?: Prisma.BigIntNullableWithAggregatesFilter<"PaymentTransaction"> | bigint | number | null
   amountPaise?: Prisma.BigIntWithAggregatesFilter<"PaymentTransaction"> | bigint | number
+  grossPaise?: Prisma.BigIntWithAggregatesFilter<"PaymentTransaction"> | bigint | number
+  commissionPaise?: Prisma.BigIntWithAggregatesFilter<"PaymentTransaction"> | bigint | number
+  gatewayFeePaise?: Prisma.BigIntWithAggregatesFilter<"PaymentTransaction"> | bigint | number
+  taxPaise?: Prisma.BigIntWithAggregatesFilter<"PaymentTransaction"> | bigint | number
   currency?: Prisma.StringWithAggregatesFilter<"PaymentTransaction"> | string
   reference?: Prisma.StringWithAggregatesFilter<"PaymentTransaction"> | string
+  provider?: Prisma.StringNullableWithAggregatesFilter<"PaymentTransaction"> | string | null
+  providerOrderId?: Prisma.StringNullableWithAggregatesFilter<"PaymentTransaction"> | string | null
+  providerPaymentId?: Prisma.StringNullableWithAggregatesFilter<"PaymentTransaction"> | string | null
+  failureReason?: Prisma.StringNullableWithAggregatesFilter<"PaymentTransaction"> | string | null
+  metadata?: Prisma.JsonNullableWithAggregatesFilter<"PaymentTransaction">
   evidenceStorageKey?: Prisma.StringNullableWithAggregatesFilter<"PaymentTransaction"> | string | null
   recordedByAccountId?: Prisma.BigIntNullableWithAggregatesFilter<"PaymentTransaction"> | bigint | number | null
   paidAt?: Prisma.DateTimeNullableWithAggregatesFilter<"PaymentTransaction"> | Date | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"PaymentTransaction"> | Date | string
+  updatedAt?: Prisma.DateTimeWithAggregatesFilter<"PaymentTransaction"> | Date | string
 }
 
 export type PaymentTransactionCreateInput = {
   id?: bigint | number
   publicId?: string
+  kind?: string
   status?: string
   amountPaise: bigint | number
+  grossPaise?: bigint | number
+  commissionPaise?: bigint | number
+  gatewayFeePaise?: bigint | number
+  taxPaise?: bigint | number
   currency?: string
   reference: string
+  provider?: string | null
+  providerOrderId?: string | null
+  providerPaymentId?: string | null
+  failureReason?: string | null
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   evidenceStorageKey?: string | null
   paidAt?: Date | string | null
   createdAt?: Date | string
+  updatedAt?: Date | string
   recorder?: Prisma.AccountCreateNestedOneWithoutPayRecordedInput
+  job?: Prisma.JobCreateNestedOneWithoutPaymentTransactionsInput
   earnings?: Prisma.PaymentEarningCreateNestedManyWithoutTxnInput
+  payouts?: Prisma.PayoutCreateNestedManyWithoutTransactionInput
+  refund?: Prisma.PaymentRefundCreateNestedOneWithoutTransactionInput
 }
 
 export type PaymentTransactionUncheckedCreateInput = {
   id?: bigint | number
   publicId?: string
+  kind?: string
   status?: string
+  jobId?: bigint | number | null
   amountPaise: bigint | number
+  grossPaise?: bigint | number
+  commissionPaise?: bigint | number
+  gatewayFeePaise?: bigint | number
+  taxPaise?: bigint | number
   currency?: string
   reference: string
+  provider?: string | null
+  providerOrderId?: string | null
+  providerPaymentId?: string | null
+  failureReason?: string | null
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   evidenceStorageKey?: string | null
   recordedByAccountId?: bigint | number | null
   paidAt?: Date | string | null
   createdAt?: Date | string
+  updatedAt?: Date | string
   earnings?: Prisma.PaymentEarningUncheckedCreateNestedManyWithoutTxnInput
+  payouts?: Prisma.PayoutUncheckedCreateNestedManyWithoutTransactionInput
+  refund?: Prisma.PaymentRefundUncheckedCreateNestedOneWithoutTransactionInput
 }
 
 export type PaymentTransactionUpdateInput = {
   id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   publicId?: Prisma.StringFieldUpdateOperationsInput | string
+  kind?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   amountPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  grossPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  commissionPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  gatewayFeePaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  taxPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   reference?: Prisma.StringFieldUpdateOperationsInput | string
+  provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  providerOrderId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  providerPaymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   evidenceStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   recorder?: Prisma.AccountUpdateOneWithoutPayRecordedNestedInput
+  job?: Prisma.JobUpdateOneWithoutPaymentTransactionsNestedInput
   earnings?: Prisma.PaymentEarningUpdateManyWithoutTxnNestedInput
+  payouts?: Prisma.PayoutUpdateManyWithoutTransactionNestedInput
+  refund?: Prisma.PaymentRefundUpdateOneWithoutTransactionNestedInput
 }
 
 export type PaymentTransactionUncheckedUpdateInput = {
   id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   publicId?: Prisma.StringFieldUpdateOperationsInput | string
+  kind?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
+  jobId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   amountPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  grossPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  commissionPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  gatewayFeePaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  taxPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   reference?: Prisma.StringFieldUpdateOperationsInput | string
+  provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  providerOrderId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  providerPaymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   evidenceStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   recordedByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   earnings?: Prisma.PaymentEarningUncheckedUpdateManyWithoutTxnNestedInput
+  payouts?: Prisma.PayoutUncheckedUpdateManyWithoutTransactionNestedInput
+  refund?: Prisma.PaymentRefundUncheckedUpdateOneWithoutTransactionNestedInput
 }
 
 export type PaymentTransactionCreateManyInput = {
   id?: bigint | number
   publicId?: string
+  kind?: string
   status?: string
+  jobId?: bigint | number | null
   amountPaise: bigint | number
+  grossPaise?: bigint | number
+  commissionPaise?: bigint | number
+  gatewayFeePaise?: bigint | number
+  taxPaise?: bigint | number
   currency?: string
   reference: string
+  provider?: string | null
+  providerOrderId?: string | null
+  providerPaymentId?: string | null
+  failureReason?: string | null
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   evidenceStorageKey?: string | null
   recordedByAccountId?: bigint | number | null
   paidAt?: Date | string | null
   createdAt?: Date | string
+  updatedAt?: Date | string
 }
 
 export type PaymentTransactionUpdateManyMutationInput = {
   id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   publicId?: Prisma.StringFieldUpdateOperationsInput | string
+  kind?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   amountPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  grossPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  commissionPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  gatewayFeePaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  taxPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   reference?: Prisma.StringFieldUpdateOperationsInput | string
+  provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  providerOrderId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  providerPaymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   evidenceStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type PaymentTransactionUncheckedUpdateManyInput = {
   id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   publicId?: Prisma.StringFieldUpdateOperationsInput | string
+  kind?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
+  jobId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   amountPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  grossPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  commissionPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  gatewayFeePaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  taxPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   reference?: Prisma.StringFieldUpdateOperationsInput | string
+  provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  providerOrderId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  providerPaymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   evidenceStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   recordedByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type PaymentTransactionListRelationFilter = {
@@ -449,51 +709,95 @@ export type PaymentTransactionOrderByRelevanceInput = {
 export type PaymentTransactionCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   publicId?: Prisma.SortOrder
+  kind?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  jobId?: Prisma.SortOrder
   amountPaise?: Prisma.SortOrder
+  grossPaise?: Prisma.SortOrder
+  commissionPaise?: Prisma.SortOrder
+  gatewayFeePaise?: Prisma.SortOrder
+  taxPaise?: Prisma.SortOrder
   currency?: Prisma.SortOrder
   reference?: Prisma.SortOrder
+  provider?: Prisma.SortOrder
+  providerOrderId?: Prisma.SortOrder
+  providerPaymentId?: Prisma.SortOrder
+  failureReason?: Prisma.SortOrder
+  metadata?: Prisma.SortOrder
   evidenceStorageKey?: Prisma.SortOrder
   recordedByAccountId?: Prisma.SortOrder
   paidAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  updatedAt?: Prisma.SortOrder
 }
 
 export type PaymentTransactionAvgOrderByAggregateInput = {
   id?: Prisma.SortOrder
+  jobId?: Prisma.SortOrder
   amountPaise?: Prisma.SortOrder
+  grossPaise?: Prisma.SortOrder
+  commissionPaise?: Prisma.SortOrder
+  gatewayFeePaise?: Prisma.SortOrder
+  taxPaise?: Prisma.SortOrder
   recordedByAccountId?: Prisma.SortOrder
 }
 
 export type PaymentTransactionMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   publicId?: Prisma.SortOrder
+  kind?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  jobId?: Prisma.SortOrder
   amountPaise?: Prisma.SortOrder
+  grossPaise?: Prisma.SortOrder
+  commissionPaise?: Prisma.SortOrder
+  gatewayFeePaise?: Prisma.SortOrder
+  taxPaise?: Prisma.SortOrder
   currency?: Prisma.SortOrder
   reference?: Prisma.SortOrder
+  provider?: Prisma.SortOrder
+  providerOrderId?: Prisma.SortOrder
+  providerPaymentId?: Prisma.SortOrder
+  failureReason?: Prisma.SortOrder
   evidenceStorageKey?: Prisma.SortOrder
   recordedByAccountId?: Prisma.SortOrder
   paidAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  updatedAt?: Prisma.SortOrder
 }
 
 export type PaymentTransactionMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   publicId?: Prisma.SortOrder
+  kind?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  jobId?: Prisma.SortOrder
   amountPaise?: Prisma.SortOrder
+  grossPaise?: Prisma.SortOrder
+  commissionPaise?: Prisma.SortOrder
+  gatewayFeePaise?: Prisma.SortOrder
+  taxPaise?: Prisma.SortOrder
   currency?: Prisma.SortOrder
   reference?: Prisma.SortOrder
+  provider?: Prisma.SortOrder
+  providerOrderId?: Prisma.SortOrder
+  providerPaymentId?: Prisma.SortOrder
+  failureReason?: Prisma.SortOrder
   evidenceStorageKey?: Prisma.SortOrder
   recordedByAccountId?: Prisma.SortOrder
   paidAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  updatedAt?: Prisma.SortOrder
 }
 
 export type PaymentTransactionSumOrderByAggregateInput = {
   id?: Prisma.SortOrder
+  jobId?: Prisma.SortOrder
   amountPaise?: Prisma.SortOrder
+  grossPaise?: Prisma.SortOrder
+  commissionPaise?: Prisma.SortOrder
+  gatewayFeePaise?: Prisma.SortOrder
+  taxPaise?: Prisma.SortOrder
   recordedByAccountId?: Prisma.SortOrder
 }
 
@@ -544,6 +848,48 @@ export type PaymentTransactionUncheckedUpdateManyWithoutRecorderNestedInput = {
   deleteMany?: Prisma.PaymentTransactionScalarWhereInput | Prisma.PaymentTransactionScalarWhereInput[]
 }
 
+export type PaymentTransactionCreateNestedManyWithoutJobInput = {
+  create?: Prisma.XOR<Prisma.PaymentTransactionCreateWithoutJobInput, Prisma.PaymentTransactionUncheckedCreateWithoutJobInput> | Prisma.PaymentTransactionCreateWithoutJobInput[] | Prisma.PaymentTransactionUncheckedCreateWithoutJobInput[]
+  connectOrCreate?: Prisma.PaymentTransactionCreateOrConnectWithoutJobInput | Prisma.PaymentTransactionCreateOrConnectWithoutJobInput[]
+  createMany?: Prisma.PaymentTransactionCreateManyJobInputEnvelope
+  connect?: Prisma.PaymentTransactionWhereUniqueInput | Prisma.PaymentTransactionWhereUniqueInput[]
+}
+
+export type PaymentTransactionUncheckedCreateNestedManyWithoutJobInput = {
+  create?: Prisma.XOR<Prisma.PaymentTransactionCreateWithoutJobInput, Prisma.PaymentTransactionUncheckedCreateWithoutJobInput> | Prisma.PaymentTransactionCreateWithoutJobInput[] | Prisma.PaymentTransactionUncheckedCreateWithoutJobInput[]
+  connectOrCreate?: Prisma.PaymentTransactionCreateOrConnectWithoutJobInput | Prisma.PaymentTransactionCreateOrConnectWithoutJobInput[]
+  createMany?: Prisma.PaymentTransactionCreateManyJobInputEnvelope
+  connect?: Prisma.PaymentTransactionWhereUniqueInput | Prisma.PaymentTransactionWhereUniqueInput[]
+}
+
+export type PaymentTransactionUpdateManyWithoutJobNestedInput = {
+  create?: Prisma.XOR<Prisma.PaymentTransactionCreateWithoutJobInput, Prisma.PaymentTransactionUncheckedCreateWithoutJobInput> | Prisma.PaymentTransactionCreateWithoutJobInput[] | Prisma.PaymentTransactionUncheckedCreateWithoutJobInput[]
+  connectOrCreate?: Prisma.PaymentTransactionCreateOrConnectWithoutJobInput | Prisma.PaymentTransactionCreateOrConnectWithoutJobInput[]
+  upsert?: Prisma.PaymentTransactionUpsertWithWhereUniqueWithoutJobInput | Prisma.PaymentTransactionUpsertWithWhereUniqueWithoutJobInput[]
+  createMany?: Prisma.PaymentTransactionCreateManyJobInputEnvelope
+  set?: Prisma.PaymentTransactionWhereUniqueInput | Prisma.PaymentTransactionWhereUniqueInput[]
+  disconnect?: Prisma.PaymentTransactionWhereUniqueInput | Prisma.PaymentTransactionWhereUniqueInput[]
+  delete?: Prisma.PaymentTransactionWhereUniqueInput | Prisma.PaymentTransactionWhereUniqueInput[]
+  connect?: Prisma.PaymentTransactionWhereUniqueInput | Prisma.PaymentTransactionWhereUniqueInput[]
+  update?: Prisma.PaymentTransactionUpdateWithWhereUniqueWithoutJobInput | Prisma.PaymentTransactionUpdateWithWhereUniqueWithoutJobInput[]
+  updateMany?: Prisma.PaymentTransactionUpdateManyWithWhereWithoutJobInput | Prisma.PaymentTransactionUpdateManyWithWhereWithoutJobInput[]
+  deleteMany?: Prisma.PaymentTransactionScalarWhereInput | Prisma.PaymentTransactionScalarWhereInput[]
+}
+
+export type PaymentTransactionUncheckedUpdateManyWithoutJobNestedInput = {
+  create?: Prisma.XOR<Prisma.PaymentTransactionCreateWithoutJobInput, Prisma.PaymentTransactionUncheckedCreateWithoutJobInput> | Prisma.PaymentTransactionCreateWithoutJobInput[] | Prisma.PaymentTransactionUncheckedCreateWithoutJobInput[]
+  connectOrCreate?: Prisma.PaymentTransactionCreateOrConnectWithoutJobInput | Prisma.PaymentTransactionCreateOrConnectWithoutJobInput[]
+  upsert?: Prisma.PaymentTransactionUpsertWithWhereUniqueWithoutJobInput | Prisma.PaymentTransactionUpsertWithWhereUniqueWithoutJobInput[]
+  createMany?: Prisma.PaymentTransactionCreateManyJobInputEnvelope
+  set?: Prisma.PaymentTransactionWhereUniqueInput | Prisma.PaymentTransactionWhereUniqueInput[]
+  disconnect?: Prisma.PaymentTransactionWhereUniqueInput | Prisma.PaymentTransactionWhereUniqueInput[]
+  delete?: Prisma.PaymentTransactionWhereUniqueInput | Prisma.PaymentTransactionWhereUniqueInput[]
+  connect?: Prisma.PaymentTransactionWhereUniqueInput | Prisma.PaymentTransactionWhereUniqueInput[]
+  update?: Prisma.PaymentTransactionUpdateWithWhereUniqueWithoutJobInput | Prisma.PaymentTransactionUpdateWithWhereUniqueWithoutJobInput[]
+  updateMany?: Prisma.PaymentTransactionUpdateManyWithWhereWithoutJobInput | Prisma.PaymentTransactionUpdateManyWithWhereWithoutJobInput[]
+  deleteMany?: Prisma.PaymentTransactionScalarWhereInput | Prisma.PaymentTransactionScalarWhereInput[]
+}
+
 export type PaymentTransactionCreateNestedOneWithoutEarningsInput = {
   create?: Prisma.XOR<Prisma.PaymentTransactionCreateWithoutEarningsInput, Prisma.PaymentTransactionUncheckedCreateWithoutEarningsInput>
   connectOrCreate?: Prisma.PaymentTransactionCreateOrConnectWithoutEarningsInput
@@ -558,30 +904,86 @@ export type PaymentTransactionUpdateOneRequiredWithoutEarningsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.PaymentTransactionUpdateToOneWithWhereWithoutEarningsInput, Prisma.PaymentTransactionUpdateWithoutEarningsInput>, Prisma.PaymentTransactionUncheckedUpdateWithoutEarningsInput>
 }
 
+export type PaymentTransactionCreateNestedOneWithoutPayoutsInput = {
+  create?: Prisma.XOR<Prisma.PaymentTransactionCreateWithoutPayoutsInput, Prisma.PaymentTransactionUncheckedCreateWithoutPayoutsInput>
+  connectOrCreate?: Prisma.PaymentTransactionCreateOrConnectWithoutPayoutsInput
+  connect?: Prisma.PaymentTransactionWhereUniqueInput
+}
+
+export type PaymentTransactionUpdateOneRequiredWithoutPayoutsNestedInput = {
+  create?: Prisma.XOR<Prisma.PaymentTransactionCreateWithoutPayoutsInput, Prisma.PaymentTransactionUncheckedCreateWithoutPayoutsInput>
+  connectOrCreate?: Prisma.PaymentTransactionCreateOrConnectWithoutPayoutsInput
+  upsert?: Prisma.PaymentTransactionUpsertWithoutPayoutsInput
+  connect?: Prisma.PaymentTransactionWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.PaymentTransactionUpdateToOneWithWhereWithoutPayoutsInput, Prisma.PaymentTransactionUpdateWithoutPayoutsInput>, Prisma.PaymentTransactionUncheckedUpdateWithoutPayoutsInput>
+}
+
+export type PaymentTransactionCreateNestedOneWithoutRefundInput = {
+  create?: Prisma.XOR<Prisma.PaymentTransactionCreateWithoutRefundInput, Prisma.PaymentTransactionUncheckedCreateWithoutRefundInput>
+  connectOrCreate?: Prisma.PaymentTransactionCreateOrConnectWithoutRefundInput
+  connect?: Prisma.PaymentTransactionWhereUniqueInput
+}
+
+export type PaymentTransactionUpdateOneRequiredWithoutRefundNestedInput = {
+  create?: Prisma.XOR<Prisma.PaymentTransactionCreateWithoutRefundInput, Prisma.PaymentTransactionUncheckedCreateWithoutRefundInput>
+  connectOrCreate?: Prisma.PaymentTransactionCreateOrConnectWithoutRefundInput
+  upsert?: Prisma.PaymentTransactionUpsertWithoutRefundInput
+  connect?: Prisma.PaymentTransactionWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.PaymentTransactionUpdateToOneWithWhereWithoutRefundInput, Prisma.PaymentTransactionUpdateWithoutRefundInput>, Prisma.PaymentTransactionUncheckedUpdateWithoutRefundInput>
+}
+
 export type PaymentTransactionCreateWithoutRecorderInput = {
   id?: bigint | number
   publicId?: string
+  kind?: string
   status?: string
   amountPaise: bigint | number
+  grossPaise?: bigint | number
+  commissionPaise?: bigint | number
+  gatewayFeePaise?: bigint | number
+  taxPaise?: bigint | number
   currency?: string
   reference: string
+  provider?: string | null
+  providerOrderId?: string | null
+  providerPaymentId?: string | null
+  failureReason?: string | null
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   evidenceStorageKey?: string | null
   paidAt?: Date | string | null
   createdAt?: Date | string
+  updatedAt?: Date | string
+  job?: Prisma.JobCreateNestedOneWithoutPaymentTransactionsInput
   earnings?: Prisma.PaymentEarningCreateNestedManyWithoutTxnInput
+  payouts?: Prisma.PayoutCreateNestedManyWithoutTransactionInput
+  refund?: Prisma.PaymentRefundCreateNestedOneWithoutTransactionInput
 }
 
 export type PaymentTransactionUncheckedCreateWithoutRecorderInput = {
   id?: bigint | number
   publicId?: string
+  kind?: string
   status?: string
+  jobId?: bigint | number | null
   amountPaise: bigint | number
+  grossPaise?: bigint | number
+  commissionPaise?: bigint | number
+  gatewayFeePaise?: bigint | number
+  taxPaise?: bigint | number
   currency?: string
   reference: string
+  provider?: string | null
+  providerOrderId?: string | null
+  providerPaymentId?: string | null
+  failureReason?: string | null
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   evidenceStorageKey?: string | null
   paidAt?: Date | string | null
   createdAt?: Date | string
+  updatedAt?: Date | string
   earnings?: Prisma.PaymentEarningUncheckedCreateNestedManyWithoutTxnInput
+  payouts?: Prisma.PayoutUncheckedCreateNestedManyWithoutTransactionInput
+  refund?: Prisma.PaymentRefundUncheckedCreateNestedOneWithoutTransactionInput
 }
 
 export type PaymentTransactionCreateOrConnectWithoutRecorderInput = {
@@ -616,40 +1018,160 @@ export type PaymentTransactionScalarWhereInput = {
   NOT?: Prisma.PaymentTransactionScalarWhereInput | Prisma.PaymentTransactionScalarWhereInput[]
   id?: Prisma.BigIntFilter<"PaymentTransaction"> | bigint | number
   publicId?: Prisma.StringFilter<"PaymentTransaction"> | string
+  kind?: Prisma.StringFilter<"PaymentTransaction"> | string
   status?: Prisma.StringFilter<"PaymentTransaction"> | string
+  jobId?: Prisma.BigIntNullableFilter<"PaymentTransaction"> | bigint | number | null
   amountPaise?: Prisma.BigIntFilter<"PaymentTransaction"> | bigint | number
+  grossPaise?: Prisma.BigIntFilter<"PaymentTransaction"> | bigint | number
+  commissionPaise?: Prisma.BigIntFilter<"PaymentTransaction"> | bigint | number
+  gatewayFeePaise?: Prisma.BigIntFilter<"PaymentTransaction"> | bigint | number
+  taxPaise?: Prisma.BigIntFilter<"PaymentTransaction"> | bigint | number
   currency?: Prisma.StringFilter<"PaymentTransaction"> | string
   reference?: Prisma.StringFilter<"PaymentTransaction"> | string
+  provider?: Prisma.StringNullableFilter<"PaymentTransaction"> | string | null
+  providerOrderId?: Prisma.StringNullableFilter<"PaymentTransaction"> | string | null
+  providerPaymentId?: Prisma.StringNullableFilter<"PaymentTransaction"> | string | null
+  failureReason?: Prisma.StringNullableFilter<"PaymentTransaction"> | string | null
+  metadata?: Prisma.JsonNullableFilter<"PaymentTransaction">
   evidenceStorageKey?: Prisma.StringNullableFilter<"PaymentTransaction"> | string | null
   recordedByAccountId?: Prisma.BigIntNullableFilter<"PaymentTransaction"> | bigint | number | null
   paidAt?: Prisma.DateTimeNullableFilter<"PaymentTransaction"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"PaymentTransaction"> | Date | string
+  updatedAt?: Prisma.DateTimeFilter<"PaymentTransaction"> | Date | string
+}
+
+export type PaymentTransactionCreateWithoutJobInput = {
+  id?: bigint | number
+  publicId?: string
+  kind?: string
+  status?: string
+  amountPaise: bigint | number
+  grossPaise?: bigint | number
+  commissionPaise?: bigint | number
+  gatewayFeePaise?: bigint | number
+  taxPaise?: bigint | number
+  currency?: string
+  reference: string
+  provider?: string | null
+  providerOrderId?: string | null
+  providerPaymentId?: string | null
+  failureReason?: string | null
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  evidenceStorageKey?: string | null
+  paidAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  recorder?: Prisma.AccountCreateNestedOneWithoutPayRecordedInput
+  earnings?: Prisma.PaymentEarningCreateNestedManyWithoutTxnInput
+  payouts?: Prisma.PayoutCreateNestedManyWithoutTransactionInput
+  refund?: Prisma.PaymentRefundCreateNestedOneWithoutTransactionInput
+}
+
+export type PaymentTransactionUncheckedCreateWithoutJobInput = {
+  id?: bigint | number
+  publicId?: string
+  kind?: string
+  status?: string
+  amountPaise: bigint | number
+  grossPaise?: bigint | number
+  commissionPaise?: bigint | number
+  gatewayFeePaise?: bigint | number
+  taxPaise?: bigint | number
+  currency?: string
+  reference: string
+  provider?: string | null
+  providerOrderId?: string | null
+  providerPaymentId?: string | null
+  failureReason?: string | null
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  evidenceStorageKey?: string | null
+  recordedByAccountId?: bigint | number | null
+  paidAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  earnings?: Prisma.PaymentEarningUncheckedCreateNestedManyWithoutTxnInput
+  payouts?: Prisma.PayoutUncheckedCreateNestedManyWithoutTransactionInput
+  refund?: Prisma.PaymentRefundUncheckedCreateNestedOneWithoutTransactionInput
+}
+
+export type PaymentTransactionCreateOrConnectWithoutJobInput = {
+  where: Prisma.PaymentTransactionWhereUniqueInput
+  create: Prisma.XOR<Prisma.PaymentTransactionCreateWithoutJobInput, Prisma.PaymentTransactionUncheckedCreateWithoutJobInput>
+}
+
+export type PaymentTransactionCreateManyJobInputEnvelope = {
+  data: Prisma.PaymentTransactionCreateManyJobInput | Prisma.PaymentTransactionCreateManyJobInput[]
+  skipDuplicates?: boolean
+}
+
+export type PaymentTransactionUpsertWithWhereUniqueWithoutJobInput = {
+  where: Prisma.PaymentTransactionWhereUniqueInput
+  update: Prisma.XOR<Prisma.PaymentTransactionUpdateWithoutJobInput, Prisma.PaymentTransactionUncheckedUpdateWithoutJobInput>
+  create: Prisma.XOR<Prisma.PaymentTransactionCreateWithoutJobInput, Prisma.PaymentTransactionUncheckedCreateWithoutJobInput>
+}
+
+export type PaymentTransactionUpdateWithWhereUniqueWithoutJobInput = {
+  where: Prisma.PaymentTransactionWhereUniqueInput
+  data: Prisma.XOR<Prisma.PaymentTransactionUpdateWithoutJobInput, Prisma.PaymentTransactionUncheckedUpdateWithoutJobInput>
+}
+
+export type PaymentTransactionUpdateManyWithWhereWithoutJobInput = {
+  where: Prisma.PaymentTransactionScalarWhereInput
+  data: Prisma.XOR<Prisma.PaymentTransactionUpdateManyMutationInput, Prisma.PaymentTransactionUncheckedUpdateManyWithoutJobInput>
 }
 
 export type PaymentTransactionCreateWithoutEarningsInput = {
   id?: bigint | number
   publicId?: string
+  kind?: string
   status?: string
   amountPaise: bigint | number
+  grossPaise?: bigint | number
+  commissionPaise?: bigint | number
+  gatewayFeePaise?: bigint | number
+  taxPaise?: bigint | number
   currency?: string
   reference: string
+  provider?: string | null
+  providerOrderId?: string | null
+  providerPaymentId?: string | null
+  failureReason?: string | null
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   evidenceStorageKey?: string | null
   paidAt?: Date | string | null
   createdAt?: Date | string
+  updatedAt?: Date | string
   recorder?: Prisma.AccountCreateNestedOneWithoutPayRecordedInput
+  job?: Prisma.JobCreateNestedOneWithoutPaymentTransactionsInput
+  payouts?: Prisma.PayoutCreateNestedManyWithoutTransactionInput
+  refund?: Prisma.PaymentRefundCreateNestedOneWithoutTransactionInput
 }
 
 export type PaymentTransactionUncheckedCreateWithoutEarningsInput = {
   id?: bigint | number
   publicId?: string
+  kind?: string
   status?: string
+  jobId?: bigint | number | null
   amountPaise: bigint | number
+  grossPaise?: bigint | number
+  commissionPaise?: bigint | number
+  gatewayFeePaise?: bigint | number
+  taxPaise?: bigint | number
   currency?: string
   reference: string
+  provider?: string | null
+  providerOrderId?: string | null
+  providerPaymentId?: string | null
+  failureReason?: string | null
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   evidenceStorageKey?: string | null
   recordedByAccountId?: bigint | number | null
   paidAt?: Date | string | null
   createdAt?: Date | string
+  updatedAt?: Date | string
+  payouts?: Prisma.PayoutUncheckedCreateNestedManyWithoutTransactionInput
+  refund?: Prisma.PaymentRefundUncheckedCreateNestedOneWithoutTransactionInput
 }
 
 export type PaymentTransactionCreateOrConnectWithoutEarningsInput = {
@@ -671,77 +1193,507 @@ export type PaymentTransactionUpdateToOneWithWhereWithoutEarningsInput = {
 export type PaymentTransactionUpdateWithoutEarningsInput = {
   id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   publicId?: Prisma.StringFieldUpdateOperationsInput | string
+  kind?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   amountPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  grossPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  commissionPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  gatewayFeePaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  taxPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   reference?: Prisma.StringFieldUpdateOperationsInput | string
+  provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  providerOrderId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  providerPaymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   evidenceStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   recorder?: Prisma.AccountUpdateOneWithoutPayRecordedNestedInput
+  job?: Prisma.JobUpdateOneWithoutPaymentTransactionsNestedInput
+  payouts?: Prisma.PayoutUpdateManyWithoutTransactionNestedInput
+  refund?: Prisma.PaymentRefundUpdateOneWithoutTransactionNestedInput
 }
 
 export type PaymentTransactionUncheckedUpdateWithoutEarningsInput = {
   id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   publicId?: Prisma.StringFieldUpdateOperationsInput | string
+  kind?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
+  jobId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   amountPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  grossPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  commissionPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  gatewayFeePaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  taxPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   reference?: Prisma.StringFieldUpdateOperationsInput | string
+  provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  providerOrderId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  providerPaymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   evidenceStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   recordedByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  payouts?: Prisma.PayoutUncheckedUpdateManyWithoutTransactionNestedInput
+  refund?: Prisma.PaymentRefundUncheckedUpdateOneWithoutTransactionNestedInput
+}
+
+export type PaymentTransactionCreateWithoutPayoutsInput = {
+  id?: bigint | number
+  publicId?: string
+  kind?: string
+  status?: string
+  amountPaise: bigint | number
+  grossPaise?: bigint | number
+  commissionPaise?: bigint | number
+  gatewayFeePaise?: bigint | number
+  taxPaise?: bigint | number
+  currency?: string
+  reference: string
+  provider?: string | null
+  providerOrderId?: string | null
+  providerPaymentId?: string | null
+  failureReason?: string | null
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  evidenceStorageKey?: string | null
+  paidAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  recorder?: Prisma.AccountCreateNestedOneWithoutPayRecordedInput
+  job?: Prisma.JobCreateNestedOneWithoutPaymentTransactionsInput
+  earnings?: Prisma.PaymentEarningCreateNestedManyWithoutTxnInput
+  refund?: Prisma.PaymentRefundCreateNestedOneWithoutTransactionInput
+}
+
+export type PaymentTransactionUncheckedCreateWithoutPayoutsInput = {
+  id?: bigint | number
+  publicId?: string
+  kind?: string
+  status?: string
+  jobId?: bigint | number | null
+  amountPaise: bigint | number
+  grossPaise?: bigint | number
+  commissionPaise?: bigint | number
+  gatewayFeePaise?: bigint | number
+  taxPaise?: bigint | number
+  currency?: string
+  reference: string
+  provider?: string | null
+  providerOrderId?: string | null
+  providerPaymentId?: string | null
+  failureReason?: string | null
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  evidenceStorageKey?: string | null
+  recordedByAccountId?: bigint | number | null
+  paidAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  earnings?: Prisma.PaymentEarningUncheckedCreateNestedManyWithoutTxnInput
+  refund?: Prisma.PaymentRefundUncheckedCreateNestedOneWithoutTransactionInput
+}
+
+export type PaymentTransactionCreateOrConnectWithoutPayoutsInput = {
+  where: Prisma.PaymentTransactionWhereUniqueInput
+  create: Prisma.XOR<Prisma.PaymentTransactionCreateWithoutPayoutsInput, Prisma.PaymentTransactionUncheckedCreateWithoutPayoutsInput>
+}
+
+export type PaymentTransactionUpsertWithoutPayoutsInput = {
+  update: Prisma.XOR<Prisma.PaymentTransactionUpdateWithoutPayoutsInput, Prisma.PaymentTransactionUncheckedUpdateWithoutPayoutsInput>
+  create: Prisma.XOR<Prisma.PaymentTransactionCreateWithoutPayoutsInput, Prisma.PaymentTransactionUncheckedCreateWithoutPayoutsInput>
+  where?: Prisma.PaymentTransactionWhereInput
+}
+
+export type PaymentTransactionUpdateToOneWithWhereWithoutPayoutsInput = {
+  where?: Prisma.PaymentTransactionWhereInput
+  data: Prisma.XOR<Prisma.PaymentTransactionUpdateWithoutPayoutsInput, Prisma.PaymentTransactionUncheckedUpdateWithoutPayoutsInput>
+}
+
+export type PaymentTransactionUpdateWithoutPayoutsInput = {
+  id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  publicId?: Prisma.StringFieldUpdateOperationsInput | string
+  kind?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  amountPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  grossPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  commissionPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  gatewayFeePaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  taxPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
+  reference?: Prisma.StringFieldUpdateOperationsInput | string
+  provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  providerOrderId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  providerPaymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  evidenceStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  recorder?: Prisma.AccountUpdateOneWithoutPayRecordedNestedInput
+  job?: Prisma.JobUpdateOneWithoutPaymentTransactionsNestedInput
+  earnings?: Prisma.PaymentEarningUpdateManyWithoutTxnNestedInput
+  refund?: Prisma.PaymentRefundUpdateOneWithoutTransactionNestedInput
+}
+
+export type PaymentTransactionUncheckedUpdateWithoutPayoutsInput = {
+  id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  publicId?: Prisma.StringFieldUpdateOperationsInput | string
+  kind?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  jobId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  amountPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  grossPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  commissionPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  gatewayFeePaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  taxPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
+  reference?: Prisma.StringFieldUpdateOperationsInput | string
+  provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  providerOrderId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  providerPaymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  evidenceStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  recordedByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  earnings?: Prisma.PaymentEarningUncheckedUpdateManyWithoutTxnNestedInput
+  refund?: Prisma.PaymentRefundUncheckedUpdateOneWithoutTransactionNestedInput
+}
+
+export type PaymentTransactionCreateWithoutRefundInput = {
+  id?: bigint | number
+  publicId?: string
+  kind?: string
+  status?: string
+  amountPaise: bigint | number
+  grossPaise?: bigint | number
+  commissionPaise?: bigint | number
+  gatewayFeePaise?: bigint | number
+  taxPaise?: bigint | number
+  currency?: string
+  reference: string
+  provider?: string | null
+  providerOrderId?: string | null
+  providerPaymentId?: string | null
+  failureReason?: string | null
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  evidenceStorageKey?: string | null
+  paidAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  recorder?: Prisma.AccountCreateNestedOneWithoutPayRecordedInput
+  job?: Prisma.JobCreateNestedOneWithoutPaymentTransactionsInput
+  earnings?: Prisma.PaymentEarningCreateNestedManyWithoutTxnInput
+  payouts?: Prisma.PayoutCreateNestedManyWithoutTransactionInput
+}
+
+export type PaymentTransactionUncheckedCreateWithoutRefundInput = {
+  id?: bigint | number
+  publicId?: string
+  kind?: string
+  status?: string
+  jobId?: bigint | number | null
+  amountPaise: bigint | number
+  grossPaise?: bigint | number
+  commissionPaise?: bigint | number
+  gatewayFeePaise?: bigint | number
+  taxPaise?: bigint | number
+  currency?: string
+  reference: string
+  provider?: string | null
+  providerOrderId?: string | null
+  providerPaymentId?: string | null
+  failureReason?: string | null
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  evidenceStorageKey?: string | null
+  recordedByAccountId?: bigint | number | null
+  paidAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  earnings?: Prisma.PaymentEarningUncheckedCreateNestedManyWithoutTxnInput
+  payouts?: Prisma.PayoutUncheckedCreateNestedManyWithoutTransactionInput
+}
+
+export type PaymentTransactionCreateOrConnectWithoutRefundInput = {
+  where: Prisma.PaymentTransactionWhereUniqueInput
+  create: Prisma.XOR<Prisma.PaymentTransactionCreateWithoutRefundInput, Prisma.PaymentTransactionUncheckedCreateWithoutRefundInput>
+}
+
+export type PaymentTransactionUpsertWithoutRefundInput = {
+  update: Prisma.XOR<Prisma.PaymentTransactionUpdateWithoutRefundInput, Prisma.PaymentTransactionUncheckedUpdateWithoutRefundInput>
+  create: Prisma.XOR<Prisma.PaymentTransactionCreateWithoutRefundInput, Prisma.PaymentTransactionUncheckedCreateWithoutRefundInput>
+  where?: Prisma.PaymentTransactionWhereInput
+}
+
+export type PaymentTransactionUpdateToOneWithWhereWithoutRefundInput = {
+  where?: Prisma.PaymentTransactionWhereInput
+  data: Prisma.XOR<Prisma.PaymentTransactionUpdateWithoutRefundInput, Prisma.PaymentTransactionUncheckedUpdateWithoutRefundInput>
+}
+
+export type PaymentTransactionUpdateWithoutRefundInput = {
+  id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  publicId?: Prisma.StringFieldUpdateOperationsInput | string
+  kind?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  amountPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  grossPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  commissionPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  gatewayFeePaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  taxPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
+  reference?: Prisma.StringFieldUpdateOperationsInput | string
+  provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  providerOrderId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  providerPaymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  evidenceStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  recorder?: Prisma.AccountUpdateOneWithoutPayRecordedNestedInput
+  job?: Prisma.JobUpdateOneWithoutPaymentTransactionsNestedInput
+  earnings?: Prisma.PaymentEarningUpdateManyWithoutTxnNestedInput
+  payouts?: Prisma.PayoutUpdateManyWithoutTransactionNestedInput
+}
+
+export type PaymentTransactionUncheckedUpdateWithoutRefundInput = {
+  id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  publicId?: Prisma.StringFieldUpdateOperationsInput | string
+  kind?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  jobId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  amountPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  grossPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  commissionPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  gatewayFeePaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  taxPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
+  reference?: Prisma.StringFieldUpdateOperationsInput | string
+  provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  providerOrderId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  providerPaymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  evidenceStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  recordedByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  earnings?: Prisma.PaymentEarningUncheckedUpdateManyWithoutTxnNestedInput
+  payouts?: Prisma.PayoutUncheckedUpdateManyWithoutTransactionNestedInput
 }
 
 export type PaymentTransactionCreateManyRecorderInput = {
   id?: bigint | number
   publicId?: string
+  kind?: string
   status?: string
+  jobId?: bigint | number | null
   amountPaise: bigint | number
+  grossPaise?: bigint | number
+  commissionPaise?: bigint | number
+  gatewayFeePaise?: bigint | number
+  taxPaise?: bigint | number
   currency?: string
   reference: string
+  provider?: string | null
+  providerOrderId?: string | null
+  providerPaymentId?: string | null
+  failureReason?: string | null
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   evidenceStorageKey?: string | null
   paidAt?: Date | string | null
   createdAt?: Date | string
+  updatedAt?: Date | string
 }
 
 export type PaymentTransactionUpdateWithoutRecorderInput = {
   id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   publicId?: Prisma.StringFieldUpdateOperationsInput | string
+  kind?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   amountPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  grossPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  commissionPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  gatewayFeePaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  taxPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   reference?: Prisma.StringFieldUpdateOperationsInput | string
+  provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  providerOrderId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  providerPaymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   evidenceStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  job?: Prisma.JobUpdateOneWithoutPaymentTransactionsNestedInput
   earnings?: Prisma.PaymentEarningUpdateManyWithoutTxnNestedInput
+  payouts?: Prisma.PayoutUpdateManyWithoutTransactionNestedInput
+  refund?: Prisma.PaymentRefundUpdateOneWithoutTransactionNestedInput
 }
 
 export type PaymentTransactionUncheckedUpdateWithoutRecorderInput = {
   id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   publicId?: Prisma.StringFieldUpdateOperationsInput | string
+  kind?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
+  jobId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   amountPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  grossPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  commissionPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  gatewayFeePaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  taxPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   reference?: Prisma.StringFieldUpdateOperationsInput | string
+  provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  providerOrderId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  providerPaymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   evidenceStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   earnings?: Prisma.PaymentEarningUncheckedUpdateManyWithoutTxnNestedInput
+  payouts?: Prisma.PayoutUncheckedUpdateManyWithoutTransactionNestedInput
+  refund?: Prisma.PaymentRefundUncheckedUpdateOneWithoutTransactionNestedInput
 }
 
 export type PaymentTransactionUncheckedUpdateManyWithoutRecorderInput = {
   id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   publicId?: Prisma.StringFieldUpdateOperationsInput | string
+  kind?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
+  jobId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   amountPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  grossPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  commissionPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  gatewayFeePaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  taxPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   reference?: Prisma.StringFieldUpdateOperationsInput | string
+  provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  providerOrderId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  providerPaymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   evidenceStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type PaymentTransactionCreateManyJobInput = {
+  id?: bigint | number
+  publicId?: string
+  kind?: string
+  status?: string
+  amountPaise: bigint | number
+  grossPaise?: bigint | number
+  commissionPaise?: bigint | number
+  gatewayFeePaise?: bigint | number
+  taxPaise?: bigint | number
+  currency?: string
+  reference: string
+  provider?: string | null
+  providerOrderId?: string | null
+  providerPaymentId?: string | null
+  failureReason?: string | null
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  evidenceStorageKey?: string | null
+  recordedByAccountId?: bigint | number | null
+  paidAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type PaymentTransactionUpdateWithoutJobInput = {
+  id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  publicId?: Prisma.StringFieldUpdateOperationsInput | string
+  kind?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  amountPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  grossPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  commissionPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  gatewayFeePaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  taxPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
+  reference?: Prisma.StringFieldUpdateOperationsInput | string
+  provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  providerOrderId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  providerPaymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  evidenceStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  recorder?: Prisma.AccountUpdateOneWithoutPayRecordedNestedInput
+  earnings?: Prisma.PaymentEarningUpdateManyWithoutTxnNestedInput
+  payouts?: Prisma.PayoutUpdateManyWithoutTransactionNestedInput
+  refund?: Prisma.PaymentRefundUpdateOneWithoutTransactionNestedInput
+}
+
+export type PaymentTransactionUncheckedUpdateWithoutJobInput = {
+  id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  publicId?: Prisma.StringFieldUpdateOperationsInput | string
+  kind?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  amountPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  grossPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  commissionPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  gatewayFeePaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  taxPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
+  reference?: Prisma.StringFieldUpdateOperationsInput | string
+  provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  providerOrderId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  providerPaymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  evidenceStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  recordedByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  earnings?: Prisma.PaymentEarningUncheckedUpdateManyWithoutTxnNestedInput
+  payouts?: Prisma.PayoutUncheckedUpdateManyWithoutTransactionNestedInput
+  refund?: Prisma.PaymentRefundUncheckedUpdateOneWithoutTransactionNestedInput
+}
+
+export type PaymentTransactionUncheckedUpdateManyWithoutJobInput = {
+  id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  publicId?: Prisma.StringFieldUpdateOperationsInput | string
+  kind?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  amountPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  grossPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  commissionPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  gatewayFeePaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  taxPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
+  reference?: Prisma.StringFieldUpdateOperationsInput | string
+  provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  providerOrderId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  providerPaymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  evidenceStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  recordedByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 
@@ -751,10 +1703,12 @@ export type PaymentTransactionUncheckedUpdateManyWithoutRecorderInput = {
 
 export type PaymentTransactionCountOutputType = {
   earnings: number
+  payouts: number
 }
 
 export type PaymentTransactionCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   earnings?: boolean | PaymentTransactionCountOutputTypeCountEarningsArgs
+  payouts?: boolean | PaymentTransactionCountOutputTypeCountPayoutsArgs
 }
 
 /**
@@ -774,20 +1728,42 @@ export type PaymentTransactionCountOutputTypeCountEarningsArgs<ExtArgs extends r
   where?: Prisma.PaymentEarningWhereInput
 }
 
+/**
+ * PaymentTransactionCountOutputType without action
+ */
+export type PaymentTransactionCountOutputTypeCountPayoutsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PayoutWhereInput
+}
+
 
 export type PaymentTransactionSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   publicId?: boolean
+  kind?: boolean
   status?: boolean
+  jobId?: boolean
   amountPaise?: boolean
+  grossPaise?: boolean
+  commissionPaise?: boolean
+  gatewayFeePaise?: boolean
+  taxPaise?: boolean
   currency?: boolean
   reference?: boolean
+  provider?: boolean
+  providerOrderId?: boolean
+  providerPaymentId?: boolean
+  failureReason?: boolean
+  metadata?: boolean
   evidenceStorageKey?: boolean
   recordedByAccountId?: boolean
   paidAt?: boolean
   createdAt?: boolean
+  updatedAt?: boolean
   recorder?: boolean | Prisma.PaymentTransaction$recorderArgs<ExtArgs>
+  job?: boolean | Prisma.PaymentTransaction$jobArgs<ExtArgs>
   earnings?: boolean | Prisma.PaymentTransaction$earningsArgs<ExtArgs>
+  payouts?: boolean | Prisma.PaymentTransaction$payoutsArgs<ExtArgs>
+  refund?: boolean | Prisma.PaymentTransaction$refundArgs<ExtArgs>
   _count?: boolean | Prisma.PaymentTransactionCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["paymentTransaction"]>
 
@@ -796,20 +1772,35 @@ export type PaymentTransactionSelect<ExtArgs extends runtime.Types.Extensions.In
 export type PaymentTransactionSelectScalar = {
   id?: boolean
   publicId?: boolean
+  kind?: boolean
   status?: boolean
+  jobId?: boolean
   amountPaise?: boolean
+  grossPaise?: boolean
+  commissionPaise?: boolean
+  gatewayFeePaise?: boolean
+  taxPaise?: boolean
   currency?: boolean
   reference?: boolean
+  provider?: boolean
+  providerOrderId?: boolean
+  providerPaymentId?: boolean
+  failureReason?: boolean
+  metadata?: boolean
   evidenceStorageKey?: boolean
   recordedByAccountId?: boolean
   paidAt?: boolean
   createdAt?: boolean
+  updatedAt?: boolean
 }
 
-export type PaymentTransactionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "publicId" | "status" | "amountPaise" | "currency" | "reference" | "evidenceStorageKey" | "recordedByAccountId" | "paidAt" | "createdAt", ExtArgs["result"]["paymentTransaction"]>
+export type PaymentTransactionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "publicId" | "kind" | "status" | "jobId" | "amountPaise" | "grossPaise" | "commissionPaise" | "gatewayFeePaise" | "taxPaise" | "currency" | "reference" | "provider" | "providerOrderId" | "providerPaymentId" | "failureReason" | "metadata" | "evidenceStorageKey" | "recordedByAccountId" | "paidAt" | "createdAt" | "updatedAt", ExtArgs["result"]["paymentTransaction"]>
 export type PaymentTransactionInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   recorder?: boolean | Prisma.PaymentTransaction$recorderArgs<ExtArgs>
+  job?: boolean | Prisma.PaymentTransaction$jobArgs<ExtArgs>
   earnings?: boolean | Prisma.PaymentTransaction$earningsArgs<ExtArgs>
+  payouts?: boolean | Prisma.PaymentTransaction$payoutsArgs<ExtArgs>
+  refund?: boolean | Prisma.PaymentTransaction$refundArgs<ExtArgs>
   _count?: boolean | Prisma.PaymentTransactionCountOutputTypeDefaultArgs<ExtArgs>
 }
 
@@ -817,19 +1808,37 @@ export type $PaymentTransactionPayload<ExtArgs extends runtime.Types.Extensions.
   name: "PaymentTransaction"
   objects: {
     recorder: Prisma.$AccountPayload<ExtArgs> | null
+    job: Prisma.$JobPayload<ExtArgs> | null
     earnings: Prisma.$PaymentEarningPayload<ExtArgs>[]
+    payouts: Prisma.$PayoutPayload<ExtArgs>[]
+    refund: Prisma.$PaymentRefundPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: bigint
     publicId: string
+    /**
+     * COLLECTION (Phase 1 employer charge) | MANUAL_SETTLEMENT (legacy offline record)
+     */
+    kind: string
     status: string
+    jobId: bigint | null
     amountPaise: bigint
+    grossPaise: bigint
+    commissionPaise: bigint
+    gatewayFeePaise: bigint
+    taxPaise: bigint
     currency: string
     reference: string
+    provider: string | null
+    providerOrderId: string | null
+    providerPaymentId: string | null
+    failureReason: string | null
+    metadata: runtime.JsonValue | null
     evidenceStorageKey: string | null
     recordedByAccountId: bigint | null
     paidAt: Date | null
     createdAt: Date
+    updatedAt: Date
   }, ExtArgs["result"]["paymentTransaction"]>
   composites: {}
 }
@@ -1171,7 +2180,10 @@ readonly fields: PaymentTransactionFieldRefs;
 export interface Prisma__PaymentTransactionClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   recorder<T extends Prisma.PaymentTransaction$recorderArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.PaymentTransaction$recorderArgs<ExtArgs>>): Prisma.Prisma__AccountClient<runtime.Types.Result.GetResult<Prisma.$AccountPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  job<T extends Prisma.PaymentTransaction$jobArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.PaymentTransaction$jobArgs<ExtArgs>>): Prisma.Prisma__JobClient<runtime.Types.Result.GetResult<Prisma.$JobPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   earnings<T extends Prisma.PaymentTransaction$earningsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.PaymentTransaction$earningsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PaymentEarningPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  payouts<T extends Prisma.PaymentTransaction$payoutsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.PaymentTransaction$payoutsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PayoutPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  refund<T extends Prisma.PaymentTransaction$refundArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.PaymentTransaction$refundArgs<ExtArgs>>): Prisma.Prisma__PaymentRefundClient<runtime.Types.Result.GetResult<Prisma.$PaymentRefundPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1203,14 +2215,26 @@ export interface Prisma__PaymentTransactionClient<T, Null = never, ExtArgs exten
 export interface PaymentTransactionFieldRefs {
   readonly id: Prisma.FieldRef<"PaymentTransaction", 'BigInt'>
   readonly publicId: Prisma.FieldRef<"PaymentTransaction", 'String'>
+  readonly kind: Prisma.FieldRef<"PaymentTransaction", 'String'>
   readonly status: Prisma.FieldRef<"PaymentTransaction", 'String'>
+  readonly jobId: Prisma.FieldRef<"PaymentTransaction", 'BigInt'>
   readonly amountPaise: Prisma.FieldRef<"PaymentTransaction", 'BigInt'>
+  readonly grossPaise: Prisma.FieldRef<"PaymentTransaction", 'BigInt'>
+  readonly commissionPaise: Prisma.FieldRef<"PaymentTransaction", 'BigInt'>
+  readonly gatewayFeePaise: Prisma.FieldRef<"PaymentTransaction", 'BigInt'>
+  readonly taxPaise: Prisma.FieldRef<"PaymentTransaction", 'BigInt'>
   readonly currency: Prisma.FieldRef<"PaymentTransaction", 'String'>
   readonly reference: Prisma.FieldRef<"PaymentTransaction", 'String'>
+  readonly provider: Prisma.FieldRef<"PaymentTransaction", 'String'>
+  readonly providerOrderId: Prisma.FieldRef<"PaymentTransaction", 'String'>
+  readonly providerPaymentId: Prisma.FieldRef<"PaymentTransaction", 'String'>
+  readonly failureReason: Prisma.FieldRef<"PaymentTransaction", 'String'>
+  readonly metadata: Prisma.FieldRef<"PaymentTransaction", 'Json'>
   readonly evidenceStorageKey: Prisma.FieldRef<"PaymentTransaction", 'String'>
   readonly recordedByAccountId: Prisma.FieldRef<"PaymentTransaction", 'BigInt'>
   readonly paidAt: Prisma.FieldRef<"PaymentTransaction", 'DateTime'>
   readonly createdAt: Prisma.FieldRef<"PaymentTransaction", 'DateTime'>
+  readonly updatedAt: Prisma.FieldRef<"PaymentTransaction", 'DateTime'>
 }
     
 
@@ -1578,6 +2602,25 @@ export type PaymentTransaction$recorderArgs<ExtArgs extends runtime.Types.Extens
 }
 
 /**
+ * PaymentTransaction.job
+ */
+export type PaymentTransaction$jobArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Job
+   */
+  select?: Prisma.JobSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Job
+   */
+  omit?: Prisma.JobOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.JobInclude<ExtArgs> | null
+  where?: Prisma.JobWhereInput
+}
+
+/**
  * PaymentTransaction.earnings
  */
 export type PaymentTransaction$earningsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1599,6 +2642,49 @@ export type PaymentTransaction$earningsArgs<ExtArgs extends runtime.Types.Extens
   take?: number
   skip?: number
   distinct?: Prisma.PaymentEarningScalarFieldEnum | Prisma.PaymentEarningScalarFieldEnum[]
+}
+
+/**
+ * PaymentTransaction.payouts
+ */
+export type PaymentTransaction$payoutsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Payout
+   */
+  select?: Prisma.PayoutSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Payout
+   */
+  omit?: Prisma.PayoutOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PayoutInclude<ExtArgs> | null
+  where?: Prisma.PayoutWhereInput
+  orderBy?: Prisma.PayoutOrderByWithRelationInput | Prisma.PayoutOrderByWithRelationInput[]
+  cursor?: Prisma.PayoutWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PayoutScalarFieldEnum | Prisma.PayoutScalarFieldEnum[]
+}
+
+/**
+ * PaymentTransaction.refund
+ */
+export type PaymentTransaction$refundArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PaymentRefund
+   */
+  select?: Prisma.PaymentRefundSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PaymentRefund
+   */
+  omit?: Prisma.PaymentRefundOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PaymentRefundInclude<ExtArgs> | null
+  where?: Prisma.PaymentRefundWhereInput
 }
 
 /**

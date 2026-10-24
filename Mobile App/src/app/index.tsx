@@ -1,15 +1,15 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
-import { AppError, errorMessage } from '@/api/client';
+import { AppError, errorMessage, refreshSession } from '@/api/client';
 import { authApi, type MeDto } from '@/api/auth';
 import { Button, Screen } from '@/components/screen';
 import { Colors, Elevation, Fonts, Radius, Spacing, TypeScale } from '@/constants/theme';
-import { en } from '@/i18n/strings';
+import { activeMessages as en, useT } from '@/i18n';
 import { useSession } from '@/store/session';
 
 /**
@@ -26,10 +26,12 @@ import { useSession } from '@/store/session';
 
 /** Local, presentation-only status card (prototype .state-box). */
 function StatusPanel({ children }: { children: ReactNode }) {
+  useT();
   return <View style={styles.panel}>{children}</View>;
 }
 
 function LoadingStatus() {
+  useT();
   return (
     <StatusPanel>
       <ActivityIndicator size="large" color={Colors.light.primary} />
@@ -39,13 +41,33 @@ function LoadingStatus() {
 }
 
 export default function Index() {
+  useT();
   const router = useRouter();
   const session = useSession();
+
+  // Boot refresh: proactively renew the stored pair once so a cold start stays
+  // signed in deterministically, instead of relying on /me to 401 first (which
+  // could drop the session on a transient failure).
+  const [bootstrapped, setBootstrapped] = useState(false);
+  useEffect(() => {
+    if (!session.hydrated) return;
+    let cancelled = false;
+    void (async () => {
+      const { refreshToken } = useSession.getState();
+      if (refreshToken) {
+        await refreshSession();
+      }
+      if (!cancelled) setBootstrapped(true);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [session.hydrated]);
 
   const me = useQuery({
     queryKey: ['me'],
     queryFn: (): Promise<MeDto> => authApi.me(),
-    enabled: session.hydrated && session.accessToken !== null,
+    enabled: session.hydrated && session.accessToken !== null && bootstrapped,
     retry: 0,
   });
 

@@ -50,6 +50,6 @@ export class AdminKycController {
     @Req() req: AuthenticatedRequest,
   ) {
     const auth = authOf(req);
-    return { data: await this.kyc.adminDecide(auth.accountIdBig, publicId, body) };
+    return { data: await this.kyc.adminDecide(auth.accountIdBig, publicId, body, { ip: req.ip, requestId: (req as AuthenticatedRequest & { requestId?: string }).requestId ?? null }) };
   }
 }

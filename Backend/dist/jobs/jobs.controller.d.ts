@@ -9,7 +9,7 @@ export declare class JobsController {
             publicId: string;
             title: string;
             description: string;
-            status: "CLOSED" | "DRAFT" | "IN_PROGRESS" | "CANCELLED" | "OPEN" | "HIRING" | "FILLED" | "COMPLETED" | "EXPIRED";
+            status: "CLOSED" | "DRAFT" | "CANCELLED" | "IN_PROGRESS" | "EXPIRED" | "COMPLETED" | "OPEN" | "HIRING" | "FILLED";
             category: {
                 publicId: string;
                 code: string;
@@ -79,7 +79,7 @@ export declare class JobsController {
             publicId: string;
             title: string;
             description: string;
-            status: "CLOSED" | "DRAFT" | "IN_PROGRESS" | "CANCELLED" | "OPEN" | "HIRING" | "FILLED" | "COMPLETED" | "EXPIRED";
+            status: "CLOSED" | "DRAFT" | "CANCELLED" | "IN_PROGRESS" | "EXPIRED" | "COMPLETED" | "OPEN" | "HIRING" | "FILLED";
             category: {
                 publicId: string;
                 code: string;
@@ -149,7 +149,7 @@ export declare class JobsController {
             publicId: string;
             title: string;
             description: string;
-            status: "CLOSED" | "DRAFT" | "IN_PROGRESS" | "CANCELLED" | "OPEN" | "HIRING" | "FILLED" | "COMPLETED" | "EXPIRED";
+            status: "CLOSED" | "DRAFT" | "CANCELLED" | "IN_PROGRESS" | "EXPIRED" | "COMPLETED" | "OPEN" | "HIRING" | "FILLED";
             category: {
                 publicId: string;
                 code: string;
@@ -251,7 +251,7 @@ export declare class JobsController {
             publicId: string;
             title: string;
             description: string;
-            status: "CLOSED" | "DRAFT" | "IN_PROGRESS" | "CANCELLED" | "OPEN" | "HIRING" | "FILLED" | "COMPLETED" | "EXPIRED";
+            status: "CLOSED" | "DRAFT" | "CANCELLED" | "IN_PROGRESS" | "EXPIRED" | "COMPLETED" | "OPEN" | "HIRING" | "FILLED";
             category: {
                 publicId: string;
                 code: string;
@@ -325,7 +325,7 @@ export declare class JobsController {
             publicId: string;
             title: string;
             description: string;
-            status: "CLOSED" | "DRAFT" | "IN_PROGRESS" | "CANCELLED" | "OPEN" | "HIRING" | "FILLED" | "COMPLETED" | "EXPIRED";
+            status: "CLOSED" | "DRAFT" | "CANCELLED" | "IN_PROGRESS" | "EXPIRED" | "COMPLETED" | "OPEN" | "HIRING" | "FILLED";
             category: {
                 publicId: string;
                 code: string;

@@ -45,6 +45,28 @@ export type SessionAccount = {
   isNewAccount?: boolean;
 } | null;
 
+/**
+ * Session-expired signal (P0 global 401 handling): the API client clears a
+ * dead token pair via clearSession(), which emits here; the role guards
+ * (lib/useRoleGuard) subscribe and bounce the user to /login. Deliberate
+ * logouts clear too — they route to /login anyway, so the signal is harmless.
+ */
+export type SessionExpiredListener = () => void;
+
+const sessionExpiredListeners = new Set<SessionExpiredListener>();
+
+/** Subscribe to session expiry; returns the unsubscribe function. */
+export function onSessionExpired(listener: SessionExpiredListener): () => void {
+  sessionExpiredListeners.add(listener);
+  return () => {
+    sessionExpiredListeners.delete(listener);
+  };
+}
+
+function emitSessionExpired(): void {
+  for (const listener of [...sessionExpiredListeners]) listener();
+}
+
 type SessionState = {
   accessToken: string | null;
   refreshToken: string | null;
@@ -80,5 +102,6 @@ export const useSession = create<SessionState>((set) => ({
   clearSession: async () => {
     await Promise.all([tokenStorage.remove(TOKEN_KEY), tokenStorage.remove(REFRESH_KEY)]);
     set({ accessToken: null, refreshToken: null, account: null });
+    emitSessionExpired();
   },
 }));

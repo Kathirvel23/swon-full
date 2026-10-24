@@ -1,6 +1,8 @@
 import { Body, Controller, Get, Param, Post, Query, Req } from '@nestjs/common';
+import { approveAttendanceSchema } from '@workbridge/contracts';
 
 import { Roles, authOf, type AuthenticatedRequest } from '../common/guards.js';
+import { ZodBody } from '../common/zod.js';
 import { AttendanceService } from './attendance.service.js';
 import type { AttendanceCheck, CorrectAttendance } from '@workbridge/contracts';
 
@@ -44,7 +46,7 @@ export class AttendanceController {
 
   @Post('attendance/approve')
   @Roles('employer')
-  async approve(@Req() req: AuthenticatedRequest, @Body() body: { recordIds: string[] }) {
+  async approve(@Req() req: AuthenticatedRequest, @ZodBody(approveAttendanceSchema) body: { recordIds: string[] }) {
     return { data: await this.attendance.approve(authOf(req).accountIdBig, body.recordIds) };
   }
 

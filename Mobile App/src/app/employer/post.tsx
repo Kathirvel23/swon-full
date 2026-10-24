@@ -12,7 +12,7 @@ import { Button, Card, Screen } from '@/components/screen';
 import { Chip } from '@/components/ui';
 import { Dropdown, DateField } from '@/components/inputs';
 import { Colors, Fonts, Radius, Spacing, TypeScale } from '@/constants/theme';
-import { en } from '@/i18n/strings';
+import { activeMessages as en, useT } from '@/i18n';
 
 /**
  * Wave 3 (H4): employer post-a-job form, V3 re-skin (cards, chips, fields).
@@ -71,6 +71,7 @@ function Field({
 }
 
 export default function PostJobScreen() {
+  useT();
   const router = useRouter();
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);

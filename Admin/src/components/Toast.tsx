@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 
-import { Colors, Motion, Radius } from '../theme';
+import { Colors } from '../theme';
 
 export type ToastKind = 'success' | 'error' | 'info' | 'warning';
 type ToastItem = { id: number; kind: ToastKind; message: string; title?: string };
@@ -97,8 +97,3 @@ export function useToast(): ToastApi {
   if (!ctx) throw new Error('useToast must be used inside <ToastProvider>.');
   return ctx;
 }
-
-// Keep a reference to the motion/radius tokens so tree-shaking never drops them
-// and the constants are genuinely referenced from the theme module.
-void Motion.fast;
-void Radius.md;

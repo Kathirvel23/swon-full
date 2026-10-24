@@ -2,6 +2,7 @@ import { ConfigService } from '@nestjs/config';
 import type { AccountSummary, SessionDto } from '@workbridge/contracts';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { OtpService } from './otp.service.js';
+import { type Msg91VerifierPort } from './msg91.service.js';
 import { type SmsPort } from './sms.service.js';
 import { TokenService } from './token.service.js';
 export interface RequestMeta {
@@ -14,9 +15,10 @@ export declare class AuthService {
     private readonly otp;
     private readonly tokens;
     private readonly sms;
+    private readonly msg91;
     private readonly config;
     private readonly rateBuckets;
-    constructor(prisma: PrismaService, otp: OtpService, tokens: TokenService, sms: SmsPort, config: ConfigService);
+    constructor(prisma: PrismaService, otp: OtpService, tokens: TokenService, sms: SmsPort, msg91: Msg91VerifierPort, config: ConfigService);
     requestOtp(phone: string, meta: RequestMeta): Promise<{
         challengeId: string;
         cooldownSec: number;
@@ -38,6 +40,22 @@ export declare class AuthService {
             kycStatus: "DRAFT" | "REJECTED" | "SUBMITTED" | "UNDER_REVIEW" | "VERIFIED" | "NONE";
         };
     }>;
+    verifyMsg91(accessToken: string, meta: RequestMeta): Promise<{
+        accessToken: string;
+        refreshToken: string;
+        tokenType: "Bearer";
+        expiresInSec: number;
+        account: {
+            publicId: string;
+            role: "worker" | "employer" | "admin" | null;
+            status: "PENDING_VERIFICATION" | "ACTIVE" | "SUSPENDED" | "CLOSED";
+            phoneMasked: string;
+            isNewAccount: boolean;
+            profileCompletePct: number;
+            kycStatus: "DRAFT" | "REJECTED" | "SUBMITTED" | "UNDER_REVIEW" | "VERIFIED" | "NONE";
+        };
+    }>;
+    private completeLogin;
     refresh(refreshToken: string, meta: RequestMeta): Promise<{
         accessToken: string;
         refreshToken: string;
@@ -62,3 +80,4 @@ export declare class AuthService {
     summary(accountId: bigint, isNewAccount?: boolean): Promise<AccountSummary>;
     private checkRate;
 }
+export declare function normalizeMsg91Phone(identifier: string): string | null;

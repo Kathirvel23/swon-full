@@ -11,7 +11,7 @@ import { matchingApi, type LaunchWave } from '@/api/matching';
 import { ProgressRing } from '@/components/marketplace';
 import { Button } from '@/components/screen';
 import { Colors, Fonts, Gradients, Radius, Spacing, TypeScale } from '@/constants/theme';
-import { en } from '@/i18n/strings';
+import { activeMessages as en, useT } from '@/i18n';
 import { showAlert } from '@/lib/alert';
 
 type JobLite = {
@@ -43,16 +43,6 @@ const bandRank = (band: string): number => {
 };
 
 /** Prototype FlashMatch copy (no i18n key yet — same rule as offers.tsx). */
-const RING_CAPTION = 'Held for them — expires in';
-const FOOTER_NOTE =
-  'FlashMatch is contextual — nearby workers see this wave the moment it opens.';
-/** Quick Hire §13/§16 copy — literal English (i18n parity owned elsewhere). */
-const AVAIL_TITLE = 'Nearby Availability';
-const LIVE_COUNTS = 'Live counts';
-const AVAIL_EMPTY = 'Availability will appear when opportunities are open';
-const AVAIL_LOADING = 'Checking nearby availability…';
-const NO_WORKERS_TITLE = 'No workers available in this radius';
-const NO_WORKERS_HINT = 'Raise the distance (up to 25 km) and start the wave again.';
 
 function mmss(totalMs: number): string {
   const s = Math.max(0, Math.floor(totalMs / 1000));
@@ -101,6 +91,7 @@ function Field({
 
 /** One LIVE aggregate from the availability endpoint — label : value row. */
 function CountRow({ label, value }: { label: string; value: number }) {
+  useT();
   return (
     <View style={s.availRow}>
       <Text style={s.availLabel}>{label}</Text>
@@ -122,6 +113,7 @@ function CountRow({ label, value }: { label: string; value: number }) {
  * the worker side (GET /quick-match + /respond) and is not exposed here.
  */
 export default function QuickMatchLaunchScreen() {
+  const { t } = useT();
   const router = useRouter();
   const { publicId } = useLocalSearchParams<{ publicId: string }>();
 
@@ -246,7 +238,7 @@ export default function QuickMatchLaunchScreen() {
             <Text style={s.waveLine}>
               {`Wave ${wave.waveNo} open · ${wave.created} invited`}
             </Text>
-            <Text style={s.ringCap}>{RING_CAPTION}</Text>
+            <Text style={s.ringCap}>{t.quickmatch.ringCaption}</Text>
             <View style={s.ring}>
               <ProgressRing percent={ringPercent} size={92} stroke={7} color={Colors.light.orange}>
                 <Text style={s.ringTime}>{mmss(remainingMs)}</Text>
@@ -266,9 +258,9 @@ export default function QuickMatchLaunchScreen() {
           <View style={s.noneBox}>
             <View style={s.noneHead}>
               <Ionicons name="alert-circle" size={18} color={Colors.light.warning} />
-              <Text style={s.noneTitle}>{NO_WORKERS_TITLE}</Text>
+              <Text style={s.noneTitle}>{t.quickmatch.radiusTooSmall}</Text>
             </View>
-            <Text style={s.noneHint}>{NO_WORKERS_HINT}</Text>
+            <Text style={s.noneHint}>{t.quickmatch.radiusHint}</Text>
           </View>
         ) : null}
 
@@ -300,14 +292,14 @@ export default function QuickMatchLaunchScreen() {
             whenever the radius field changes (§13/§17, owner-only endpoint) */}
         <View style={s.availCard}>
           <View style={s.availHead}>
-            <Text style={s.availTitle}>{AVAIL_TITLE}</Text>
+            <Text style={s.availTitle}>{t.quickmatch.availTitle}</Text>
             <View style={s.livePill}>
-              <Text style={s.livePillText}>{LIVE_COUNTS}</Text>
+              <Text style={s.livePillText}>{t.quickmatch.liveCounts}</Text>
             </View>
           </View>
           <Text style={s.availRadius}>{`Within ${radiusNum} km of this opportunity`}</Text>
           {avail.isLoading ? (
-            <Text style={s.availEmpty}>{AVAIL_LOADING}</Text>
+            <Text style={s.availEmpty}>{t.quickmatch.availLoading}</Text>
           ) : avail.data ? (
             <>
               <CountRow label="Available nearby" value={avail.data.availableNearby} />
@@ -328,7 +320,7 @@ export default function QuickMatchLaunchScreen() {
               ) : null}
             </>
           ) : (
-            <Text style={s.availEmpty}>{AVAIL_EMPTY}</Text>
+            <Text style={s.availEmpty}>{t.quickmatch.availEmpty}</Text>
           )}
         </View>
 
@@ -341,7 +333,7 @@ export default function QuickMatchLaunchScreen() {
         />
         <Button label={en.common.back} variant="onDark" onPress={() => router.back()} />
 
-        <Text style={s.footer}>{FOOTER_NOTE}</Text>
+        <Text style={s.footer}>{t.quickmatch.footerNote}</Text>
       </ScrollView>
     </View>
   );

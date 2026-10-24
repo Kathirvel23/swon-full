@@ -11,7 +11,9 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
     return function (target, key) { decorator(target, key, paramIndex); }
 };
 import { Body, Controller, Get, Param, Post, Query, Req } from '@nestjs/common';
+import { approveAttendanceSchema } from '@workbridge/contracts';
 import { Roles, authOf } from '../common/guards.js';
+import { ZodBody } from '../common/zod.js';
 import { AttendanceService } from './attendance.service.js';
 let AttendanceController = class AttendanceController {
     attendance;
@@ -80,7 +82,7 @@ __decorate([
     Post('attendance/approve'),
     Roles('employer'),
     __param(0, Req()),
-    __param(1, Body()),
+    __param(1, ZodBody(approveAttendanceSchema)),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [Object, Object]),
     __metadata("design:returntype", Promise)

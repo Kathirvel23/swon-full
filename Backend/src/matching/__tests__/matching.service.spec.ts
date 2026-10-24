@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MatchingService } from '../matching.service';
+import { MatchingService } from '../matching.service.js';
 
 /**
  * Quick Hire sweep (owner brief §24 'offer expiring'): the 60s interval is

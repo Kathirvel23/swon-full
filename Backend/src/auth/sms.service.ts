@@ -24,8 +24,10 @@ export class DevSmsAdapter implements SmsPort {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  async sendOtp(phone: string, code: string): Promise<void> {
-    this.logger.log(`→ ${maskPhone(phone)} OTP=${code} (simulated — no vendor called)`);
+  async sendOtp(phone: string, _code: string): Promise<void> {
+    // Never log the raw code (§23) — masked phone only; OTP_SIM dev responses
+    // are the sanctioned way the code surfaces outside a real vendor call.
+    this.logger.log(`→ ${maskPhone(phone)} OTP sent (simulated — no vendor called)`);
 
     await this.prisma.smsLog.create({
       data: {

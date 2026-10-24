@@ -63,7 +63,7 @@ cd packages/contracts && npm run typecheck
 cd Admin && npm run build
 ```
 
-CI: `.github/workflows/ci.yml` runs the same checks (needs a git remote to actually execute).
+CI: `Documentation/RELEASE-FIX-AUDIT-2026-10-23.md` (no CI workflow exists yet) runs the same checks (needs a git remote to actually execute).
 
 ## Status
 

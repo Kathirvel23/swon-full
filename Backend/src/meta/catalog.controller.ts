@@ -20,7 +20,11 @@ export class CatalogController {
         where: { active: true },
         orderBy: [{ city: 'asc' }, { sortOrder: 'asc' }],
       }),
-      this.prisma.skill.findMany({ where: { active: true }, orderBy: { name: 'asc' } }),
+      this.prisma.skill.findMany({
+        where: { active: true },
+        orderBy: { name: 'asc' },
+        include: { category: true },
+      }),
       this.prisma.jobCategory.findMany({ where: { active: true }, orderBy: { sortOrder: 'asc' } }),
     ]);
 
@@ -32,7 +36,13 @@ export class CatalogController {
           name: a.name,
           nameTa: a.nameTa,
         })),
-        skills: skills.map((s) => ({ publicId: s.publicId, code: s.code, name: s.name })),
+        skills: skills.map((s) => ({
+          publicId: s.publicId,
+          code: s.code,
+          name: s.name,
+          categoryId: s.category?.publicId ?? null,
+          categoryName: s.category?.name ?? null,
+        })),
         categories: categories.map((c) => ({ publicId: c.publicId, code: c.code, name: c.name })),
       },
     };

@@ -2,17 +2,19 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { errorMessage } from '@/api/client';
 import { authApi, type AvailabilitySlotInput } from '@/api/auth';
-import { Avatar, Chip } from '@/components/ui';
-import { AttentionBanner, ProgressRing, WhiteWingBadge } from '@/components/marketplace';
-import { Button, Card, Screen } from '@/components/screen';
+import { Sheet } from '@/components/feedback';
+import { DateField, Dropdown } from '@/components/inputs';
+import { AttentionBanner, WhiteWingBadge } from '@/components/marketplace';
+import { MultiSelectField } from '@/components/MultiSelectField';
+import { ActionRow, MetricTile, ProgressBar, SectionHeading } from '@/components/patterns';
+import { Button, Screen } from '@/components/screen';
 import { Colors, Elevation, Fonts, Gradients, Radius, Spacing, TypeScale } from '@/constants/theme';
-import { en } from '@/i18n/strings';
+import { LOCALES, useT } from '@/i18n';
 import { useSession } from '@/store/session';
 
 /**
@@ -28,31 +30,8 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_RE = /^\d{2}:\d{2}$/;
 
 /** V3 stat-tile labels (no i18n keys yet). */
-const STAT_RATING = 'Rating';
-const STAT_DONE = 'Completed';
-const STAT_REVIEWS = 'Reviews';
 
-/** Prototype §w-me English copy (no i18n keys yet). */
-const TRUST_LABEL = '★ TRUSTSCORE';
-const BAR_PROFILE = 'Profile completion';
-const BAR_RATING = 'Rating';
-const ACCOUNT_TITLE = 'ACCOUNT';
-const SESSIONS_TITLE = 'SESSIONS';
-const PROFILE_PHOTOS = 'Profile & photos';
-const LANGUAGE_TITLE = 'Language';
-const LANGUAGE_SUB = 'English';
-const SWITCH_ROLE = 'Switch role';
-const ROLE_NOW = 'Currently';
-const DOCS_TITLE = 'KYC & documents';
-const DOCS_OK = 'WhiteWing verified';
-const NOTIF_TITLE = 'Notifications';
-const NOTIF_SUB = 'Push notifications · SMS messages';
-const THIS_DEVICE = 'This device';
-const OTHER_DEVICE = 'Another device';
-const LAST_USED = 'Last used';
-const NO_TIME = '—';
-const KYC_VERIFIED = 'KYC verified';
-const KYC_PENDING = 'KYC pending';
+/** Screen-local labels (brand terms stay as the owner set them). */
 const MAX_SESSIONS = 5;
 
 type SessionRow = {
@@ -65,9 +44,24 @@ type SessionRow = {
 
 type SlotDraft = { date: string; fromTime: string; toTime: string; areaId?: string };
 
+/**
+ * Availability time choices — 30-minute slots 05:00–23:30. Values stay "HH:MM",
+ * so the existing TIME_RE validation and the PUT payload are unchanged.
+ */
+const TIME_OPTIONS: { value: string; label: string }[] = (() => {
+  const out: { value: string; label: string }[] = [];
+  for (let h = 5; h < 24; h += 1) {
+    for (const m of ['00', '30']) {
+      const v = `${String(h).padStart(2, '0')}:${m}`;
+      out.push({ value: v, label: v });
+    }
+  }
+  return out;
+})();
+
 /** Short, human device label — the raw user-agent never fits a row. */
-function deviceLabel(ua?: string | null): string {
-  if (!ua) return OTHER_DEVICE;
+function deviceLabel(ua?: string | null, fallback = 'Another device'): string {
+  if (!ua) return fallback;
   const hit = /(iPhone|iPad|Android|Windows|Mac|Linux|Expo)/i.exec(ua);
   return hit ? `${hit[1]} session` : 'Browser session';
 }
@@ -84,106 +78,17 @@ function stamp(iso?: string | null): string | undefined {
   });
 }
 
-/** Prototype `.block-title` — display face + tinted icon tile. */
-function BlockTitle({
-  icon,
-  children,
-}: {
-  icon: keyof typeof Ionicons.glyphMap;
-  children: string;
-}) {
-  return (
-    <View style={styles.blockTitle}>
-      <View style={styles.blockIcon}>
-        <Ionicons name={icon} size={14} color={Colors.light.primary} />
-      </View>
-      <Text style={styles.blockTitleText}>{children}</Text>
-    </View>
-  );
-}
+/** Replaced by the shared SectionHeading / ActionRow / ProgressBar / MetricTile
+ *  primitives (components/patterns.tsx) — see UI_PLANNING §6. */
 
-/** Prototype `.list-row` — 36px tint tile, title 14.5, muted sub, chevron. */
-function ListRow({
-  icon,
-  title,
-  sub,
-  onPress,
-  trailing,
-  chevron = true,
-}: {
-  icon: keyof typeof Ionicons.glyphMap;
-  title: string;
-  sub?: string;
-  onPress?: () => void;
-  trailing?: ReactNode;
-  chevron?: boolean;
-}) {
-  const body = (
-    <>
-      <View style={styles.lrIcon}>
-        <Ionicons name={icon} size={18} color={Colors.light.primary} />
-      </View>
-      <View style={styles.lrText}>
-        <Text numberOfLines={1} style={styles.lrTitle}>
-          {title}
-        </Text>
-        {sub ? (
-          <Text numberOfLines={1} style={styles.lrSub}>
-            {sub}
-          </Text>
-        ) : null}
-      </View>
-      {trailing ??
-        (chevron ? <Ionicons name="chevron-forward" size={18} color={Colors.light.textMuted} /> : null)}
-    </>
-  );
-  if (!onPress) {
-    return <View style={styles.listRow}>{body}</View>;
-  }
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={sub ? `${title}. ${sub}` : title}
-      onPress={onPress}
-      style={({ pressed }) => [styles.listRow, pressed && styles.listRowPressed]}
-    >
-      {body}
-    </Pressable>
-  );
-}
 
-/** Prototype `.bars` — teal gradient fill on a hairline track. */
-function BarRow({ label, percent, display }: { label: string; percent: number; display: string }) {
-  const width = `${Math.max(0, Math.min(100, percent))}%` as `${number}%`;
-  return (
-    <View style={styles.barRow}>
-      <Text numberOfLines={1} style={styles.barLabel}>
-        {label}
-      </Text>
-      <View style={styles.barTrack}>
-        <LinearGradient
-          colors={[...Gradients.teal]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          style={[styles.barFill, { width }]}
-        />
-      </View>
-      <Text style={styles.barValue}>{display}</Text>
-    </View>
-  );
-}
 
-/** Prototype `.stat-tiles .tile` — canvas card, display value, muted label. */
-function StatTile({ value, label }: { value: string; label: string }) {
-  return (
-    <View style={styles.tile}>
-      <Text style={styles.tileValue}>{value}</Text>
-      <Text style={styles.tileLabel}>{label}</Text>
-    </View>
-  );
-}
+
+
+
 
 export default function WorkerProfileScreen() {
+  const { t, locale, setLocale } = useT();
   const router = useRouter();
   const queryClient = useQueryClient();
   const session = useSession();
@@ -206,6 +111,10 @@ export default function WorkerProfileScreen() {
   const [error, setError] = useState<string | null>(null);
   const [savedNote, setSavedNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** One editor open at a time keeps the page short and scannable. */
+  const [sheet, setSheet] = useState<'about' | 'skills' | 'availability' | 'language' | null>(
+    null,
+  );
 
   useEffect(() => {
     const wp = me.data?.workerProfile;
@@ -222,10 +131,19 @@ export default function WorkerProfileScreen() {
   }, [me.data, seeded]);
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['me'] });
+  // flash() timeout is tracked so unmount never fires setState on a dead tree
+  const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (flashTimer.current) clearTimeout(flashTimer.current);
+    },
+    [],
+  );
   const flash = (note: string) => {
     setSavedNote(note);
     setError(null);
-    setTimeout(() => setSavedNote(null), 2500);
+    if (flashTimer.current) clearTimeout(flashTimer.current);
+    flashTimer.current = setTimeout(() => setSavedNote(null), 2500);
   };
 
   const saveAbout = async () => {
@@ -238,7 +156,7 @@ export default function WorkerProfileScreen() {
         openToWork,
       });
       await invalidate();
-      flash(en.auth.saved);
+      flash(t.auth.saved);
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -251,7 +169,7 @@ export default function WorkerProfileScreen() {
     try {
       await authApi.putSkills([...selectedSkills].map((skillId) => ({ skillId })));
       await invalidate();
-      flash(en.auth.saved);
+      flash(t.auth.saved);
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -262,7 +180,7 @@ export default function WorkerProfileScreen() {
   const addSlot = () => {
     setError(null);
     if (!DATE_RE.test(avDate) || !TIME_RE.test(avFrom) || !TIME_RE.test(avTo) || avFrom >= avTo) {
-      setError(en.auth.avInvalid);
+      setError(t.auth.avInvalid);
       return;
     }
     setSlots((prev) => [...prev, { date: avDate, fromTime: avFrom, toTime: avTo }]);
@@ -276,7 +194,7 @@ export default function WorkerProfileScreen() {
     try {
       await authApi.putAvailability(slots as AvailabilitySlotInput[]);
       await invalidate();
-      flash(en.auth.saved);
+      flash(t.auth.saved);
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -290,7 +208,7 @@ export default function WorkerProfileScreen() {
       const ImagePicker = await import('expo-image-picker');
       const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!perm.granted) {
-        setError(en.auth.photoFailed);
+        setError(t.auth.photoFailed);
         return;
       }
       const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7 });
@@ -303,21 +221,12 @@ export default function WorkerProfileScreen() {
         type: asset.mimeType ?? 'image/jpeg',
       });
       await invalidate();
-      flash(en.auth.saved);
+      flash(t.auth.saved);
     } catch (e) {
       setError(errorMessage(e));
     } finally {
       setBusy(false);
     }
-  };
-
-  const toggleSkill = (id: string) => {
-    setSelectedSkills((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
   };
 
   const logout = async () => {
@@ -343,12 +252,29 @@ export default function WorkerProfileScreen() {
     .map((w) => w.charAt(0))
     .join('')
     .toUpperCase();
-  /** ring fill: rating out of 5 (prototype --trust), falls back to completion */
-  const ringPercent = rated ? Math.round(((wp?.avgRatingMilli ?? 0) / 5000) * 100) : pct;
   const sessionRows = ((sessions.data?.sessions ?? []) as SessionRow[]).slice(0, MAX_SESSIONS);
 
+  /**
+   * "What's missing" is derived from the fields the API already returns — no
+   * invented data. Drives the profile-strength hint (UI_PLANNING §5J).
+   */
+  const missing: string[] = [];
+  if (wp) {
+    if (!photoUrl) missing.push(t.profileUi.missingPhoto);
+    if (!wp.city && !wp.area) missing.push(t.profileUi.missingArea);
+    if (wp.skills.length === 0) missing.push(t.profileUi.missingSkills);
+    if (wp.availability.length === 0) missing.push(t.profileUi.missingAvailability);
+  }
+
+  /** One feedback line, shown near whatever triggered it (never only at the bottom). */
+  const feedback = error ?? savedNote;
+  const feedbackLine =
+    feedback != null ? (
+      <Text style={error ? styles.error : styles.saved}>{feedback}</Text>
+    ) : null;
+
   return (
-    <Screen title={en.auth.greetingWorker} tab="profile">
+    <Screen title={t.auth.greetingWorker} tab="profile">
       {me.isError ? <Text style={styles.error}>{errorMessage(me.error)}</Text> : null}
 
       {wp ? (
@@ -359,7 +285,7 @@ export default function WorkerProfileScreen() {
               <Image
                 source={{ uri: photoUrl }}
                 style={styles.mpAvatar}
-                accessibilityLabel={en.auth.photoTitle}
+                accessibilityLabel={t.auth.photoTitle}
               />
             ) : (
               <LinearGradient
@@ -380,11 +306,11 @@ export default function WorkerProfileScreen() {
               </View>
               <View style={styles.mpSubRow}>
                 <Text numberOfLines={1} style={styles.mpSub}>{`${
-                  en.common.roleWorker
+                  t.common.roleWorker
                 }${wp.city ? ` · ${wp.city}` : ''}`}</Text>
                 <View
                   accessibilityRole="text"
-                  accessibilityLabel={`${KYC_VERIFIED}: ${wp.kycBadge ? 'yes' : 'no'}`}
+                  accessibilityLabel={`${t.profileUi.kycVerified}: ${wp.kycBadge ? 'yes' : 'no'}`}
                   style={styles.kyc}
                 >
                   <Ionicons
@@ -398,97 +324,167 @@ export default function WorkerProfileScreen() {
                       { color: wp.kycBadge ? Colors.light.success : Colors.light.amber },
                     ]}
                   >
-                    {wp.kycBadge ? KYC_VERIFIED : KYC_PENDING}
+                    {wp.kycBadge ? t.profileUi.kycVerified : t.profileUi.kycPending}
                   </Text>
                 </View>
               </View>
             </View>
           </View>
 
-          {/* trust hero — 104px ring, stat tiles, bars */}
+          {/* Profile strength — one bar + a real "to improve" hint */}
           <View style={styles.trustCard}>
-            <View style={styles.trustHero}>
-              <ProgressRing percent={ringPercent} size={104} stroke={10}>
-                <View style={styles.ringInner}>
-                  <Text style={styles.ringValue}>{rated ? avg : NO_TIME}</Text>
-                  <Text style={styles.ringLabel}>{TRUST_LABEL}</Text>
-                </View>
-              </ProgressRing>
-              <View style={styles.trustSide}>
-                <Text style={styles.trustCaption}>{en.common.profilePct(pct)}</Text>
-                <Text style={styles.trustCaption}>
-                  {en.apps.ratingLabel(wp.avgRatingMilli, wp.ratingsCount)}
-                </Text>
-                {wp.openToWork ? <WhiteWingBadge size="sm" /> : null}
-              </View>
-            </View>
+            <ProgressBar
+              label={t.profileUi.strength}
+              value={pct / 100}
+              caption={t.common.profilePct(pct)}
+            />
+            <Text style={styles.hint}>
+              {missing.length > 0
+                ? `${t.profileUi.toImprove}${missing.join(' · ')}`
+                : t.profileUi.allSet}
+            </Text>
+          </View>
 
+          {/* Performance — the same numbers, duplication removed */}
+          <View style={styles.trustCard}>
+            <SectionHeading title={t.profileUi.performance} />
             <View style={styles.tiles}>
-              <StatTile value={rated ? `${avg} ★` : NO_TIME} label={STAT_RATING} />
-              <StatTile value={String(wp.jobsDoneCount)} label={STAT_DONE} />
-              <StatTile value={String(wp.ratingsCount)} label={STAT_REVIEWS} />
+              <MetricTile label={t.profileUi.rating} value={rated ? `${avg} ★` : '—'} />
+              <MetricTile label={t.profileUi.completed} value={String(wp.jobsDoneCount)} />
+              <MetricTile label={t.profileUi.reviews} value={String(wp.ratingsCount)} />
             </View>
-
-            <View style={styles.bars}>
-              <BarRow label={BAR_PROFILE} percent={pct} display={`${pct}`} />
-              {rated ? (
-                <BarRow
-                  label={BAR_RATING}
-                  percent={Math.round(((wp.avgRatingMilli / 1000) / 5) * 100)}
-                  display={`${avg} ★`}
-                />
-              ) : null}
-            </View>
-
+            {rated ? (
+              <ProgressBar
+                label={t.profileUi.rating}
+                value={wp.avgRatingMilli / 5000}
+                caption={`${avg} ★`}
+              />
+            ) : null}
             {!wp.kycBadge ? (
-              <AttentionBanner tone="amber" icon="shield-outline" message={en.jobs.badgeNoKyc} />
+              <AttentionBanner tone="amber" icon="shield-outline" message={t.jobs.badgeNoKyc} />
             ) : null}
           </View>
         </>
       ) : me.isLoading ? (
-        <Text style={styles.muted}>{en.common.loading}</Text>
+        <Text style={styles.muted}>{t.common.loading}</Text>
       ) : null}
 
-      <Card title={en.auth.photoTitle}>
-        <View style={styles.photoRow}>
-          {photoUrl ? (
-            <Image source={{ uri: photoUrl }} style={styles.photo} accessibilityLabel={en.auth.photoTitle} />
-          ) : (
-            <Avatar name={wp?.fullName ?? en.auth.homeNoName} size={64} />
-          )}
-          <Ionicons name="camera-outline" size={22} color={Colors.light.textMuted} />
-        </View>
-        <Button
-          label={busy ? en.auth.photoUploading : en.auth.photoUpload}
-          disabled={busy}
-          onPress={() => void pickPhoto()}
-        />
-      </Card>
+      {sheet == null ? feedbackLine : null}
 
-      <Card title={en.auth.profileWorkerTitle}>
-        <Text style={styles.label}>{en.auth.fullName}</Text>
+      {/* Edit your details — one tappable row per editor (forms live in sheets) */}
+      <SectionHeading title={t.profileUi.editDetails} />
+      <View style={styles.rowsCard}>
+        <ActionRow
+          icon="camera-outline"
+          label={t.profileUi.rowPhoto}
+          value={photoUrl ? t.profileUi.rowPhotoSet : t.profileUi.rowPhotoNone}
+          onPress={() => void pickPhoto()}
+          disabled={busy}
+        />
+        <ActionRow
+          icon="person-outline"
+          label={t.profileUi.rowAbout}
+          value={t.profileUi.rowAboutSub}
+          onPress={() => setSheet('about')}
+        />
+        <ActionRow
+          icon="construct-outline"
+          label={t.auth.skillsTitle}
+          value={t.profileUi.rowSkillsSub(selectedSkills.size)}
+          onPress={() => setSheet('skills')}
+        />
+        <ActionRow
+          icon="calendar-outline"
+          label={t.auth.availabilityTitle}
+          value={t.profileUi.rowAvailabilitySub(slots.length)}
+          onPress={() => setSheet('availability')}
+        />
+      </View>
+
+      {/* Account — every destination kept, one grouped card */}
+      <SectionHeading title={t.profileUi.account} />
+      <View style={styles.rowsCard}>
+        <ActionRow
+          icon="shield-checkmark-outline"
+          label={t.kyc.title}
+          value={wp?.kycBadge ? t.profileUi.kycVerified : t.profileUi.kycPending}
+          onPress={() => router.push('/verify')}
+        />
+        <ActionRow
+          icon="notifications-outline"
+          label={t.inbox.title}
+          value={t.profileUi.notifSub}
+          onPress={() => router.push('/prefs')}
+        />
+        <ActionRow
+          icon="refresh-outline"
+          label={t.profileUi.switchRole}
+          value={`${t.profileUi.roleNow}: ${t.common.roleWorker}`}
+          onPress={() => router.push('/role')}
+        />
+        <ActionRow
+          icon="language-outline"
+          label={t.profileUi.language}
+          value={LOCALES.find((l) => l.code === locale)?.label ?? LOCALES[0].label}
+          onPress={() => setSheet('language')}
+        />
+      </View>
+
+      {/* Sessions — device label once, a single "Current" pill */}
+      {sessionRows.length > 0 ? (
+        <>
+          <SectionHeading title={t.profileUi.sessions} />
+          <View style={styles.rowsCard}>
+            {sessionRows.map((s) => (
+              <ActionRow
+                key={s.publicId}
+                icon="phone-portrait-outline"
+                label={s.userAgent ? deviceLabel(s.userAgent, t.profileUi.otherDevice) : t.profileUi.thisDevice}
+                value={`${t.profileUi.lastUsed}: ${stamp(s.lastUsedAt ?? s.issuedAt) ?? '—'}`}
+                showChevron={false}
+                accessory={
+                  s.current ? (
+                    <View style={styles.nowPill}>
+                      <Text style={styles.nowPillText}>{t.profileUi.current}</Text>
+                    </View>
+                  ) : undefined
+                }
+              />
+            ))}
+          </View>
+        </>
+      ) : null}
+
+      <Button label={t.common.back} onPress={() => router.back()} />
+      <Button label={t.common.logout} variant="danger" onPress={() => void logout()} />
+
+      {/* -------- editors: the same handlers/payloads, opened from the rows -------- */}
+
+      <Sheet visible={sheet === 'about'} onClose={() => setSheet(null)} title={t.profileUi.rowAbout}>
+        {feedbackLine}
+        <Text style={styles.label}>{t.auth.fullName}</Text>
         <TextInput
           value={fullName}
           onChangeText={setFullName}
           style={styles.input}
-          accessibilityLabel={en.auth.fullName}
+          accessibilityLabel={t.auth.fullName}
         />
-        <Text style={styles.label}>{en.auth.bio}</Text>
+        <Text style={styles.label}>{t.auth.bio}</Text>
         <TextInput
           value={bio}
           onChangeText={setBio}
           multiline
           style={[styles.input, styles.multiline]}
-          accessibilityLabel={en.auth.bio}
+          accessibilityLabel={t.auth.bio}
         />
-        <Text style={styles.label}>{en.auth.experience}</Text>
+        <Text style={styles.label}>{t.auth.experience}</Text>
         <TextInput
           value={experienceYears}
           onChangeText={(t) => setExperienceYears(t.replace(/\D/g, ''))}
           keyboardType="number-pad"
           maxLength={2}
           style={styles.input}
-          accessibilityLabel={en.auth.experience}
+          accessibilityLabel={t.auth.experience}
         />
         <Pressable
           accessibilityRole="checkbox"
@@ -499,38 +495,76 @@ export default function WorkerProfileScreen() {
           <View style={[styles.checkbox, openToWork && styles.checkboxOn]}>
             {openToWork ? <Ionicons name="checkmark" size={14} color={Colors.light.onPrimary} /> : null}
           </View>
-          <Text style={styles.checkLabel}>{en.auth.openToWork}</Text>
+          <Text style={styles.checkLabel}>{t.auth.openToWork}</Text>
         </Pressable>
-        <Button primary label={busy ? en.auth.saving : en.auth.save} disabled={busy} onPress={() => void saveAbout()} />
-      </Card>
+        <Button
+          primary
+          label={busy ? t.auth.saving : t.profileUi.saveSection}
+          disabled={busy}
+          onPress={() => void saveAbout()}
+        />
+      </Sheet>
 
-      <Card title={en.auth.skillsTitle}>
-        <Text style={styles.muted}>{en.auth.skillsNote}</Text>
-        {/* prototype .o-tags — the skills currently saved, as teal pills */}
-        <View style={styles.skillPills}>
-          {(catalog.data?.skills ?? [])
-            .filter((skill) => selectedSkills.has(skill.publicId))
-            .map((skill) => (
-              <Text key={`pill-${skill.publicId}`} style={styles.skillPill}>
-                {skill.name}
-              </Text>
-            ))}
-        </View>
-        <View style={styles.chips}>
-          {(catalog.data?.skills ?? []).map((skill) => (
-            <Chip
-              key={skill.publicId}
-              label={skill.name}
-              selected={selectedSkills.has(skill.publicId)}
-              onPress={() => toggleSkill(skill.publicId)}
+      <Sheet visible={sheet === 'skills'} onClose={() => setSheet(null)} title={t.auth.skillsTitle}>
+        {feedbackLine}
+        <MultiSelectField
+          label={t.auth.skillsTitle}
+          note={t.auth.skillsNote}
+          placeholder={t.auth.fieldOfWorkPlaceholder}
+          emptyText={t.auth.fieldOfWorkEmpty}
+          countText={t.profileUi.rowSkillsSub}
+          otherGroupLabel={t.auth.fieldOfWorkGroupOther}
+          options={(catalog.data?.skills ?? []).map((s) => ({
+            publicId: s.publicId,
+            name: s.name,
+            categoryName: s.categoryName ?? null,
+          }))}
+          selected={selectedSkills}
+          onChange={setSelectedSkills}
+        />
+        <Button
+          primary
+          label={busy ? t.auth.saving : t.profileUi.saveSection}
+          disabled={busy}
+          onPress={() => void saveSkills()}
+        />
+      </Sheet>
+
+      <Sheet
+        visible={sheet === 'language'}
+        onClose={() => setSheet(null)}
+        title={t.profileUi.language}
+      >
+        {LOCALES.map((option) => {
+          const active = option.code === locale;
+          return (
+            <ActionRow
+              key={option.code}
+              label={option.label}
+              value={option.english}
+              onPress={() => {
+                setLocale(option.code);
+                setSheet(null);
+              }}
+              showChevron={false}
+              accessory={
+                active ? (
+                  <Ionicons name="checkmark-circle" size={20} color={Colors.light.success} />
+                ) : undefined
+              }
             />
-          ))}
-        </View>
-        <Button primary label={busy ? en.auth.saving : en.auth.saveSkills} disabled={busy} onPress={() => void saveSkills()} />
-      </Card>
+          );
+        })}
+      </Sheet>
 
-      <Card title={en.auth.availabilityTitle}>
-        {slots.length === 0 ? <Text style={styles.muted}>{en.auth.avEmpty}</Text> : null}
+      <Sheet
+        visible={sheet === 'availability'}
+        onClose={() => setSheet(null)}
+        title={t.auth.availabilityTitle}
+      >
+        {feedbackLine}
+        <Text style={styles.hint}>{t.profileUi.availabilityHint}</Text>
+        {slots.length === 0 ? <Text style={styles.muted}>{t.auth.avEmpty}</Text> : null}
         {slots.map((slot, idx) => (
           <View key={`${slot.date}-${slot.fromTime}-${idx}`} style={styles.slotRow}>
             <Text style={styles.slotText}>
@@ -538,100 +572,32 @@ export default function WorkerProfileScreen() {
             </Text>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={en.auth.avRemove}
+              accessibilityLabel={t.auth.avRemove}
               onPress={() => setSlots((p) => p.filter((_, i) => i !== idx))}
               style={styles.removeBtn}
             >
               <Ionicons name="close-circle-outline" size={16} color={Colors.light.danger} />
-              <Text style={styles.remove}>{en.auth.avRemove}</Text>
+              <Text style={styles.remove}>{t.auth.avRemove}</Text>
             </Pressable>
           </View>
         ))}
-        <TextInput
-          value={avDate}
-          onChangeText={setAvDate}
-          placeholder={en.auth.avDate}
-          placeholderTextColor={Colors.light.textMuted}
-          style={styles.input}
-          accessibilityLabel={en.auth.avDate}
-        />
+        <DateField label={t.auth.avDate} value={avDate} onChange={setAvDate} />
         <View style={styles.slotForm}>
-          <TextInput
-            value={avFrom}
-            onChangeText={setAvFrom}
-            placeholder={en.auth.avFrom}
-            placeholderTextColor={Colors.light.textMuted}
-            style={[styles.input, styles.half]}
-            accessibilityLabel={en.auth.avFrom}
-          />
-          <TextInput
-            value={avTo}
-            onChangeText={setAvTo}
-            placeholder={en.auth.avTo}
-            placeholderTextColor={Colors.light.textMuted}
-            style={[styles.input, styles.half]}
-            accessibilityLabel={en.auth.avTo}
-          />
+          <View style={styles.half}>
+            <Dropdown label={t.auth.avFrom} value={avFrom} options={TIME_OPTIONS} onChange={setAvFrom} />
+          </View>
+          <View style={styles.half}>
+            <Dropdown label={t.auth.avTo} value={avTo} options={TIME_OPTIONS} onChange={setAvTo} />
+          </View>
         </View>
-        <Button label={en.auth.avAdd} onPress={addSlot} />
-        <Button primary label={busy ? en.auth.saving : en.auth.save} disabled={busy} onPress={() => void saveAvailability()} />
-      </Card>
-
-      {/* prototype §w-me ACCOUNT */}
-      <BlockTitle icon="list-outline">{ACCOUNT_TITLE}</BlockTitle>
-      <ListRow
-        icon="person-outline"
-        title={PROFILE_PHOTOS}
-        sub={en.common.profilePct(pct)}
-        onPress={() => void pickPhoto()}
-      />
-      <ListRow icon="language-outline" title={LANGUAGE_TITLE} sub={LANGUAGE_SUB} chevron={false} />
-      <ListRow
-        icon="refresh-outline"
-        title={SWITCH_ROLE}
-        sub={`${ROLE_NOW}: ${en.common.roleWorker}`}
-        onPress={() => router.push('/role')}
-      />
-      <ListRow
-        icon="shield-checkmark-outline"
-        title={DOCS_TITLE}
-        sub={wp?.kycBadge ? DOCS_OK : en.jobs.badgeNoKyc}
-        onPress={() => router.push('/verify')}
-      />
-      <ListRow
-        icon="notifications-outline"
-        title={NOTIF_TITLE}
-        sub={NOTIF_SUB}
-        onPress={() => router.push('/prefs')}
-      />
-
-      {sessionRows.length > 0 ? (
-        <>
-          <BlockTitle icon="time-outline">{SESSIONS_TITLE}</BlockTitle>
-          {sessionRows.map((s) => (
-            <ListRow
-              key={s.publicId}
-              icon="phone-portrait-outline"
-              title={s.current ? THIS_DEVICE : deviceLabel(s.userAgent)}
-              sub={`${LAST_USED}: ${stamp(s.lastUsedAt ?? s.issuedAt) ?? NO_TIME}`}
-              chevron={false}
-              trailing={
-                s.current ? (
-                  <View style={styles.nowPill}>
-                    <Text style={styles.nowPillText}>{THIS_DEVICE}</Text>
-                  </View>
-                ) : undefined
-              }
-            />
-          ))}
-        </>
-      ) : null}
-
-      <Button label={en.common.logout} variant="danger" onPress={() => void logout()} />
-
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-      {savedNote ? <Text style={styles.saved}>{savedNote}</Text> : null}
-      <Button label={en.common.back} onPress={() => router.back()} />
+        <Button label={t.auth.avAdd} onPress={addSlot} />
+        <Button
+          primary
+          label={busy ? t.auth.saving : t.profileUi.saveSection}
+          disabled={busy}
+          onPress={() => void saveAvailability()}
+        />
+      </Sheet>
     </Screen>
   );
 }
@@ -655,6 +621,22 @@ const styles = StyleSheet.create({
   mpSub: { fontSize: 13, lineHeight: 18, fontFamily: Fonts.bodySemi, color: Colors.light.textMuted },
   kyc: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   kycText: { fontSize: 12, fontFamily: Fonts.bodyExtra },
+
+  /* grouped card of action rows (profile / account / sessions) */
+  rowsCard: {
+    backgroundColor: Colors.light.card,
+    borderColor: Colors.light.line,
+    borderWidth: 1,
+    borderRadius: Radius.lg,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.one,
+    ...Elevation.card,
+  },
+  hint: {
+    ...TypeScale.caption,
+    fontFamily: Fonts.bodySemi,
+    color: Colors.light.textMuted,
+  },
 
   /* trust card */
   trustCard: {

@@ -26,6 +26,7 @@ import {
   encryptIdNumber,
   idNumberHmac,
   maskIdNumber,
+  sniffImageType,
   type KycStatus,
 } from './kyc.domain.js';
 
@@ -75,7 +76,13 @@ export class KycService {
       publicId: sub.publicId,
       status: sub.status as KycSubmissionDto['status'],
       idType: sub.idType as KycSubmissionDto['idType'],
-      idNumberMasked: maskIdNumber(decryptIdNumber(Buffer.from(sub.idNumberEnc), this.secret())),
+      idNumberMasked: (() => {
+        try {
+          return maskIdNumber(decryptIdNumber(Buffer.from(sub.idNumberEnc), this.secret()));
+        } catch {
+          return 'XXXXXXXXXX'; // malformed/undecryptable payload — never 500 the KYC screen
+        }
+      })(),
       attempts: sub.attempts,
       maxAttempts: this.maxAttempts(),
       rejectionReason: sub.rejectionReason,
@@ -250,7 +257,8 @@ export class KycService {
     if (payload.a !== accountId.toString()) {
       throw new ApiError('FORBIDDEN', 'Upload ticket belongs to another account');
     }
-    docRules(file.mimetype, file.size, this.maxBytes());
+    const canonicalMime = docRules(file.buffer, this.maxBytes(), file.mimetype);
+    const ext = EXT_BY_MIME[canonicalMime] ?? 'bin';
 
     const sub = await this.rawLatest(accountId);
     if (!sub) throw new ApiError('NOT_FOUND', 'Start identity verification first');
@@ -262,7 +270,6 @@ export class KycService {
       throw new ApiError('VALIDATION_FAILED', 'Upload ticket is invalid or expired');
     }
 
-    const ext = EXT_BY_MIME[file.mimetype] ?? 'bin';
     const dir = process.env.UPLOAD_DIR ?? join(process.cwd(), 'uploads');
     await mkdir(dir, { recursive: true });
     const storageKey = `kyc-${randomUUID()}.${ext}`;
@@ -273,7 +280,7 @@ export class KycService {
     const contentSha = createHash('sha256').update(file.buffer).digest('hex');
     const updated = await this.prisma.kycDocument.update({
       where: { id: doc.id },
-      data: { storageKey, contentSha, mime: file.mimetype, sizeBytes: file.size },
+      data: { storageKey, contentSha, mime: canonicalMime, sizeBytes: file.size },
     });
     return {
       document: {
@@ -287,7 +294,7 @@ export class KycService {
   }
 
   /** K1: DRAFT → SUBMITTED + KYC_SUBMITTED to every admin. */
-  async submit(accountId: bigint) {
+  async submit(accountId: bigint, meta: { ip?: string | null; requestId?: string | null } = {}) {
     const sub = await this.rawLatest(accountId);
     if (!sub) throw new ApiError('NOT_FOUND', 'Start identity verification first');
     const consent = await this.prisma.kycConsent.findUnique({ where: { submissionId: sub.id } });
@@ -303,6 +310,29 @@ export class KycService {
       where: { id: sub.id },
       data: { status: 'SUBMITTED', submittedAt: new Date() },
       include: { documents: true },
+    });
+
+    // Authoritative role from the DB — the token claim can be stale for a
+    // freshly-onboarded account (role is granted AFTER the verify-time token).
+    const accountRole = (
+      await this.prisma.account.findUnique({
+        where: { id: accountId },
+        select: { role: true },
+      })
+    )?.role;
+
+    // Append-only audit trail (§ Phase 2) — actor, action, outcome, timestamps.
+    await this.prisma.auditLog.create({
+      data: {
+        actorAccountId: accountId,
+        actorRole: accountRole ?? null,
+        action: 'KYC_SUBMITTED',
+        entityType: 'KYC',
+        entityPublicId: updated.publicId,
+        afterJson: { status: 'SUBMITTED', attempts: updated.attempts },
+        requestId: meta.requestId ?? null,
+        ipHash: meta.ip ? sha256Hex(meta.ip) : null,
+      },
     });
 
     const admins = await this.prisma.account.findMany({
@@ -450,11 +480,19 @@ export class KycService {
     await this.prisma.documentAccessLog.create({
       data: { documentId: doc.id, actorId, action: 'VIEW' },
     });
-    return { buffer, mime: doc.mime };
+    // Serve a server-sniffed (trusted) content type, never the stored string —
+    // a legacy or tampered row must not yield a non-image Content-Type.
+    const servedMime = sniffImageType(buffer) ?? (doc.mime.startsWith('image/') ? doc.mime : 'application/octet-stream');
+    return { buffer, mime: servedMime };
   }
 
   /** K3/K4: decision + KYC_DECISION notification to the applicant. */
-  async adminDecide(adminId: bigint, publicId: string, input: KycDecide) {
+  async adminDecide(
+    adminId: bigint,
+    publicId: string,
+    input: KycDecide,
+    meta: { ip?: string | null; requestId?: string | null } = {},
+  ) {
     const row = await this.adminRow({ publicId });
     if (!row) throw new ApiError('NOT_FOUND', 'Submission not found');
     const status = assertDecidable(row.status as KycStatus, {
@@ -472,6 +510,21 @@ export class KycService {
         decidedByAccountId: adminId,
       },
       include: { documents: true },
+    });
+
+    // Append-only audit trail — the reviewing admin, outcome and correlation.
+    await this.prisma.auditLog.create({
+      data: {
+        actorAccountId: adminId,
+        actorRole: 'admin',
+        action: 'KYC_DECIDED',
+        entityType: 'KYC',
+        entityPublicId: row.publicId,
+        beforeJson: { status: row.status as string },
+        afterJson: { status, outcome: status === 'REJECTED' ? 'REJECTED' : 'VERIFIED' },
+        requestId: meta.requestId ?? null,
+        ipHash: meta.ip ? sha256Hex(meta.ip) : null,
+      },
     });
 
     await this.dispatcher.enqueue({

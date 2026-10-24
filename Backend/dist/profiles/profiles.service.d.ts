@@ -21,4 +21,9 @@ export declare class ProfilesService {
     private requireWorkerProfile;
     private resolveAreaId;
     private recomputeWorkerPct;
+    deleteMyAccount(accountId: bigint): Promise<{
+        deleted: true;
+        alreadyDeleted: boolean;
+        removedFiles: number;
+    }>;
 }

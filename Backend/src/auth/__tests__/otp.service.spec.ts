@@ -1,32 +1,30 @@
 import { describe, expect, it } from 'vitest';
 
-import { OtpService, type OtpStore } from '../otp.service.js';
+import { OtpService, type OtpChallengeRow, type OtpStore } from '../otp.service.js';
 
 /**
  * OTP challenge mechanics (Wave 1): cooldown, attempt cap, expiry, hashing,
  * sim mode. In-memory store — no Nest DI, no DB.
  */
 
-function makeStore(seed: Partial<OtpStore.Challenge>[] = []): OtpStore {
-  const rows: OtpStore.Challenge[] = [];
-  let nextId = 1;
+function makeStore(seed: OtpChallengeRow[] = []): OtpStore & { __rows: OtpChallengeRow[] } {
+  const rows: OtpChallengeRow[] = [...seed];
   return {
-    findActiveByPhone: (phone, purpose) =>
+    __rows: rows,
+    findActiveByPhone: async (phone, purpose) =>
       rows.find((r) => r.phone === phone && r.purpose === purpose && r.consumedAt == null) ?? null,
-    findById: (id) => rows.find((r) => r.id === id) ?? null,
-    create: (data) => {
-      const row: OtpStore.Challenge = { id: String(nextId++), attempts: 0, consumedAt: null, ...data };
+    findById: async (id) => rows.find((r) => r.id === id) ?? null,
+    create: async (data) => {
+      const row: OtpChallengeRow = { attempts: 0, consumedAt: null, ...data };
       rows.push(row);
       return row;
     },
-    update: (id, data) => {
+    update: async (id, data) => {
       const row = rows.find((r) => r.id === id)!;
       Object.assign(row, data);
       return row;
     },
-    ...({ __rows: rows } as object),
-    ...seed.length ? {} : {},
-  } as OtpStore;
+  };
 }
 
 const opts = { cooldownSec: 60, ttlSec: 120, maxAttempts: 5, sim: true, hashSecret: 'test-secret' };

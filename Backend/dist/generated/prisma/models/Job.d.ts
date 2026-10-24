@@ -386,6 +386,7 @@ export type JobWhereInput = {
     earnings?: Prisma.EarningListRelationFilter;
     ratings?: Prisma.RatingListRelationFilter;
     matchLogs?: Prisma.MatchLogListRelationFilter;
+    paymentTransactions?: Prisma.PaymentTransactionListRelationFilter;
 };
 export type JobOrderByWithRelationInput = {
     id?: Prisma.SortOrder;
@@ -434,6 +435,7 @@ export type JobOrderByWithRelationInput = {
     earnings?: Prisma.EarningOrderByRelationAggregateInput;
     ratings?: Prisma.RatingOrderByRelationAggregateInput;
     matchLogs?: Prisma.MatchLogOrderByRelationAggregateInput;
+    paymentTransactions?: Prisma.PaymentTransactionOrderByRelationAggregateInput;
     _relevance?: Prisma.JobOrderByRelevanceInput;
 };
 export type JobWhereUniqueInput = Prisma.AtLeast<{
@@ -486,6 +488,7 @@ export type JobWhereUniqueInput = Prisma.AtLeast<{
     earnings?: Prisma.EarningListRelationFilter;
     ratings?: Prisma.RatingListRelationFilter;
     matchLogs?: Prisma.MatchLogListRelationFilter;
+    paymentTransactions?: Prisma.PaymentTransactionListRelationFilter;
 }, "id" | "publicId">;
 export type JobOrderByWithAggregationInput = {
     id?: Prisma.SortOrder;
@@ -607,6 +610,7 @@ export type JobCreateInput = {
     earnings?: Prisma.EarningCreateNestedManyWithoutJobInput;
     ratings?: Prisma.RatingCreateNestedManyWithoutJobInput;
     matchLogs?: Prisma.MatchLogCreateNestedManyWithoutJobInput;
+    paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutJobInput;
 };
 export type JobUncheckedCreateInput = {
     id?: bigint | number;
@@ -652,6 +656,7 @@ export type JobUncheckedCreateInput = {
     earnings?: Prisma.EarningUncheckedCreateNestedManyWithoutJobInput;
     ratings?: Prisma.RatingUncheckedCreateNestedManyWithoutJobInput;
     matchLogs?: Prisma.MatchLogUncheckedCreateNestedManyWithoutJobInput;
+    paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutJobInput;
 };
 export type JobUpdateInput = {
     id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
@@ -697,6 +702,7 @@ export type JobUpdateInput = {
     earnings?: Prisma.EarningUpdateManyWithoutJobNestedInput;
     ratings?: Prisma.RatingUpdateManyWithoutJobNestedInput;
     matchLogs?: Prisma.MatchLogUpdateManyWithoutJobNestedInput;
+    paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutJobNestedInput;
 };
 export type JobUncheckedUpdateInput = {
     id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
@@ -742,6 +748,7 @@ export type JobUncheckedUpdateInput = {
     earnings?: Prisma.EarningUncheckedUpdateManyWithoutJobNestedInput;
     ratings?: Prisma.RatingUncheckedUpdateManyWithoutJobNestedInput;
     matchLogs?: Prisma.MatchLogUncheckedUpdateManyWithoutJobNestedInput;
+    paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutJobNestedInput;
 };
 export type JobCreateManyInput = {
     id?: bigint | number;
@@ -987,6 +994,10 @@ export type JobScalarRelationFilter = {
     is?: Prisma.JobWhereInput;
     isNot?: Prisma.JobWhereInput;
 };
+export type JobNullableScalarRelationFilter = {
+    is?: Prisma.JobWhereInput | null;
+    isNot?: Prisma.JobWhereInput | null;
+};
 export type JobCreateNestedManyWithoutEmployerInput = {
     create?: Prisma.XOR<Prisma.JobCreateWithoutEmployerInput, Prisma.JobUncheckedCreateWithoutEmployerInput> | Prisma.JobCreateWithoutEmployerInput[] | Prisma.JobUncheckedCreateWithoutEmployerInput[];
     connectOrCreate?: Prisma.JobCreateOrConnectWithoutEmployerInput | Prisma.JobCreateOrConnectWithoutEmployerInput[];
@@ -1209,6 +1220,20 @@ export type JobUpdateOneRequiredWithoutEarningsNestedInput = {
     connect?: Prisma.JobWhereUniqueInput;
     update?: Prisma.XOR<Prisma.XOR<Prisma.JobUpdateToOneWithWhereWithoutEarningsInput, Prisma.JobUpdateWithoutEarningsInput>, Prisma.JobUncheckedUpdateWithoutEarningsInput>;
 };
+export type JobCreateNestedOneWithoutPaymentTransactionsInput = {
+    create?: Prisma.XOR<Prisma.JobCreateWithoutPaymentTransactionsInput, Prisma.JobUncheckedCreateWithoutPaymentTransactionsInput>;
+    connectOrCreate?: Prisma.JobCreateOrConnectWithoutPaymentTransactionsInput;
+    connect?: Prisma.JobWhereUniqueInput;
+};
+export type JobUpdateOneWithoutPaymentTransactionsNestedInput = {
+    create?: Prisma.XOR<Prisma.JobCreateWithoutPaymentTransactionsInput, Prisma.JobUncheckedCreateWithoutPaymentTransactionsInput>;
+    connectOrCreate?: Prisma.JobCreateOrConnectWithoutPaymentTransactionsInput;
+    upsert?: Prisma.JobUpsertWithoutPaymentTransactionsInput;
+    disconnect?: Prisma.JobWhereInput | boolean;
+    delete?: Prisma.JobWhereInput | boolean;
+    connect?: Prisma.JobWhereUniqueInput;
+    update?: Prisma.XOR<Prisma.XOR<Prisma.JobUpdateToOneWithWhereWithoutPaymentTransactionsInput, Prisma.JobUpdateWithoutPaymentTransactionsInput>, Prisma.JobUncheckedUpdateWithoutPaymentTransactionsInput>;
+};
 export type JobCreateNestedOneWithoutRatingsInput = {
     create?: Prisma.XOR<Prisma.JobCreateWithoutRatingsInput, Prisma.JobUncheckedCreateWithoutRatingsInput>;
     connectOrCreate?: Prisma.JobCreateOrConnectWithoutRatingsInput;
@@ -1276,6 +1301,7 @@ export type JobCreateWithoutEmployerInput = {
     earnings?: Prisma.EarningCreateNestedManyWithoutJobInput;
     ratings?: Prisma.RatingCreateNestedManyWithoutJobInput;
     matchLogs?: Prisma.MatchLogCreateNestedManyWithoutJobInput;
+    paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutJobInput;
 };
 export type JobUncheckedCreateWithoutEmployerInput = {
     id?: bigint | number;
@@ -1320,6 +1346,7 @@ export type JobUncheckedCreateWithoutEmployerInput = {
     earnings?: Prisma.EarningUncheckedCreateNestedManyWithoutJobInput;
     ratings?: Prisma.RatingUncheckedCreateNestedManyWithoutJobInput;
     matchLogs?: Prisma.MatchLogUncheckedCreateNestedManyWithoutJobInput;
+    paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutJobInput;
 };
 export type JobCreateOrConnectWithoutEmployerInput = {
     where: Prisma.JobWhereUniqueInput;
@@ -1422,6 +1449,7 @@ export type JobCreateWithoutAreaInput = {
     earnings?: Prisma.EarningCreateNestedManyWithoutJobInput;
     ratings?: Prisma.RatingCreateNestedManyWithoutJobInput;
     matchLogs?: Prisma.MatchLogCreateNestedManyWithoutJobInput;
+    paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutJobInput;
 };
 export type JobUncheckedCreateWithoutAreaInput = {
     id?: bigint | number;
@@ -1466,6 +1494,7 @@ export type JobUncheckedCreateWithoutAreaInput = {
     earnings?: Prisma.EarningUncheckedCreateNestedManyWithoutJobInput;
     ratings?: Prisma.RatingUncheckedCreateNestedManyWithoutJobInput;
     matchLogs?: Prisma.MatchLogUncheckedCreateNestedManyWithoutJobInput;
+    paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutJobInput;
 };
 export type JobCreateOrConnectWithoutAreaInput = {
     where: Prisma.JobWhereUniqueInput;
@@ -1531,6 +1560,7 @@ export type JobCreateWithoutCategoryInput = {
     earnings?: Prisma.EarningCreateNestedManyWithoutJobInput;
     ratings?: Prisma.RatingCreateNestedManyWithoutJobInput;
     matchLogs?: Prisma.MatchLogCreateNestedManyWithoutJobInput;
+    paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutJobInput;
 };
 export type JobUncheckedCreateWithoutCategoryInput = {
     id?: bigint | number;
@@ -1575,6 +1605,7 @@ export type JobUncheckedCreateWithoutCategoryInput = {
     earnings?: Prisma.EarningUncheckedCreateNestedManyWithoutJobInput;
     ratings?: Prisma.RatingUncheckedCreateNestedManyWithoutJobInput;
     matchLogs?: Prisma.MatchLogUncheckedCreateNestedManyWithoutJobInput;
+    paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutJobInput;
 };
 export type JobCreateOrConnectWithoutCategoryInput = {
     where: Prisma.JobWhereUniqueInput;
@@ -1640,6 +1671,7 @@ export type JobCreateWithoutWorkDaysInput = {
     earnings?: Prisma.EarningCreateNestedManyWithoutJobInput;
     ratings?: Prisma.RatingCreateNestedManyWithoutJobInput;
     matchLogs?: Prisma.MatchLogCreateNestedManyWithoutJobInput;
+    paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutJobInput;
 };
 export type JobUncheckedCreateWithoutWorkDaysInput = {
     id?: bigint | number;
@@ -1684,6 +1716,7 @@ export type JobUncheckedCreateWithoutWorkDaysInput = {
     earnings?: Prisma.EarningUncheckedCreateNestedManyWithoutJobInput;
     ratings?: Prisma.RatingUncheckedCreateNestedManyWithoutJobInput;
     matchLogs?: Prisma.MatchLogUncheckedCreateNestedManyWithoutJobInput;
+    paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutJobInput;
 };
 export type JobCreateOrConnectWithoutWorkDaysInput = {
     where: Prisma.JobWhereUniqueInput;
@@ -1741,6 +1774,7 @@ export type JobUpdateWithoutWorkDaysInput = {
     earnings?: Prisma.EarningUpdateManyWithoutJobNestedInput;
     ratings?: Prisma.RatingUpdateManyWithoutJobNestedInput;
     matchLogs?: Prisma.MatchLogUpdateManyWithoutJobNestedInput;
+    paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutJobNestedInput;
 };
 export type JobUncheckedUpdateWithoutWorkDaysInput = {
     id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
@@ -1785,6 +1819,7 @@ export type JobUncheckedUpdateWithoutWorkDaysInput = {
     earnings?: Prisma.EarningUncheckedUpdateManyWithoutJobNestedInput;
     ratings?: Prisma.RatingUncheckedUpdateManyWithoutJobNestedInput;
     matchLogs?: Prisma.MatchLogUncheckedUpdateManyWithoutJobNestedInput;
+    paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutJobNestedInput;
 };
 export type JobCreateWithoutSkillsInput = {
     id?: bigint | number;
@@ -1829,6 +1864,7 @@ export type JobCreateWithoutSkillsInput = {
     earnings?: Prisma.EarningCreateNestedManyWithoutJobInput;
     ratings?: Prisma.RatingCreateNestedManyWithoutJobInput;
     matchLogs?: Prisma.MatchLogCreateNestedManyWithoutJobInput;
+    paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutJobInput;
 };
 export type JobUncheckedCreateWithoutSkillsInput = {
     id?: bigint | number;
@@ -1873,6 +1909,7 @@ export type JobUncheckedCreateWithoutSkillsInput = {
     earnings?: Prisma.EarningUncheckedCreateNestedManyWithoutJobInput;
     ratings?: Prisma.RatingUncheckedCreateNestedManyWithoutJobInput;
     matchLogs?: Prisma.MatchLogUncheckedCreateNestedManyWithoutJobInput;
+    paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutJobInput;
 };
 export type JobCreateOrConnectWithoutSkillsInput = {
     where: Prisma.JobWhereUniqueInput;
@@ -1930,6 +1967,7 @@ export type JobUpdateWithoutSkillsInput = {
     earnings?: Prisma.EarningUpdateManyWithoutJobNestedInput;
     ratings?: Prisma.RatingUpdateManyWithoutJobNestedInput;
     matchLogs?: Prisma.MatchLogUpdateManyWithoutJobNestedInput;
+    paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutJobNestedInput;
 };
 export type JobUncheckedUpdateWithoutSkillsInput = {
     id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
@@ -1974,6 +2012,7 @@ export type JobUncheckedUpdateWithoutSkillsInput = {
     earnings?: Prisma.EarningUncheckedUpdateManyWithoutJobNestedInput;
     ratings?: Prisma.RatingUncheckedUpdateManyWithoutJobNestedInput;
     matchLogs?: Prisma.MatchLogUncheckedUpdateManyWithoutJobNestedInput;
+    paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutJobNestedInput;
 };
 export type JobCreateWithoutWelfareInput = {
     id?: bigint | number;
@@ -2018,6 +2057,7 @@ export type JobCreateWithoutWelfareInput = {
     earnings?: Prisma.EarningCreateNestedManyWithoutJobInput;
     ratings?: Prisma.RatingCreateNestedManyWithoutJobInput;
     matchLogs?: Prisma.MatchLogCreateNestedManyWithoutJobInput;
+    paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutJobInput;
 };
 export type JobUncheckedCreateWithoutWelfareInput = {
     id?: bigint | number;
@@ -2062,6 +2102,7 @@ export type JobUncheckedCreateWithoutWelfareInput = {
     earnings?: Prisma.EarningUncheckedCreateNestedManyWithoutJobInput;
     ratings?: Prisma.RatingUncheckedCreateNestedManyWithoutJobInput;
     matchLogs?: Prisma.MatchLogUncheckedCreateNestedManyWithoutJobInput;
+    paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutJobInput;
 };
 export type JobCreateOrConnectWithoutWelfareInput = {
     where: Prisma.JobWhereUniqueInput;
@@ -2119,6 +2160,7 @@ export type JobUpdateWithoutWelfareInput = {
     earnings?: Prisma.EarningUpdateManyWithoutJobNestedInput;
     ratings?: Prisma.RatingUpdateManyWithoutJobNestedInput;
     matchLogs?: Prisma.MatchLogUpdateManyWithoutJobNestedInput;
+    paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutJobNestedInput;
 };
 export type JobUncheckedUpdateWithoutWelfareInput = {
     id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
@@ -2163,6 +2205,7 @@ export type JobUncheckedUpdateWithoutWelfareInput = {
     earnings?: Prisma.EarningUncheckedUpdateManyWithoutJobNestedInput;
     ratings?: Prisma.RatingUncheckedUpdateManyWithoutJobNestedInput;
     matchLogs?: Prisma.MatchLogUncheckedUpdateManyWithoutJobNestedInput;
+    paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutJobNestedInput;
 };
 export type JobCreateWithoutApplicationsInput = {
     id?: bigint | number;
@@ -2207,6 +2250,7 @@ export type JobCreateWithoutApplicationsInput = {
     earnings?: Prisma.EarningCreateNestedManyWithoutJobInput;
     ratings?: Prisma.RatingCreateNestedManyWithoutJobInput;
     matchLogs?: Prisma.MatchLogCreateNestedManyWithoutJobInput;
+    paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutJobInput;
 };
 export type JobUncheckedCreateWithoutApplicationsInput = {
     id?: bigint | number;
@@ -2251,6 +2295,7 @@ export type JobUncheckedCreateWithoutApplicationsInput = {
     earnings?: Prisma.EarningUncheckedCreateNestedManyWithoutJobInput;
     ratings?: Prisma.RatingUncheckedCreateNestedManyWithoutJobInput;
     matchLogs?: Prisma.MatchLogUncheckedCreateNestedManyWithoutJobInput;
+    paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutJobInput;
 };
 export type JobCreateOrConnectWithoutApplicationsInput = {
     where: Prisma.JobWhereUniqueInput;
@@ -2308,6 +2353,7 @@ export type JobUpdateWithoutApplicationsInput = {
     earnings?: Prisma.EarningUpdateManyWithoutJobNestedInput;
     ratings?: Prisma.RatingUpdateManyWithoutJobNestedInput;
     matchLogs?: Prisma.MatchLogUpdateManyWithoutJobNestedInput;
+    paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutJobNestedInput;
 };
 export type JobUncheckedUpdateWithoutApplicationsInput = {
     id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
@@ -2352,6 +2398,7 @@ export type JobUncheckedUpdateWithoutApplicationsInput = {
     earnings?: Prisma.EarningUncheckedUpdateManyWithoutJobNestedInput;
     ratings?: Prisma.RatingUncheckedUpdateManyWithoutJobNestedInput;
     matchLogs?: Prisma.MatchLogUncheckedUpdateManyWithoutJobNestedInput;
+    paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutJobNestedInput;
 };
 export type JobCreateWithoutOffersInput = {
     id?: bigint | number;
@@ -2396,6 +2443,7 @@ export type JobCreateWithoutOffersInput = {
     earnings?: Prisma.EarningCreateNestedManyWithoutJobInput;
     ratings?: Prisma.RatingCreateNestedManyWithoutJobInput;
     matchLogs?: Prisma.MatchLogCreateNestedManyWithoutJobInput;
+    paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutJobInput;
 };
 export type JobUncheckedCreateWithoutOffersInput = {
     id?: bigint | number;
@@ -2440,6 +2488,7 @@ export type JobUncheckedCreateWithoutOffersInput = {
     earnings?: Prisma.EarningUncheckedCreateNestedManyWithoutJobInput;
     ratings?: Prisma.RatingUncheckedCreateNestedManyWithoutJobInput;
     matchLogs?: Prisma.MatchLogUncheckedCreateNestedManyWithoutJobInput;
+    paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutJobInput;
 };
 export type JobCreateOrConnectWithoutOffersInput = {
     where: Prisma.JobWhereUniqueInput;
@@ -2497,6 +2546,7 @@ export type JobUpdateWithoutOffersInput = {
     earnings?: Prisma.EarningUpdateManyWithoutJobNestedInput;
     ratings?: Prisma.RatingUpdateManyWithoutJobNestedInput;
     matchLogs?: Prisma.MatchLogUpdateManyWithoutJobNestedInput;
+    paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutJobNestedInput;
 };
 export type JobUncheckedUpdateWithoutOffersInput = {
     id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
@@ -2541,6 +2591,7 @@ export type JobUncheckedUpdateWithoutOffersInput = {
     earnings?: Prisma.EarningUncheckedUpdateManyWithoutJobNestedInput;
     ratings?: Prisma.RatingUncheckedUpdateManyWithoutJobNestedInput;
     matchLogs?: Prisma.MatchLogUncheckedUpdateManyWithoutJobNestedInput;
+    paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutJobNestedInput;
 };
 export type JobCreateWithoutCrewInput = {
     id?: bigint | number;
@@ -2585,6 +2636,7 @@ export type JobCreateWithoutCrewInput = {
     earnings?: Prisma.EarningCreateNestedManyWithoutJobInput;
     ratings?: Prisma.RatingCreateNestedManyWithoutJobInput;
     matchLogs?: Prisma.MatchLogCreateNestedManyWithoutJobInput;
+    paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutJobInput;
 };
 export type JobUncheckedCreateWithoutCrewInput = {
     id?: bigint | number;
@@ -2629,6 +2681,7 @@ export type JobUncheckedCreateWithoutCrewInput = {
     earnings?: Prisma.EarningUncheckedCreateNestedManyWithoutJobInput;
     ratings?: Prisma.RatingUncheckedCreateNestedManyWithoutJobInput;
     matchLogs?: Prisma.MatchLogUncheckedCreateNestedManyWithoutJobInput;
+    paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutJobInput;
 };
 export type JobCreateOrConnectWithoutCrewInput = {
     where: Prisma.JobWhereUniqueInput;
@@ -2686,6 +2739,7 @@ export type JobUpdateWithoutCrewInput = {
     earnings?: Prisma.EarningUpdateManyWithoutJobNestedInput;
     ratings?: Prisma.RatingUpdateManyWithoutJobNestedInput;
     matchLogs?: Prisma.MatchLogUpdateManyWithoutJobNestedInput;
+    paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutJobNestedInput;
 };
 export type JobUncheckedUpdateWithoutCrewInput = {
     id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
@@ -2730,6 +2784,7 @@ export type JobUncheckedUpdateWithoutCrewInput = {
     earnings?: Prisma.EarningUncheckedUpdateManyWithoutJobNestedInput;
     ratings?: Prisma.RatingUncheckedUpdateManyWithoutJobNestedInput;
     matchLogs?: Prisma.MatchLogUncheckedUpdateManyWithoutJobNestedInput;
+    paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutJobNestedInput;
 };
 export type JobCreateWithoutStaffAssignmentsInput = {
     id?: bigint | number;
@@ -2774,6 +2829,7 @@ export type JobCreateWithoutStaffAssignmentsInput = {
     earnings?: Prisma.EarningCreateNestedManyWithoutJobInput;
     ratings?: Prisma.RatingCreateNestedManyWithoutJobInput;
     matchLogs?: Prisma.MatchLogCreateNestedManyWithoutJobInput;
+    paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutJobInput;
 };
 export type JobUncheckedCreateWithoutStaffAssignmentsInput = {
     id?: bigint | number;
@@ -2818,6 +2874,7 @@ export type JobUncheckedCreateWithoutStaffAssignmentsInput = {
     earnings?: Prisma.EarningUncheckedCreateNestedManyWithoutJobInput;
     ratings?: Prisma.RatingUncheckedCreateNestedManyWithoutJobInput;
     matchLogs?: Prisma.MatchLogUncheckedCreateNestedManyWithoutJobInput;
+    paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutJobInput;
 };
 export type JobCreateOrConnectWithoutStaffAssignmentsInput = {
     where: Prisma.JobWhereUniqueInput;
@@ -2875,6 +2932,7 @@ export type JobUpdateWithoutStaffAssignmentsInput = {
     earnings?: Prisma.EarningUpdateManyWithoutJobNestedInput;
     ratings?: Prisma.RatingUpdateManyWithoutJobNestedInput;
     matchLogs?: Prisma.MatchLogUpdateManyWithoutJobNestedInput;
+    paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutJobNestedInput;
 };
 export type JobUncheckedUpdateWithoutStaffAssignmentsInput = {
     id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
@@ -2919,6 +2977,7 @@ export type JobUncheckedUpdateWithoutStaffAssignmentsInput = {
     earnings?: Prisma.EarningUncheckedUpdateManyWithoutJobNestedInput;
     ratings?: Prisma.RatingUncheckedUpdateManyWithoutJobNestedInput;
     matchLogs?: Prisma.MatchLogUncheckedUpdateManyWithoutJobNestedInput;
+    paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutJobNestedInput;
 };
 export type JobCreateWithoutAttendancesInput = {
     id?: bigint | number;
@@ -2963,6 +3022,7 @@ export type JobCreateWithoutAttendancesInput = {
     earnings?: Prisma.EarningCreateNestedManyWithoutJobInput;
     ratings?: Prisma.RatingCreateNestedManyWithoutJobInput;
     matchLogs?: Prisma.MatchLogCreateNestedManyWithoutJobInput;
+    paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutJobInput;
 };
 export type JobUncheckedCreateWithoutAttendancesInput = {
     id?: bigint | number;
@@ -3007,6 +3067,7 @@ export type JobUncheckedCreateWithoutAttendancesInput = {
     earnings?: Prisma.EarningUncheckedCreateNestedManyWithoutJobInput;
     ratings?: Prisma.RatingUncheckedCreateNestedManyWithoutJobInput;
     matchLogs?: Prisma.MatchLogUncheckedCreateNestedManyWithoutJobInput;
+    paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutJobInput;
 };
 export type JobCreateOrConnectWithoutAttendancesInput = {
     where: Prisma.JobWhereUniqueInput;
@@ -3064,6 +3125,7 @@ export type JobUpdateWithoutAttendancesInput = {
     earnings?: Prisma.EarningUpdateManyWithoutJobNestedInput;
     ratings?: Prisma.RatingUpdateManyWithoutJobNestedInput;
     matchLogs?: Prisma.MatchLogUpdateManyWithoutJobNestedInput;
+    paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutJobNestedInput;
 };
 export type JobUncheckedUpdateWithoutAttendancesInput = {
     id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
@@ -3108,6 +3170,7 @@ export type JobUncheckedUpdateWithoutAttendancesInput = {
     earnings?: Prisma.EarningUncheckedUpdateManyWithoutJobNestedInput;
     ratings?: Prisma.RatingUncheckedUpdateManyWithoutJobNestedInput;
     matchLogs?: Prisma.MatchLogUncheckedUpdateManyWithoutJobNestedInput;
+    paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutJobNestedInput;
 };
 export type JobCreateWithoutEarningsInput = {
     id?: bigint | number;
@@ -3152,6 +3215,7 @@ export type JobCreateWithoutEarningsInput = {
     attendances?: Prisma.AttendanceRecordCreateNestedManyWithoutJobInput;
     ratings?: Prisma.RatingCreateNestedManyWithoutJobInput;
     matchLogs?: Prisma.MatchLogCreateNestedManyWithoutJobInput;
+    paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutJobInput;
 };
 export type JobUncheckedCreateWithoutEarningsInput = {
     id?: bigint | number;
@@ -3196,6 +3260,7 @@ export type JobUncheckedCreateWithoutEarningsInput = {
     attendances?: Prisma.AttendanceRecordUncheckedCreateNestedManyWithoutJobInput;
     ratings?: Prisma.RatingUncheckedCreateNestedManyWithoutJobInput;
     matchLogs?: Prisma.MatchLogUncheckedCreateNestedManyWithoutJobInput;
+    paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutJobInput;
 };
 export type JobCreateOrConnectWithoutEarningsInput = {
     where: Prisma.JobWhereUniqueInput;
@@ -3253,6 +3318,7 @@ export type JobUpdateWithoutEarningsInput = {
     attendances?: Prisma.AttendanceRecordUpdateManyWithoutJobNestedInput;
     ratings?: Prisma.RatingUpdateManyWithoutJobNestedInput;
     matchLogs?: Prisma.MatchLogUpdateManyWithoutJobNestedInput;
+    paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutJobNestedInput;
 };
 export type JobUncheckedUpdateWithoutEarningsInput = {
     id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
@@ -3295,6 +3361,200 @@ export type JobUncheckedUpdateWithoutEarningsInput = {
     crew?: Prisma.CrewMemberUncheckedUpdateManyWithoutJobNestedInput;
     staffAssignments?: Prisma.JobStaffAssignmentUncheckedUpdateManyWithoutJobNestedInput;
     attendances?: Prisma.AttendanceRecordUncheckedUpdateManyWithoutJobNestedInput;
+    ratings?: Prisma.RatingUncheckedUpdateManyWithoutJobNestedInput;
+    matchLogs?: Prisma.MatchLogUncheckedUpdateManyWithoutJobNestedInput;
+    paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutJobNestedInput;
+};
+export type JobCreateWithoutPaymentTransactionsInput = {
+    id?: bigint | number;
+    publicId?: string;
+    title: string;
+    description: string;
+    city: string;
+    addressLine: string;
+    lat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null;
+    lng?: runtime.Decimal | runtime.DecimalJsLike | number | string | null;
+    timezone?: string;
+    startsOn: Date | string;
+    endsOn: Date | string;
+    dayStartTime: Date | string;
+    dayEndTime: Date | string;
+    payType: string;
+    payAmountPaise: bigint | number;
+    currency?: string;
+    headcountRequired: number;
+    hiredCount?: number;
+    applicationCount?: number;
+    status?: string;
+    minExperienceYears?: number | null;
+    requirementsNote?: string | null;
+    publishedAt?: Date | string | null;
+    hiddenAt?: Date | string | null;
+    hiddenReason?: string | null;
+    cancelledAt?: Date | string | null;
+    cancelReason?: string | null;
+    createdAt?: Date | string;
+    updatedAt?: Date | string;
+    employer: Prisma.EmployerProfileCreateNestedOneWithoutJobsInput;
+    category: Prisma.JobCategoryCreateNestedOneWithoutJobsInput;
+    area: Prisma.AreaCreateNestedOneWithoutJobsInput;
+    workDays?: Prisma.JobWorkDayCreateNestedManyWithoutJobInput;
+    skills?: Prisma.JobSkillCreateNestedManyWithoutJobInput;
+    welfare?: Prisma.JobWelfareCreateNestedManyWithoutJobInput;
+    applications?: Prisma.ApplicationCreateNestedManyWithoutJobInput;
+    offers?: Prisma.QuickMatchOfferCreateNestedManyWithoutJobInput;
+    crew?: Prisma.CrewMemberCreateNestedManyWithoutJobInput;
+    staffAssignments?: Prisma.JobStaffAssignmentCreateNestedManyWithoutJobInput;
+    attendances?: Prisma.AttendanceRecordCreateNestedManyWithoutJobInput;
+    earnings?: Prisma.EarningCreateNestedManyWithoutJobInput;
+    ratings?: Prisma.RatingCreateNestedManyWithoutJobInput;
+    matchLogs?: Prisma.MatchLogCreateNestedManyWithoutJobInput;
+};
+export type JobUncheckedCreateWithoutPaymentTransactionsInput = {
+    id?: bigint | number;
+    publicId?: string;
+    employerProfileId: bigint | number;
+    title: string;
+    description: string;
+    categoryId: bigint | number;
+    city: string;
+    areaId: bigint | number;
+    addressLine: string;
+    lat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null;
+    lng?: runtime.Decimal | runtime.DecimalJsLike | number | string | null;
+    timezone?: string;
+    startsOn: Date | string;
+    endsOn: Date | string;
+    dayStartTime: Date | string;
+    dayEndTime: Date | string;
+    payType: string;
+    payAmountPaise: bigint | number;
+    currency?: string;
+    headcountRequired: number;
+    hiredCount?: number;
+    applicationCount?: number;
+    status?: string;
+    minExperienceYears?: number | null;
+    requirementsNote?: string | null;
+    publishedAt?: Date | string | null;
+    hiddenAt?: Date | string | null;
+    hiddenReason?: string | null;
+    cancelledAt?: Date | string | null;
+    cancelReason?: string | null;
+    createdAt?: Date | string;
+    updatedAt?: Date | string;
+    workDays?: Prisma.JobWorkDayUncheckedCreateNestedManyWithoutJobInput;
+    skills?: Prisma.JobSkillUncheckedCreateNestedManyWithoutJobInput;
+    welfare?: Prisma.JobWelfareUncheckedCreateNestedManyWithoutJobInput;
+    applications?: Prisma.ApplicationUncheckedCreateNestedManyWithoutJobInput;
+    offers?: Prisma.QuickMatchOfferUncheckedCreateNestedManyWithoutJobInput;
+    crew?: Prisma.CrewMemberUncheckedCreateNestedManyWithoutJobInput;
+    staffAssignments?: Prisma.JobStaffAssignmentUncheckedCreateNestedManyWithoutJobInput;
+    attendances?: Prisma.AttendanceRecordUncheckedCreateNestedManyWithoutJobInput;
+    earnings?: Prisma.EarningUncheckedCreateNestedManyWithoutJobInput;
+    ratings?: Prisma.RatingUncheckedCreateNestedManyWithoutJobInput;
+    matchLogs?: Prisma.MatchLogUncheckedCreateNestedManyWithoutJobInput;
+};
+export type JobCreateOrConnectWithoutPaymentTransactionsInput = {
+    where: Prisma.JobWhereUniqueInput;
+    create: Prisma.XOR<Prisma.JobCreateWithoutPaymentTransactionsInput, Prisma.JobUncheckedCreateWithoutPaymentTransactionsInput>;
+};
+export type JobUpsertWithoutPaymentTransactionsInput = {
+    update: Prisma.XOR<Prisma.JobUpdateWithoutPaymentTransactionsInput, Prisma.JobUncheckedUpdateWithoutPaymentTransactionsInput>;
+    create: Prisma.XOR<Prisma.JobCreateWithoutPaymentTransactionsInput, Prisma.JobUncheckedCreateWithoutPaymentTransactionsInput>;
+    where?: Prisma.JobWhereInput;
+};
+export type JobUpdateToOneWithWhereWithoutPaymentTransactionsInput = {
+    where?: Prisma.JobWhereInput;
+    data: Prisma.XOR<Prisma.JobUpdateWithoutPaymentTransactionsInput, Prisma.JobUncheckedUpdateWithoutPaymentTransactionsInput>;
+};
+export type JobUpdateWithoutPaymentTransactionsInput = {
+    id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
+    publicId?: Prisma.StringFieldUpdateOperationsInput | string;
+    title?: Prisma.StringFieldUpdateOperationsInput | string;
+    description?: Prisma.StringFieldUpdateOperationsInput | string;
+    city?: Prisma.StringFieldUpdateOperationsInput | string;
+    addressLine?: Prisma.StringFieldUpdateOperationsInput | string;
+    lat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null;
+    lng?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null;
+    timezone?: Prisma.StringFieldUpdateOperationsInput | string;
+    startsOn?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    endsOn?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    dayStartTime?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    dayEndTime?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    payType?: Prisma.StringFieldUpdateOperationsInput | string;
+    payAmountPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
+    currency?: Prisma.StringFieldUpdateOperationsInput | string;
+    headcountRequired?: Prisma.IntFieldUpdateOperationsInput | number;
+    hiredCount?: Prisma.IntFieldUpdateOperationsInput | number;
+    applicationCount?: Prisma.IntFieldUpdateOperationsInput | number;
+    status?: Prisma.StringFieldUpdateOperationsInput | string;
+    minExperienceYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+    requirementsNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    hiddenAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    hiddenReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    employer?: Prisma.EmployerProfileUpdateOneRequiredWithoutJobsNestedInput;
+    category?: Prisma.JobCategoryUpdateOneRequiredWithoutJobsNestedInput;
+    area?: Prisma.AreaUpdateOneRequiredWithoutJobsNestedInput;
+    workDays?: Prisma.JobWorkDayUpdateManyWithoutJobNestedInput;
+    skills?: Prisma.JobSkillUpdateManyWithoutJobNestedInput;
+    welfare?: Prisma.JobWelfareUpdateManyWithoutJobNestedInput;
+    applications?: Prisma.ApplicationUpdateManyWithoutJobNestedInput;
+    offers?: Prisma.QuickMatchOfferUpdateManyWithoutJobNestedInput;
+    crew?: Prisma.CrewMemberUpdateManyWithoutJobNestedInput;
+    staffAssignments?: Prisma.JobStaffAssignmentUpdateManyWithoutJobNestedInput;
+    attendances?: Prisma.AttendanceRecordUpdateManyWithoutJobNestedInput;
+    earnings?: Prisma.EarningUpdateManyWithoutJobNestedInput;
+    ratings?: Prisma.RatingUpdateManyWithoutJobNestedInput;
+    matchLogs?: Prisma.MatchLogUpdateManyWithoutJobNestedInput;
+};
+export type JobUncheckedUpdateWithoutPaymentTransactionsInput = {
+    id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
+    publicId?: Prisma.StringFieldUpdateOperationsInput | string;
+    employerProfileId?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
+    title?: Prisma.StringFieldUpdateOperationsInput | string;
+    description?: Prisma.StringFieldUpdateOperationsInput | string;
+    categoryId?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
+    city?: Prisma.StringFieldUpdateOperationsInput | string;
+    areaId?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
+    addressLine?: Prisma.StringFieldUpdateOperationsInput | string;
+    lat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null;
+    lng?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null;
+    timezone?: Prisma.StringFieldUpdateOperationsInput | string;
+    startsOn?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    endsOn?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    dayStartTime?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    dayEndTime?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    payType?: Prisma.StringFieldUpdateOperationsInput | string;
+    payAmountPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
+    currency?: Prisma.StringFieldUpdateOperationsInput | string;
+    headcountRequired?: Prisma.IntFieldUpdateOperationsInput | number;
+    hiredCount?: Prisma.IntFieldUpdateOperationsInput | number;
+    applicationCount?: Prisma.IntFieldUpdateOperationsInput | number;
+    status?: Prisma.StringFieldUpdateOperationsInput | string;
+    minExperienceYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+    requirementsNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    hiddenAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    hiddenReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    workDays?: Prisma.JobWorkDayUncheckedUpdateManyWithoutJobNestedInput;
+    skills?: Prisma.JobSkillUncheckedUpdateManyWithoutJobNestedInput;
+    welfare?: Prisma.JobWelfareUncheckedUpdateManyWithoutJobNestedInput;
+    applications?: Prisma.ApplicationUncheckedUpdateManyWithoutJobNestedInput;
+    offers?: Prisma.QuickMatchOfferUncheckedUpdateManyWithoutJobNestedInput;
+    crew?: Prisma.CrewMemberUncheckedUpdateManyWithoutJobNestedInput;
+    staffAssignments?: Prisma.JobStaffAssignmentUncheckedUpdateManyWithoutJobNestedInput;
+    attendances?: Prisma.AttendanceRecordUncheckedUpdateManyWithoutJobNestedInput;
+    earnings?: Prisma.EarningUncheckedUpdateManyWithoutJobNestedInput;
     ratings?: Prisma.RatingUncheckedUpdateManyWithoutJobNestedInput;
     matchLogs?: Prisma.MatchLogUncheckedUpdateManyWithoutJobNestedInput;
 };
@@ -3341,6 +3601,7 @@ export type JobCreateWithoutRatingsInput = {
     attendances?: Prisma.AttendanceRecordCreateNestedManyWithoutJobInput;
     earnings?: Prisma.EarningCreateNestedManyWithoutJobInput;
     matchLogs?: Prisma.MatchLogCreateNestedManyWithoutJobInput;
+    paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutJobInput;
 };
 export type JobUncheckedCreateWithoutRatingsInput = {
     id?: bigint | number;
@@ -3385,6 +3646,7 @@ export type JobUncheckedCreateWithoutRatingsInput = {
     attendances?: Prisma.AttendanceRecordUncheckedCreateNestedManyWithoutJobInput;
     earnings?: Prisma.EarningUncheckedCreateNestedManyWithoutJobInput;
     matchLogs?: Prisma.MatchLogUncheckedCreateNestedManyWithoutJobInput;
+    paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutJobInput;
 };
 export type JobCreateOrConnectWithoutRatingsInput = {
     where: Prisma.JobWhereUniqueInput;
@@ -3442,6 +3704,7 @@ export type JobUpdateWithoutRatingsInput = {
     attendances?: Prisma.AttendanceRecordUpdateManyWithoutJobNestedInput;
     earnings?: Prisma.EarningUpdateManyWithoutJobNestedInput;
     matchLogs?: Prisma.MatchLogUpdateManyWithoutJobNestedInput;
+    paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutJobNestedInput;
 };
 export type JobUncheckedUpdateWithoutRatingsInput = {
     id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
@@ -3486,6 +3749,7 @@ export type JobUncheckedUpdateWithoutRatingsInput = {
     attendances?: Prisma.AttendanceRecordUncheckedUpdateManyWithoutJobNestedInput;
     earnings?: Prisma.EarningUncheckedUpdateManyWithoutJobNestedInput;
     matchLogs?: Prisma.MatchLogUncheckedUpdateManyWithoutJobNestedInput;
+    paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutJobNestedInput;
 };
 export type JobCreateWithoutMatchLogsInput = {
     id?: bigint | number;
@@ -3530,6 +3794,7 @@ export type JobCreateWithoutMatchLogsInput = {
     attendances?: Prisma.AttendanceRecordCreateNestedManyWithoutJobInput;
     earnings?: Prisma.EarningCreateNestedManyWithoutJobInput;
     ratings?: Prisma.RatingCreateNestedManyWithoutJobInput;
+    paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutJobInput;
 };
 export type JobUncheckedCreateWithoutMatchLogsInput = {
     id?: bigint | number;
@@ -3574,6 +3839,7 @@ export type JobUncheckedCreateWithoutMatchLogsInput = {
     attendances?: Prisma.AttendanceRecordUncheckedCreateNestedManyWithoutJobInput;
     earnings?: Prisma.EarningUncheckedCreateNestedManyWithoutJobInput;
     ratings?: Prisma.RatingUncheckedCreateNestedManyWithoutJobInput;
+    paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutJobInput;
 };
 export type JobCreateOrConnectWithoutMatchLogsInput = {
     where: Prisma.JobWhereUniqueInput;
@@ -3631,6 +3897,7 @@ export type JobUpdateWithoutMatchLogsInput = {
     attendances?: Prisma.AttendanceRecordUpdateManyWithoutJobNestedInput;
     earnings?: Prisma.EarningUpdateManyWithoutJobNestedInput;
     ratings?: Prisma.RatingUpdateManyWithoutJobNestedInput;
+    paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutJobNestedInput;
 };
 export type JobUncheckedUpdateWithoutMatchLogsInput = {
     id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
@@ -3675,6 +3942,7 @@ export type JobUncheckedUpdateWithoutMatchLogsInput = {
     attendances?: Prisma.AttendanceRecordUncheckedUpdateManyWithoutJobNestedInput;
     earnings?: Prisma.EarningUncheckedUpdateManyWithoutJobNestedInput;
     ratings?: Prisma.RatingUncheckedUpdateManyWithoutJobNestedInput;
+    paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutJobNestedInput;
 };
 export type JobCreateManyEmployerInput = {
     id?: bigint | number;
@@ -3752,6 +4020,7 @@ export type JobUpdateWithoutEmployerInput = {
     earnings?: Prisma.EarningUpdateManyWithoutJobNestedInput;
     ratings?: Prisma.RatingUpdateManyWithoutJobNestedInput;
     matchLogs?: Prisma.MatchLogUpdateManyWithoutJobNestedInput;
+    paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutJobNestedInput;
 };
 export type JobUncheckedUpdateWithoutEmployerInput = {
     id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
@@ -3796,6 +4065,7 @@ export type JobUncheckedUpdateWithoutEmployerInput = {
     earnings?: Prisma.EarningUncheckedUpdateManyWithoutJobNestedInput;
     ratings?: Prisma.RatingUncheckedUpdateManyWithoutJobNestedInput;
     matchLogs?: Prisma.MatchLogUncheckedUpdateManyWithoutJobNestedInput;
+    paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutJobNestedInput;
 };
 export type JobUncheckedUpdateManyWithoutEmployerInput = {
     id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
@@ -3906,6 +4176,7 @@ export type JobUpdateWithoutAreaInput = {
     earnings?: Prisma.EarningUpdateManyWithoutJobNestedInput;
     ratings?: Prisma.RatingUpdateManyWithoutJobNestedInput;
     matchLogs?: Prisma.MatchLogUpdateManyWithoutJobNestedInput;
+    paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutJobNestedInput;
 };
 export type JobUncheckedUpdateWithoutAreaInput = {
     id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
@@ -3950,6 +4221,7 @@ export type JobUncheckedUpdateWithoutAreaInput = {
     earnings?: Prisma.EarningUncheckedUpdateManyWithoutJobNestedInput;
     ratings?: Prisma.RatingUncheckedUpdateManyWithoutJobNestedInput;
     matchLogs?: Prisma.MatchLogUncheckedUpdateManyWithoutJobNestedInput;
+    paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutJobNestedInput;
 };
 export type JobUncheckedUpdateManyWithoutAreaInput = {
     id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
@@ -4060,6 +4332,7 @@ export type JobUpdateWithoutCategoryInput = {
     earnings?: Prisma.EarningUpdateManyWithoutJobNestedInput;
     ratings?: Prisma.RatingUpdateManyWithoutJobNestedInput;
     matchLogs?: Prisma.MatchLogUpdateManyWithoutJobNestedInput;
+    paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutJobNestedInput;
 };
 export type JobUncheckedUpdateWithoutCategoryInput = {
     id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
@@ -4104,6 +4377,7 @@ export type JobUncheckedUpdateWithoutCategoryInput = {
     earnings?: Prisma.EarningUncheckedUpdateManyWithoutJobNestedInput;
     ratings?: Prisma.RatingUncheckedUpdateManyWithoutJobNestedInput;
     matchLogs?: Prisma.MatchLogUncheckedUpdateManyWithoutJobNestedInput;
+    paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutJobNestedInput;
 };
 export type JobUncheckedUpdateManyWithoutCategoryInput = {
     id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
@@ -4150,6 +4424,7 @@ export type JobCountOutputType = {
     earnings: number;
     ratings: number;
     matchLogs: number;
+    paymentTransactions: number;
 };
 export type JobCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
     workDays?: boolean | JobCountOutputTypeCountWorkDaysArgs;
@@ -4163,6 +4438,7 @@ export type JobCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.In
     earnings?: boolean | JobCountOutputTypeCountEarningsArgs;
     ratings?: boolean | JobCountOutputTypeCountRatingsArgs;
     matchLogs?: boolean | JobCountOutputTypeCountMatchLogsArgs;
+    paymentTransactions?: boolean | JobCountOutputTypeCountPaymentTransactionsArgs;
 };
 export type JobCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
     select?: Prisma.JobCountOutputTypeSelect<ExtArgs> | null;
@@ -4199,6 +4475,9 @@ export type JobCountOutputTypeCountRatingsArgs<ExtArgs extends runtime.Types.Ext
 };
 export type JobCountOutputTypeCountMatchLogsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
     where?: Prisma.MatchLogWhereInput;
+};
+export type JobCountOutputTypeCountPaymentTransactionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+    where?: Prisma.PaymentTransactionWhereInput;
 };
 export type JobSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
     id?: boolean;
@@ -4247,6 +4526,7 @@ export type JobSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = ru
     earnings?: boolean | Prisma.Job$earningsArgs<ExtArgs>;
     ratings?: boolean | Prisma.Job$ratingsArgs<ExtArgs>;
     matchLogs?: boolean | Prisma.Job$matchLogsArgs<ExtArgs>;
+    paymentTransactions?: boolean | Prisma.Job$paymentTransactionsArgs<ExtArgs>;
     _count?: boolean | Prisma.JobCountOutputTypeDefaultArgs<ExtArgs>;
 }, ExtArgs["result"]["job"]>;
 export type JobSelectScalar = {
@@ -4299,6 +4579,7 @@ export type JobInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
     earnings?: boolean | Prisma.Job$earningsArgs<ExtArgs>;
     ratings?: boolean | Prisma.Job$ratingsArgs<ExtArgs>;
     matchLogs?: boolean | Prisma.Job$matchLogsArgs<ExtArgs>;
+    paymentTransactions?: boolean | Prisma.Job$paymentTransactionsArgs<ExtArgs>;
     _count?: boolean | Prisma.JobCountOutputTypeDefaultArgs<ExtArgs>;
 };
 export type $JobPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -4318,6 +4599,7 @@ export type $JobPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
         earnings: Prisma.$EarningPayload<ExtArgs>[];
         ratings: Prisma.$RatingPayload<ExtArgs>[];
         matchLogs: Prisma.$MatchLogPayload<ExtArgs>[];
+        paymentTransactions: Prisma.$PaymentTransactionPayload<ExtArgs>[];
     };
     scalars: runtime.Types.Extensions.GetPayloadResult<{
         id: bigint;
@@ -4416,6 +4698,7 @@ export interface Prisma__JobClient<T, Null = never, ExtArgs extends runtime.Type
     earnings<T extends Prisma.Job$earningsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Job$earningsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$EarningPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>;
     ratings<T extends Prisma.Job$ratingsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Job$ratingsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RatingPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>;
     matchLogs<T extends Prisma.Job$matchLogsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Job$matchLogsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MatchLogPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>;
+    paymentTransactions<T extends Prisma.Job$paymentTransactionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Job$paymentTransactionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PaymentTransactionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>;
     then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): runtime.Types.Utils.JsPromise<TResult1 | TResult2>;
     catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): runtime.Types.Utils.JsPromise<T | TResult>;
     finally(onfinally?: (() => void) | undefined | null): runtime.Types.Utils.JsPromise<T>;
@@ -4659,6 +4942,17 @@ export type Job$matchLogsArgs<ExtArgs extends runtime.Types.Extensions.InternalA
     take?: number;
     skip?: number;
     distinct?: Prisma.MatchLogScalarFieldEnum | Prisma.MatchLogScalarFieldEnum[];
+};
+export type Job$paymentTransactionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+    select?: Prisma.PaymentTransactionSelect<ExtArgs> | null;
+    omit?: Prisma.PaymentTransactionOmit<ExtArgs> | null;
+    include?: Prisma.PaymentTransactionInclude<ExtArgs> | null;
+    where?: Prisma.PaymentTransactionWhereInput;
+    orderBy?: Prisma.PaymentTransactionOrderByWithRelationInput | Prisma.PaymentTransactionOrderByWithRelationInput[];
+    cursor?: Prisma.PaymentTransactionWhereUniqueInput;
+    take?: number;
+    skip?: number;
+    distinct?: Prisma.PaymentTransactionScalarFieldEnum | Prisma.PaymentTransactionScalarFieldEnum[];
 };
 export type JobDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
     select?: Prisma.JobSelect<ExtArgs> | null;

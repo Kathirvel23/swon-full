@@ -12,6 +12,7 @@ import { ApiError } from '../common/api-error.js';
 import { hmacish, randomToken, safeEqualHex } from '../common/crypto.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { DispatcherService } from '../notifications/dispatcher.service.js';
+import { PaymentsService } from '../payments/payments.service.js';
 import { approveEligible, assertCheckInWindow, assertCheckOutWindow, assertCorrect, assertReverseCheckIn, computeDurationMinutes, noShowDue, } from './attendance.domain.js';
 const GRACE_MIN = 60;
 const CUTOFF_MIN = 120;
@@ -33,10 +34,12 @@ const todayIst = () => isoDate(new Date(Date.now() + 330 * 60_000));
 let AttendanceService = class AttendanceService {
     prisma;
     dispatcher;
+    payments;
     timer;
-    constructor(prisma, dispatcher) {
+    constructor(prisma, dispatcher, payments) {
         this.prisma = prisma;
         this.dispatcher = dispatcher;
+        this.payments = payments;
     }
     onModuleInit() {
         if (process.env.NODE_ENV === 'test')
@@ -326,6 +329,12 @@ let AttendanceService = class AttendanceService {
         return { date: day, rows };
     }
     async approve(accountId, recordIds) {
+        if (recordIds.length === 0) {
+            throw new ApiError('VALIDATION_FAILED', 'recordIds must not be empty');
+        }
+        if (new Set(recordIds).size !== recordIds.length) {
+            throw new ApiError('VALIDATION_FAILED', 'Duplicate record ids in request');
+        }
         const profile = await this.prisma.employerProfile.findUnique({ where: { accountId } });
         if (!profile)
             throw new ApiError('PROFILE_INCOMPLETE', 'Complete your organisation profile first');
@@ -366,6 +375,13 @@ let AttendanceService = class AttendanceService {
             if (!profile || profile.id !== record.job.employerProfileId)
                 throw new ApiError('NOT_FOUND', 'Record not found');
         }
+        const earning = await this.prisma.earning.findUnique({
+            where: { jobId_workerProfileId: { jobId: record.jobId, workerProfileId: record.workerProfileId } },
+            select: { status: true },
+        });
+        if (earning && !['PENDING', 'ELIGIBLE'].includes(earning.status)) {
+            throw new ApiError('STATE_INVALID', 'Attendance is locked because the earning is approved or paid — raise an audited admin adjustment');
+        }
         const current = record.status;
         const isReversal = input.status === 'NOT_STARTED';
         if (isReversal) {
@@ -375,16 +391,24 @@ let AttendanceService = class AttendanceService {
             assertCorrect(current, { reason: input.reason, status: input.status });
         }
         const before = { status: record.status, checkInAt: record.checkInAt, checkOutAt: record.checkOutAt, durationMinutes: record.durationMinutes };
-        const data = isReversal
-            ? { status: 'NOT_STARTED', checkInAt: null, checkOutAt: null, durationMinutes: null, checkSource: 'CORRECTED', correctionReason: input.reason, correctedByAccountId: accountId }
-            : {
+        let data;
+        if (isReversal) {
+            data = { status: 'NOT_STARTED', checkInAt: null, checkOutAt: null, durationMinutes: null, checkSource: 'CORRECTED', correctionReason: input.reason, correctedByAccountId: accountId };
+        }
+        else {
+            const checkInAt = input.checkInAt ? new Date(input.checkInAt) : record.checkInAt;
+            const checkOutAt = input.checkOutAt ? new Date(input.checkOutAt) : record.checkOutAt;
+            const durationMinutes = checkInAt && checkOutAt ? computeDurationMinutes(checkInAt.toISOString(), checkOutAt.toISOString()) : null;
+            data = {
                 ...(input.status ? { status: input.status } : {}),
-                ...(input.checkInAt ? { checkInAt: new Date(input.checkInAt) } : {}),
-                ...(input.checkOutAt ? { checkOutAt: new Date(input.checkOutAt) } : {}),
+                ...(input.checkInAt ? { checkInAt } : {}),
+                ...(input.checkOutAt ? { checkOutAt } : {}),
+                durationMinutes,
                 checkSource: 'CORRECTED',
                 correctionReason: input.reason,
                 correctedByAccountId: accountId,
             };
+        }
         const updated = await this.prisma.attendanceRecord.update({
             where: { id: record.id },
             data,
@@ -395,6 +419,9 @@ let AttendanceService = class AttendanceService {
             checkInAt: updated.checkInAt,
             checkOutAt: updated.checkOutAt,
         });
+        if (earning?.status === 'ELIGIBLE') {
+            await this.payments.repriceEarningForWorker(record.jobId, record.workerProfileId);
+        }
         return this.dto(updated, record.job.publicId);
     }
     async sweep() {
@@ -453,7 +480,8 @@ let AttendanceService = class AttendanceService {
 AttendanceService = __decorate([
     Injectable(),
     __metadata("design:paramtypes", [PrismaService,
-        DispatcherService])
+        DispatcherService,
+        PaymentsService])
 ], AttendanceService);
 export { AttendanceService };
 //# sourceMappingURL=attendance.service.js.map

@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SWON — My Opportunities · Map Concept Mockup</title>
+
+<!-- Leaflet (CDN) — real map tiles; falls back to a stylised offline map if unavailable -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet" />
+
+<style>
+  /* ===== SWON design tokens (mirror of Mobile App/src/constants/theme.ts — light mode) ===== */
+  :root{
+    --ink:#10201E; --canvas:#F6F3EC; --card:#FFFFFF; --line:#EFEAE0; --border:#E4DDD0;
+    --muted:#4F5F5C; --sel:#EAE4D7;
+    --teal:#0F766E; --teal-dark:#115E59; --teal-deep:#0B4540; --teal-light:#CCFBF1; --tint:#EFFCF9;
+    --on-teal:#FFFFFF; --on-teal-soft:rgba(255,255,255,.82);
+    --orange:#F97316; --amber:#F59E09;
+    --st-draft-fg:#475569; --st-draft-bg:#F1F5F9;
+    --st-open-fg:#15803D;  --st-open-bg:#DCFCE7;
+    --st-hiring-fg:#B45309;--st-hiring-bg:#FEF3C7;
+    --st-filled-fg:#115E59;--st-filled-bg:#CCFBF1;
+    --st-done-fg:#1D4ED8;  --st-done-bg:#DBEAFE;
+    --shadow-card:0 1px 3px rgba(16,32,30,.10);
+    --shadow-lift:0 12px 26px -14px rgba(16,32,30,.35);
+    --shadow-pop:0 18px 40px -16px rgba(11,69,64,.55);
+    --r-lg:18px; --r-md:12px; --r-btn:14px; --r-pill:999px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0; padding:0}
+  body{
+    font-family:'Manrope',system-ui,sans-serif; color:var(--ink);
+    background:
+      radial-gradient(900px 500px at 12% -8%, #EFFCF9 0%, transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, #FFF3E8 0%, transparent 55%),
+      var(--canvas);
+    min-height:100vh; display:flex; flex-direction:column; align-items:center;
+    padding:34px 16px 64px;
+  }
+  .display{font-family:'Bricolage Grotesque',sans-serif; font-weight:800}
+
+  /* ===== page chrome (not part of the app) ===== */
+  .page-head{max-width:920px; text-align:center; margin-bottom:26px}
+  .page-head h1{font-family:'Bricolage Grotesque',sans-serif; font-weight:800; font-size:30px; line-height:36px; margin:0 0 6px}
+  .page-head p{margin:0; color:var(--muted); font-size:14.5px; line-height:21px}
+  .tag{display:inline-flex; gap:7px; align-items:center; background:var(--tint); border:1px solid #CBEDE6; color:var(--teal-dark);
+       font-weight:800; font-size:11.5px; letter-spacing:.4px; text-transform:uppercase; padding:5px 12px; border-radius:var(--r-pill); margin-bottom:12px}
+
+  /* ===== phone frame ===== */
+  .phone{
+    width:394px; height:848px; background:#0B1514; border-radius:52px; padding:11px;
+    box-shadow:0 40px 80px -30px rgba(11,69,64,.55), 0 0 0 2px #1d2b29 inset;
+    position:relative; flex:none;
+  }
+  .screen{
+    position:relative; width:100%; height:100%; background:var(--canvas);
+    border-radius:42px; overflow:hidden; display:flex; flex-direction:column;
+  }
+  .notch{position:absolute; top:14px; left:50%; transform:translateX(-50%); width:118px; height:26px;
+         background:#0B1514; border-radius:var(--r-pill); z-index:60}
+
+  /* ===== app header (teal gradient, like Screen header) ===== */
+  .app-bar{
+    position:relative; padding:56px 16px 16px; color:var(--on-teal);
+    background:linear-gradient(135deg,var(--teal) 0%, var(--teal-deep) 100%);
+    overflow:hidden; flex:none;
+  }
+  .app-bar::after{content:''; position:absolute; right:-70px; top:-90px; width:240px; height:240px; border-radius:50%;
+    background:radial-gradient(circle, rgba(253,224,71,.30) 0%, rgba(249,115,22,.14) 45%, transparent 70%)}
+  .app-bar .row{display:flex; align-items:flex-start; justify-content:space-between; gap:12px; position:relative; z-index:2}
+  .app-bar h2{font-family:'Bricolage Grotesque',sans-serif; font-weight:800; font-size:24px; line-height:28px; margin:0}
+  .app-bar .sub{font-size:12px; line-height:16px; font-weight:600; color:var(--on-teal-soft); margin-top:3px}
+  .btn-new{
+    border:0; cursor:pointer; color:#fff; font-family:'Manrope'; font-weight:800; font-size:14.5px;
+    padding:11px 20px; border-radius:var(--r-btn);
+    background:linear-gradient(135deg,var(--orange),var(--amber));
+    box-shadow:0 8px 18px -8px rgba(249,115,22,.7);
+  }
+
+  /* ===== filter chip row + view toggle ===== */
+  .toolbar{padding:12px 14px 10px; display:flex; flex-direction:column; gap:10px; flex:none; background:var(--canvas)}
+  .chip-row{display:flex; gap:8px; overflow-x:auto; padding-bottom:2px; scrollbar-width:none}
+  .chip-row::-webkit-scrollbar{display:none}
+  .chip{
+    border:1px solid var(--border); background:var(--card); color:var(--ink); border-radius:var(--r-pill);
+    font-weight:700; font-size:13.5px; padding:8px 15px; cursor:pointer; white-space:nowrap; transition:.14s ease;
+  }
+  .chip.on{background:var(--teal); border-color:var(--teal); color:#fff; box-shadow:0 6px 14px -8px rgba(15,118,110,.7)}
+  .tool-row{display:flex; align-items:center; justify-content:space-between; gap:10px}
+  .count{font-size:12px; font-weight:700; color:var(--muted)}
+  .seg{display:flex; background:var(--sel); border-radius:var(--r-pill); padding:3px; gap:2px}
+  .seg button{
+    border:0; background:transparent; font-family:'Manrope'; font-weight:800; font-size:13px; color:var(--muted);
+    padding:7px 15px; border-radius:var(--r-pill); cursor:pointer; display:flex; align-items:center; gap:6px; transition:.14s ease;
+  }
+  .seg button.on{background:var(--card); color:var(--teal-dark); box-shadow:var(--shadow-card)}
+
+  /* ===== scroll area ===== */
+  .content{flex:1; overflow-y:auto; padding:2px 14px 18px; scrollbar-width:thin}
+  .content::-webkit-scrollbar{width:5px}
+  .content::-webkit-scrollbar-thumb{background:#DDD5C6; border-radius:9px}
+
+  /* ===== opportunity card (prototype .opp) ===== */
+  .opp{
+    background:var(--card); border:1px solid var(--line); border-radius:var(--r-lg);
+    overflow:hidden; box-shadow:var(--shadow-card); margin-bottom:14px;
+  }
+  .opp-media{position:relative; height:120px; background:linear-gradient(135deg,var(--teal) 0%,var(--teal-deep) 100%)}
+  .opp-media .glyph{position:absolute; right:14px; bottom:10px; font-size:54px; opacity:.16; filter:grayscale(.2)}
+  .opp-media .scrim{position:absolute; inset:auto 0 0 0; height:70px; background:linear-gradient(to top, rgba(16,32,30,.55), transparent)}
+  .badges{position:absolute; top:10px; left:10px; right:10px; display:flex; justify-content:space-between; gap:8px}
+  .pill-dark{background:var(--ink); color:#fff; font-weight:800; font-size:11.5px; padding:4px 10px; border-radius:var(--r-pill)}
+  .dates{position:absolute; left:10px; bottom:10px; display:flex; align-items:center; gap:5px; color:#fff; font-weight:800; font-size:11.5px}
+  .status{font-weight:800; font-size:11.5px; padding:4px 10px; border-radius:var(--r-pill); display:inline-block}
+  .s-OPEN{background:var(--st-open-bg); color:var(--st-open-fg)}
+  .s-HIRING{background:var(--st-hiring-bg); color:var(--st-hiring-fg)}
+  .s-FILLED{background:var(--st-filled-bg); color:var(--st-filled-fg)}
+  .s-COMPLETED{background:var(--st-done-bg); color:var(--st-done-fg)}
+  .s-DRAFT{background:var(--st-draft-bg); color:var(--st-draft-fg)}
+  .opp-body{padding:13px 14px 14px}
+  .opp-title{font-family:'Bricolage Grotesque',sans-serif; font-weight:800; font-size:17.5px; line-height:20px}
+  .opp-meta{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:9px; flex-wrap:wrap}
+  .seats{display:flex; align-items:center; gap:8px}
+  .dots{display:flex; gap:4px}
+  .dot{width:9px; height:9px; border-radius:50%; border:1.5px solid var(--teal)}
+  .dot.on{background:var(--teal)}
+  .seat-n{font-weight:800; font-size:12px; color:var(--teal-dark)}
+  .money{display:flex; align-items:baseline; gap:4px}
+  .money b{font-family:'Bricolage Grotesque',sans-serif; font-weight:800; font-size:17px}
+  .money span{font-size:14px; font-weight:600; color:var(--muted)}
+  .area{display:flex; align-items:center; gap:6px; margin-top:8px; font-size:13px; font-weight:600; color:var(--muted)}
+  .btn{
+    font-family:'Manrope'; font-weight:800; font-size:14.5px; border-radius:var(--r-btn);
+    padding:12px 14px; cursor:pointer; border:1px solid transparent; width:100%; transition:.14s ease;
+  }
+  .btn:active{transform:scale(.99)}
+  .btn-primary{background:var(--teal); color:#fff; box-shadow:0 8px 18px -8px rgba(15,118,110,.55)}
+  .btn-secondary{background:var(--card); color:var(--teal-dark); border-color:var(--border)}
+  .btn-danger{background:#FEE2E2; color:#B91C1C}
+  .btn-row{display:flex; gap:10px; margin-top:10px}
+  .btn-row .grow{flex:1}
+  .cta{margin-top:12px}
+  .draft{border-style:solid; background:#FFFDF9}
+
+  /* ===== map view ===== */
+  #mapView{display:none; flex-direction:column; height:100%; position:relative}
+  #map{flex:1; border-radius:var(--r-lg); overflow:hidden; border:1px solid var(--line); box-shadow:var(--shadow-card); background:#E8EDE8; min-height:0}
+  .map-note{
+    position:absolute; top:10px; left:50%; transform:translateX(-50%); z-index:500;
+    background:rgba(16,32,30,.86); color:#fff; font-size:11.5px; font-weight:700; padding:6px 12px;
+    border-radius:var(--r-pill); backdrop-filter:blur(6px); white-space:nowrap; max-width:92%;
+  }
+  .legend{
+    position:absolute; right:10px; top:52px; z-index:500; background:rgba(255,255,255,.95);
+    border:1px solid var(--line); border-radius:var(--r-md); box-shadow:var(--shadow-card);
+    padding:8px 10px; display:flex; flex-direction:column; gap:6px; font-size:11px; font-weight:800;
+  }
+  .legend i{width:9px; height:9px; border-radius:50%; display:inline-block; margin-right:6px}
+  .legend span{display:flex; align-items:center; color:var(--ink)}
+
+  /* pins */
+  .pin{position:relative; width:34px; height:34px}
+  .pin .bubble{
+    position:absolute; inset:0; border-radius:50% 50% 50% 6px; transform:rotate(-45deg);
+    border:3px solid #fff; box-shadow:0 6px 14px -4px rgba(16,32,30,.55); display:grid; place-items:center;
+  }
+  .pin .bubble b{transform:rotate(45deg); color:#fff; font-size:13px; font-family:'Manrope'; font-weight:800; line-height:1}
+  .pin.sel{transform:scale(1.22); z-index:10}
+  .pin .tip{
+    position:absolute; left:50%; top:-30px; transform:translateX(-50%); background:var(--ink); color:#fff;
+    font-size:11px; font-weight:800; padding:4px 9px; border-radius:var(--r-pill); white-space:nowrap;
+    opacity:0; pointer-events:none; transition:.14s ease;
+  }
+  .pin.sel .tip, .pin:hover .tip{opacity:1}
+  .pin .count{
+    position:absolute; right:-7px; top:-7px; background:#fff; border:1.5px solid var(--ink); color:var(--ink);
+    font-size:10px; font-weight:800; border-radius:var(--r-pill); padding:1px 5px; box-shadow:var(--shadow-card);
+  }
+
+  /* preview sheet over the map */
+  .preview{
+    position:absolute; left:10px; right:10px; bottom:10px; z-index:600;
+    background:var(--card); border:1px solid var(--line); border-radius:var(--r-lg);
+    box-shadow:var(--shadow-pop); padding:13px 14px 14px;
+    transform:translateY(140%); opacity:0; transition:.24s cubic-bezier(.2,.8,.25,1);
+  }
+  .preview.show{transform:translateY(0); opacity:1}
+  .preview .close{
+    position:absolute; right:10px; top:10px; border:0; width:28px; height:28px; border-radius:50%;
+    background:var(--sel); color:var(--ink); font-size:15px; cursor:pointer; line-height:1;
+  }
+  .preview .p-title{font-family:'Bricolage Grotesque',sans-serif; font-weight:800; font-size:17px; line-height:21px; padding-right:34px}
+  .preview .p-meta{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:9px; flex-wrap:wrap}
+  .preview .btn-row{margin-top:12px}
+  .handle{width:38px; height:4px; border-radius:9px; background:#E2DACC; margin:0 auto 10px}
+
+  /* fallback (no-CDN) stylised map */
+  #map.offline{
+    background:
+      radial-gradient(420px 300px at 26% 62%, #DDEBE2 0%, transparent 70%),
+      radial-gradient(420px 300px at 78% 30%, #DDEBE2 0%, transparent 70%),
+      linear-gradient(#EDF1EA,#E7EDE6);
+  }
+  #map.offline .roads{position:absolute; inset:0}
+
+  /* ===== host tab bar ===== */
+  .tabbar{
+    flex:none; display:flex; justify-content:space-around; align-items:center; padding:8px 6px 20px;
+    background:rgba(255,255,255,.96); border-top:1px solid var(--line); box-shadow:0 -8px 20px -14px rgba(16,32,30,.35);
+  }
+  .tab{display:flex; flex-direction:column; align-items:center; gap:3px; font-size:10.5px; font-weight:800;
+       color:var(--muted); background:none; border:0; cursor:pointer; font-family:'Manrope'; min-width:56px}
+  .tab svg{width:23px; height:23px}
+  .tab.on{color:var(--teal)}
+  .tab.on .tab-ico{background:var(--tint); border-radius:var(--r-pill); padding:3px 14px}
+  .tab-ico{padding:3px 14px}
+
+  /* ===== notes under the phone ===== */
+  .notes{max-width:860px; margin-top:34px; display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:14px; width:100%}
+  .note{background:var(--card); border:1px solid var(--line); border-radius:var(--r-lg); padding:15px 16px; box-shadow:var(--shadow-card)}
+  .note h4{margin:0 0 6px; font-family:'Bricolage Grotesque',sans-serif; font-weight:800; font-size:15px; color:var(--teal-dark)}
+  .note p{margin:0; font-size:13px; line-height:19px; color:var(--muted)}
+  .note code{background:var(--tint); padding:1px 5px; border-radius:5px; font-size:12px; color:var(--teal-dark)}
+
+  @media (max-width:440px){
+    .phone{transform:scale(.92); transform-origin:top center}
+  }
+</style>
+</head>
+
+<body>
+  <header class="page-head">
+    <div class="tag">● Concept mockup · v1</div>
+    <h1>My Opportunities — Map System</h1>
+    <p>Employer “My Opportunities” screen with a <b>List ⇄ Map</b> toggle. Pins plot at <b>area centroid</b> (never the exact address — consistent with the address-hidden-until-hired rule). Tap a pin to open the job preview sheet.</p>
+  </header>
+
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="screen">
+
+      <!-- ===== header ===== -->
+      <header class="app-bar">
+        <div class="row">
+          <div>
+            <h2>My Opportunities</h2>
+            <div class="sub" id="headSub">5 published · 1 draft</div>
+          </div>
+          <button class="btn-new">＋ New</button>
+        </div>
+      </header>
+
+      <!-- ===== filters + view toggle ===== -->
+      <div class="toolbar">
+        <div class="chip-row">
+          <button class="chip on">All</button>
+          <button class="chip">Active</button>
+          <button class="chip">Drafts</button>
+          <button class="chip">Completed</button>
+          <button class="chip">Cancelled</button>
+        </div>
+        <div class="tool-row">
+          <span class="count" id="toolCount">6 opportunities</span>
+          <div class="seg">
+            <button id="btnList" class="on">☰ List</button>
+            <button id="btnMap">◉ Map</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== content ===== -->
+      <div class="content" id="listView"><!-- cards injected by JS --></div>
+
+      <div id="mapView">
+        <div id="map"></div>
+        <div class="map-note">Coimbatore + Tiruppur · pins show area, not exact address</div>
+        <div class="legend">
+          <span><i style="background:#15803D"></i>Open</span>
+          <span><i style="background:#B45309"></i>Hiring</span>
+          <span><i style="background:#115E59"></i>Filled</span>
+          <span><i style="background:#1D4ED8"></i>Done</span>
+        </div>
+        <div class="preview" id="preview">
+          <div class="handle"></div>
+          <button class="close" id="previewClose" aria-label="Close">✕</button>
+          <div id="previewBody"></div>
+        </div>
+      </div>
+
+      <!-- ===== host tab bar ===== -->
+      <nav class="tabbar">
+        <button class="tab"><span class="tab-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.8V21h14V9.8"/><path d="M9.5 21v-6h5v6"/></svg></span>Home</button>
+        <button class="tab on"><span class="tab-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7.5" width="18" height="12.5" rx="2.5"/><path d="M8.5 7.5V6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v1.5"/><path d="M3 12.5h18"/></svg></span>Opportunities</button>
+        <button class="tab"><span class="tab-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.2"/><path d="M3 20c0-3.2 2.7-5.2 6-5.2s6 2 6 5.2"/><circle cx="17" cy="9.5" r="2.4"/><path d="M16.3 15.2c2.6.2 4.7 2 4.7 4.8"/></svg></span>Workers</button>
+        <button class="tab"><span class="tab-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18"/><path d="M16 15.5h2"/></svg></span>Payments</button>
+        <button class="tab"><span class="tab-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.7"/><path d="M4.5 20.5c0-4 3.4-6.3 7.5-6.3s7.5 2.3 7.5 6.3"/></svg></span>Profile</button>
+      </nav>
+
+    </div>
+  </div>
+
+  <!-- ===== implementation notes (outside the phone) ===== -->
+  <section class="notes">
+    <div class="note">
+      <h4>✅ Why it fits</h4>
+      <p>Hosts run several jobs across Coimbatore &amp; Tiruppur — a spatial view answers “where is my crew working today?” instantly. The DB already has <code>Area.lat/lng</code> and jobs expose <code>coordinatesAvailable</code>.</p>
+    </div>
+    <div class="note">
+      <h4>⚠️ Keep it a toggle</h4>
+      <p>This page is lifecycle management (publish / cancel / queue / roster), not discovery. List stays the default; Map is an optional overview — never a replacement.</p>
+    </div>
+    <div class="note">
+      <h4>🔒 Privacy-safe plotting</h4>
+      <p>Pins use area centroid only. Exact <code>addressLine</code> stays hidden until hired (architecture §18), so no precision change is needed for v1.</p>
+    </div>
+    <div class="note">
+      <h4>📦 Real-app options</h4>
+      <p><code>react-native-maps</code> + Google Maps (dev build, API key, billing) or MapLibre + OSM tiles (free, offline-ish). Needs a small contract change: add <code>area.lat/lng</code> to <code>JobCard</code>.</p>
+    </div>
+  </section>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+/* ===== data shaped exactly like the real JobCard (Mobile App/src/api/jobs.ts) ===== */
+const JOBS = [
+  { id:'j1', title:'Warehouse Loading Crew',        status:'OPEN',      hired:3, seats:8,  apps:5,  pay:'₹720',  unit:'/day',  dates:'12 Oct → 14 Oct', area:'Gandhipuram',   city:'Coimbatore', lat:11.0168, lng:76.9558, glyph:'📦' },
+  { id:'j2', title:'Textile Quality Checkers',      status:'HIRING',    hired:6, seats:10, apps:9,  pay:'₹180',  unit:'/hr',   dates:'11 Oct',          area:'Kangayam Road', city:'Tiruppur',   lat:11.1085, lng:77.3411, glyph:'🧵' },
+  { id:'j3', title:'Retail Promo Executives',       status:'FILLED',    hired:4, seats:4,  apps:11, pay:'₹900',  unit:'/day',  dates:'12 → 13 Oct',     area:'RS Puram',      city:'Coimbatore', lat:11.0056, lng:76.9829, glyph:'🛍️' },
+  { id:'j4', title:'Event Setup Crew',              status:'OPEN',      hired:0, seats:12, apps:2,  pay:'₹750',  unit:'/day',  dates:'18 Oct',          area:'Avinashi Road', city:'Tiruppur',   lat:11.0450, lng:77.0200, glyph:'🎪' },
+  { id:'j5', title:'Night Kitchen Support',         status:'COMPLETED', hired:8, seats:8,  apps:14, pay:'₹800',  unit:'/day',  dates:'5 → 7 Oct',       area:'Singanallur',   city:'Coimbatore', lat:10.9946, lng:77.0378, glyph:'🍳' },
+  { id:'j6', title:'Packing Operators — Shift B',   status:'DRAFT',     hired:0, seats:6,  apps:0,  pay:'₹680',  unit:'/day',  dates:'20 → 22 Oct',     area:'Peelamedu',     city:'Coimbatore', lat:11.0168, lng:77.0730, glyph:'📋', draft:true },
+];
+
+const ST = {
+  OPEN:      {dot:'#15803D'}, HIRING:{dot:'#B45309'}, FILLED:{dot:'#115E59'},
+  COMPLETED: {dot:'#1D4ED8'}, DRAFT: {dot:'#475569'},
+};
+
+/* ===== header + counts ===== */
+const pub = JOBS.filter(j=>j.status!=='DRAFT').length;
+const dr  = JOBS.length - pub;
+document.getElementById('headSub').textContent = `${pub} published · ${dr} draft${dr===1?'':'s'}`;
+document.getElementById('toolCount').textContent = `${JOBS.length} opportunities`;
+
+/* ===== list view ===== */
+const dots = j => Array.from({length:j.seats}, (_,i)=>`<span class="dot ${i<j.hired?'on':''}"></span>`).join('');
+const seatRow = j => `<div class="seats"><div class="dots">${dots(j)}</div><span class="seat-n">${j.hired} of ${j.seats} filled</span></div>`;
+const money  = j => `<div class="money"><b>${j.pay}</b><span>${j.unit}</span></div>`;
+
+document.getElementById('listView').innerHTML = JOBS.map(j => j.draft ? `
+  <article class="opp draft">
+    <div class="opp-body">
+      <span class="status s-DRAFT">DRAFT</span>
+      <div class="opp-title" style="margin-top:8px">${j.title}</div>
+      <div class="area">Not visible to workers yet</div>
+      <div class="opp-meta">${money(j)}</div>
+      <div class="btn-row">
+        <div class="grow"><button class="btn btn-secondary">Delete draft</button></div>
+        <div class="grow"><button class="btn btn-primary">Publish</button></div>
+      </div>
+    </div>
+  </article>` : `
+  <article class="opp">
+    <div class="opp-media">
+      <div class="glyph">${j.glyph}</div><div class="scrim"></div>
+      <div class="badges">
+        <span class="status s-${j.status}">${j.status}</span>
+        <span class="pill-dark">${j.apps} application${j.apps===1?'':'s'}</span>
+      </div>
+      <div class="dates">🗓 ${j.dates}</div>
+    </div>
+    <div class="opp-body">
+      <div class="opp-title">${j.title}</div>
+      <div class="area">📍 ${j.area}, ${j.city}</div>
+      <div class="opp-meta">${seatRow(j)} ${money(j)}</div>
+      <div class="cta"><button class="btn btn-primary">Manage applications</button></div>
+      <div class="btn-row">
+        <div class="grow"><button class="btn btn-secondary">Roster</button></div>
+        ${j.hired>0?`<div class="grow"><button class="btn btn-secondary">Earnings</button></div>`:''}
+      </div>
+      ${['OPEN','HIRING','FILLED'].includes(j.status)?`
+      <div class="btn-row"><div class="grow"><button class="btn btn-danger">Cancel job</button></div></div>`:''}
+    </div>
+  </article>`).join('');
+
+/* ===== view toggle ===== */
+const listView = document.getElementById('listView');
+const mapView  = document.getElementById('mapView');
+const btnList  = document.getElementById('btnList');
+const btnMap   = document.getElementById('btnMap');
+const content  = document.querySelector('.content');
+let map = null;
+
+function show(which){
+  const isMap = which==='map';
+  btnMap.classList.toggle('on', isMap);
+  btnList.classList.toggle('on', !isMap);
+  listView.style.display = isMap ? 'none' : 'block';
+  mapView.style.display  = isMap ? 'flex' : 'none';
+  content.style.padding  = isMap ? '2px 14px 14px' : '2px 14px 18px';
+  if (isMap) { initMap(); setTimeout(()=>map && map.invalidateSize(), 60); }
+  else closePreview();
+}
+btnList.onclick = ()=>show('list');
+btnMap.onclick  = ()=>show('map');
+
+/* ===== preview sheet ===== */
+const preview = document.getElementById('preview');
+const previewBody = document.getElementById('previewBody');
+function closePreview(){ preview.classList.remove('show'); document.querySelectorAll('.pin.sel').forEach(p=>p.classList.remove('sel')); }
+document.getElementById('previewClose').onclick = closePreview;
+
+function openPreview(j){
+  previewBody.innerHTML = `
+    <span class="status s-${j.status}">${j.status}</span>
+    <div class="p-title" style="margin-top:7px">${j.title}</div>
+    <div class="area">📍 ${j.area}, ${j.city} · 🗓 ${j.dates}</div>
+    <div class="p-meta">${seatRow(j)} ${money(j)}</div>
+    <div class="btn-row">
+      <div class="grow"><button class="btn btn-primary">Manage applications</button></div>
+      <div class="grow"><button class="btn btn-secondary">Roster</button></div>
+    </div>`;
+  preview.classList.add('show');
+}
+
+/* ===== map ===== */
+const PIN_COLOR = j => ST[j.status].dot;
+const pinHtml = (j,sel) => `
+  <div class="pin ${sel?'sel':''}" data-id="${j.id}">
+    <span class="tip">${j.title}</span>
+    <div class="bubble" style="background:${PIN_COLOR(j)}"><b>${j.hired}/${j.seats}</b></div>
+    <span class="count">${j.apps}</span>
+  </div>`;
+
+function initMap(){
+  if (map) return;
+  const onMap = JOBS.filter(j=>!j.draft);   // drafts are unpublished → never plotted
+  const bounds = L.latLngBounds(onMap.map(j=>[j.lat,j.lng]));
+
+  if (typeof L === 'undefined'){
+    // offline fallback: stylised canvas with linear-projected pins
+    const el = document.getElementById('map');
+    el.classList.add('offline');
+    const b = {minLat:10.96,maxLat:11.14,minLng:76.90,maxLng:77.38};
+    el.insertAdjacentHTML('beforeend', `<div class="roads">
+      <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;opacity:.5">
+        <path d="M0,70 C30,55 55,62 100,40" stroke="#fff" stroke-width="3" fill="none"/>
+        <path d="M18,100 C30,60 40,30 60,0" stroke="#fff" stroke-width="2.4" fill="none"/>
+        <path d="M100,85 C70,80 40,88 0,95" stroke="#fff" stroke-width="2" fill="none"/>
+      </svg></div>`);
+    onMap.forEach(j=>{
+      const x = ((j.lng-b.minLng)/(b.maxLng-b.minLng))*88+6;
+      const y = ((b.maxLat-j.lat)/(b.maxLat-b.minLat))*80+10;
+      el.insertAdjacentHTML('beforeend',
+        `<div style="position:absolute;left:${x}%;top:${y}%;transform:translate(-50%,-50%);z-index:5">${pinHtml(j)}</div>`);
+    });
+    el.querySelectorAll('.pin').forEach(p=>p.addEventListener('click',()=>{
+      el.querySelectorAll('.pin.sel').forEach(q=>q.classList.remove('sel'));
+      p.classList.add('sel'); openPreview(JOBS.find(j=>j.id===p.dataset.id));
+    }));
+    return;
+  }
+
+  map = L.map('map', { zoomControl:false, attributionControl:true });
+  // CARTO raster tiles (free, no key) — tile.openstreetmap.org blocks shared
+  // sessions per OSMF usage policy and this mockup panned/zoomed a lot.
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+    maxZoom:20,
+    subdomains:'abcd',
+    attribution:'&copy; OpenStreetMap contributors &copy; CARTO'
+  }).addTo(map);
+  L.control.zoom({position:'topleft'}).addTo(map);
+  map.fitBounds(bounds.pad(0.35));
+
+  onMap.forEach(j=>{
+    const icon = L.divIcon({ html:pinHtml(j), className:'', iconSize:[34,40], iconAnchor:[17,36] });
+    const m = L.marker([j.lat,j.lng], {icon}).addTo(map);
+    m.on('click', ()=>{
+      document.querySelectorAll('.pin.sel').forEach(q=>q.classList.remove('sel'));
+      const el = m.getElement()?.querySelector('.pin'); if (el) el.classList.add('sel');
+      openPreview(j);
+    });
+  });
+}
+</script>
+</body>
+</html>

@@ -23,7 +23,7 @@ export function BarChart({
   return (
     <div className="chart chart-bars" style={{ fontFamily: Fonts.body }}>
       <div className="chart-bars-grid" style={{ height }}>
-        {data.map((d, i) => (
+        {data.map((d) => (
           <div className="chart-col" key={d.label}>
             <div className="chart-bar-track">
               <div

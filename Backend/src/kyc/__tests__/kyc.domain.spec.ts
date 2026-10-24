@@ -12,6 +12,7 @@ import {
   idNumberHmac,
   maskIdNumber,
   normalizeId,
+  sniffImageType,
 } from '../kyc.domain.js';
 
 /**
@@ -49,8 +50,8 @@ describe('kyc.domain — id handling (#9: PAN/VOTER/DRIVING/PASSPORT)', () => {
   it('encrypt/decrypt round-trips (app-layer encryption at rest, §20)', () => {
     const enc = encryptIdNumber('ABCDE1234F', SECRET);
     expect(enc).toBeInstanceOf(Uint8Array);
-    expect(decryptIdNumber(enc, SECRET)).toBe('ABCDE1234F');
-    expect(() => decryptIdNumber(enc, 'wrong-secret-wrong-secret-wrong!!')).toThrow();
+    expect(decryptIdNumber(Buffer.from(enc), SECRET)).toBe('ABCDE1234F');
+    expect(() => decryptIdNumber(Buffer.from(enc), 'wrong-secret-wrong-secret-wrong!!')).toThrow();
   });
 });
 
@@ -141,15 +142,53 @@ describe('kyc.domain — #10 gate policy (CONFIRMED: verify to hire / to publish
 
 describe('kyc.domain — document rules (K1 guard)', () => {
   const max = 5 * 1024 * 1024;
-  it('images within the cap pass', () => {
-    expect(docRules('image/jpeg', 1024, max)).toBe(true);
-    expect(docRules('image/png', max, max)).toBe(true);
+  const PNG_1x1 = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+    'base64',
+  );
+  const JPEG_MIN = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x00, 0x00, 0x01]);
+  const WEBP_MIN = Buffer.from('RIFF\x00\x00\x00\x00WEBPVP8 ', 'latin1');
+  const TEXT = Buffer.from('not-an-image');
+  const PDF = Buffer.from('%PDF-1.4 fake document');
+
+  it('sniffs JPEG/PNG/WEBP from real bytes', () => {
+    expect(sniffImageType(JPEG_MIN)).toBe('image/jpeg');
+    expect(sniffImageType(PNG_1x1)).toBe('image/png');
+    expect(sniffImageType(WEBP_MIN)).toBe('image/webp');
   });
-  it('non-image mime → FILE_TYPE_NOT_ALLOWED', () => {
-    expect(code(() => docRules('text/plain', 10, max))).toBe('FILE_TYPE_NOT_ALLOWED');
-    expect(code(() => docRules('application/pdf', 10, max))).toBe('FILE_TYPE_NOT_ALLOWED');
+
+  it('rejects non-image, corrupt and empty bytes', () => {
+    expect(sniffImageType(TEXT)).toBeNull();
+    expect(sniffImageType(PDF)).toBeNull();
+    expect(sniffImageType(Buffer.alloc(0))).toBeNull();
+    // PNG with a truncated IHDR (dims cut off at byte 20) → not decodable
+    expect(sniffImageType(PNG_1x1.subarray(0, 20))).toBeNull();
+    // WEBP fourCC missing → reject despite RIFF+WEBP framing
+    expect(sniffImageType(Buffer.from('RIFF\x00\x00\x00\x00WEBPXXXX', 'latin1'))).toBeNull();
   });
+
+  it('valid images within the cap pass and return the canonical MIME', () => {
+    expect(docRules(PNG_1x1, max, 'image/png')).toBe('image/png');
+    expect(docRules(JPEG_MIN, max, 'image/jpeg')).toBe('image/jpeg');
+    expect(docRules(WEBP_MIN, max, undefined)).toBe('image/webp');
+  });
+
+  it('empty file → FILE_TYPE_NOT_ALLOWED', () => {
+    expect(code(() => docRules(Buffer.alloc(0), max, 'image/jpeg'))).toBe('FILE_TYPE_NOT_ALLOWED');
+  });
+
   it('oversized → FILE_TOO_LARGE', () => {
-    expect(code(() => docRules('image/jpeg', max + 1, max))).toBe('FILE_TOO_LARGE');
+    const big = Buffer.concat([JPEG_MIN, Buffer.alloc(1024)]);
+    expect(code(() => docRules(big, 512, 'image/jpeg'))).toBe('FILE_TOO_LARGE');
+  });
+
+  it('claimed MIME that does not match the bytes → FILE_TYPE_NOT_ALLOWED', () => {
+    expect(code(() => docRules(PNG_1x1, max, 'image/jpeg'))).toBe('FILE_TYPE_NOT_ALLOWED');
+    expect(code(() => docRules(TEXT, max, 'image/png'))).toBe('FILE_TYPE_NOT_ALLOWED');
+  });
+
+  it('an unsupported declared type is rejected even when bytes are a real image', () => {
+    expect(code(() => docRules(PNG_1x1, max, 'application/pdf'))).toBe('FILE_TYPE_NOT_ALLOWED');
+    expect(code(() => docRules(PNG_1x1, max, 'image/gif'))).toBe('FILE_TYPE_NOT_ALLOWED');
   });
 });

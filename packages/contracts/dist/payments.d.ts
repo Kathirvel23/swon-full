@@ -101,4 +101,210 @@ export declare const payoutQueueQuerySchema: z.ZodObject<{
     status: z.ZodOptional<z.ZodString>;
 }, z.core.$strip>;
 export declare const paymentErrors: readonly ["EARNING_STATE_INVALID", "AMOUNT_MISMATCH", "NOT_OWNER", "NOT_JOB_PARTY", "NOT_FOUND", "IDEMPOTENCY_KEY_REUSED", "VALIDATION_FAILED", "FORBIDDEN", "ADMIN_PERMISSION_REQUIRED"];
+export declare const commissionPolicySchema: z.ZodObject<{
+    rateBp: z.ZodNumber;
+    effectiveFrom: z.ZodString;
+}, z.core.$strip>;
+export type CommissionPolicyInput = z.infer<typeof commissionPolicySchema>;
+export declare const collectionSimulationSchema: z.ZodEnum<{
+    CANCELLED: "CANCELLED";
+    PENDING: "PENDING";
+    SUCCESS: "SUCCESS";
+    FAILURE: "FAILURE";
+    TIMEOUT: "TIMEOUT";
+}>;
+export declare const payoutSimulationSchema: z.ZodEnum<{
+    PENDING: "PENDING";
+    SUCCESS: "SUCCESS";
+    FAILURE: "FAILURE";
+    TIMEOUT: "TIMEOUT";
+}>;
+export declare const paymentSimulationSchema: z.ZodObject<{
+    collection: z.ZodOptional<z.ZodEnum<{
+        CANCELLED: "CANCELLED";
+        PENDING: "PENDING";
+        SUCCESS: "SUCCESS";
+        FAILURE: "FAILURE";
+        TIMEOUT: "TIMEOUT";
+    }>>;
+    payout: z.ZodOptional<z.ZodEnum<{
+        PENDING: "PENDING";
+        SUCCESS: "SUCCESS";
+        FAILURE: "FAILURE";
+        TIMEOUT: "TIMEOUT";
+    }>>;
+}, z.core.$strip>;
+export type PaymentSimulation = z.infer<typeof paymentSimulationSchema>;
+export declare const paymentOrderCreateSchema: z.ZodObject<{
+    jobPublicId: z.ZodString;
+    simulation: z.ZodOptional<z.ZodObject<{
+        collection: z.ZodOptional<z.ZodEnum<{
+            CANCELLED: "CANCELLED";
+            PENDING: "PENDING";
+            SUCCESS: "SUCCESS";
+            FAILURE: "FAILURE";
+            TIMEOUT: "TIMEOUT";
+        }>>;
+        payout: z.ZodOptional<z.ZodEnum<{
+            PENDING: "PENDING";
+            SUCCESS: "SUCCESS";
+            FAILURE: "FAILURE";
+            TIMEOUT: "TIMEOUT";
+        }>>;
+    }, z.core.$strip>>;
+}, z.core.$strip>;
+export type PaymentOrderCreate = z.infer<typeof paymentOrderCreateSchema>;
+export declare const paymentAllocationSchema: z.ZodObject<{
+    earningPublicId: z.ZodString;
+    workerPublicId: z.ZodString;
+    workerName: z.ZodString;
+    grossPaise: z.ZodNumber;
+    commissionPaise: z.ZodNumber;
+    netPaise: z.ZodNumber;
+}, z.core.$strip>;
+export type PaymentAllocation = z.infer<typeof paymentAllocationSchema>;
+export declare const paymentPayoutLiteSchema: z.ZodObject<{
+    publicId: z.ZodString;
+    status: z.ZodEnum<{
+        PENDING: "PENDING";
+        PROCESSING: "PROCESSING";
+        PAID: "PAID";
+        FAILED: "FAILED";
+        REVERSED: "REVERSED";
+    }>;
+    amountPaise: z.ZodNumber;
+    failureReason: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+    providerTransferId: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+}, z.core.$strip>;
+export type PaymentPayoutLite = z.infer<typeof paymentPayoutLiteSchema>;
+export declare const paymentOrderDtoSchema: z.ZodObject<{
+    publicId: z.ZodString;
+    kind: z.ZodLiteral<"COLLECTION">;
+    status: z.ZodEnum<{
+        CANCELLED: "CANCELLED";
+        EXPIRED: "EXPIRED";
+        PENDING: "PENDING";
+        PROCESSING: "PROCESSING";
+        PAID: "PAID";
+        FAILED: "FAILED";
+        CREATED: "CREATED";
+        REFUNDED: "REFUNDED";
+    }>;
+    jobPublicId: z.ZodString;
+    jobTitle: z.ZodString;
+    grossPaise: z.ZodNumber;
+    commissionPaise: z.ZodNumber;
+    netPaise: z.ZodNumber;
+    gatewayFeePaise: z.ZodNumber;
+    taxPaise: z.ZodNumber;
+    amountPaise: z.ZodNumber;
+    currency: z.ZodLiteral<"INR">;
+    provider: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+    providerOrderId: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+    checkoutUrl: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+    failureReason: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+    allocations: z.ZodArray<z.ZodObject<{
+        earningPublicId: z.ZodString;
+        workerPublicId: z.ZodString;
+        workerName: z.ZodString;
+        grossPaise: z.ZodNumber;
+        commissionPaise: z.ZodNumber;
+        netPaise: z.ZodNumber;
+    }, z.core.$strip>>;
+    payouts: z.ZodOptional<z.ZodArray<z.ZodObject<{
+        publicId: z.ZodString;
+        status: z.ZodEnum<{
+            PENDING: "PENDING";
+            PROCESSING: "PROCESSING";
+            PAID: "PAID";
+            FAILED: "FAILED";
+            REVERSED: "REVERSED";
+        }>;
+        amountPaise: z.ZodNumber;
+        failureReason: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+        providerTransferId: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+    }, z.core.$strip>>>;
+    createdAt: z.ZodString;
+    paidAt: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+}, z.core.$strip>;
+export type PaymentOrderDto = z.infer<typeof paymentOrderDtoSchema>;
+export declare const paymentOrderPreviewSchema: z.ZodObject<{
+    jobPublicId: z.ZodString;
+    jobTitle: z.ZodString;
+    currency: z.ZodLiteral<"INR">;
+    grossPaise: z.ZodNumber;
+    commissionPaise: z.ZodNumber;
+    netPaise: z.ZodNumber;
+    gatewayFeePaise: z.ZodNumber;
+    taxPaise: z.ZodNumber;
+    totalPaise: z.ZodNumber;
+    commissionRateBp: z.ZodNumber;
+    commissionPolicyVersion: z.ZodNumber;
+    allocations: z.ZodArray<z.ZodObject<{
+        earningPublicId: z.ZodString;
+        workerPublicId: z.ZodString;
+        workerName: z.ZodString;
+        grossPaise: z.ZodNumber;
+        commissionPaise: z.ZodNumber;
+        netPaise: z.ZodNumber;
+    }, z.core.$strip>>;
+    collectable: z.ZodBoolean;
+    blockedReason: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+    existingOrder: z.ZodOptional<z.ZodNullable<z.ZodObject<{
+        publicId: z.ZodString;
+        status: z.ZodString;
+    }, z.core.$strip>>>;
+}, z.core.$strip>;
+export type PaymentOrderPreview = z.infer<typeof paymentOrderPreviewSchema>;
+export declare const workerPayoutSchema: z.ZodObject<{
+    publicId: z.ZodString;
+    status: z.ZodEnum<{
+        PENDING: "PENDING";
+        PROCESSING: "PROCESSING";
+        PAID: "PAID";
+        FAILED: "FAILED";
+        REVERSED: "REVERSED";
+    }>;
+    amountPaise: z.ZodNumber;
+    currency: z.ZodLiteral<"INR">;
+    providerTransferId: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+    failureReason: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+    jobPublicId: z.ZodString;
+    jobTitle: z.ZodString;
+    earningPublicId: z.ZodString;
+    createdAt: z.ZodString;
+    paidAt: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+}, z.core.$strip>;
+export type WorkerPayout = z.infer<typeof workerPayoutSchema>;
+export declare const paymentRefundSchema: z.ZodObject<{
+    publicId: z.ZodString;
+    amountPaise: z.ZodNumber;
+    reason: z.ZodString;
+    status: z.ZodEnum<{
+        PENDING: "PENDING";
+        FAILED: "FAILED";
+        SUCCEEDED: "SUCCEEDED";
+    }>;
+    providerRefundId: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+    createdAt: z.ZodString;
+}, z.core.$strip>;
+export type PaymentRefundDto = z.infer<typeof paymentRefundSchema>;
+export declare const paymentRefundInputSchema: z.ZodObject<{
+    reason: z.ZodString;
+}, z.core.$strip>;
+export type PaymentRefundInput = z.infer<typeof paymentRefundInputSchema>;
+export declare const payoutFailInputSchema: z.ZodObject<{
+    reason: z.ZodString;
+}, z.core.$strip>;
+export type PayoutFailInput = z.infer<typeof payoutFailInputSchema>;
+export declare const adminPaymentListQuerySchema: z.ZodObject<{
+    cursor: z.ZodOptional<z.ZodString>;
+    limit: z.ZodDefault<z.ZodCoercedNumber<unknown>>;
+    status: z.ZodOptional<z.ZodString>;
+    jobPublicId: z.ZodOptional<z.ZodString>;
+    reference: z.ZodOptional<z.ZodString>;
+    from: z.ZodOptional<z.ZodString>;
+    to: z.ZodOptional<z.ZodString>;
+}, z.core.$strip>;
+export type AdminPaymentListQuery = z.infer<typeof adminPaymentListQuerySchema>;
 //# sourceMappingURL=payments.d.ts.map

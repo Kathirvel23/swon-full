@@ -12,6 +12,7 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import {
   availabilityPutSchema,
+  deleteAccountInputSchema,
   onboardInputSchema,
   orgPatchSchema,
   skillsInputSchema,
@@ -21,6 +22,7 @@ import type { Request } from 'express';
 
 import { authOf, type AuthenticatedRequest } from '../common/guards.js';
 import { ZodBody } from '../common/zod.js';
+import type { DeleteAccountInput } from '@workbridge/contracts';
 import { ProfilesService } from './profiles.service.js';
 
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
@@ -105,6 +107,20 @@ export class ProfilesController {
     const auth = authOf(req);
     const result = await this.profiles.savePhoto(auth.accountIdBig, file);
     return { data: { ...result, photoUrl: `${baseOf(req)}/files/${result.storageKey}` } };
+  }
+
+  /**
+   * Self-serve account deletion (Play Store requirement, 2026-10-23).
+   * Scoped to the caller's own token — an account can only delete itself.
+   */
+  @Post('delete-account')
+  async deleteAccount(
+    @ZodBody(deleteAccountInputSchema) body: DeleteAccountInput,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    const auth = authOf(req);
+    const result = await this.profiles.deleteMyAccount(auth.accountIdBig);
+    return { data: { ...result, confirmed: body.confirm } };
   }
 }
 

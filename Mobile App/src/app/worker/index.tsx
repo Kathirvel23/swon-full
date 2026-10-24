@@ -42,7 +42,7 @@ import {
   Spacing,
   Touch,
 } from '@/constants/theme';
-import { en } from '@/i18n/strings';
+import { activeMessages as en, useT } from '@/i18n';
 import { useSession } from '@/store/session';
 
 /**
@@ -90,23 +90,39 @@ function tileFor(
   return fallback[index % fallback.length];
 }
 
-/** Prototype `.c-ic` tile gradients — token pairs only (never a raw hex). */
+/** Dashboard-scoped aliases onto the canonical theme tokens (approved palette). */
+const DASH = {
+  forest: Colors.light.primaryDark,
+  forestDeep: Colors.light.primaryDeep,
+  primary: Colors.light.primary,
+  ink: Colors.light.text,
+  cream: Colors.light.background,
+  card: Colors.light.card,
+  mint: Colors.light.tint,
+  muted: Colors.light.textMuted,
+  border: Colors.light.border,
+  terracotta: Colors.light.warning,
+  amber: Colors.light.warning,
+  blue: Colors.light.info,
+} as const;
+
+/** Category tile gradients — dashboard-scoped restrained accents (theme tokens only). */
 function gradientForTone(tone: AccentTone): readonly [string, string] {
   switch (tone) {
     case 'coral':
-      return [Colors.light.coral, Colors.light.orange];
+      return [Colors.light.warning, Colors.light.orange];
     case 'orange':
-      return [Colors.light.orange, Colors.light.amber];
+      return [Colors.light.orange, Colors.light.warning];
     case 'amber':
-      return Gradients.warm;
+      return [Colors.light.warning, Colors.light.orange];
     case 'yellow':
-      return Gradients.sun;
+      return [Colors.light.warning, Colors.light.orange];
     case 'green':
-      return Gradients.money;
+      return [Colors.light.success, Colors.light.primary];
     case 'blue':
-      return [Colors.light.blue, Colors.light.info];
+      return [Colors.light.info, Colors.light.primaryDark];
     default:
-      return [Colors.light.lavender, Colors.light.blue];
+      return [Colors.light.lavender, Colors.light.info];
   }
 }
 
@@ -117,15 +133,15 @@ function withAlpha(hex: string, alpha: number): string {
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
 }
 
-/** Prototype hero greeting line (§w-home `.hh-hi`). */
+/** Prototype hero greeting line (§w-home `.hh-hi`) — i18n by time of day. */
 function greetingFor(hour: number): string {
-  if (hour < 12) return 'Good morning,';
-  if (hour < 17) return 'Good afternoon,';
-  return 'Good evening,';
+  if (hour < 12) return en.worker.greetMorning;
+  if (hour < 17) return en.worker.greetAfternoon;
+  return en.worker.greetEvening;
 }
 
 const paySuffixFor = (payType: JobCard['payType']): string =>
-  payType === 'HOUR' ? '/ hour' : payType === 'DAY' ? '/ day' : 'total';
+  payType === 'HOUR' ? en.jobs.perHour : payType === 'DAY' ? en.jobs.perDay : en.jobs.perTotal;
 
 /** Section heading + optional "See all" link (prototype `.section-head`). */
 function SectionHead({
@@ -137,6 +153,7 @@ function SectionHead({
   actionLabel?: string;
   onAction?: () => void;
 }) {
+  useT();
   return (
     <View style={styles.head}>
       <Text style={styles.headTitle}>{title}</Text>
@@ -145,7 +162,8 @@ function SectionHead({
           accessibilityRole="button"
           accessibilityLabel={actionLabel}
           onPress={onAction}
-          style={({ pressed }) => pressed && styles.pressed}
+          hitSlop={8}
+          style={({ pressed }) => [styles.headAction, pressed && styles.pressed]}
         >
           <Text style={styles.headLink}>{actionLabel}</Text>
         </Pressable>
@@ -165,6 +183,33 @@ function HeroBell({ badge, onPress }: { badge: boolean; onPress: () => void }) {
     >
       <Ionicons name="notifications-outline" size={24} color={Colors.light.onPrimary} />
       {badge ? <View style={styles.bellNub} /> : null}
+    </Pressable>
+  );
+}
+
+/** Compact offers card — white surface, green accent, real state only. */
+function OffersCard({ pending, onPress }: { pending: number; onPress: () => void }) {
+  const has = pending > 0;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={en.quickmatch.offersTitle}
+      onPress={onPress}
+      style={({ pressed }) => [styles.offerCard, pressed && styles.pressed]}
+    >
+      <View style={styles.offerAccent} />
+      <View style={styles.offerIcon}>
+        <Ionicons name={has ? 'flash' : 'flash-outline'} size={19} color={DASH.primary} />
+      </View>
+      <View style={styles.offerText}>
+        <Text numberOfLines={2} style={styles.offerTitle}>
+          {has ? en.quickmatch.offersWaiting(pending) : en.quickmatch.offersTitle}
+        </Text>
+        <Text numberOfLines={1} style={styles.offerSub}>
+          {has ? en.quickmatch.offersTitle : en.quickmatch.offersEmpty}
+        </Text>
+      </View>
+      <Ionicons name="chevron-forward" size={17} color={DASH.muted} />
     </Pressable>
   );
 }
@@ -207,6 +252,7 @@ type WeekPoint = { label: string; value: number; peak: boolean };
 
 /** Prototype week-card mini chart (`.chart`): 7 columns, peak column in money green. */
 function WeekChart({ data }: { data: WeekPoint[] }) {
+  useT();
   const max = data.reduce((m, d) => (d.value > m ? d.value : m), 0);
   return (
     <View style={styles.chart} accessibilityLabel="Earnings by day this week">
@@ -233,6 +279,7 @@ function WeekChart({ data }: { data: WeekPoint[] }) {
 const DAY_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
 export default function WorkerHomeScreen() {
+  useT();
   const router = useRouter();
   const session = useSession();
   const queryClient = useQueryClient();
@@ -348,14 +395,14 @@ export default function WorkerHomeScreen() {
           {/* ---------- home hero (prototype .home-hero) ---------- */}
           <View style={styles.heroWrap}>
             <LinearGradient
-              colors={[...Gradients.teal]}
+              colors={[DASH.forest, DASH.forestDeep]}
               start={{ x: 0.1, y: 0 }}
               end={{ x: 0.55, y: 1 }}
               style={styles.hero}
             >
-              {/* warm corner glow — prototype --g-home radial overlay */}
+              {/* warm corner glow — restrained, brand continuity */}
               <LinearGradient
-                colors={[withAlpha(Colors.light.orange, 0.28), withAlpha(Colors.light.orange, 0)]}
+                colors={[withAlpha(DASH.terracotta, 0.22), withAlpha(DASH.terracotta, 0)]}
                 locations={[0, 0.45]}
                 start={{ x: 1, y: 0 }}
                 end={{ x: 0, y: 1 }}
@@ -401,7 +448,7 @@ export default function WorkerHomeScreen() {
             <View style={styles.searchWrap}>
               <View style={styles.searchPill}>
                 <SearchBar
-                  placeholder="Search work, skills or location"
+                  placeholder={en.jobs.searchPlaceholder}
                   value={homeQ}
                   onChangeText={setHomeQ}
                   onSubmit={() =>
@@ -436,7 +483,7 @@ export default function WorkerHomeScreen() {
                       end={{ x: 1, y: 1 }}
                       style={styles.catTile}
                     >
-                      <Ionicons name={tile.icon} size={24} color={Colors.light.onPrimary} />
+                      <Ionicons name={tile.icon} size={22} color={Colors.light.onPrimary} />
                     </LinearGradient>
                     <Text numberOfLines={1} style={styles.catLabel}>
                       {c.name}
@@ -466,11 +513,11 @@ export default function WorkerHomeScreen() {
                 <Skeleton width={64} height={76} radius={Radius.lg} />
                 <Skeleton width={64} height={76} radius={Radius.lg} />
               </View>
-              <View accessibilityLabel="Recommended for you" style={styles.skelRail}>
+              <View accessibilityLabel={en.worker.homeRecommended} style={styles.skelRail}>
                 <Skeleton width={262} height={300} radius={Radius.lg} />
                 <Skeleton width={262} height={300} radius={Radius.lg} />
               </View>
-              <View accessibilityLabel="Nearby opportunities" style={styles.stack}>
+              <View accessibilityLabel={en.worker.homeNearby} style={styles.stack}>
                 <Skeleton width="100%" height={140} radius={Radius.lg} />
                 <Skeleton width="100%" height={140} radius={Radius.lg} />
               </View>
@@ -478,25 +525,15 @@ export default function WorkerHomeScreen() {
           ) : null}
 
           {offers.data != null ? (
-            <AttentionBanner
-              tone={pendingOffers > 0 ? 'orange' : 'blue'}
-              icon={pendingOffers > 0 ? 'flash' : 'flash-outline'}
-              message={
-                pendingOffers > 0
-                  ? `${pendingOffers} FlashMatch ${pendingOffers === 1 ? 'offer' : 'offers'} waiting for your answer`
-                  : en.quickmatch.offersEmpty
-              }
-              actionLabel={en.quickmatch.offersTitle}
-              onAction={() => router.push('/offers')}
-            />
+            <OffersCard pending={pendingOffers} onPress={() => router.push('/offers')} />
           ) : null}
 
           {/* ---------- Recommended (prototype .h-rail) ---------- */}
           {recommended.length > 0 ? (
             <>
               <SectionHead
-                title="Recommended for you"
-                actionLabel="See all"
+                title={en.worker.homeRecommended}
+                actionLabel={en.worker.homeSeeAll}
                 onAction={() => router.push('/jobs')}
               />
               <View style={styles.bleed}>
@@ -546,8 +583,8 @@ export default function WorkerHomeScreen() {
           {nearby.length > 0 ? (
             <>
               <SectionHead
-                title="Nearby opportunities"
-                actionLabel="See all"
+                title={en.worker.homeNearby}
+                actionLabel={en.worker.homeSeeAll}
                 onAction={() => router.push('/jobs')}
               />
               <View style={styles.stack}>
@@ -581,7 +618,7 @@ export default function WorkerHomeScreen() {
 
           {/* ---------- This week (prototype money + chart card) ---------- */}
           {earnings.isLoading ? (
-            <View accessibilityLabel="This week" style={styles.weekCard}>
+            <View accessibilityLabel={en.worker.homeThisWeek} style={styles.weekCard}>
               <Skeleton width="55%" height={28} radius={Radius.md} />
               <Skeleton width="80%" height={12} />
               <Skeleton width="60%" height={12} />
@@ -591,20 +628,21 @@ export default function WorkerHomeScreen() {
           {earnings.data != null ? (
             <>
               <SectionHead
-                title="This week"
+                title={en.worker.homeThisWeek}
                 actionLabel={en.payments.myEarnings}
                 onAction={() => router.push('/earnings')}
               />
-              <View accessibilityLabel="This week" style={styles.weekCard}>
+              <View accessibilityLabel={en.worker.homeThisWeek} style={styles.weekCard}>
                 <View style={styles.weekRow}>
                   <View style={styles.weekLeft}>
                     <MoneyDisplay amount={Math.round(weekPaise / 100)} size="hero" />
+                    <Text style={styles.weekCap}>{en.worker.homeWeekFrom}</Text>
                     <Text style={styles.weekCap}>
-                      From opportunities that end this week
+                      {en.worker.homeWeekRows(
+                        weekRows.length,
+                        weekRows.filter((r) => r.status !== 'PAID').length,
+                      )}
                     </Text>
-                    <Text style={styles.weekCap}>{`${weekRows.length} earning(s) · ${
-                      weekRows.filter((r) => r.status !== 'PAID').length
-                    } not paid yet`}</Text>
                   </View>
                   <WeekChart data={weekData} />
                 </View>
@@ -625,7 +663,7 @@ export default function WorkerHomeScreen() {
                     onPress={() => router.push('/worker/profile')}
                   />
                   <Button
-                    label={en.common.retry}
+                    label={en.common.refresh}
                     variant="secondary"
                     onPress={() => void me.refetch()}
                   />
@@ -685,19 +723,19 @@ export default function WorkerHomeScreen() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: Colors.light.background,
+    backgroundColor: DASH.cream,
   },
   safeTop: {
-    // prototype .statusbar — deep-teal band above the hero
-    backgroundColor: Colors.light.primaryDeep,
+    // deep forest band above the hero
+    backgroundColor: DASH.forest,
   },
   scroll: {
     flex: 1,
-    backgroundColor: Colors.light.background,
+    backgroundColor: DASH.cream,
   },
   scrollContent: {
     padding: Spacing.three,
-    gap: Spacing.mid,
+    gap: 14,
     paddingBottom: 32,
   },
   inner: {
@@ -717,8 +755,8 @@ const styles = StyleSheet.create({
   },
   hero: {
     paddingHorizontal: Spacing.three,
-    paddingTop: 18,
-    paddingBottom: 58, // room for the overlapping search pill
+    paddingTop: 16,
+    paddingBottom: 52, // room for the overlapping search pill
     borderBottomLeftRadius: Radius.xxl,
     borderBottomRightRadius: Radius.xxl,
     overflow: 'hidden',
@@ -740,7 +778,7 @@ const styles = StyleSheet.create({
     width: 46,
     height: 46,
     borderRadius: 23,
-    backgroundColor: Colors.light.primary,
+    backgroundColor: 'rgba(255,255,255,0.14)',
     borderWidth: 1.5,
     borderColor: Colors.light.onBrandBorder,
     alignItems: 'center',
@@ -759,22 +797,23 @@ const styles = StyleSheet.create({
     gap: 1,
   },
   hhHi: {
-    fontSize: 13,
-    lineHeight: 17,
+    fontSize: 12.5,
+    lineHeight: 16,
     fontFamily: Fonts.bodySemi,
-    color: Colors.light.onPrimarySoft,
+    color: 'rgba(255,255,255,0.78)',
   },
   hhName: {
     fontFamily: Fonts.display,
-    fontSize: 26,
-    lineHeight: 30,
+    fontSize: 25,
+    lineHeight: 29,
+    letterSpacing: -0.3,
     color: Colors.light.onPrimary,
   },
   hhTag: {
-    fontSize: 13,
-    lineHeight: 17,
+    fontSize: 12.5,
+    lineHeight: 16,
     fontFamily: Fonts.bodySemi,
-    color: Colors.light.onPrimarySoft,
+    color: 'rgba(255,255,255,0.66)',
   },
   hhLoc: {
     flexDirection: 'row',
@@ -782,12 +821,12 @@ const styles = StyleSheet.create({
     gap: 6,
     alignSelf: 'flex-start',
     marginTop: Spacing.mid,
-    minHeight: 38,
-    paddingVertical: Spacing.two,
-    paddingHorizontal: 14,
+    minHeight: 36,
+    paddingVertical: 7,
+    paddingHorizontal: 13,
     borderRadius: Radius.pill,
-    borderWidth: 1.5,
-    backgroundColor: Colors.light.onBrandSurface,
+    borderWidth: 1,
+    backgroundColor: 'rgba(255,255,255,0.12)',
     borderColor: Colors.light.onBrandBorder,
     zIndex: 1,
   },
@@ -801,8 +840,8 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    borderWidth: 1.5,
-    backgroundColor: Colors.light.onBrandSurface,
+    borderWidth: 1,
+    backgroundColor: 'rgba(255,255,255,0.12)',
     borderColor: Colors.light.onBrandBorder,
     alignItems: 'center',
     justifyContent: 'center',
@@ -817,25 +856,28 @@ const styles = StyleSheet.create({
     borderRadius: 5,
     backgroundColor: Colors.light.coral,
     borderWidth: 2,
-    borderColor: Colors.light.primaryDeep,
+    borderColor: DASH.forest,
   },
   /* search overlaps the hero — prototype .searchbar { margin-top: -34px } */
   searchWrap: {
-    marginTop: -34,
+    marginTop: -30,
     paddingHorizontal: Spacing.three,
     zIndex: 2,
   },
   searchPill: {
-    backgroundColor: Colors.light.card,
+    backgroundColor: DASH.card,
     borderRadius: Radius.pill,
+    borderWidth: 1,
+    borderColor: DASH.border,
+    overflow: 'hidden',
     ...Platform.select({
-      web: { boxShadow: '0 10px 24px -10px rgba(16,32,30,.35)' },
+      web: { boxShadow: '0 8px 22px -12px rgba(16,32,30,.30)' },
       default: {
-        shadowColor: Colors.light.text,
-        shadowOpacity: 0.35,
-        shadowRadius: 12,
-        shadowOffset: { width: 0, height: 10 },
-        elevation: 8,
+        shadowColor: DASH.ink,
+        shadowOpacity: 0.22,
+        shadowRadius: 10,
+        shadowOffset: { width: 0, height: 8 },
+        elevation: 6,
       },
     }) as ViewStyle,
   },
@@ -843,33 +885,83 @@ const styles = StyleSheet.create({
   /* ---------- categories (prototype .cats / .c-ic) ---------- */
   catRow: {
     flexDirection: 'row',
-    gap: 14,
+    gap: 16,
     paddingVertical: 2,
     paddingRight: Spacing.three,
   },
   cat: {
-    width: 64,
+    width: 62,
     flexShrink: 0,
     alignItems: 'center',
     gap: 6,
   },
   catTile: {
-    width: 52,
-    height: 52,
-    borderRadius: 18,
+    width: 50,
+    height: 50,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
     ...Platform.select({
-      web: { boxShadow: '0 6px 14px -6px rgba(16,32,30,.40)' },
+      web: { boxShadow: '0 5px 12px -7px rgba(16,32,30,.35)' },
       default: { ...Elevation.card },
     }) as ViewStyle,
   },
   catLabel: {
-    fontSize: 11,
+    fontSize: 10.5,
     lineHeight: 13,
     fontFamily: Fonts.bodyBold,
-    color: Colors.light.textMuted,
+    color: DASH.muted,
     textAlign: 'center',
+  },
+
+  /* ---------- offers card ---------- */
+  offerCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: DASH.card,
+    borderWidth: 1,
+    borderColor: DASH.border,
+    borderRadius: Radius.lg,
+    paddingVertical: 12,
+    paddingLeft: 14,
+    paddingRight: 12,
+    overflow: 'hidden',
+    ...Elevation.card,
+  },
+  offerAccent: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    bottom: 0,
+    width: 4,
+    backgroundColor: DASH.primary,
+  },
+  offerIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: DASH.mint,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  offerText: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  offerTitle: {
+    fontSize: 13.5,
+    lineHeight: 18,
+    fontFamily: Fonts.bodyBold,
+    color: DASH.ink,
+  },
+  offerSub: {
+    fontSize: 11.5,
+    lineHeight: 15,
+    fontFamily: Fonts.bodySemi,
+    color: DASH.muted,
   },
 
   /* ---------- section heads (prototype .section-head) ---------- */
@@ -882,15 +974,20 @@ const styles = StyleSheet.create({
   },
   headTitle: {
     fontFamily: Fonts.display,
-    fontSize: 17,
-    lineHeight: 21,
-    color: Colors.light.text,
+    fontSize: 18,
+    lineHeight: 22,
+    letterSpacing: -0.2,
+    color: DASH.ink,
   },
   headLink: {
-    fontSize: 14,
-    lineHeight: 18,
+    fontSize: 13,
+    lineHeight: 17,
     fontFamily: Fonts.bodyExtra,
-    color: Colors.light.primary,
+    color: DASH.primary,
+  },
+  headAction: {
+    minHeight: 44,
+    justifyContent: 'center',
   },
 
   skelRail: {
@@ -912,16 +1009,16 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   railItem: {
-    width: 262, // prototype .h-rail .opp
+    width: 264, // premium carousel — shows an intentional sliver of the next card
     flexShrink: 0,
   },
 
   /* ---------- this week (prototype money hero + .chart) ---------- */
   weekCard: {
     gap: Spacing.two,
-    backgroundColor: Colors.light.card,
+    backgroundColor: DASH.card,
     borderWidth: 1,
-    borderColor: Colors.light.line,
+    borderColor: DASH.border,
     borderRadius: Radius.lg,
     padding: Spacing.three,
     ...Elevation.card,
@@ -996,9 +1093,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.mid,
     minHeight: Touch.min,
-    backgroundColor: Colors.light.card,
+    backgroundColor: DASH.card,
     borderWidth: 1,
-    borderColor: Colors.light.line,
+    borderColor: DASH.border,
     borderRadius: Radius.md,
     paddingVertical: 13,
     paddingHorizontal: 14,
@@ -1008,7 +1105,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 12,
-    backgroundColor: Colors.light.tint,
+    backgroundColor: DASH.mint,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1017,7 +1114,7 @@ const styles = StyleSheet.create({
     fontSize: 14.5,
     lineHeight: 19,
     fontFamily: Fonts.bodyBold,
-    color: Colors.light.text,
+    color: DASH.ink,
   },
   rowLabelDanger: {
     color: Colors.light.danger,

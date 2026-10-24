@@ -1,8 +1,11 @@
 import { type AuthenticatedRequest } from '../common/guards.js';
 import { KycService } from './kyc.service.js';
+import { RateLimitService } from './rate-limit.js';
 export declare class KycController {
     private readonly kyc;
-    constructor(kyc: KycService);
+    private readonly rate;
+    constructor(kyc: KycService, rate: RateLimitService);
+    private requestId;
     active(req: AuthenticatedRequest): Promise<{
         data: {
             submission: {

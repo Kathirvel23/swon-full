@@ -10,7 +10,7 @@ import { SearchRadar } from '@/components/searchRadar';
 import { Button, Card, Screen } from '@/components/screen';
 import { Chip, StatusChip } from '@/components/ui';
 import { Colors, Elevation, Fonts, Radius, Spacing, TypeScale } from '@/constants/theme';
-import { en } from '@/i18n/strings';
+import { activeMessages as en, useT } from '@/i18n';
 
 /**
  * Quick Hire hub — thin screen that REUSES existing endpoints, nothing new:
@@ -43,10 +43,6 @@ const RADII = [5, 10, 25] as const;
 /** Distance-band labels, verbatim from matching.domain distanceBand(). */
 const BAND_ORDER = ['<2km', '<5km', '<10km', '<25km', '25km+', 'same-city', 'unknown'];
 
-const INTRO = 'Find available workers nearby and fill your requirement faster.';
-const NO_OPEN_JOBS = 'No open opportunity yet';
-const READY = 'Pick an opportunity to scan its area.';
-
 const bandRank = (band: string): number => {
   const i = BAND_ORDER.indexOf(band);
   return i < 0 ? BAND_ORDER.length : i;
@@ -54,6 +50,7 @@ const bandRank = (band: string): number => {
 
 /** Prototype `.money` — display face for the base payout label. */
 function Pay({ label }: { label: string }) {
+  useT();
   const cut = label.indexOf('/');
   const amount = cut > 0 ? label.slice(0, cut).trim() : label;
   const unit = cut > 0 ? label.slice(cut) : null;
@@ -69,6 +66,7 @@ function Pay({ label }: { label: string }) {
 
 /** One LIVE aggregate from the availability endpoint — label : value row. */
 function CountRow({ label, value }: { label: string; value: number }) {
+  useT();
   return (
     <View style={s.countRow}>
       <Text style={s.countLabel}>{label}</Text>
@@ -106,6 +104,7 @@ function JobRow({ job, onPress }: { job: JobCard; onPress: () => void }) {
 }
 
 export default function QuickHireScreen() {
+  const { t } = useT();
   const router = useRouter();
   const [picked, setPicked] = useState<string | null>(null);
   const [radius, setRadius] = useState<number>(5);
@@ -146,7 +145,7 @@ export default function QuickHireScreen() {
 
   return (
     <Screen title="Quick Hire" tab="opportunities">
-      <Text style={s.intro}>{INTRO}</Text>
+      <Text style={s.intro}>{t.quickmatch.hireIntro}</Text>
 
       <Card title="Search area">
         {openJobs.length > 1 ? (
@@ -205,7 +204,7 @@ export default function QuickHireScreen() {
         {mine.isLoading ? (
           <Text style={s.status}>Loading your opportunities…</Text>
         ) : noJob ? (
-          <Text style={s.status}>{READY}</Text>
+          <Text style={s.status}>{t.quickmatch.hireReady}</Text>
         ) : avail.isError ? (
           <>
             <Text style={s.error}>{errorMessage(avail.error)}</Text>
@@ -226,7 +225,7 @@ export default function QuickHireScreen() {
             <Text style={s.lede}>Try a wider radius — the bands below show where they are.</Text>
           </>
         ) : (
-          <Text style={s.status}>{READY}</Text>
+          <Text style={s.status}>{t.quickmatch.hireReady}</Text>
         )}
 
         {data ? (
@@ -252,7 +251,7 @@ export default function QuickHireScreen() {
 
       <Card title="Open opportunities">
         {mine.isError ? <Text style={s.error}>{errorMessage(mine.error)}</Text> : null}
-        {noJob ? <Text style={s.lede}>{NO_OPEN_JOBS}</Text> : null}
+        {noJob ? <Text style={s.lede}>{t.quickmatch.hireNoJobs}</Text> : null}
         {openJobs.map((job) => (
           <JobRow
             key={job.publicId}

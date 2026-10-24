@@ -54,6 +54,8 @@ export declare const catalogOutputSchema: z.ZodObject<{
         publicId: z.ZodString;
         code: z.ZodString;
         name: z.ZodString;
+        categoryId: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+        categoryName: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     }, z.core.$strip>>;
     categories: z.ZodArray<z.ZodObject<{
         publicId: z.ZodString;

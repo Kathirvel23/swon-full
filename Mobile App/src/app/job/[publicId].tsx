@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -23,7 +24,7 @@ import {
   statusColors,
   TypeScale,
 } from '@/constants/theme';
-import { en } from '@/i18n/strings';
+import { activeMessages as en, useT } from '@/i18n';
 import { showAlert } from '@/lib/alert';
 
 /**
@@ -78,6 +79,7 @@ function formatClock(time: string): string {
 
 /** Status pill from the shared status→color map, keeping the SWON label. */
 function StatusPill({ status, label }: { status: string; label: string }) {
+  useT();
   const c = statusColors(status);
   return (
     <View
@@ -98,6 +100,7 @@ function BlockTitle({
   icon: keyof typeof Ionicons.glyphMap;
   children: string;
 }) {
+  useT();
   return (
     <View style={styles.blockTitle}>
       <View style={styles.blockIcon}>
@@ -109,6 +112,7 @@ function BlockTitle({
 }
 
 export default function JobDetailScreen() {
+  useT();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { publicId } = useLocalSearchParams<{ publicId: string }>();
@@ -133,9 +137,29 @@ export default function JobDetailScreen() {
   /** KYC gate (M5): parks the apply behind the verification sheet. */
   const { gate, gateSheet } = useKycGate();
 
-  /** One apply attempt — same payload, a fresh Idempotency-Key per attempt (§8). */
+  /**
+   * Double-submit protection (§8): one STABLE Idempotency-Key per job — a
+   * double-tap or retry replays the stored response instead of creating a
+   * second application. The key is regenerated only after a successful apply,
+   * and the CTA is disabled while a request is in flight.
+   */
+  const applyKeyRef = useRef<{ jobId: string; key: string } | null>(null);
+  const applyingRef = useRef(false);
+  const [applying, setApplying] = useState(false);
+
+  const applyKeyFor = (jobId: string): string => {
+    const existing = applyKeyRef.current;
+    if (existing?.jobId === jobId) return existing.key;
+    const key = idemKey('apply');
+    applyKeyRef.current = { jobId, key };
+    return key;
+  };
+
+  /** One apply attempt — same payload, stable Idempotency-Key (§8). */
   const submitApply = async () => {
-    await applicationsApi.apply(String(publicId), idemKey('apply'));
+    const jobId = String(publicId);
+    await applicationsApi.apply(jobId, applyKeyFor(jobId));
+    applyKeyRef.current = null; // applied — a future attempt starts with a fresh key
     await queryClient.invalidateQueries({ queryKey: ['my-apps'] });
     await queryClient.invalidateQueries({ queryKey: ['job', publicId] });
     showAlert(en.apps.applied, en.apps.applied);
@@ -163,10 +187,16 @@ export default function JobDetailScreen() {
 
   /** `fromGate` = the replay the verification sheet scheduled (one per tap). */
   const apply = async (fromGate = false) => {
+    if (applyingRef.current) return; // one in-flight apply — double-tap guard
+    applyingRef.current = true;
+    setApplying(true);
     try {
       await submitApply();
     } catch (e) {
       await onApplyError(e, fromGate);
+    } finally {
+      applyingRef.current = false;
+      setApplying(false);
     }
   };
 
@@ -469,7 +499,14 @@ export default function JobDetailScreen() {
             { paddingBottom: Spacing.three + Math.max(insets.bottom, Spacing.half) },
           ]}
         >
-          <Button label={en.apps.apply} variant="primary" size="lg" onPress={() => void apply()} />
+          <Button
+            label={en.apps.apply}
+            variant="primary"
+            size="lg"
+            loading={applying}
+            disabled={applying}
+            onPress={() => void apply()}
+          />
           <Text style={styles.ctaNote}>{en.jobs.addressHidden}</Text>
         </View>
       ) : null}
@@ -481,6 +518,7 @@ export default function JobDetailScreen() {
 }
 
 function MatchRow({ ok, text }: { ok: boolean; text: string }) {
+  useT();
   return (
     <View style={styles.matchRow}>
       <Ionicons

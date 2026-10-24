@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { LinearGradient } from 'expo-linear-gradient';
 import { usePathname } from 'expo-router';
 import {
   ActivityIndicator,
@@ -17,7 +16,6 @@ import {
   Colors,
   Elevation,
   Fonts,
-  Gradients,
   MaxContentWidth,
   Radius,
   Spacing,
@@ -26,7 +24,6 @@ import {
 } from '@/constants/theme';
 import { TabBar, type TabKey, type TabRole } from '@/components/TabBar';
 import { BrandLogo } from '@/components/brandLogo';
-import { WingMotif } from '@/components/wingMotif';
 import { Enter } from '@/components/motion';
 
 /**
@@ -45,6 +42,7 @@ export function Screen({
   headerLeft,
   headerSub,
   headerRight,
+  fullBleed,
   children,
 }: {
   title: string;
@@ -58,6 +56,12 @@ export function Screen({
   headerLeft?: ReactNode;
   headerSub?: ReactNode;
   headerRight?: ReactNode;
+  /**
+   * Map-first screens (explore feed) need a fixed, gesture-owning stage — an
+   * interactive map cannot live inside a ScrollView. When set, children render
+   * in a flex-filled, unpadded container instead of the scroll content.
+   */
+  fullBleed?: boolean;
   children: ReactNode;
 }) {
   const pathname = usePathname();
@@ -65,16 +69,7 @@ export function Screen({
   return (
     <View style={styles.root}>
       <SafeAreaView edges={['top']} style={styles.headerSafe}>
-        <LinearGradient
-          colors={[...Gradients.teal]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.header}
-        >
-          {/* wing motif — prototype .topbar::after, verbatim position/size */}
-          <View style={styles.headerMotif} pointerEvents="none">
-            <WingMotif width={210} height={130} />
-          </View>
+        <View style={styles.header}>
           {logo ? (
             <View style={styles.headerLogo}>
               <BrandLogo />
@@ -84,7 +79,7 @@ export function Screen({
             <View style={styles.headerRow}>
               {headerLeft ?? <View style={styles.headerSlot} />}
               <Enter delay={80} style={styles.headerCenter}>
-                <Text numberOfLines={1} style={styles.headerTitle} accessibilityRole="header">
+                <Text numberOfLines={2} style={styles.headerTitle} accessibilityRole="header">
                   {title}
                 </Text>
                 {headerSub ? <View>{headerSub}</View> : null}
@@ -99,14 +94,18 @@ export function Screen({
               {title}
             </Text>
           )}
-        </LinearGradient>
+        </View>
       </SafeAreaView>
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={[styles.scrollContent, tab ? styles.scrollContentTab : null]}
-      >
-        <View style={styles.inner}>{children}</View>
-      </ScrollView>
+      {fullBleed ? (
+        <View style={styles.bleed}>{children}</View>
+      ) : (
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={[styles.scrollContent, tab ? styles.scrollContentTab : null]}
+        >
+          <View style={styles.inner}>{children}</View>
+        </ScrollView>
+      )}
       {tab ? <TabBar role={role} active={tab} /> : null}
     </View>
   );
@@ -235,24 +234,23 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.light.background,
   },
   headerSafe: {
-    // prototype statusbar sits above the topbar in --primary-deep
-    backgroundColor: Colors.light.primaryDeep,
+    backgroundColor: Colors.light.background,
   },
   header: {
-    backgroundColor: Colors.light.primary,
-    paddingHorizontal: Spacing.three,
-    paddingTop: Spacing.two,
-    paddingBottom: Spacing.three,
-    borderBottomLeftRadius: Radius.xl,
-    borderBottomRightRadius: Radius.xl,
-    overflow: 'hidden', // prototype .topbar { overflow:hidden } — clips the motif
+    backgroundColor: Colors.light.background,
+    paddingHorizontal: 20,
+    paddingTop: 6,
+    paddingBottom: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: Colors.light.border,
   },
   headerTitle: {
     ...TypeScale.title,
-    fontSize: 21, // prototype .topbar .title
-    lineHeight: 26,
+    fontSize: 22,
+    lineHeight: 28,
     fontFamily: Fonts.display,
-    color: Colors.light.onPrimary,
+    letterSpacing: -0.3,
+    color: Colors.light.text,
   },
   headerLogo: {
     alignSelf: 'center',
@@ -298,6 +296,11 @@ const styles = StyleSheet.create({
     maxWidth: MaxContentWidth,
     alignSelf: 'center',
     gap: Spacing.three,
+  },
+  bleed: {
+    // map-first stage: flex-filled, unpadded — children own their layout
+    flex: 1,
+    backgroundColor: Colors.light.background,
   },
   card: {
     gap: Spacing.two,

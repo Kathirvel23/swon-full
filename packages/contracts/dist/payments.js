@@ -84,3 +84,109 @@ export const paymentErrors = [
     'EARNING_STATE_INVALID', 'AMOUNT_MISMATCH', 'NOT_OWNER', 'NOT_JOB_PARTY', 'NOT_FOUND',
     'IDEMPOTENCY_KEY_REUSED', 'VALIDATION_FAILED', 'FORBIDDEN', 'ADMIN_PERMISSION_REQUIRED',
 ];
+// ---------------------------------------------------------------------------
+// Phase 1 — commission policy, collections, payouts, refunds
+// ---------------------------------------------------------------------------
+export const commissionPolicySchema = z.object({
+    rateBp: z.number().int().min(0).max(10_000), // basis points: 500 = 5.00%
+    effectiveFrom: z.string().datetime(),
+});
+export const collectionSimulationSchema = z.enum(['SUCCESS', 'FAILURE', 'PENDING', 'TIMEOUT', 'CANCELLED']);
+export const payoutSimulationSchema = z.enum(['SUCCESS', 'FAILURE', 'TIMEOUT', 'PENDING']);
+export const paymentSimulationSchema = z.object({
+    collection: collectionSimulationSchema.optional(),
+    payout: payoutSimulationSchema.optional(),
+});
+export const paymentOrderCreateSchema = z.object({
+    jobPublicId: publicIdSchema,
+    /** Mock-only hint (ignored by real adapters, rejected in production). */
+    simulation: paymentSimulationSchema.optional(),
+});
+export const paymentAllocationSchema = z.object({
+    earningPublicId: publicIdSchema,
+    workerPublicId: publicIdSchema,
+    workerName: z.string(),
+    grossPaise: moneyPaiseSchema,
+    commissionPaise: moneyPaiseSchema,
+    netPaise: moneyPaiseSchema,
+});
+export const paymentPayoutLiteSchema = z.object({
+    publicId: publicIdSchema,
+    status: z.enum(['PENDING', 'PROCESSING', 'PAID', 'FAILED', 'REVERSED']),
+    amountPaise: moneyPaiseSchema,
+    failureReason: z.string().nullish(),
+    providerTransferId: z.string().nullish(),
+});
+export const paymentOrderDtoSchema = z.object({
+    publicId: publicIdSchema,
+    kind: z.literal('COLLECTION'),
+    status: z.enum(['CREATED', 'PENDING', 'PROCESSING', 'PAID', 'FAILED', 'CANCELLED', 'EXPIRED', 'REFUNDED']),
+    jobPublicId: publicIdSchema,
+    jobTitle: z.string(),
+    grossPaise: moneyPaiseSchema,
+    commissionPaise: moneyPaiseSchema,
+    netPaise: moneyPaiseSchema,
+    gatewayFeePaise: moneyPaiseSchema,
+    taxPaise: moneyPaiseSchema,
+    amountPaise: moneyPaiseSchema,
+    currency: currencySchema,
+    provider: z.string().nullish(),
+    providerOrderId: z.string().nullish(),
+    checkoutUrl: z.string().nullish(),
+    failureReason: z.string().nullish(),
+    allocations: z.array(paymentAllocationSchema),
+    payouts: z.array(paymentPayoutLiteSchema).optional(),
+    createdAt: z.string(),
+    paidAt: z.string().nullish(),
+});
+export const paymentOrderPreviewSchema = z.object({
+    jobPublicId: publicIdSchema,
+    jobTitle: z.string(),
+    currency: currencySchema,
+    grossPaise: moneyPaiseSchema,
+    commissionPaise: moneyPaiseSchema,
+    netPaise: moneyPaiseSchema,
+    gatewayFeePaise: moneyPaiseSchema,
+    taxPaise: moneyPaiseSchema,
+    totalPaise: moneyPaiseSchema,
+    commissionRateBp: z.number().int(),
+    commissionPolicyVersion: z.number().int(),
+    allocations: z.array(paymentAllocationSchema),
+    collectable: z.boolean(),
+    blockedReason: z.string().nullish(),
+    existingOrder: z.object({ publicId: publicIdSchema, status: z.string() }).nullish(),
+});
+export const workerPayoutSchema = z.object({
+    publicId: publicIdSchema,
+    status: z.enum(['PENDING', 'PROCESSING', 'PAID', 'FAILED', 'REVERSED']),
+    amountPaise: moneyPaiseSchema,
+    currency: currencySchema,
+    providerTransferId: z.string().nullish(),
+    failureReason: z.string().nullish(),
+    jobPublicId: publicIdSchema,
+    jobTitle: z.string(),
+    earningPublicId: publicIdSchema,
+    createdAt: z.string(),
+    paidAt: z.string().nullish(),
+});
+export const paymentRefundSchema = z.object({
+    publicId: publicIdSchema,
+    amountPaise: moneyPaiseSchema,
+    reason: z.string(),
+    status: z.enum(['PENDING', 'SUCCEEDED', 'FAILED']),
+    providerRefundId: z.string().nullish(),
+    createdAt: z.string(),
+});
+export const paymentRefundInputSchema = z.object({
+    reason: z.string().min(5).max(255),
+});
+export const payoutFailInputSchema = z.object({
+    reason: z.string().min(5).max(255),
+});
+export const adminPaymentListQuerySchema = pageQuerySchema.extend({
+    status: z.string().optional(),
+    jobPublicId: publicIdSchema.optional(),
+    reference: z.string().optional(),
+    from: z.string().optional(),
+    to: z.string().optional(),
+});

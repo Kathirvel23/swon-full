@@ -1,0 +1,71 @@
+import { ConfigService } from '@nestjs/config';
+import type { PaymentOrderCreate, PaymentOrderDto, PaymentOrderPreview, WorkerPayout } from '@workbridge/contracts';
+import { DispatcherService } from '../notifications/dispatcher.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { type PaymentGatewayPort, type PayoutSimulation } from './payment-gateway.port.js';
+export declare class Phase1PaymentsService {
+    private readonly prisma;
+    private readonly dispatcher;
+    private readonly gateway;
+    private readonly config;
+    constructor(prisma: PrismaService, dispatcher: DispatcherService, gateway: PaymentGatewayPort, config: ConfigService);
+    private idem;
+    private get nodeEnv();
+    private get mockEnabled();
+    private currentPolicy;
+    private simulationFrom;
+    private defaultSimulation;
+    private breakdown;
+    private employerProfileId;
+    previewCollection(accountId: bigint, jobPublicId: string): Promise<PaymentOrderPreview>;
+    createCollection(accountId: bigint, input: PaymentOrderCreate, idempotencyKey?: string): Promise<{
+        publicId: string;
+        kind: "COLLECTION";
+        status: "PENDING" | "CANCELLED" | "PAID" | "FAILED" | "PROCESSING" | "CREATED" | "EXPIRED" | "REFUNDED";
+        jobPublicId: string;
+        jobTitle: string;
+        grossPaise: number;
+        commissionPaise: number;
+        netPaise: number;
+        gatewayFeePaise: number;
+        taxPaise: number;
+        amountPaise: number;
+        currency: "INR";
+        allocations: {
+            earningPublicId: string;
+            workerPublicId: string;
+            workerName: string;
+            grossPaise: number;
+            commissionPaise: number;
+            netPaise: number;
+        }[];
+        createdAt: string;
+        provider?: string | null | undefined;
+        providerOrderId?: string | null | undefined;
+        checkoutUrl?: string | null | undefined;
+        failureReason?: string | null | undefined;
+        payouts?: {
+            publicId: string;
+            status: "PENDING" | "PAID" | "FAILED" | "PROCESSING" | "REVERSED";
+            amountPaise: number;
+            failureReason?: string | null | undefined;
+            providerTransferId?: string | null | undefined;
+        }[] | undefined;
+        paidAt?: string | null | undefined;
+    }>;
+    employerOrder(accountId: bigint, orderPublicId: string): Promise<PaymentOrderDto>;
+    mockConfirm(accountId: bigint, orderPublicId: string): Promise<PaymentOrderDto>;
+    applyWebhookEvent(provider: string, headers: Record<string, string | string[] | undefined>, body: unknown): Promise<{
+        ok: true;
+        duplicate?: boolean;
+        ignored?: boolean;
+    }>;
+    processPayout(payoutId: bigint, simulation?: PayoutSimulation): Promise<void>;
+    private notifyWorkerPayout;
+    private audit;
+    myPayouts(accountId: bigint, status?: string): Promise<WorkerPayout[]>;
+    refundCollection(adminId: bigint, orderPublicId: string, reason: string): Promise<PaymentOrderDto>;
+    retryPayout(adminId: bigint, payoutPublicId: string): Promise<void>;
+    failPayout(adminId: bigint, payoutPublicId: string, reason: string): Promise<void>;
+    private toOrderDto;
+}

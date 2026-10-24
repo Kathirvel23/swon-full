@@ -10,7 +10,7 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 var __param = (this && this.__param) || function (paramIndex, decorator) {
     return function (target, key) { decorator(target, key, paramIndex); }
 };
-import { Body, Controller, Get, HttpCode, Param, Post, Put, Query, Req } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query, Req } from '@nestjs/common';
 import { Roles, authOf } from '../common/guards.js';
 import { AdminService } from './admin.service.js';
 let AdminController = class AdminController {
@@ -37,6 +37,9 @@ let AdminController = class AdminController {
     async sanction(req, publicId, body) {
         return { data: await this.admin.sanction(this.caller(req), publicId, body) };
     }
+    async deleteAccount(req, publicId) {
+        return { data: await this.admin.resetAccount(this.caller(req), publicId) };
+    }
     async jobs(status, hidden, query) {
         return { data: await this.admin.jobsList({ status, hidden, query }) };
     }
@@ -54,6 +57,37 @@ let AdminController = class AdminController {
     }
     async config() {
         return { data: await this.admin.configList() };
+    }
+    async paymentOrders(limit, offset, status, jobPublicId, reference, from, to) {
+        return this.admin.paymentsOrders({
+            limit: Number(limit) || undefined,
+            offset: Number(offset) || undefined,
+            status,
+            jobPublicId,
+            reference,
+            from,
+            to,
+        });
+    }
+    async paymentOrder(publicId) {
+        return { data: await this.admin.paymentOrderDetail(publicId) };
+    }
+    async refundOrder(req, publicId, body) {
+        return { data: await this.admin.refundOrder(this.caller(req), publicId, body.reason ?? '') };
+    }
+    async paymentPayouts(limit, offset, status, jobPublicId) {
+        return this.admin.paymentsPayouts({
+            limit: Number(limit) || undefined,
+            offset: Number(offset) || undefined,
+            status,
+            jobPublicId,
+        });
+    }
+    async retryPayout(req, publicId) {
+        return { data: await this.admin.retryPayout(this.caller(req), publicId) };
+    }
+    async failPayout(req, publicId, body) {
+        return { data: await this.admin.forceFailPayout(this.caller(req), publicId, body.reason ?? '') };
     }
     async configSet(req, key, body) {
         return { data: await this.admin.configSet(this.caller(req), key, body.value) };
@@ -106,6 +140,15 @@ __decorate([
     __metadata("design:paramtypes", [Object, String, Object]),
     __metadata("design:returntype", Promise)
 ], AdminController.prototype, "sanction", null);
+__decorate([
+    Delete('accounts/:publicId'),
+    Roles('admin'),
+    __param(0, Req()),
+    __param(1, Param('publicId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "deleteAccount", null);
 __decorate([
     Get('jobs'),
     Roles('admin'),
@@ -162,6 +205,71 @@ __decorate([
     __metadata("design:paramtypes", []),
     __metadata("design:returntype", Promise)
 ], AdminController.prototype, "config", null);
+__decorate([
+    Get('payments/orders'),
+    Roles('admin'),
+    __param(0, Query('limit')),
+    __param(1, Query('offset')),
+    __param(2, Query('status')),
+    __param(3, Query('jobPublicId')),
+    __param(4, Query('reference')),
+    __param(5, Query('from')),
+    __param(6, Query('to')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, String, String, String, String, String, String]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "paymentOrders", null);
+__decorate([
+    Get('payments/orders/:publicId'),
+    Roles('admin'),
+    __param(0, Param('publicId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "paymentOrder", null);
+__decorate([
+    Post('payments/orders/:publicId/refund'),
+    HttpCode(201),
+    Roles('admin'),
+    __param(0, Req()),
+    __param(1, Param('publicId')),
+    __param(2, Body()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, Object]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "refundOrder", null);
+__decorate([
+    Get('payments/payouts'),
+    Roles('admin'),
+    __param(0, Query('limit')),
+    __param(1, Query('offset')),
+    __param(2, Query('status')),
+    __param(3, Query('jobPublicId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, String, String, String]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "paymentPayouts", null);
+__decorate([
+    Post('payments/payouts/:publicId/retry'),
+    HttpCode(201),
+    Roles('admin'),
+    __param(0, Req()),
+    __param(1, Param('publicId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "retryPayout", null);
+__decorate([
+    Post('payments/payouts/:publicId/fail'),
+    HttpCode(201),
+    Roles('admin'),
+    __param(0, Req()),
+    __param(1, Param('publicId')),
+    __param(2, Body()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, Object]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "failPayout", null);
 __decorate([
     Put('config/:key'),
     Roles('admin'),

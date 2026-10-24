@@ -10,7 +10,7 @@ import { Enter, Skeleton, SkeletonLines } from '@/components/motion';
 import { Card, Screen } from '@/components/screen';
 import { StatusChip } from '@/components/ui';
 import { Colors, Elevation, Fonts, Gradients, Radius, Spacing, TypeScale } from '@/constants/theme';
-import { en } from '@/i18n/strings';
+import { activeMessages as en, useT } from '@/i18n';
 
 /**
  * Host "Workers" tab (§4 V3): everyone you have hired, aggregated across
@@ -22,6 +22,7 @@ import { en } from '@/i18n/strings';
 
 /** Initials disc on the prototype's teal gradient (.w-card .avatar). */
 function GradientAvatar({ name }: { name: string }) {
+  useT();
   const initials = name
     .trim()
     .split(/\s+/)
@@ -44,6 +45,7 @@ function GradientAvatar({ name }: { name: string }) {
 
 /** Prototype inline `.kyc` — green bold check when verified, amber pending. */
 function KycIndicator({ verified }: { verified: boolean }) {
+  useT();
   return (
     <View
       accessibilityLabel={verified ? 'KYC verified' : 'KYC pending'}
@@ -63,6 +65,7 @@ function KycIndicator({ verified }: { verified: boolean }) {
 
 /** Prototype `.wc-stat` — canvas box, bold value + muted label at 11.5. */
 function StatBox({ value, label }: { value: string; label: string }) {
+  useT();
   return (
     <View style={styles.stat}>
       <Text style={styles.statValue}>{value}</Text>
@@ -72,6 +75,7 @@ function StatBox({ value, label }: { value: string; label: string }) {
 }
 
 export default function HostWorkersScreen() {
+  useT();
   const mine = useQuery({ queryKey: ['jobs-mine'], queryFn: jobsApi.mine, retry: 1 });
 
   const jobsWithCrew = (mine.data ?? []).filter((j) => j.hiredCount > 0).slice(0, 6);

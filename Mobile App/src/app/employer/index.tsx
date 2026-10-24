@@ -24,7 +24,7 @@ import {
   TypeScale,
 } from '@/constants/theme';
 import { photoSourceForCategory } from '@/constants/jobPhotos';
-import { en } from '@/i18n/strings';
+import { activeMessages as en, useT } from '@/i18n';
 import { useSession } from '@/store/session';
 
 /**
@@ -155,6 +155,7 @@ function AttentionRow({
 
 /** Prototype `.seats` — 9px ring dots + "n of m filled" count. */
 function SeatRow({ taken, total }: { taken: number; total: number }) {
+  useT();
   const dots = [];
   for (let i = 0; i < total; i += 1) {
     dots.push(<View key={i} style={[s.seatDot, i < taken ? s.seatDotOn : null]} />);
@@ -169,6 +170,7 @@ function SeatRow({ taken, total }: { taken: number; total: number }) {
 
 /** Prototype `.money` — display face, ink; the `/unit` runs muted. */
 function Pay({ label }: { label: string }) {
+  useT();
   const cut = label.indexOf('/');
   const amount = cut > 0 ? label.slice(0, cut).trim() : label;
   const unit = cut > 0 ? label.slice(cut) : null;
@@ -257,6 +259,7 @@ function LiveOpportunity({
   onManage: () => void;
   onAttendance: () => void;
 }) {
+  useT();
   const photo = photoSourceForCategory(job.category.code ?? job.category.name);
   return (
     <Pressable
@@ -344,6 +347,7 @@ function QuickTile({
 }
 
 export default function EmployerHomeScreen() {
+  useT();
   const router = useRouter();
   const session = useSession();
   const queryClient = useQueryClient();

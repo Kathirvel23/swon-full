@@ -255,6 +255,16 @@ describe('Wave 4 — applications, hiring, crew (H6/H7) edge paths', () => {
     expect(blocked.status).toBe(403);
     expect(blocked.body.error.code).toBe('KYC_REQUIRED');
 
+    // FlashMatch/offer accept routes through the SAME apply() service — the
+    // server-authoritative VERIFIED gate fires before the offer is touched.
+    const offerBlocked = await http()
+      .post('/api/v1/applications')
+      .set('Authorization', `Bearer ${w3Token}`)
+      .set('Idempotency-Key', 'apps-offer-gate-w3-00001')
+      .send({ jobId: jobC, offerId: 'cletlxgy30000000000000001' });
+    expect(offerBlocked.status).toBe(403);
+    expect(offerBlocked.body.error.code).toBe('KYC_REQUIRED');
+
     // admin verifies (setup shortcut — K0–K5 proven in kyc.e2e-spec.ts)
     await verifyKyc(PHONES.w3);
 

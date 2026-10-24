@@ -12,14 +12,8 @@ import { matchingApi, type QuickMatchOffer } from '@/api/matching';
 import { useKycGate } from '@/components/kycGate';
 import { Button } from '@/components/screen';
 import { Colors, Fonts, Gradients, Radius, Spacing, TypeScale } from '@/constants/theme';
-import { en } from '@/i18n/strings';
+import { activeMessages as en, useT } from '@/i18n';
 import { showAlert } from '@/lib/alert';
-
-/** V3 FlashMatch copy without i18n keys yet. */
-const HELD_LABEL = 'Held for you — expires in';
-const SUB_LINE_2 = 'near you right now';
-const CONTEXT_NOTE =
-  'FlashMatch is contextual — it appears on Home when work is urgent near you.';
 
 /** Reason code → chip label. Shared vocabulary with the matching domain
  *  reasonCodes() — unknown codes fall back to the candidates-screen reading. */
@@ -34,6 +28,7 @@ function mmss(totalMs: number): string {
 
 /** Prototype .count-ring — 92px conic countdown (orange arc, faint track). */
 function FlashRing({ percent, time }: { percent: number; time: string }) {
+  useT();
   const size = 92;
   const stroke = 8;
   const r = (size - stroke) / 2;
@@ -92,6 +87,7 @@ function thumbIcon(title: string): keyof typeof Ionicons.glyphMap {
  * (QUICKMATCH_EXPIRED). All of the original offer logic is untouched.
  */
 export default function OffersScreen() {
+  const { t } = useT();
   const router = useRouter();
   const qc = useQueryClient();
   /** KYC gate (M5): ACCEPT routes through apply, so it carries KYC_REQUIRED. */
@@ -289,7 +285,7 @@ export default function OffersScreen() {
               <>
                 {subLine1}
                 {'\n'}
-                <Text style={styles.subEm}>{SUB_LINE_2}</Text>
+                <Text style={styles.subEm}>{t.quickmatch.offersNearLine}</Text>
               </>
             ) : (
               en.quickmatch.offersTitle
@@ -300,7 +296,7 @@ export default function OffersScreen() {
 
           {showRing ? (
             <View style={styles.ringBlock}>
-              <Text style={styles.ringCap}>{HELD_LABEL}</Text>
+              <Text style={styles.ringCap}>{t.quickmatch.offersHeld}</Text>
               <FlashRing percent={ringPercent} time={mmss(remainingMs)} />
               <Text style={styles.ringSub}>
                 {en.quickmatch.expiresIn(minutesLeft(soonest as QuickMatchOffer))}
@@ -329,7 +325,7 @@ export default function OffersScreen() {
             <Button label={en.common.back} variant="onDark" onPress={() => router.back()} />
           </View>
 
-          <Text style={styles.contextNote}>{CONTEXT_NOTE}</Text>
+          <Text style={styles.contextNote}>{t.quickmatch.offersContextNote}</Text>
         </ScrollView>
       </SafeAreaView>
 

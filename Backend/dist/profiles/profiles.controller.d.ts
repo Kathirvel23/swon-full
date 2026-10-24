@@ -1,4 +1,5 @@
 import { type AuthenticatedRequest } from '../common/guards.js';
+import type { DeleteAccountInput } from '@workbridge/contracts';
 import { ProfilesService } from './profiles.service.js';
 export declare class ProfilesController {
     private readonly profiles;
@@ -40,6 +41,7 @@ export declare class ProfilesController {
                 } | null | undefined;
                 bio?: string | null | undefined;
                 experienceYears?: number | null | undefined;
+                workType?: "DAILY" | "CONTRACT" | null | undefined;
             } | null;
             org: {
                 publicId: string;
@@ -103,6 +105,7 @@ export declare class ProfilesController {
                 } | null | undefined;
                 bio?: string | null | undefined;
                 experienceYears?: number | null | undefined;
+                workType?: "DAILY" | "CONTRACT" | null | undefined;
             } | null;
             org: {
                 publicId: string;
@@ -158,6 +161,7 @@ export declare class ProfilesController {
             } | null | undefined;
             bio?: string | null | undefined;
             experienceYears?: number | null | undefined;
+            workType?: "DAILY" | "CONTRACT" | null | undefined;
         };
     }>;
     patchOrg(body: Parameters<ProfilesService['patchOrg']>[1], req: AuthenticatedRequest): Promise<{
@@ -209,6 +213,7 @@ export declare class ProfilesController {
             } | null | undefined;
             bio?: string | null | undefined;
             experienceYears?: number | null | undefined;
+            workType?: "DAILY" | "CONTRACT" | null | undefined;
         };
     }>;
     putAvailability(body: Parameters<ProfilesService['putAvailability']>[1], req: AuthenticatedRequest): Promise<{
@@ -241,6 +246,7 @@ export declare class ProfilesController {
             } | null | undefined;
             bio?: string | null | undefined;
             experienceYears?: number | null | undefined;
+            workType?: "DAILY" | "CONTRACT" | null | undefined;
         };
     }>;
     uploadPhoto(file: {
@@ -251,6 +257,14 @@ export declare class ProfilesController {
         data: {
             photoUrl: string;
             storageKey: string;
+        };
+    }>;
+    deleteAccount(body: DeleteAccountInput, req: AuthenticatedRequest): Promise<{
+        data: {
+            confirmed: "DELETE";
+            deleted: true;
+            alreadyDeleted: boolean;
+            removedFiles: number;
         };
     }>;
 }

@@ -33,6 +33,11 @@ export type EarningAvgAggregateOutputType = {
   amountPaise: number | null
   adjustmentPaise: number | null
   holdComplaintId: number | null
+  grossPaise: number | null
+  commissionRateBp: number | null
+  commissionPaise: number | null
+  netPayablePaise: number | null
+  commissionPolicyVersion: number | null
 }
 
 export type EarningSumAggregateOutputType = {
@@ -42,6 +47,11 @@ export type EarningSumAggregateOutputType = {
   amountPaise: bigint | null
   adjustmentPaise: bigint | null
   holdComplaintId: bigint | null
+  grossPaise: bigint | null
+  commissionRateBp: number | null
+  commissionPaise: bigint | null
+  netPayablePaise: bigint | null
+  commissionPolicyVersion: number | null
 }
 
 export type EarningMinAggregateOutputType = {
@@ -57,6 +67,12 @@ export type EarningMinAggregateOutputType = {
   holdComplaintId: bigint | null
   approvedAt: Date | null
   paidAt: Date | null
+  grossPaise: bigint | null
+  commissionRateBp: number | null
+  commissionPaise: bigint | null
+  netPayablePaise: bigint | null
+  commissionPolicyVersion: number | null
+  pricedAt: Date | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -74,6 +90,12 @@ export type EarningMaxAggregateOutputType = {
   holdComplaintId: bigint | null
   approvedAt: Date | null
   paidAt: Date | null
+  grossPaise: bigint | null
+  commissionRateBp: number | null
+  commissionPaise: bigint | null
+  netPayablePaise: bigint | null
+  commissionPolicyVersion: number | null
+  pricedAt: Date | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -91,6 +113,12 @@ export type EarningCountAggregateOutputType = {
   holdComplaintId: number
   approvedAt: number
   paidAt: number
+  grossPaise: number
+  commissionRateBp: number
+  commissionPaise: number
+  netPayablePaise: number
+  commissionPolicyVersion: number
+  pricedAt: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -104,6 +132,11 @@ export type EarningAvgAggregateInputType = {
   amountPaise?: true
   adjustmentPaise?: true
   holdComplaintId?: true
+  grossPaise?: true
+  commissionRateBp?: true
+  commissionPaise?: true
+  netPayablePaise?: true
+  commissionPolicyVersion?: true
 }
 
 export type EarningSumAggregateInputType = {
@@ -113,6 +146,11 @@ export type EarningSumAggregateInputType = {
   amountPaise?: true
   adjustmentPaise?: true
   holdComplaintId?: true
+  grossPaise?: true
+  commissionRateBp?: true
+  commissionPaise?: true
+  netPayablePaise?: true
+  commissionPolicyVersion?: true
 }
 
 export type EarningMinAggregateInputType = {
@@ -128,6 +166,12 @@ export type EarningMinAggregateInputType = {
   holdComplaintId?: true
   approvedAt?: true
   paidAt?: true
+  grossPaise?: true
+  commissionRateBp?: true
+  commissionPaise?: true
+  netPayablePaise?: true
+  commissionPolicyVersion?: true
+  pricedAt?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -145,6 +189,12 @@ export type EarningMaxAggregateInputType = {
   holdComplaintId?: true
   approvedAt?: true
   paidAt?: true
+  grossPaise?: true
+  commissionRateBp?: true
+  commissionPaise?: true
+  netPayablePaise?: true
+  commissionPolicyVersion?: true
+  pricedAt?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -162,6 +212,12 @@ export type EarningCountAggregateInputType = {
   holdComplaintId?: true
   approvedAt?: true
   paidAt?: true
+  grossPaise?: true
+  commissionRateBp?: true
+  commissionPaise?: true
+  netPayablePaise?: true
+  commissionPolicyVersion?: true
+  pricedAt?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -266,6 +322,12 @@ export type EarningGroupByOutputType = {
   holdComplaintId: bigint | null
   approvedAt: Date | null
   paidAt: Date | null
+  grossPaise: bigint | null
+  commissionRateBp: number | null
+  commissionPaise: bigint | null
+  netPayablePaise: bigint | null
+  commissionPolicyVersion: number | null
+  pricedAt: Date | null
   createdAt: Date
   updatedAt: Date
   _count: EarningCountAggregateOutputType | null
@@ -306,12 +368,19 @@ export type EarningWhereInput = {
   holdComplaintId?: Prisma.BigIntNullableFilter<"Earning"> | bigint | number | null
   approvedAt?: Prisma.DateTimeNullableFilter<"Earning"> | Date | string | null
   paidAt?: Prisma.DateTimeNullableFilter<"Earning"> | Date | string | null
+  grossPaise?: Prisma.BigIntNullableFilter<"Earning"> | bigint | number | null
+  commissionRateBp?: Prisma.IntNullableFilter<"Earning"> | number | null
+  commissionPaise?: Prisma.BigIntNullableFilter<"Earning"> | bigint | number | null
+  netPayablePaise?: Prisma.BigIntNullableFilter<"Earning"> | bigint | number | null
+  commissionPolicyVersion?: Prisma.IntNullableFilter<"Earning"> | number | null
+  pricedAt?: Prisma.DateTimeNullableFilter<"Earning"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Earning"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Earning"> | Date | string
   job?: Prisma.XOR<Prisma.JobScalarRelationFilter, Prisma.JobWhereInput>
   worker?: Prisma.XOR<Prisma.WorkerProfileScalarRelationFilter, Prisma.WorkerProfileWhereInput>
   holdComplaint?: Prisma.XOR<Prisma.ComplaintNullableScalarRelationFilter, Prisma.ComplaintWhereInput> | null
   payments?: Prisma.PaymentEarningListRelationFilter
+  payouts?: Prisma.PayoutListRelationFilter
 }
 
 export type EarningOrderByWithRelationInput = {
@@ -327,12 +396,19 @@ export type EarningOrderByWithRelationInput = {
   holdComplaintId?: Prisma.SortOrderInput | Prisma.SortOrder
   approvedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   paidAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  grossPaise?: Prisma.SortOrderInput | Prisma.SortOrder
+  commissionRateBp?: Prisma.SortOrderInput | Prisma.SortOrder
+  commissionPaise?: Prisma.SortOrderInput | Prisma.SortOrder
+  netPayablePaise?: Prisma.SortOrderInput | Prisma.SortOrder
+  commissionPolicyVersion?: Prisma.SortOrderInput | Prisma.SortOrder
+  pricedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   job?: Prisma.JobOrderByWithRelationInput
   worker?: Prisma.WorkerProfileOrderByWithRelationInput
   holdComplaint?: Prisma.ComplaintOrderByWithRelationInput
   payments?: Prisma.PaymentEarningOrderByRelationAggregateInput
+  payouts?: Prisma.PayoutOrderByRelationAggregateInput
   _relevance?: Prisma.EarningOrderByRelevanceInput
 }
 
@@ -353,12 +429,19 @@ export type EarningWhereUniqueInput = Prisma.AtLeast<{
   holdComplaintId?: Prisma.BigIntNullableFilter<"Earning"> | bigint | number | null
   approvedAt?: Prisma.DateTimeNullableFilter<"Earning"> | Date | string | null
   paidAt?: Prisma.DateTimeNullableFilter<"Earning"> | Date | string | null
+  grossPaise?: Prisma.BigIntNullableFilter<"Earning"> | bigint | number | null
+  commissionRateBp?: Prisma.IntNullableFilter<"Earning"> | number | null
+  commissionPaise?: Prisma.BigIntNullableFilter<"Earning"> | bigint | number | null
+  netPayablePaise?: Prisma.BigIntNullableFilter<"Earning"> | bigint | number | null
+  commissionPolicyVersion?: Prisma.IntNullableFilter<"Earning"> | number | null
+  pricedAt?: Prisma.DateTimeNullableFilter<"Earning"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Earning"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Earning"> | Date | string
   job?: Prisma.XOR<Prisma.JobScalarRelationFilter, Prisma.JobWhereInput>
   worker?: Prisma.XOR<Prisma.WorkerProfileScalarRelationFilter, Prisma.WorkerProfileWhereInput>
   holdComplaint?: Prisma.XOR<Prisma.ComplaintNullableScalarRelationFilter, Prisma.ComplaintWhereInput> | null
   payments?: Prisma.PaymentEarningListRelationFilter
+  payouts?: Prisma.PayoutListRelationFilter
 }, "id" | "publicId" | "jobId_workerProfileId">
 
 export type EarningOrderByWithAggregationInput = {
@@ -374,6 +457,12 @@ export type EarningOrderByWithAggregationInput = {
   holdComplaintId?: Prisma.SortOrderInput | Prisma.SortOrder
   approvedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   paidAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  grossPaise?: Prisma.SortOrderInput | Prisma.SortOrder
+  commissionRateBp?: Prisma.SortOrderInput | Prisma.SortOrder
+  commissionPaise?: Prisma.SortOrderInput | Prisma.SortOrder
+  netPayablePaise?: Prisma.SortOrderInput | Prisma.SortOrder
+  commissionPolicyVersion?: Prisma.SortOrderInput | Prisma.SortOrder
+  pricedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.EarningCountOrderByAggregateInput
@@ -399,6 +488,12 @@ export type EarningScalarWhereWithAggregatesInput = {
   holdComplaintId?: Prisma.BigIntNullableWithAggregatesFilter<"Earning"> | bigint | number | null
   approvedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Earning"> | Date | string | null
   paidAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Earning"> | Date | string | null
+  grossPaise?: Prisma.BigIntNullableWithAggregatesFilter<"Earning"> | bigint | number | null
+  commissionRateBp?: Prisma.IntNullableWithAggregatesFilter<"Earning"> | number | null
+  commissionPaise?: Prisma.BigIntNullableWithAggregatesFilter<"Earning"> | bigint | number | null
+  netPayablePaise?: Prisma.BigIntNullableWithAggregatesFilter<"Earning"> | bigint | number | null
+  commissionPolicyVersion?: Prisma.IntNullableWithAggregatesFilter<"Earning"> | number | null
+  pricedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Earning"> | Date | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Earning"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Earning"> | Date | string
 }
@@ -413,12 +508,19 @@ export type EarningCreateInput = {
   adjustmentReason?: string | null
   approvedAt?: Date | string | null
   paidAt?: Date | string | null
+  grossPaise?: bigint | number | null
+  commissionRateBp?: number | null
+  commissionPaise?: bigint | number | null
+  netPayablePaise?: bigint | number | null
+  commissionPolicyVersion?: number | null
+  pricedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   job: Prisma.JobCreateNestedOneWithoutEarningsInput
   worker: Prisma.WorkerProfileCreateNestedOneWithoutEarningsInput
   holdComplaint?: Prisma.ComplaintCreateNestedOneWithoutHeldEarningsInput
   payments?: Prisma.PaymentEarningCreateNestedManyWithoutEarningInput
+  payouts?: Prisma.PayoutCreateNestedManyWithoutEarningInput
 }
 
 export type EarningUncheckedCreateInput = {
@@ -434,9 +536,16 @@ export type EarningUncheckedCreateInput = {
   holdComplaintId?: bigint | number | null
   approvedAt?: Date | string | null
   paidAt?: Date | string | null
+  grossPaise?: bigint | number | null
+  commissionRateBp?: number | null
+  commissionPaise?: bigint | number | null
+  netPayablePaise?: bigint | number | null
+  commissionPolicyVersion?: number | null
+  pricedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   payments?: Prisma.PaymentEarningUncheckedCreateNestedManyWithoutEarningInput
+  payouts?: Prisma.PayoutUncheckedCreateNestedManyWithoutEarningInput
 }
 
 export type EarningUpdateInput = {
@@ -449,12 +558,19 @@ export type EarningUpdateInput = {
   adjustmentReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  grossPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  commissionRateBp?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commissionPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  netPayablePaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  commissionPolicyVersion?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  pricedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   job?: Prisma.JobUpdateOneRequiredWithoutEarningsNestedInput
   worker?: Prisma.WorkerProfileUpdateOneRequiredWithoutEarningsNestedInput
   holdComplaint?: Prisma.ComplaintUpdateOneWithoutHeldEarningsNestedInput
   payments?: Prisma.PaymentEarningUpdateManyWithoutEarningNestedInput
+  payouts?: Prisma.PayoutUpdateManyWithoutEarningNestedInput
 }
 
 export type EarningUncheckedUpdateInput = {
@@ -470,9 +586,16 @@ export type EarningUncheckedUpdateInput = {
   holdComplaintId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  grossPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  commissionRateBp?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commissionPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  netPayablePaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  commissionPolicyVersion?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  pricedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   payments?: Prisma.PaymentEarningUncheckedUpdateManyWithoutEarningNestedInput
+  payouts?: Prisma.PayoutUncheckedUpdateManyWithoutEarningNestedInput
 }
 
 export type EarningCreateManyInput = {
@@ -488,6 +611,12 @@ export type EarningCreateManyInput = {
   holdComplaintId?: bigint | number | null
   approvedAt?: Date | string | null
   paidAt?: Date | string | null
+  grossPaise?: bigint | number | null
+  commissionRateBp?: number | null
+  commissionPaise?: bigint | number | null
+  netPayablePaise?: bigint | number | null
+  commissionPolicyVersion?: number | null
+  pricedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -502,6 +631,12 @@ export type EarningUpdateManyMutationInput = {
   adjustmentReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  grossPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  commissionRateBp?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commissionPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  netPayablePaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  commissionPolicyVersion?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  pricedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -519,6 +654,12 @@ export type EarningUncheckedUpdateManyInput = {
   holdComplaintId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  grossPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  commissionRateBp?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commissionPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  netPayablePaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  commissionPolicyVersion?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  pricedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -557,6 +698,12 @@ export type EarningCountOrderByAggregateInput = {
   holdComplaintId?: Prisma.SortOrder
   approvedAt?: Prisma.SortOrder
   paidAt?: Prisma.SortOrder
+  grossPaise?: Prisma.SortOrder
+  commissionRateBp?: Prisma.SortOrder
+  commissionPaise?: Prisma.SortOrder
+  netPayablePaise?: Prisma.SortOrder
+  commissionPolicyVersion?: Prisma.SortOrder
+  pricedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -568,6 +715,11 @@ export type EarningAvgOrderByAggregateInput = {
   amountPaise?: Prisma.SortOrder
   adjustmentPaise?: Prisma.SortOrder
   holdComplaintId?: Prisma.SortOrder
+  grossPaise?: Prisma.SortOrder
+  commissionRateBp?: Prisma.SortOrder
+  commissionPaise?: Prisma.SortOrder
+  netPayablePaise?: Prisma.SortOrder
+  commissionPolicyVersion?: Prisma.SortOrder
 }
 
 export type EarningMaxOrderByAggregateInput = {
@@ -583,6 +735,12 @@ export type EarningMaxOrderByAggregateInput = {
   holdComplaintId?: Prisma.SortOrder
   approvedAt?: Prisma.SortOrder
   paidAt?: Prisma.SortOrder
+  grossPaise?: Prisma.SortOrder
+  commissionRateBp?: Prisma.SortOrder
+  commissionPaise?: Prisma.SortOrder
+  netPayablePaise?: Prisma.SortOrder
+  commissionPolicyVersion?: Prisma.SortOrder
+  pricedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -600,6 +758,12 @@ export type EarningMinOrderByAggregateInput = {
   holdComplaintId?: Prisma.SortOrder
   approvedAt?: Prisma.SortOrder
   paidAt?: Prisma.SortOrder
+  grossPaise?: Prisma.SortOrder
+  commissionRateBp?: Prisma.SortOrder
+  commissionPaise?: Prisma.SortOrder
+  netPayablePaise?: Prisma.SortOrder
+  commissionPolicyVersion?: Prisma.SortOrder
+  pricedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -611,6 +775,11 @@ export type EarningSumOrderByAggregateInput = {
   amountPaise?: Prisma.SortOrder
   adjustmentPaise?: Prisma.SortOrder
   holdComplaintId?: Prisma.SortOrder
+  grossPaise?: Prisma.SortOrder
+  commissionRateBp?: Prisma.SortOrder
+  commissionPaise?: Prisma.SortOrder
+  netPayablePaise?: Prisma.SortOrder
+  commissionPolicyVersion?: Prisma.SortOrder
 }
 
 export type EarningScalarRelationFilter = {
@@ -716,6 +885,20 @@ export type EarningUpdateOneRequiredWithoutPaymentsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.EarningUpdateToOneWithWhereWithoutPaymentsInput, Prisma.EarningUpdateWithoutPaymentsInput>, Prisma.EarningUncheckedUpdateWithoutPaymentsInput>
 }
 
+export type EarningCreateNestedOneWithoutPayoutsInput = {
+  create?: Prisma.XOR<Prisma.EarningCreateWithoutPayoutsInput, Prisma.EarningUncheckedCreateWithoutPayoutsInput>
+  connectOrCreate?: Prisma.EarningCreateOrConnectWithoutPayoutsInput
+  connect?: Prisma.EarningWhereUniqueInput
+}
+
+export type EarningUpdateOneRequiredWithoutPayoutsNestedInput = {
+  create?: Prisma.XOR<Prisma.EarningCreateWithoutPayoutsInput, Prisma.EarningUncheckedCreateWithoutPayoutsInput>
+  connectOrCreate?: Prisma.EarningCreateOrConnectWithoutPayoutsInput
+  upsert?: Prisma.EarningUpsertWithoutPayoutsInput
+  connect?: Prisma.EarningWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.EarningUpdateToOneWithWhereWithoutPayoutsInput, Prisma.EarningUpdateWithoutPayoutsInput>, Prisma.EarningUncheckedUpdateWithoutPayoutsInput>
+}
+
 export type EarningCreateNestedManyWithoutHoldComplaintInput = {
   create?: Prisma.XOR<Prisma.EarningCreateWithoutHoldComplaintInput, Prisma.EarningUncheckedCreateWithoutHoldComplaintInput> | Prisma.EarningCreateWithoutHoldComplaintInput[] | Prisma.EarningUncheckedCreateWithoutHoldComplaintInput[]
   connectOrCreate?: Prisma.EarningCreateOrConnectWithoutHoldComplaintInput | Prisma.EarningCreateOrConnectWithoutHoldComplaintInput[]
@@ -768,11 +951,18 @@ export type EarningCreateWithoutWorkerInput = {
   adjustmentReason?: string | null
   approvedAt?: Date | string | null
   paidAt?: Date | string | null
+  grossPaise?: bigint | number | null
+  commissionRateBp?: number | null
+  commissionPaise?: bigint | number | null
+  netPayablePaise?: bigint | number | null
+  commissionPolicyVersion?: number | null
+  pricedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   job: Prisma.JobCreateNestedOneWithoutEarningsInput
   holdComplaint?: Prisma.ComplaintCreateNestedOneWithoutHeldEarningsInput
   payments?: Prisma.PaymentEarningCreateNestedManyWithoutEarningInput
+  payouts?: Prisma.PayoutCreateNestedManyWithoutEarningInput
 }
 
 export type EarningUncheckedCreateWithoutWorkerInput = {
@@ -787,9 +977,16 @@ export type EarningUncheckedCreateWithoutWorkerInput = {
   holdComplaintId?: bigint | number | null
   approvedAt?: Date | string | null
   paidAt?: Date | string | null
+  grossPaise?: bigint | number | null
+  commissionRateBp?: number | null
+  commissionPaise?: bigint | number | null
+  netPayablePaise?: bigint | number | null
+  commissionPolicyVersion?: number | null
+  pricedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   payments?: Prisma.PaymentEarningUncheckedCreateNestedManyWithoutEarningInput
+  payouts?: Prisma.PayoutUncheckedCreateNestedManyWithoutEarningInput
 }
 
 export type EarningCreateOrConnectWithoutWorkerInput = {
@@ -834,6 +1031,12 @@ export type EarningScalarWhereInput = {
   holdComplaintId?: Prisma.BigIntNullableFilter<"Earning"> | bigint | number | null
   approvedAt?: Prisma.DateTimeNullableFilter<"Earning"> | Date | string | null
   paidAt?: Prisma.DateTimeNullableFilter<"Earning"> | Date | string | null
+  grossPaise?: Prisma.BigIntNullableFilter<"Earning"> | bigint | number | null
+  commissionRateBp?: Prisma.IntNullableFilter<"Earning"> | number | null
+  commissionPaise?: Prisma.BigIntNullableFilter<"Earning"> | bigint | number | null
+  netPayablePaise?: Prisma.BigIntNullableFilter<"Earning"> | bigint | number | null
+  commissionPolicyVersion?: Prisma.IntNullableFilter<"Earning"> | number | null
+  pricedAt?: Prisma.DateTimeNullableFilter<"Earning"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Earning"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Earning"> | Date | string
 }
@@ -848,11 +1051,18 @@ export type EarningCreateWithoutJobInput = {
   adjustmentReason?: string | null
   approvedAt?: Date | string | null
   paidAt?: Date | string | null
+  grossPaise?: bigint | number | null
+  commissionRateBp?: number | null
+  commissionPaise?: bigint | number | null
+  netPayablePaise?: bigint | number | null
+  commissionPolicyVersion?: number | null
+  pricedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   worker: Prisma.WorkerProfileCreateNestedOneWithoutEarningsInput
   holdComplaint?: Prisma.ComplaintCreateNestedOneWithoutHeldEarningsInput
   payments?: Prisma.PaymentEarningCreateNestedManyWithoutEarningInput
+  payouts?: Prisma.PayoutCreateNestedManyWithoutEarningInput
 }
 
 export type EarningUncheckedCreateWithoutJobInput = {
@@ -867,9 +1077,16 @@ export type EarningUncheckedCreateWithoutJobInput = {
   holdComplaintId?: bigint | number | null
   approvedAt?: Date | string | null
   paidAt?: Date | string | null
+  grossPaise?: bigint | number | null
+  commissionRateBp?: number | null
+  commissionPaise?: bigint | number | null
+  netPayablePaise?: bigint | number | null
+  commissionPolicyVersion?: number | null
+  pricedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   payments?: Prisma.PaymentEarningUncheckedCreateNestedManyWithoutEarningInput
+  payouts?: Prisma.PayoutUncheckedCreateNestedManyWithoutEarningInput
 }
 
 export type EarningCreateOrConnectWithoutJobInput = {
@@ -908,11 +1125,18 @@ export type EarningCreateWithoutPaymentsInput = {
   adjustmentReason?: string | null
   approvedAt?: Date | string | null
   paidAt?: Date | string | null
+  grossPaise?: bigint | number | null
+  commissionRateBp?: number | null
+  commissionPaise?: bigint | number | null
+  netPayablePaise?: bigint | number | null
+  commissionPolicyVersion?: number | null
+  pricedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   job: Prisma.JobCreateNestedOneWithoutEarningsInput
   worker: Prisma.WorkerProfileCreateNestedOneWithoutEarningsInput
   holdComplaint?: Prisma.ComplaintCreateNestedOneWithoutHeldEarningsInput
+  payouts?: Prisma.PayoutCreateNestedManyWithoutEarningInput
 }
 
 export type EarningUncheckedCreateWithoutPaymentsInput = {
@@ -928,8 +1152,15 @@ export type EarningUncheckedCreateWithoutPaymentsInput = {
   holdComplaintId?: bigint | number | null
   approvedAt?: Date | string | null
   paidAt?: Date | string | null
+  grossPaise?: bigint | number | null
+  commissionRateBp?: number | null
+  commissionPaise?: bigint | number | null
+  netPayablePaise?: bigint | number | null
+  commissionPolicyVersion?: number | null
+  pricedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  payouts?: Prisma.PayoutUncheckedCreateNestedManyWithoutEarningInput
 }
 
 export type EarningCreateOrConnectWithoutPaymentsInput = {
@@ -958,11 +1189,18 @@ export type EarningUpdateWithoutPaymentsInput = {
   adjustmentReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  grossPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  commissionRateBp?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commissionPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  netPayablePaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  commissionPolicyVersion?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  pricedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   job?: Prisma.JobUpdateOneRequiredWithoutEarningsNestedInput
   worker?: Prisma.WorkerProfileUpdateOneRequiredWithoutEarningsNestedInput
   holdComplaint?: Prisma.ComplaintUpdateOneWithoutHeldEarningsNestedInput
+  payouts?: Prisma.PayoutUpdateManyWithoutEarningNestedInput
 }
 
 export type EarningUncheckedUpdateWithoutPaymentsInput = {
@@ -978,8 +1216,127 @@ export type EarningUncheckedUpdateWithoutPaymentsInput = {
   holdComplaintId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  grossPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  commissionRateBp?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commissionPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  netPayablePaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  commissionPolicyVersion?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  pricedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  payouts?: Prisma.PayoutUncheckedUpdateManyWithoutEarningNestedInput
+}
+
+export type EarningCreateWithoutPayoutsInput = {
+  id?: bigint | number
+  publicId?: string
+  status?: string
+  amountPaise?: bigint | number
+  currency?: string
+  adjustmentPaise?: bigint | number
+  adjustmentReason?: string | null
+  approvedAt?: Date | string | null
+  paidAt?: Date | string | null
+  grossPaise?: bigint | number | null
+  commissionRateBp?: number | null
+  commissionPaise?: bigint | number | null
+  netPayablePaise?: bigint | number | null
+  commissionPolicyVersion?: number | null
+  pricedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  job: Prisma.JobCreateNestedOneWithoutEarningsInput
+  worker: Prisma.WorkerProfileCreateNestedOneWithoutEarningsInput
+  holdComplaint?: Prisma.ComplaintCreateNestedOneWithoutHeldEarningsInput
+  payments?: Prisma.PaymentEarningCreateNestedManyWithoutEarningInput
+}
+
+export type EarningUncheckedCreateWithoutPayoutsInput = {
+  id?: bigint | number
+  publicId?: string
+  jobId: bigint | number
+  workerProfileId: bigint | number
+  status?: string
+  amountPaise?: bigint | number
+  currency?: string
+  adjustmentPaise?: bigint | number
+  adjustmentReason?: string | null
+  holdComplaintId?: bigint | number | null
+  approvedAt?: Date | string | null
+  paidAt?: Date | string | null
+  grossPaise?: bigint | number | null
+  commissionRateBp?: number | null
+  commissionPaise?: bigint | number | null
+  netPayablePaise?: bigint | number | null
+  commissionPolicyVersion?: number | null
+  pricedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  payments?: Prisma.PaymentEarningUncheckedCreateNestedManyWithoutEarningInput
+}
+
+export type EarningCreateOrConnectWithoutPayoutsInput = {
+  where: Prisma.EarningWhereUniqueInput
+  create: Prisma.XOR<Prisma.EarningCreateWithoutPayoutsInput, Prisma.EarningUncheckedCreateWithoutPayoutsInput>
+}
+
+export type EarningUpsertWithoutPayoutsInput = {
+  update: Prisma.XOR<Prisma.EarningUpdateWithoutPayoutsInput, Prisma.EarningUncheckedUpdateWithoutPayoutsInput>
+  create: Prisma.XOR<Prisma.EarningCreateWithoutPayoutsInput, Prisma.EarningUncheckedCreateWithoutPayoutsInput>
+  where?: Prisma.EarningWhereInput
+}
+
+export type EarningUpdateToOneWithWhereWithoutPayoutsInput = {
+  where?: Prisma.EarningWhereInput
+  data: Prisma.XOR<Prisma.EarningUpdateWithoutPayoutsInput, Prisma.EarningUncheckedUpdateWithoutPayoutsInput>
+}
+
+export type EarningUpdateWithoutPayoutsInput = {
+  id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  publicId?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  amountPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
+  adjustmentPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  adjustmentReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  grossPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  commissionRateBp?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commissionPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  netPayablePaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  commissionPolicyVersion?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  pricedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  job?: Prisma.JobUpdateOneRequiredWithoutEarningsNestedInput
+  worker?: Prisma.WorkerProfileUpdateOneRequiredWithoutEarningsNestedInput
+  holdComplaint?: Prisma.ComplaintUpdateOneWithoutHeldEarningsNestedInput
+  payments?: Prisma.PaymentEarningUpdateManyWithoutEarningNestedInput
+}
+
+export type EarningUncheckedUpdateWithoutPayoutsInput = {
+  id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  publicId?: Prisma.StringFieldUpdateOperationsInput | string
+  jobId?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  workerProfileId?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  amountPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
+  adjustmentPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  adjustmentReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  holdComplaintId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  grossPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  commissionRateBp?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commissionPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  netPayablePaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  commissionPolicyVersion?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  pricedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  payments?: Prisma.PaymentEarningUncheckedUpdateManyWithoutEarningNestedInput
 }
 
 export type EarningCreateWithoutHoldComplaintInput = {
@@ -992,11 +1349,18 @@ export type EarningCreateWithoutHoldComplaintInput = {
   adjustmentReason?: string | null
   approvedAt?: Date | string | null
   paidAt?: Date | string | null
+  grossPaise?: bigint | number | null
+  commissionRateBp?: number | null
+  commissionPaise?: bigint | number | null
+  netPayablePaise?: bigint | number | null
+  commissionPolicyVersion?: number | null
+  pricedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   job: Prisma.JobCreateNestedOneWithoutEarningsInput
   worker: Prisma.WorkerProfileCreateNestedOneWithoutEarningsInput
   payments?: Prisma.PaymentEarningCreateNestedManyWithoutEarningInput
+  payouts?: Prisma.PayoutCreateNestedManyWithoutEarningInput
 }
 
 export type EarningUncheckedCreateWithoutHoldComplaintInput = {
@@ -1011,9 +1375,16 @@ export type EarningUncheckedCreateWithoutHoldComplaintInput = {
   adjustmentReason?: string | null
   approvedAt?: Date | string | null
   paidAt?: Date | string | null
+  grossPaise?: bigint | number | null
+  commissionRateBp?: number | null
+  commissionPaise?: bigint | number | null
+  netPayablePaise?: bigint | number | null
+  commissionPolicyVersion?: number | null
+  pricedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   payments?: Prisma.PaymentEarningUncheckedCreateNestedManyWithoutEarningInput
+  payouts?: Prisma.PayoutUncheckedCreateNestedManyWithoutEarningInput
 }
 
 export type EarningCreateOrConnectWithoutHoldComplaintInput = {
@@ -1054,6 +1425,12 @@ export type EarningCreateManyWorkerInput = {
   holdComplaintId?: bigint | number | null
   approvedAt?: Date | string | null
   paidAt?: Date | string | null
+  grossPaise?: bigint | number | null
+  commissionRateBp?: number | null
+  commissionPaise?: bigint | number | null
+  netPayablePaise?: bigint | number | null
+  commissionPolicyVersion?: number | null
+  pricedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -1068,11 +1445,18 @@ export type EarningUpdateWithoutWorkerInput = {
   adjustmentReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  grossPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  commissionRateBp?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commissionPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  netPayablePaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  commissionPolicyVersion?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  pricedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   job?: Prisma.JobUpdateOneRequiredWithoutEarningsNestedInput
   holdComplaint?: Prisma.ComplaintUpdateOneWithoutHeldEarningsNestedInput
   payments?: Prisma.PaymentEarningUpdateManyWithoutEarningNestedInput
+  payouts?: Prisma.PayoutUpdateManyWithoutEarningNestedInput
 }
 
 export type EarningUncheckedUpdateWithoutWorkerInput = {
@@ -1087,9 +1471,16 @@ export type EarningUncheckedUpdateWithoutWorkerInput = {
   holdComplaintId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  grossPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  commissionRateBp?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commissionPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  netPayablePaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  commissionPolicyVersion?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  pricedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   payments?: Prisma.PaymentEarningUncheckedUpdateManyWithoutEarningNestedInput
+  payouts?: Prisma.PayoutUncheckedUpdateManyWithoutEarningNestedInput
 }
 
 export type EarningUncheckedUpdateManyWithoutWorkerInput = {
@@ -1104,6 +1495,12 @@ export type EarningUncheckedUpdateManyWithoutWorkerInput = {
   holdComplaintId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  grossPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  commissionRateBp?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commissionPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  netPayablePaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  commissionPolicyVersion?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  pricedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -1120,6 +1517,12 @@ export type EarningCreateManyJobInput = {
   holdComplaintId?: bigint | number | null
   approvedAt?: Date | string | null
   paidAt?: Date | string | null
+  grossPaise?: bigint | number | null
+  commissionRateBp?: number | null
+  commissionPaise?: bigint | number | null
+  netPayablePaise?: bigint | number | null
+  commissionPolicyVersion?: number | null
+  pricedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -1134,11 +1537,18 @@ export type EarningUpdateWithoutJobInput = {
   adjustmentReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  grossPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  commissionRateBp?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commissionPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  netPayablePaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  commissionPolicyVersion?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  pricedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   worker?: Prisma.WorkerProfileUpdateOneRequiredWithoutEarningsNestedInput
   holdComplaint?: Prisma.ComplaintUpdateOneWithoutHeldEarningsNestedInput
   payments?: Prisma.PaymentEarningUpdateManyWithoutEarningNestedInput
+  payouts?: Prisma.PayoutUpdateManyWithoutEarningNestedInput
 }
 
 export type EarningUncheckedUpdateWithoutJobInput = {
@@ -1153,9 +1563,16 @@ export type EarningUncheckedUpdateWithoutJobInput = {
   holdComplaintId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  grossPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  commissionRateBp?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commissionPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  netPayablePaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  commissionPolicyVersion?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  pricedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   payments?: Prisma.PaymentEarningUncheckedUpdateManyWithoutEarningNestedInput
+  payouts?: Prisma.PayoutUncheckedUpdateManyWithoutEarningNestedInput
 }
 
 export type EarningUncheckedUpdateManyWithoutJobInput = {
@@ -1170,6 +1587,12 @@ export type EarningUncheckedUpdateManyWithoutJobInput = {
   holdComplaintId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  grossPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  commissionRateBp?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commissionPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  netPayablePaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  commissionPolicyVersion?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  pricedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -1186,6 +1609,12 @@ export type EarningCreateManyHoldComplaintInput = {
   adjustmentReason?: string | null
   approvedAt?: Date | string | null
   paidAt?: Date | string | null
+  grossPaise?: bigint | number | null
+  commissionRateBp?: number | null
+  commissionPaise?: bigint | number | null
+  netPayablePaise?: bigint | number | null
+  commissionPolicyVersion?: number | null
+  pricedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -1200,11 +1629,18 @@ export type EarningUpdateWithoutHoldComplaintInput = {
   adjustmentReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  grossPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  commissionRateBp?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commissionPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  netPayablePaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  commissionPolicyVersion?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  pricedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   job?: Prisma.JobUpdateOneRequiredWithoutEarningsNestedInput
   worker?: Prisma.WorkerProfileUpdateOneRequiredWithoutEarningsNestedInput
   payments?: Prisma.PaymentEarningUpdateManyWithoutEarningNestedInput
+  payouts?: Prisma.PayoutUpdateManyWithoutEarningNestedInput
 }
 
 export type EarningUncheckedUpdateWithoutHoldComplaintInput = {
@@ -1219,9 +1655,16 @@ export type EarningUncheckedUpdateWithoutHoldComplaintInput = {
   adjustmentReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  grossPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  commissionRateBp?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commissionPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  netPayablePaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  commissionPolicyVersion?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  pricedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   payments?: Prisma.PaymentEarningUncheckedUpdateManyWithoutEarningNestedInput
+  payouts?: Prisma.PayoutUncheckedUpdateManyWithoutEarningNestedInput
 }
 
 export type EarningUncheckedUpdateManyWithoutHoldComplaintInput = {
@@ -1236,6 +1679,12 @@ export type EarningUncheckedUpdateManyWithoutHoldComplaintInput = {
   adjustmentReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  grossPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  commissionRateBp?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commissionPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  netPayablePaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  commissionPolicyVersion?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  pricedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -1247,10 +1696,12 @@ export type EarningUncheckedUpdateManyWithoutHoldComplaintInput = {
 
 export type EarningCountOutputType = {
   payments: number
+  payouts: number
 }
 
 export type EarningCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   payments?: boolean | EarningCountOutputTypeCountPaymentsArgs
+  payouts?: boolean | EarningCountOutputTypeCountPayoutsArgs
 }
 
 /**
@@ -1270,6 +1721,13 @@ export type EarningCountOutputTypeCountPaymentsArgs<ExtArgs extends runtime.Type
   where?: Prisma.PaymentEarningWhereInput
 }
 
+/**
+ * EarningCountOutputType without action
+ */
+export type EarningCountOutputTypeCountPayoutsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PayoutWhereInput
+}
+
 
 export type EarningSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1284,12 +1742,19 @@ export type EarningSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   holdComplaintId?: boolean
   approvedAt?: boolean
   paidAt?: boolean
+  grossPaise?: boolean
+  commissionRateBp?: boolean
+  commissionPaise?: boolean
+  netPayablePaise?: boolean
+  commissionPolicyVersion?: boolean
+  pricedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   job?: boolean | Prisma.JobDefaultArgs<ExtArgs>
   worker?: boolean | Prisma.WorkerProfileDefaultArgs<ExtArgs>
   holdComplaint?: boolean | Prisma.Earning$holdComplaintArgs<ExtArgs>
   payments?: boolean | Prisma.Earning$paymentsArgs<ExtArgs>
+  payouts?: boolean | Prisma.Earning$payoutsArgs<ExtArgs>
   _count?: boolean | Prisma.EarningCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["earning"]>
 
@@ -1308,16 +1773,23 @@ export type EarningSelectScalar = {
   holdComplaintId?: boolean
   approvedAt?: boolean
   paidAt?: boolean
+  grossPaise?: boolean
+  commissionRateBp?: boolean
+  commissionPaise?: boolean
+  netPayablePaise?: boolean
+  commissionPolicyVersion?: boolean
+  pricedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type EarningOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "publicId" | "jobId" | "workerProfileId" | "status" | "amountPaise" | "currency" | "adjustmentPaise" | "adjustmentReason" | "holdComplaintId" | "approvedAt" | "paidAt" | "createdAt" | "updatedAt", ExtArgs["result"]["earning"]>
+export type EarningOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "publicId" | "jobId" | "workerProfileId" | "status" | "amountPaise" | "currency" | "adjustmentPaise" | "adjustmentReason" | "holdComplaintId" | "approvedAt" | "paidAt" | "grossPaise" | "commissionRateBp" | "commissionPaise" | "netPayablePaise" | "commissionPolicyVersion" | "pricedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["earning"]>
 export type EarningInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   job?: boolean | Prisma.JobDefaultArgs<ExtArgs>
   worker?: boolean | Prisma.WorkerProfileDefaultArgs<ExtArgs>
   holdComplaint?: boolean | Prisma.Earning$holdComplaintArgs<ExtArgs>
   payments?: boolean | Prisma.Earning$paymentsArgs<ExtArgs>
+  payouts?: boolean | Prisma.Earning$payoutsArgs<ExtArgs>
   _count?: boolean | Prisma.EarningCountOutputTypeDefaultArgs<ExtArgs>
 }
 
@@ -1328,6 +1800,7 @@ export type $EarningPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     worker: Prisma.$WorkerProfilePayload<ExtArgs>
     holdComplaint: Prisma.$ComplaintPayload<ExtArgs> | null
     payments: Prisma.$PaymentEarningPayload<ExtArgs>[]
+    payouts: Prisma.$PayoutPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: bigint
@@ -1342,6 +1815,12 @@ export type $EarningPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     holdComplaintId: bigint | null
     approvedAt: Date | null
     paidAt: Date | null
+    grossPaise: bigint | null
+    commissionRateBp: number | null
+    commissionPaise: bigint | null
+    netPayablePaise: bigint | null
+    commissionPolicyVersion: number | null
+    pricedAt: Date | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["earning"]>
@@ -1688,6 +2167,7 @@ export interface Prisma__EarningClient<T, Null = never, ExtArgs extends runtime.
   worker<T extends Prisma.WorkerProfileDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.WorkerProfileDefaultArgs<ExtArgs>>): Prisma.Prisma__WorkerProfileClient<runtime.Types.Result.GetResult<Prisma.$WorkerProfilePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   holdComplaint<T extends Prisma.Earning$holdComplaintArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Earning$holdComplaintArgs<ExtArgs>>): Prisma.Prisma__ComplaintClient<runtime.Types.Result.GetResult<Prisma.$ComplaintPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   payments<T extends Prisma.Earning$paymentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Earning$paymentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PaymentEarningPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  payouts<T extends Prisma.Earning$payoutsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Earning$payoutsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PayoutPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1729,6 +2209,12 @@ export interface EarningFieldRefs {
   readonly holdComplaintId: Prisma.FieldRef<"Earning", 'BigInt'>
   readonly approvedAt: Prisma.FieldRef<"Earning", 'DateTime'>
   readonly paidAt: Prisma.FieldRef<"Earning", 'DateTime'>
+  readonly grossPaise: Prisma.FieldRef<"Earning", 'BigInt'>
+  readonly commissionRateBp: Prisma.FieldRef<"Earning", 'Int'>
+  readonly commissionPaise: Prisma.FieldRef<"Earning", 'BigInt'>
+  readonly netPayablePaise: Prisma.FieldRef<"Earning", 'BigInt'>
+  readonly commissionPolicyVersion: Prisma.FieldRef<"Earning", 'Int'>
+  readonly pricedAt: Prisma.FieldRef<"Earning", 'DateTime'>
   readonly createdAt: Prisma.FieldRef<"Earning", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Earning", 'DateTime'>
 }
@@ -2119,6 +2605,30 @@ export type Earning$paymentsArgs<ExtArgs extends runtime.Types.Extensions.Intern
   take?: number
   skip?: number
   distinct?: Prisma.PaymentEarningScalarFieldEnum | Prisma.PaymentEarningScalarFieldEnum[]
+}
+
+/**
+ * Earning.payouts
+ */
+export type Earning$payoutsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Payout
+   */
+  select?: Prisma.PayoutSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Payout
+   */
+  omit?: Prisma.PayoutOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PayoutInclude<ExtArgs> | null
+  where?: Prisma.PayoutWhereInput
+  orderBy?: Prisma.PayoutOrderByWithRelationInput | Prisma.PayoutOrderByWithRelationInput[]
+  cursor?: Prisma.PayoutWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PayoutScalarFieldEnum | Prisma.PayoutScalarFieldEnum[]
 }
 
 /**

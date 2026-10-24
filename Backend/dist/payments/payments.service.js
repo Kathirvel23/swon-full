@@ -8,10 +8,12 @@ var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
 import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { ApiError } from '../common/api-error.js';
 import { withIdempotency } from '../common/idempotency.js';
 import { DispatcherService } from '../notifications/dispatcher.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { assertAllocationInvariant, COMMISSION_POLICY_KEY, resolveCommissionPolicy, splitGross, } from './commission.js';
 import { assertEarningAction, computeEarningAmount, reconciles } from './payments.domain.js';
 const decodeSkip = (cursor) => {
     if (!cursor)
@@ -24,12 +26,18 @@ const decodeSkip = (cursor) => {
 let PaymentsService = class PaymentsService {
     prisma;
     dispatcher;
-    constructor(prisma, dispatcher) {
+    config;
+    constructor(prisma, dispatcher, config) {
         this.prisma = prisma;
         this.dispatcher = dispatcher;
+        this.config = config;
     }
     idem() {
         return this.prisma.idempotencyKey;
+    }
+    async currentPolicy() {
+        const row = await this.prisma.platformConfig.findUnique({ where: { key: COMMISSION_POLICY_KEY } });
+        return resolveCommissionPolicy(row?.valueJson ?? null, row?.version ?? 0);
     }
     async jobLite(jobId) {
         const job = await this.prisma.job.findUnique({ where: { id: jobId } });
@@ -134,6 +142,9 @@ let PaymentsService = class PaymentsService {
         };
     }
     async approve(accountId, body, idempotencyKey) {
+        if (body.earningIds.length === 0) {
+            throw new ApiError('VALIDATION_FAILED', 'earningIds must not be empty');
+        }
         return withIdempotency(this.idem(), {
             key: idempotencyKey,
             route: 'POST /earnings/approve',
@@ -219,6 +230,13 @@ let PaymentsService = class PaymentsService {
                 if (!reconciles(locked, BigInt(body.totalPaise), body.currency, job.currency)) {
                     throw new ApiError('AMOUNT_MISMATCH', `Payment total does not match the locked earnings — expected ${locked.reduce((a, b) => a + b, 0n)} ${job.currency} paise`);
                 }
+                const policy = await this.currentPolicy();
+                const allocations = earnings.map((e, i) => {
+                    const rateBp = e.commissionRateBp ?? policy.rateBp;
+                    const split = splitGross(locked[i], rateBp);
+                    return { earningId: e.id, rateBp, ...split };
+                });
+                const totals = assertAllocationInvariant(allocations);
                 const now = body.paidAt ? new Date(body.paidAt) : new Date();
                 const tx = await this.prisma.$transaction(async (db) => {
                     const fresh = await db.earning.findMany({
@@ -230,9 +248,14 @@ let PaymentsService = class PaymentsService {
                     }
                     const payment = await db.paymentTransaction.create({
                         data: {
+                            kind: 'MANUAL_SETTLEMENT',
                             status: 'PAID',
                             reference: body.reference,
-                            amountPaise: BigInt(body.totalPaise),
+                            amountPaise: totals.grossPaise,
+                            grossPaise: totals.grossPaise,
+                            commissionPaise: totals.commissionPaise,
+                            gatewayFeePaise: 0n,
+                            taxPaise: 0n,
                             currency: body.currency,
                             paidAt: now,
                             evidenceStorageKey: body.evidenceUploadTicket ?? null,
@@ -240,10 +263,13 @@ let PaymentsService = class PaymentsService {
                         },
                     });
                     await db.paymentEarning.createMany({
-                        data: earnings.map((e, i) => ({
+                        data: allocations.map((a) => ({
                             paymentTransactionId: payment.id,
-                            earningId: e.id,
-                            amountPaise: locked[i],
+                            earningId: a.earningId,
+                            amountPaise: a.netPaise,
+                            grossPaise: a.grossPaise,
+                            commissionPaise: a.commissionPaise,
+                            netPaise: a.netPaise,
                         })),
                     });
                     await db.earning.updateMany({
@@ -299,6 +325,7 @@ let PaymentsService = class PaymentsService {
         const earnings = await this.prisma.earning.findMany({ where: { jobId, status: 'PENDING' } });
         if (earnings.length === 0)
             return { eligible: 0, cancelled: 0 };
+        const policy = await this.currentPolicy();
         const minutes = await this.approvedMinutes([jobId]);
         const approvedDays = await this.prisma.attendanceRecord.groupBy({
             by: ['workerProfileId'],
@@ -308,6 +335,7 @@ let PaymentsService = class PaymentsService {
         const daysByWorker = new Map(approvedDays.map((r) => [r.workerProfileId.toString(), r._count._all]));
         let eligible = 0;
         let cancelled = 0;
+        const pricedAt = new Date();
         for (const e of earnings) {
             const approvedMinutes = minutes.get(`${jobId}:${e.workerProfileId}`) ?? 0;
             const days = daysByWorker.get(e.workerProfileId.toString()) ?? 0;
@@ -318,25 +346,101 @@ let PaymentsService = class PaymentsService {
             if (amount <= 0n) {
                 await this.prisma.earning.update({
                     where: { id: e.id },
-                    data: { status: 'CANCELLED', adjustmentReason: 'No approved attendance' },
+                    data: {
+                        status: 'CANCELLED',
+                        amountPaise: 0n,
+                        grossPaise: 0n,
+                        commissionPaise: 0n,
+                        netPayablePaise: 0n,
+                        commissionRateBp: policy.rateBp,
+                        commissionPolicyVersion: policy.policyVersion,
+                        pricedAt,
+                        adjustmentReason: 'No approved attendance',
+                    },
                 });
                 cancelled += 1;
             }
             else {
+                const alloc = splitGross(amount, policy.rateBp);
                 await this.prisma.earning.update({
                     where: { id: e.id },
-                    data: { status: 'ELIGIBLE', amountPaise: amount },
+                    data: {
+                        status: 'ELIGIBLE',
+                        amountPaise: alloc.grossPaise,
+                        grossPaise: alloc.grossPaise,
+                        commissionRateBp: policy.rateBp,
+                        commissionPaise: alloc.commissionPaise,
+                        netPayablePaise: alloc.netPaise,
+                        commissionPolicyVersion: policy.policyVersion,
+                        pricedAt,
+                    },
                 });
                 eligible += 1;
             }
         }
         return { eligible, cancelled };
     }
+    async repriceEarningForWorker(jobId, workerProfileId) {
+        const earning = await this.prisma.earning.findUnique({
+            where: { jobId_workerProfileId: { jobId, workerProfileId } },
+        });
+        if (!earning)
+            return;
+        if (earning.status !== 'ELIGIBLE')
+            return;
+        const job = await this.jobLite(jobId);
+        const minutes = (await this.approvedMinutes([jobId], [workerProfileId])).get(`${jobId}:${workerProfileId}`) ?? 0;
+        const approvedDays = await this.prisma.attendanceRecord.count({
+            where: { jobId, workerProfileId, status: 'APPROVED' },
+        });
+        const gross = computeEarningAmount(job.payType, job.payAmountPaise, {
+            approvedDays,
+            approvedMinutes: minutes,
+        });
+        const rateBp = earning.commissionRateBp ?? (await this.currentPolicy()).rateBp;
+        const alloc = gross > 0n ? splitGross(gross, rateBp) : { grossPaise: 0n, commissionPaise: 0n, netPaise: 0n };
+        const before = {
+            status: earning.status,
+            amountPaise: earning.amountPaise.toString(),
+            commissionPaise: earning.commissionPaise?.toString() ?? null,
+            netPayablePaise: earning.netPayablePaise?.toString() ?? null,
+        };
+        await this.prisma.earning.update({
+            where: { id: earning.id },
+            data: gross > 0n
+                ? {
+                    amountPaise: alloc.grossPaise,
+                    grossPaise: alloc.grossPaise,
+                    commissionPaise: alloc.commissionPaise,
+                    netPayablePaise: alloc.netPaise,
+                    commissionRateBp: rateBp,
+                    pricedAt: new Date(),
+                }
+                : { status: 'CANCELLED', amountPaise: 0n, grossPaise: 0n, commissionPaise: 0n, netPayablePaise: 0n, pricedAt: new Date() },
+        });
+        await this.prisma.auditLog.create({
+            data: {
+                actorRole: 'SYSTEM',
+                action: 'EARNING_REPRICED',
+                entityType: 'EARNING',
+                entityPublicId: earning.publicId,
+                beforeJson: before,
+                afterJson: {
+                    status: gross > 0n ? 'ELIGIBLE' : 'CANCELLED',
+                    amountPaise: alloc.grossPaise.toString(),
+                    commissionPaise: alloc.commissionPaise.toString(),
+                    netPayablePaise: alloc.netPaise.toString(),
+                    commissionRateBp: rateBp,
+                },
+            },
+        });
+    }
 };
 PaymentsService = __decorate([
     Injectable(),
     __metadata("design:paramtypes", [PrismaService,
-        DispatcherService])
+        DispatcherService,
+        ConfigService])
 ], PaymentsService);
 export { PaymentsService };
 //# sourceMappingURL=payments.service.js.map

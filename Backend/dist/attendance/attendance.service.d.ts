@@ -1,12 +1,14 @@
 import { OnModuleInit } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { DispatcherService } from '../notifications/dispatcher.service.js';
+import { PaymentsService } from '../payments/payments.service.js';
 import type { AttendanceCheck, AttendanceTokenDto, CorrectAttendance } from '@workbridge/contracts';
 export declare class AttendanceService implements OnModuleInit {
     private readonly prisma;
     private readonly dispatcher;
+    private readonly payments;
     private timer?;
-    constructor(prisma: PrismaService, dispatcher: DispatcherService);
+    constructor(prisma: PrismaService, dispatcher: DispatcherService, payments: PaymentsService);
     onModuleInit(): void;
     private sign;
     private verify;

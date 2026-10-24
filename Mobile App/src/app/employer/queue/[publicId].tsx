@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -21,7 +21,7 @@ import {
   TypeScale,
   statusColors,
 } from '@/constants/theme';
-import { en } from '@/i18n/strings';
+import { activeMessages as en, useT } from '@/i18n';
 import { showAlert } from '@/lib/alert';
 
 /**
@@ -45,6 +45,7 @@ function toneFor(status: string): Tone {
 
 /** V3 status tag — single label + colour pair from the theme status map. */
 function ToneTag({ status, label }: { status: string; label: string }) {
+  useT();
   const tone = toneFor(status);
   return (
     <View
@@ -74,6 +75,7 @@ function pastelBorder(hex: string): string {
 
 /** Initials disc on the prototype's teal gradient (.w-card .avatar). */
 function GradientAvatar({ name }: { name: string }) {
+  useT();
   const initials = name
     .trim()
     .split(/\s+/)
@@ -96,6 +98,7 @@ function GradientAvatar({ name }: { name: string }) {
 
 /** Prototype inline `.kyc` — green bold check when verified, amber pending. */
 function KycIndicator({ verified }: { verified: boolean }) {
+  useT();
   return (
     <View
       accessibilityLabel={verified ? 'KYC verified' : 'KYC pending'}
@@ -115,6 +118,7 @@ function KycIndicator({ verified }: { verified: boolean }) {
 
 /** Prototype `.wc-stat` — canvas box, bold value + muted label at 11.5. */
 function StatBox({ value, label }: { value: string; label: string }) {
+  useT();
   return (
     <View style={s.stat}>
       <Text style={s.statValue}>{value}</Text>
@@ -125,6 +129,7 @@ function StatBox({ value, label }: { value: string; label: string }) {
 
 /** Prototype `.conflict` — soft red row derived from statusColors('REJECTED'). */
 function ConflictRow({ message }: { message: string }) {
+  useT();
   const tone = statusColors('REJECTED');
   return (
     <View
@@ -139,6 +144,7 @@ function ConflictRow({ message }: { message: string }) {
 }
 
 export default function EmployerQueueScreen() {
+  useT();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { publicId } = useLocalSearchParams<{ publicId: string }>();
@@ -170,22 +176,35 @@ export default function EmployerQueueScreen() {
     await queryClient.invalidateQueries({ queryKey: ['job', publicId] });
   };
 
+  /** One decision in flight at a time (P1 duplicate-decisions fix): the
+   *  mutation's isPending disables every Hire/Reject/modifier button and the
+   *  handler early-returns, so a double-tap can't fire two POSTs. */
+  const decision = useMutation({
+    mutationFn: ({
+      applicationId,
+      action,
+      extra,
+    }: {
+      applicationId: string;
+      action: DecisionAction;
+      extra?: { note?: string; reason?: string };
+    }) => applicationsApi.decide(applicationId, action, idemKey(`dec-${action}`), extra),
+    onSuccess: () => refresh(),
+    onError: (e: unknown) => {
+      if (e instanceof AppError && e.code === 'KYC_REQUIRED') {
+        showAlert(en.apps.hire, errorMessage(e), [
+          { text: en.common.cancel, style: 'cancel' },
+          { text: en.kyc.title, onPress: () => router.push('/verify') },
+        ]);
+        return;
+      }
+      showAlert(en.apps.decided, errorMessage(e));
+    },
+  });
+
   const decide = (applicationId: string, action: DecisionAction, extra?: { note?: string; reason?: string }) => {
-    void applicationsApi
-      .decide(applicationId, action, idemKey(`dec-${action}`), extra)
-      .then(async () => {
-        await refresh();
-      })
-      .catch((e: unknown) => {
-        if (e instanceof AppError && e.code === 'KYC_REQUIRED') {
-          showAlert(en.apps.hire, errorMessage(e), [
-            { text: en.common.cancel, style: 'cancel' },
-            { text: en.kyc.title, onPress: () => router.push('/verify') },
-          ]);
-          return;
-        }
-        showAlert(en.apps.decided, errorMessage(e));
-      });
+    if (decision.isPending) return; // one decision in flight — ignore double-taps
+    decision.mutate({ applicationId, action, extra });
   };
 
   const confirmRelease = (applicationId: string) => {
@@ -216,7 +235,12 @@ export default function EmployerQueueScreen() {
               />
               <View style={s.actions}>
                 <View style={s.grow}>
-                  <Button label={en.apps.release} variant="primary" onPress={() => confirmRelease(appId)} />
+                  <Button
+                    label={en.apps.release}
+                    variant="primary"
+                    disabled={decision.isPending}
+                    onPress={() => confirmRelease(appId)}
+                  />
                 </View>
                 <View style={s.grow}>
                   <Button label={en.common.cancel} variant="secondary" onPress={() => setReleaseFor(null)} />
@@ -247,7 +271,12 @@ export default function EmployerQueueScreen() {
     const reject = buttons.find((b) => b.variant === 'danger');
     const render = (b: (typeof buttons)[number], style: object) => (
       <View key={b.action} style={style}>
-        <Button label={b.label} variant={b.variant} onPress={() => decide(appId, b.action)} />
+        <Button
+          label={b.label}
+          variant={b.variant}
+          disabled={decision.isPending}
+          onPress={() => decide(appId, b.action)}
+        />
       </View>
     );
     return (

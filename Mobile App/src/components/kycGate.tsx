@@ -8,7 +8,7 @@ import { Sheet } from '@/components/feedback';
 import { Button } from '@/components/screen';
 import { StatusChip } from '@/components/ui';
 import { Colors, Fonts, Radius, Spacing, TypeScale } from '@/constants/theme';
-import { en } from '@/i18n/strings';
+import { activeMessages as en, useT } from '@/i18n';
 
 /**
  * KYC action gate (M5): apply / FlashMatch-accept live behind the backend's
@@ -115,6 +115,7 @@ export function KycGateSheet({
   onDismiss: () => void;
   onStartVerify: () => void;
 }) {
+  useT();
   const copy = en.kycGate;
   const title =
     variant === 'pending'

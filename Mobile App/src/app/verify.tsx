@@ -12,7 +12,7 @@ import { kycApi, type KycDocType, type KycIdType, type KycSubmission } from '@/a
 import { AttentionBanner, WhiteWingBadge } from '@/components/marketplace';
 import { Button, Screen } from '@/components/screen';
 import { Colors, Elevation, Fonts, Radius, Spacing, TypeScale } from '@/constants/theme';
-import { en } from '@/i18n/strings';
+import { activeMessages as en, useT } from '@/i18n';
 
 /**
  * Wave 2 (M5): identity verification — start form (consent + ID), document
@@ -37,6 +37,7 @@ const STATUS_TONE: Record<string, { tone: 'blue' | 'amber' | 'green' | 'coral'; 
 type FormValues = { idNumber: string; consent: boolean };
 
 export default function VerifyScreen() {
+  useT();
   const router = useRouter();
   const queryClient = useQueryClient();
   const kyc = useQuery({ queryKey: ['kyc'], queryFn: kycApi.active, retry: 1 });

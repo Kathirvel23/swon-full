@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { Injectable } from '@nestjs/common';
@@ -12,6 +12,7 @@ import type {
   SkillsInput,
   WorkerProfileDto,
   WorkerProfilePatch,
+  WorkerWorkType,
 } from '@workbridge/contracts';
 
 import { ApiError } from '../common/api-error.js';
@@ -39,6 +40,7 @@ export class ProfilesService {
         },
         employerProfile: { include: { area: { select: { publicId: true, name: true } } } },
         notificationPref: true,
+        kycSubmissions: { orderBy: { createdAt: 'desc' }, take: 1, select: { status: true } },
       },
     });
     if (!account) throw new ApiError('NOT_FOUND', 'Account not found');
@@ -55,6 +57,7 @@ export class ProfilesService {
           bio: account.workerProfile.bio,
           experienceYears: account.workerProfile.experienceYears,
           openToWork: account.workerProfile.openToWork,
+          workType: (account.workerProfile.workType as WorkerWorkType | null) ?? null,
           skills: account.workerProfile.skills.map((ws) => ({
             skillId: ws.skill.publicId,
             name: ws.skill.name,
@@ -64,7 +67,7 @@ export class ProfilesService {
           ratingsCount: account.workerProfile.ratingsCount,
           jobsDoneCount: account.workerProfile.jobsDoneCount,
           profileCompletePct: account.workerProfile.profileCompletePct,
-          kycBadge: false, // flipped by H3 decision flow
+          kycBadge: account.kycSubmissions[0]?.status === 'VERIFIED', // H3: latest KYC decision
           availability: account.workerProfile.availability.map((slot) => ({
             publicId: slot.publicId,
             date: slot.workDate.toISOString().slice(0, 10),
@@ -124,16 +127,30 @@ export class ProfilesService {
 
     if (input.role === 'worker') {
       const areaId = input.areaId ? await this.resolveAreaId(input.areaId) : null;
-      await this.prisma.workerProfile.create({
+      const workerProfile = await this.prisma.workerProfile.create({
         data: {
           accountId: account.id,
           fullName: input.fullName,
           city: input.city ?? null,
           areaId,
           bio: input.bio ?? null,
-          experienceYears: input.experienceYears ?? null,
+          workType: input.workType ?? null,
         },
       });
+      // Field of work — attach up to 3 catalog skills chosen at onboarding.
+      if (input.skills && input.skills.length > 0) {
+        const skills = await this.prisma.skill.findMany({
+          where: { publicId: { in: input.skills } },
+        });
+        const byPublicId = new Map(skills.map((s) => [s.publicId, s.id]));
+        for (const publicId of input.skills) {
+          const skillId = byPublicId.get(publicId);
+          if (!skillId) throw new ApiError('NOT_FOUND', 'Skill not found');
+          await this.prisma.workerSkill.create({
+            data: { workerProfileId: workerProfile.id, skillId },
+          });
+        }
+      }
     } else {
       const areaId = await this.resolveAreaId(input.areaId);
       await this.prisma.employerProfile.create({
@@ -186,6 +203,7 @@ export class ProfilesService {
         ...(areaId !== undefined ? { areaId } : {}),
         ...(patch.experienceYears !== undefined ? { experienceYears: patch.experienceYears } : {}),
         ...(patch.openToWork !== undefined ? { openToWork: patch.openToWork } : {}),
+        ...(patch.workType !== undefined ? { workType: patch.workType } : {}),
       },
     });
     await this.recomputeWorkerPct(accountId);
@@ -346,6 +364,102 @@ export class ProfilesService {
       where: { id: p.id },
       data: { profileCompletePct: pct },
     });
+  }
+
+  // ------------------------------------------------ self-serve deletion
+  /**
+   * "Delete my account" (Play Store requirement, 2026-10-23).
+   *
+   * Deliberately NOT a physical row delete: earnings, attendance and payment
+   * history are retained for accounting/legal reasons, and the FK graph is
+   * RESTRICT. Instead the account is anonymised, its images are erased from
+   * disk, every session is revoked, push tokens are dropped and the phone is
+   * tombstoned (kept reserved so deletion can never be used to shed a
+   * sanction). Idempotent: a second call reports success without side effects.
+   */
+  async deleteMyAccount(
+    accountId: bigint,
+  ): Promise<{ deleted: true; alreadyDeleted: boolean; removedFiles: number }> {
+    const account = await this.prisma.account.findUnique({
+      where: { id: accountId },
+      select: {
+        id: true,
+        publicId: true,
+        phone: true,
+        role: true,
+        status: true,
+        workerProfile: { select: { photoStorageKey: true } },
+        kycSubmissions: { select: { documents: { select: { storageKey: true } } } },
+      },
+    });
+    if (!account) throw new ApiError('NOT_FOUND', 'Account not found');
+    if (account.role === 'admin') {
+      throw new ApiError('FORBIDDEN', 'Admin accounts cannot be self-deleted');
+    }
+    if (account.status === 'CLOSED' && account.phone.startsWith('deleted+')) {
+      return { deleted: true, alreadyDeleted: true, removedFiles: 0 };
+    }
+
+    const keys = [
+      account.workerProfile?.photoStorageKey ?? '',
+      ...account.kycSubmissions.flatMap((sub) => sub.documents.map((doc) => doc.storageKey)),
+    ].filter((key) => key.length > 0);
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.session.updateMany({
+        where: { accountId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+      await tx.pushToken.deleteMany({ where: { accountId } });
+      await tx.workerProfile.updateMany({
+        where: { accountId },
+        data: {
+          fullName: 'Deleted user',
+          photoStorageKey: null,
+          city: null,
+          areaId: null,
+          bio: null,
+          openToWork: false,
+          recipientRef: null,
+        },
+      });
+      await tx.employerProfile.updateMany({
+        where: { accountId },
+        data: {
+          orgName: 'Deleted account',
+          contactName: 'Deleted user',
+          addressLine: '',
+          panRef: null,
+          gstin: null,
+        },
+      });
+      await tx.account.update({
+        where: { id: accountId },
+        data: { status: 'CLOSED', closedAt: new Date(), phone: `deleted+${account.publicId}@swon.invalid`, lastLoginAt: null },
+      });
+      await tx.auditLog.create({
+        data: {
+          actorAccountId: accountId,
+          actorRole: (account.role ?? 'worker').toUpperCase(),
+          action: 'ACCOUNT_DELETED_SELF',
+          entityType: 'ACCOUNT',
+          entityPublicId: account.publicId,
+          beforeJson: { status: account.status, role: account.role, documents: keys.length },
+          afterJson: { status: 'CLOSED', anonymised: true, sessionsRevoked: true, phoneReserved: true },
+        },
+      });
+    });
+
+    // The images themselves are the sensitive PII — erase them from disk.
+    const dir = process.env.UPLOAD_DIR ?? join(process.cwd(), 'uploads');
+    let removed = 0;
+    for (const key of keys) {
+      await unlink(join(dir, key)).then(
+        () => { removed += 1; },
+        () => undefined,
+      );
+    }
+    return { deleted: true, alreadyDeleted: false, removedFiles: removed };
   }
 }
 

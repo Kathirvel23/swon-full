@@ -14,7 +14,7 @@ import { Skeleton, SkeletonLines } from '@/components/motion';
 import { Button, Screen } from '@/components/screen';
 import { Avatar, StatusChip } from '@/components/ui';
 import { Colors, Elevation, Fonts, Gradients, Radius, Spacing, TypeScale, statusColors } from '@/constants/theme';
-import { en } from '@/i18n/strings';
+import { activeMessages as en, useT } from '@/i18n';
 import { showAlert } from '@/lib/alert';
 
 /**
@@ -90,6 +90,7 @@ function EarningRowLine({ item, onPress }: { item: JobEarning; onPress?: () => v
 }
 
 export default function HostPaymentsScreen() {
+  useT();
   const router = useRouter();
   const queryClient = useQueryClient();
   const mine = useQuery({ queryKey: ['jobs-mine'], queryFn: jobsApi.mine, retry: 1 });

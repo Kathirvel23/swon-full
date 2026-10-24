@@ -39,7 +39,10 @@ export type OnboardWorkerInput = {
   city?: string;
   areaId?: string;
   bio?: string;
-  experienceYears?: number;
+  /** Field of work — up to 3 catalog skill publicIds chosen at onboarding. */
+  skills?: string[];
+  /** Engagement preference — mutually exclusive. */
+  workType?: 'DAILY' | 'CONTRACT';
 };
 
 export type OnboardEmployerInput = {
@@ -63,6 +66,7 @@ export type WorkerProfileDto = {
   bio?: string | null;
   experienceYears?: number | null;
   openToWork: boolean;
+  workType?: 'DAILY' | 'CONTRACT' | null;
   skills: { skillId: string; name: string; yearsHint?: number | null }[];
   avgRatingMilli: number;
   ratingsCount: number;
@@ -101,6 +105,7 @@ export type WorkerProfilePatch = {
   areaId?: string;
   experienceYears?: number;
   openToWork?: boolean;
+  workType?: 'DAILY' | 'CONTRACT';
 };
 
 export type OrgPatch = {
@@ -117,7 +122,13 @@ export type OrgPatch = {
 export type AvailabilitySlotInput = { date: string; fromTime: string; toTime: string; areaId?: string };
 
 export type CatalogArea = { publicId: string; city: string; name: string; nameTa?: string | null };
-export type CatalogSkill = { publicId: string; name: string; code: string };
+export type CatalogSkill = {
+  publicId: string;
+  name: string;
+  code: string;
+  categoryId?: string | null;
+  categoryName?: string | null;
+};
 export type Catalog = { areas: CatalogArea[]; skills: CatalogSkill[]; categories: { publicId: string; code: string; name: string }[] };
 
 
@@ -126,6 +137,13 @@ export const authApi = {
     api.post<OtpRequestResult>('/auth/otp/request', { phone }),
   verifyOtp: (challengeId: string, code: string): Promise<OtpVerifyResult> =>
     api.post<OtpVerifyResult>('/auth/otp/verify', { challengeId, code }),
+  /**
+   * MSG91 widget login: exchange the widget access-token for a WorkBridge token
+   * pair. The server validates the token with MSG91 first — the response shape
+   * is identical to verifyOtp, so callers use the same session handling.
+   */
+  verifyMsg91: (accessToken: string): Promise<OtpVerifyResult> =>
+    api.post<OtpVerifyResult>('/auth/msg91/verify', { accessToken }),
   logout: (refreshToken: string): Promise<{ ok: boolean }> =>
     api.post<{ ok: boolean }>('/auth/logout', { refreshToken }),
   sessions: (): Promise<{ sessions: unknown[] }> =>

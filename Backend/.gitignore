@@ -3,3 +3,9 @@ node_modules
 .env
 
 /generated/prisma
+
+# Local uploads, stray dev artifacts — never commit (files may contain PII)
+/uploads/
+admin_phone.txt
+q.sql
+*.tsbuildinfo

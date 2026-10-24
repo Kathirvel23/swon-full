@@ -121,10 +121,22 @@ describe('Wave 1 auth integration (e2e, real DB)', () => {
         areaId,
         bio: 'Event setup',
         experienceYears: 3,
+        workType: 'DAILY',
       })
       .expect(201);
     expect(onboard.body.data.account.role).toBe('worker');
     expect(onboard.body.data.account.status).toBe('ACTIVE');
+    // work type chosen on the minimal profile persists and reads back (M0)
+    expect(onboard.body.data.workerProfile.workType).toBe('DAILY');
+
+    // catalog exposes the category so the picker can group field-of-work options
+    expect(catalog.body.data.skills[0]).toHaveProperty('categoryName');
+
+    const me = await http()
+      .get('/api/v1/me')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+    expect(me.body.data.workerProfile.workType).toBe('DAILY');
 
     const skills = await http()
       .put('/api/v1/me/skills')

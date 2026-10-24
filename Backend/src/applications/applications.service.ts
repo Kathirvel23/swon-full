@@ -26,6 +26,9 @@ import type {
 } from '@workbridge/contracts';
 import type { CrewMemberDto, CrewRosterQuery, CrewRosterSummary } from '@workbridge/contracts';
 
+/** Job statuses in which a crew seat still occupies the worker's calendar (§16/§17). */
+const ACTIVE_JOB_STATUSES = ['OPEN', 'HIRING', 'FILLED', 'IN_PROGRESS'];
+
 /**
  * H6 Application Queue & Hiring + H7 Crew roster (M2 machine A0–A10).
  *
@@ -126,7 +129,12 @@ export class ApplicationsService {
     job: { id: bigint; startsOn: Date; endsOn: Date },
   ): Promise<void> {
     const rows = await db.crewMember.findMany({
-      where: { workerProfileId, status: 'ACTIVE', jobId: { not: job.id } },
+      where: {
+        workerProfileId,
+        status: 'ACTIVE',
+        jobId: { not: job.id },
+        job: { status: { in: ACTIVE_JOB_STATUSES } },
+      },
       select: { job: { select: { startsOn: true, endsOn: true, title: true } } },
     });
     const s = isoDate(job.startsOn);
@@ -500,7 +508,12 @@ export class ApplicationsService {
     const workerIds = page.map((r) => r.workerProfile.id);
     const overlapping = workerIds.length
       ? await this.prisma.crewMember.findMany({
-          where: { workerProfileId: { in: workerIds }, status: 'ACTIVE', jobId: { not: job.id } },
+          where: {
+            workerProfileId: { in: workerIds },
+            status: 'ACTIVE',
+            jobId: { not: job.id },
+            job: { status: { in: ACTIVE_JOB_STATUSES } },
+          },
           select: { workerProfileId: true, job: { select: { startsOn: true, endsOn: true } } },
         })
       : [];

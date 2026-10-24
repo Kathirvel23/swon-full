@@ -8,10 +8,11 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { errorMessage } from '@/api/client';
 import { authApi, type OrgPatch } from '@/api/auth';
 import { ProgressRing, WhiteWingBadge } from '@/components/marketplace';
+import { Sheet } from '@/components/feedback';
 import { Button, Card, Screen } from '@/components/screen';
 import { Chip, TextField } from '@/components/ui';
 import { Colors, Elevation, Fonts, Gradients, Radius, Spacing, TypeScale } from '@/constants/theme';
-import { en } from '@/i18n/strings';
+import { activeMessages as en, LOCALES, useT } from '@/i18n';
 import { useSession } from '@/store/session';
 
 /**
@@ -28,16 +29,6 @@ const PAN_RE = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
 const ORG_TYPES: NonNullable<OrgPatch['orgType']>[] = ['INDIVIDUAL', 'FIRM', 'COMPANY', 'GOVT', 'NGO'];
 
 /** V3 list-row labels (no i18n keys yet — same stance as the host home). */
-const ROW_PROFILE = 'Company profile';
-const ROW_PROFILE_SUB = 'Photos, trade, service areas';
-const ROW_PAYMENTS = 'Payment records';
-const ROW_NOTIFICATIONS = 'Notifications';
-const ROW_NOTIFICATIONS_SUB = 'Push, SMS & quiet hours';
-const KYC_VERIFIED = 'Org KYC verified';
-const TRUST_LABEL = '★ TRUSTSCORE';
-const BAR_KYC = 'KYC';
-const BAR_PROFILE = 'Profile';
-const BAR_RATING = 'Rating';
 
 type SessionRow = {
   publicId: string;
@@ -55,6 +46,7 @@ const shortAgent = (ua?: string | null): string => {
 
 /** `.block-title` — 26px tinted tile + display label. */
 function BlockTitle({ icon, children }: { icon: keyof typeof Ionicons.glyphMap; children: string }) {
+  useT();
   return (
     <View style={s.blockTitle}>
       <View style={s.btIcon}>
@@ -112,6 +104,7 @@ function SettingsRow({
 
 /** `.bars` — label · track · value (teal gradient fill). */
 function Bar({ label, value }: { label: string; value: number }) {
+  useT();
   const pct = Math.max(0, Math.min(100, Math.round(value)));
   return (
     <View accessibilityLabel={`${label} ${pct}`} style={s.barRow}>
@@ -130,6 +123,7 @@ function Bar({ label, value }: { label: string; value: number }) {
 }
 
 export default function EmployerProfileScreen() {
+  const { t, locale, setLocale } = useT();
   const router = useRouter();
   const queryClient = useQueryClient();
   const session = useSession();
@@ -139,6 +133,7 @@ export default function EmployerProfileScreen() {
   const sessions = useQuery({ queryKey: ['sessions'], queryFn: authApi.sessions, retry: 1 });
 
   const [formOpen, setFormOpen] = useState(true);
+  const [languageOpen, setLanguageOpen] = useState(false);
   const [orgName, setOrgName] = useState<string | null>(null);
   const [orgType, setOrgType] = useState<NonNullable<OrgPatch['orgType']> | null>(null);
   const [contactName, setContactName] = useState<string | null>(null);
@@ -254,7 +249,7 @@ export default function EmployerProfileScreen() {
               color={verified ? Colors.light.success : Colors.light.warning}
             />
             <Text numberOfLines={1} style={[s.kycText, verified ? null : s.kycPending]}>
-              {verified ? KYC_VERIFIED : `Org KYC ${org?.verificationStatus ?? '—'}`}
+              {verified ? t.profileUi.orgKycVerified : t.profileUi.orgKycOf(org?.verificationStatus ?? '—')}
             </Text>
           </View>
         </View>
@@ -266,7 +261,7 @@ export default function EmployerProfileScreen() {
           <ProgressRing percent={ratingsCount > 0 ? (rating / 5) * 100 : pct} size={104} stroke={9} color={Colors.light.primary}>
             <View style={s.trustInner}>
               <Text style={s.trustNum}>{ratingsCount > 0 ? rating.toFixed(1) : `${pct}%`}</Text>
-              <Text style={s.trustLabel}>{ratingsCount > 0 ? TRUST_LABEL : BAR_PROFILE.toUpperCase()}</Text>
+              <Text style={s.trustLabel}>{ratingsCount > 0 ? t.profileUi.trustLabel : t.profileUi.barProfile.toUpperCase()}</Text>
             </View>
           </ProgressRing>
           <View style={s.trustSide}>
@@ -289,9 +284,9 @@ export default function EmployerProfileScreen() {
         </View>
 
         <View style={s.bars}>
-          <Bar label={BAR_PROFILE} value={pct} />
-          <Bar label={BAR_RATING} value={(rating / 5) * 100} />
-          <Bar label={BAR_KYC} value={verified ? 100 : 0} />
+          <Bar label={t.profileUi.barProfile} value={pct} />
+          <Bar label={t.profileUi.barRating} value={(rating / 5) * 100} />
+          <Bar label={t.profileUi.barKyc} value={verified ? 100 : 0} />
         </View>
       </View>
 
@@ -299,23 +294,57 @@ export default function EmployerProfileScreen() {
       <BlockTitle icon="list-outline">ACCOUNT</BlockTitle>
       <SettingsRow
         icon="business-outline"
-        title={ROW_PROFILE}
-        sub={formOpen ? `${orgTypeValue} · ${cityValue || ROW_PROFILE_SUB}` : ROW_PROFILE_SUB}
+        title={t.profileUi.rowProfile}
+        sub={formOpen ? `${orgTypeValue} · ${cityValue || t.profileUi.rowProfileSub}` : t.profileUi.rowProfileSub}
         open={formOpen}
         onPress={() => setFormOpen((v) => !v)}
       />
       <SettingsRow
         icon="cash-outline"
-        title={ROW_PAYMENTS}
+        title={t.profileUi.rowPayments}
         sub={en.payments.jobEarnings}
         onPress={() => router.push('/employer/payments')}
       />
       <SettingsRow
         icon="notifications-outline"
-        title={ROW_NOTIFICATIONS}
-        sub={ROW_NOTIFICATIONS_SUB}
+        title={t.profileUi.rowNotifications}
+        sub={t.profileUi.rowNotificationsSub}
         onPress={() => router.push('/prefs')}
       />
+      <SettingsRow
+        icon="language-outline"
+        title={en.profileUi.language}
+        sub={LOCALES.find((l) => l.code === locale)?.label ?? LOCALES[0].label}
+        onPress={() => setLanguageOpen(true)}
+      />
+      <Sheet
+        visible={languageOpen}
+        onClose={() => setLanguageOpen(false)}
+        title={en.profileUi.language}
+      >
+        {LOCALES.map((option) => {
+          const active = option.code === locale;
+          return (
+            <Pressable
+              key={option.code}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+              accessibilityLabel={option.label}
+              onPress={() => {
+                setLocale(option.code);
+                setLanguageOpen(false);
+              }}
+              style={s.langRow}
+            >
+              <View>
+                <Text style={s.lrTitle}>{option.label}</Text>
+                <Text style={s.lrSub}>{option.english}</Text>
+              </View>
+              {active ? <Ionicons name="checkmark-circle" size={22} color={Colors.light.success} /> : null}
+            </Pressable>
+          );
+        })}
+      </Sheet>
 
       {formOpen ? (
         <Card title={en.auth.profileEmployerTitle}>
@@ -626,6 +655,14 @@ const s = StyleSheet.create({
     fontFamily: Fonts.display,
     letterSpacing: 0.3,
     color: Colors.light.text,
+  },
+  langRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 48,
+    paddingVertical: Spacing.two,
+    gap: Spacing.two,
   },
   listRow: {
     flexDirection: 'row',

@@ -6,13 +6,18 @@ import type { Response } from 'express';
 /**
  * GET /files/:key — serves locally stored profile photos to AUTHENTICATED
  * callers (§14 file rules). Key is sanitized to a bare filename (no path
- * traversal); KYC documents get a stricter, logged route in Wave 3 (H3).
+ * traversal) AND allowlisted to the profile-photo key shape only
+ * (`${randomUUID()}.${ext}` — see ProfilesService.savePhoto). KYC documents
+ * (`kyc-*` keys) share UPLOAD_DIR but are served only through the stricter,
+ * logged KYC route (admin-kyc.controller) — never here.
  */
+const PHOTO_KEY_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.[a-z0-9]{2,5}$/;
+
 @Controller('files')
 export class FilesController {
   @Get(':key')
   async serve(@Param('key') key: string, @Res() res: Response): Promise<void> {
-    if (!key || key !== basename(key) || key.includes('..')) {
+    if (!key || key !== basename(key) || key.includes('..') || !PHOTO_KEY_RE.test(key)) {
       throw new NotFoundException('File not found');
     }
     const dir = process.env.UPLOAD_DIR ?? join(process.cwd(), 'uploads');

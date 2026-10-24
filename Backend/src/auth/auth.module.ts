@@ -6,6 +6,7 @@ import { JwtAuthGuard, RolesGuard } from '../common/guards.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
+import { MSG91_VERIFIER, Msg91WidgetVerifier } from './msg91.service.js';
 import { OtpService } from './otp.service.js';
 import { PrismaOtpStore, PrismaSessionStore } from './prisma-stores.js';
 import { DevSmsAdapter, SMS_PORT } from './sms.service.js';
@@ -23,6 +24,16 @@ import { TokenService } from './token.service.js';
       provide: SMS_PORT,
       useFactory: (prisma: PrismaService) => new DevSmsAdapter(prisma),
       inject: [PrismaService],
+    },
+    {
+      // MSG91 widget access-token verifier — authkey stays server-side only.
+      provide: MSG91_VERIFIER,
+      useFactory: (config: ConfigService) =>
+        new Msg91WidgetVerifier({
+          authkey: config.get<string>('msg91.authkey') ?? '',
+          baseUrl: config.get<string>('msg91.baseUrl') ?? 'https://api.msg91.com/api/v5/widget',
+        }),
+      inject: [ConfigService],
     },
     {
       provide: OtpService,

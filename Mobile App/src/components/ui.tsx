@@ -21,7 +21,7 @@ import { Colors, Fonts, Radius, Spacing, Touch, statusColors, TypeScale } from '
  * `STATUS_LABELS` is presentation-only branding (SWON vocabulary): the API
  * status values never change, only how they read on screen.
  */
-const STATUS_LABELS: Record<string, string> = { HIRING: 'BOND' };
+const STATUS_LABELS: Record<string, string> = { HIRING: 'Bond' };
 
 /** Prototype `.status` pills frame themselves with a pastel of the text
  *  colour (#15803D→#86EFAC style) — derive it, never hardcode per status. */
@@ -145,9 +145,9 @@ const styles = StyleSheet.create({
     gap: Spacing.half,
   },
   catTile: {
-    width: 64,
-    height: 64,
-    borderRadius: Radius.xl,
+    width: 60,
+    height: 60,
+    borderRadius: Radius.lg,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -176,9 +176,9 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   iconBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: Touch.min,
+    height: Touch.min,
+    borderRadius: Touch.min / 2,
     backgroundColor: Colors.light.card,
     borderWidth: 1,
     borderColor: Colors.light.border,
@@ -212,9 +212,9 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.light.card,
     borderWidth: 1,
     borderColor: Colors.light.border,
-    borderRadius: Radius.md,
-    paddingHorizontal: Spacing.two,
-    minHeight: Touch.min,
+    borderRadius: 12,
+    paddingHorizontal: Spacing.three,
+    minHeight: 52,
     justifyContent: 'center',
   },
   fieldBoxFocus: {
@@ -228,7 +228,7 @@ const styles = StyleSheet.create({
   fieldInput: {
     ...TypeScale.body,
     color: Colors.light.text,
-    paddingVertical: Spacing.two,
+    paddingVertical: 12,
   },
   fieldError: {
     ...TypeScale.caption,

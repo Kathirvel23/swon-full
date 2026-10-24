@@ -17,8 +17,8 @@ let DevSmsAdapter = class DevSmsAdapter {
     constructor(prisma) {
         this.prisma = prisma;
     }
-    async sendOtp(phone, code) {
-        this.logger.log(`→ ${maskPhone(phone)} OTP=${code} (simulated — no vendor called)`);
+    async sendOtp(phone, _code) {
+        this.logger.log(`→ ${maskPhone(phone)} OTP sent (simulated — no vendor called)`);
         await this.prisma.smsLog.create({
             data: {
                 phoneHash: sha256Hex(phone),

@@ -16,11 +16,17 @@ import { kycSubmitInputSchema, kycUploadTicketInputSchema } from '@workbridge/co
 import { authOf } from '../common/guards.js';
 import { ZodBody } from '../common/zod.js';
 import { KycService } from './kyc.service.js';
+import { RateLimitService } from './rate-limit.js';
 const MAX_KYC_FILE_BYTES = 5 * 1024 * 1024;
 let KycController = class KycController {
     kyc;
-    constructor(kyc) {
+    rate;
+    constructor(kyc, rate) {
         this.kyc = kyc;
+        this.rate = rate;
+    }
+    requestId(req) {
+        return req.requestId ?? null;
     }
     async active(req) {
         const auth = authOf(req);
@@ -28,21 +34,25 @@ let KycController = class KycController {
     }
     async create(body, req) {
         const auth = authOf(req);
+        this.rate.check('create', this.rate.clientKey(req));
         return { data: await this.kyc.create(auth.accountIdBig, body, { ip: req.ip }) };
     }
     async ticket(body, req) {
         const auth = authOf(req);
+        this.rate.check('ticket', this.rate.clientKey(req));
         return { data: await this.kyc.issueTicket(auth.accountIdBig, body.docType, originOf(req)) };
     }
     async upload(ticket, file, req) {
         if (!file)
             throw new BadRequestException('Attach the document as multipart field "file"');
         const auth = authOf(req);
+        this.rate.check('upload', this.rate.clientKey(req));
         return { data: await this.kyc.saveDocument(auth.accountIdBig, ticket, file) };
     }
     async submit(req) {
         const auth = authOf(req);
-        return { data: await this.kyc.submit(auth.accountIdBig) };
+        this.rate.check('submit', this.rate.clientKey(req));
+        return { data: await this.kyc.submit(auth.accountIdBig, { ip: req.ip, requestId: this.requestId(req) }) };
     }
 };
 __decorate([
@@ -96,7 +106,8 @@ __decorate([
 ], KycController.prototype, "submit", null);
 KycController = __decorate([
     Controller('kyc'),
-    __metadata("design:paramtypes", [KycService])
+    __metadata("design:paramtypes", [KycService,
+        RateLimitService])
 ], KycController);
 export { KycController };
 function originOf(req) {

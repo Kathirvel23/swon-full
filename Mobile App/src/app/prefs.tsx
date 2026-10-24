@@ -8,8 +8,9 @@ import { api, errorMessage } from '@/api/client';
 import { AttentionBanner } from '@/components/marketplace';
 import { Button, Screen } from '@/components/screen';
 import { Colors, Elevation, Fonts, Radius, Spacing, TypeScale } from '@/constants/theme';
-import { en } from '@/i18n/strings';
+import { activeMessages as en, useT } from '@/i18n';
 import { showAlert } from '@/lib/alert';
+import { useSession } from '@/store/session';
 
 type Prefs = { pushEnabled: boolean; smsEnabled: boolean; quietHours: string | null };
 
@@ -20,9 +21,11 @@ type Prefs = { pushEnabled: boolean; smsEnabled: boolean; quietHours: string | n
  * OTP exemption.
  */
 export default function PrefsScreen() {
+  useT();
   const router = useRouter();
   const qc = useQueryClient();
   const [quiet, setQuiet] = useState<string | null>(null);
+  const clearSession = useSession((st) => st.clearSession);
 
   const prefs = useQuery({
     queryKey: ['notification-prefs'],
@@ -41,6 +44,27 @@ export default function PrefsScreen() {
     },
     onError: (e) => showAlert(en.prefs.title, errorMessage(e)),
   });
+
+  /**
+   * Play-Store-required self-serve deletion: explicit confirmation first, then
+   * server-side anonymisation, then a local sign-out. The account row survives
+   * (payment/attendance history is legally retained) but every personal field
+   * and uploaded image is erased — `prefs.deleteBody` states exactly that.
+   */
+  const del = useMutation({
+    mutationFn: () => api.post<{ deleted: boolean }>('/me/delete-account', { confirm: 'DELETE' }),
+    onSuccess: async () => {
+      await clearSession();
+      router.replace('/login');
+    },
+    onError: (e) => showAlert(en.prefs.deleteAccount, errorMessage(e)),
+  });
+
+  const confirmDelete = () =>
+    showAlert(en.prefs.deleteAccount, en.prefs.deleteBody, [
+      { text: en.common.cancel, style: 'cancel' },
+      { text: en.prefs.deleteConfirm, style: 'destructive', onPress: () => del.mutate() },
+    ]);
 
   const row = (label: string, value: boolean, key: 'pushEnabled' | 'smsEnabled', icon: 'notifications' | 'chatbubble') => (
     <View key={key} style={styles.row}>
@@ -91,6 +115,19 @@ export default function PrefsScreen() {
           size="lg"
           onPress={() => save.mutate({ quietHours: quietValue.trim() ? quietValue.trim() : null })}
           disabled={save.isPending}
+        />
+      </View>
+
+      <View style={styles.card}>
+        <Text style={styles.cardTitle}>{en.prefs.danger}</Text>
+        <Text style={styles.hint}>{en.prefs.deleteBody}</Text>
+        <Button
+          label={en.prefs.deleteAccount}
+          variant="danger"
+          size="lg"
+          loading={del.isPending}
+          onPress={confirmDelete}
+          disabled={del.isPending}
         />
       </View>
 

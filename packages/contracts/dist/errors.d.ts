@@ -20,6 +20,7 @@ export declare const ERROR_CODES: {
     readonly OTP_EXPIRED: 401;
     readonly OTP_MAX_ATTEMPTS: 401;
     readonly OTP_COOLDOWN: 429;
+    readonly MSG91_VERIFY_FAILED: 401;
     readonly REFRESH_TOKEN_REUSED: 401;
     readonly FORBIDDEN: 403;
     readonly ROLE_REQUIRED: 403;

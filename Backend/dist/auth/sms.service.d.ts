@@ -7,5 +7,5 @@ export declare class DevSmsAdapter implements SmsPort {
     private readonly prisma;
     private readonly logger;
     constructor(prisma: PrismaService);
-    sendOtp(phone: string, code: string): Promise<void>;
+    sendOtp(phone: string, _code: string): Promise<void>;
 }

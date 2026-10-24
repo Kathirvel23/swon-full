@@ -3,6 +3,17 @@ import { z } from 'zod';
  * /me, /workers, /employers — own-account & profile operations (§14 rows 2–4).
  * UI hiding is UX only: every mutation is self-scoped server-side (§15).
  */
+/**
+ * Worker engagement preference — mutually exclusive on the minimal profile.
+ * `DAILY`    — daily wage work: paid per day, regular/ongoing.
+ * `CONTRACT` — contract/shift work: fixed period (project, event, weekend).
+ * Optional in the API (existing profiles predate it); the app asks for a choice.
+ */
+export declare const workerWorkTypeSchema: z.ZodEnum<{
+    DAILY: "DAILY";
+    CONTRACT: "CONTRACT";
+}>;
+export type WorkerWorkType = z.infer<typeof workerWorkTypeSchema>;
 export declare const workerProfilePatchSchema: z.ZodObject<{
     fullName: z.ZodOptional<z.ZodString>;
     bio: z.ZodOptional<z.ZodString>;
@@ -11,6 +22,10 @@ export declare const workerProfilePatchSchema: z.ZodObject<{
     experienceYears: z.ZodOptional<z.ZodNumber>;
     photoUploadTicket: z.ZodOptional<z.ZodString>;
     openToWork: z.ZodOptional<z.ZodBoolean>;
+    workType: z.ZodOptional<z.ZodEnum<{
+        DAILY: "DAILY";
+        CONTRACT: "CONTRACT";
+    }>>;
 }, z.core.$strip>;
 export type WorkerProfilePatch = z.infer<typeof workerProfilePatchSchema>;
 export declare const skillsInputSchema: z.ZodObject<{
@@ -54,6 +69,10 @@ export declare const workerProfileDtoSchema: z.ZodObject<{
     bio: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     experienceYears: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
     openToWork: z.ZodBoolean;
+    workType: z.ZodOptional<z.ZodNullable<z.ZodEnum<{
+        DAILY: "DAILY";
+        CONTRACT: "CONTRACT";
+    }>>>;
     skills: z.ZodArray<z.ZodObject<{
         skillId: z.ZodString;
         name: z.ZodString;
@@ -154,6 +173,10 @@ export declare const meDtoSchema: z.ZodObject<{
         bio: z.ZodOptional<z.ZodNullable<z.ZodString>>;
         experienceYears: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
         openToWork: z.ZodBoolean;
+        workType: z.ZodOptional<z.ZodNullable<z.ZodEnum<{
+            DAILY: "DAILY";
+            CONTRACT: "CONTRACT";
+        }>>>;
         skills: z.ZodArray<z.ZodObject<{
             skillId: z.ZodString;
             name: z.ZodString;
@@ -208,7 +231,11 @@ export declare const onboardInputSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
     city: z.ZodOptional<z.ZodString>;
     areaId: z.ZodOptional<z.ZodString>;
     bio: z.ZodOptional<z.ZodString>;
-    experienceYears: z.ZodOptional<z.ZodNumber>;
+    skills: z.ZodOptional<z.ZodArray<z.ZodString>>;
+    workType: z.ZodOptional<z.ZodEnum<{
+        DAILY: "DAILY";
+        CONTRACT: "CONTRACT";
+    }>>;
 }, z.core.$strip>, z.ZodObject<{
     role: z.ZodLiteral<"employer">;
     orgName: z.ZodString;
@@ -227,4 +254,13 @@ export declare const onboardInputSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
     gstin: z.ZodOptional<z.ZodNullable<z.ZodString>>;
 }, z.core.$strip>], "role">;
 export type OnboardInput = z.infer<typeof onboardInputSchema>;
+/**
+ * Self-serve account deletion (Play Store requirement, 2026-10-23).
+ * The literal makes an accidental call impossible: the client must send
+ * `{ "confirm": "DELETE" }` after an explicit user confirmation.
+ */
+export declare const deleteAccountInputSchema: z.ZodObject<{
+    confirm: z.ZodLiteral<"DELETE">;
+}, z.core.$strip>;
+export type DeleteAccountInput = z.infer<typeof deleteAccountInputSchema>;
 //# sourceMappingURL=profiles.d.ts.map

@@ -6,7 +6,7 @@ import { AppError, api } from '@/api/client';
 import { Button, Card, Screen } from '@/components/screen';
 import { API_BASE_URL, APP_ENV } from '@/config/env';
 import { Colors, Fonts, Radius, Spacing, TypeScale } from '@/constants/theme';
-import { en } from '@/i18n/strings';
+import { activeMessages as en, useT } from '@/i18n';
 import { useSession } from '@/store/session';
 
 /**
@@ -17,11 +17,18 @@ import { useSession } from '@/store/session';
 
 const DEV_TEST_TOKEN = 'dev-foundation-test-token';
 
+// api.get() unwraps the { data } success envelope exactly once (see
+// src/api/client.ts) — helper types are the INNER payload, so this is the
+// health object itself. Typing it as the outer envelope made
+// `health.data.data.status` read an undefined `.data` and crash the screen.
 type HealthPayload = {
-  data: { status: string; service: string; timestamp: string };
+  status: string;
+  service: string;
+  timestamp: string;
 };
 
 export default function DevHubScreen() {
+  useT();
   const router = useRouter();
   const session = useSession();
 
@@ -31,10 +38,30 @@ export default function DevHubScreen() {
     retry: 1,
   });
 
+  // Release safety: this is a development tool (it can inject a fake local
+  // token). Never expose it in a production build, including via the
+  // workbridge:///dev deep link.
+  if (!__DEV__) {
+    return (
+      <Screen title={en.common.appName}>
+        <Card title="Not available in this build">
+          <Text style={styles.line}>This screen is only available in development builds.</Text>
+          <Button
+            label="Sign out"
+            onPress={() => {
+              void session.clearSession();
+              router.replace('/login');
+            }}
+          />
+        </Card>
+      </Screen>
+    );
+  }
+
   const healthText = health.isPending
     ? en.dev.healthChecking
     : health.isSuccess
-      ? en.dev.healthOk(health.data.data.status)
+      ? en.dev.healthOk(health.data.status)
       : en.dev.healthFailed(
           health.error instanceof AppError
             ? `${health.error.kind}: ${health.error.message}`

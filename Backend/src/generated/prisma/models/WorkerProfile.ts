@@ -59,8 +59,10 @@ export type WorkerProfileMinAggregateOutputType = {
   city: string | null
   areaId: bigint | null
   bio: string | null
+  workType: string | null
   experienceYears: number | null
   openToWork: boolean | null
+  recipientRef: string | null
   avgRatingMilli: number | null
   ratingsCount: number | null
   jobsDoneCount: number | null
@@ -79,8 +81,10 @@ export type WorkerProfileMaxAggregateOutputType = {
   city: string | null
   areaId: bigint | null
   bio: string | null
+  workType: string | null
   experienceYears: number | null
   openToWork: boolean | null
+  recipientRef: string | null
   avgRatingMilli: number | null
   ratingsCount: number | null
   jobsDoneCount: number | null
@@ -99,8 +103,10 @@ export type WorkerProfileCountAggregateOutputType = {
   city: number
   areaId: number
   bio: number
+  workType: number
   experienceYears: number
   openToWork: number
+  recipientRef: number
   avgRatingMilli: number
   ratingsCount: number
   jobsDoneCount: number
@@ -145,8 +151,10 @@ export type WorkerProfileMinAggregateInputType = {
   city?: true
   areaId?: true
   bio?: true
+  workType?: true
   experienceYears?: true
   openToWork?: true
+  recipientRef?: true
   avgRatingMilli?: true
   ratingsCount?: true
   jobsDoneCount?: true
@@ -165,8 +173,10 @@ export type WorkerProfileMaxAggregateInputType = {
   city?: true
   areaId?: true
   bio?: true
+  workType?: true
   experienceYears?: true
   openToWork?: true
+  recipientRef?: true
   avgRatingMilli?: true
   ratingsCount?: true
   jobsDoneCount?: true
@@ -185,8 +195,10 @@ export type WorkerProfileCountAggregateInputType = {
   city?: true
   areaId?: true
   bio?: true
+  workType?: true
   experienceYears?: true
   openToWork?: true
+  recipientRef?: true
   avgRatingMilli?: true
   ratingsCount?: true
   jobsDoneCount?: true
@@ -292,8 +304,10 @@ export type WorkerProfileGroupByOutputType = {
   city: string | null
   areaId: bigint | null
   bio: string | null
+  workType: string | null
   experienceYears: number | null
   openToWork: boolean
+  recipientRef: string | null
   avgRatingMilli: number
   ratingsCount: number
   jobsDoneCount: number
@@ -335,8 +349,10 @@ export type WorkerProfileWhereInput = {
   city?: Prisma.StringNullableFilter<"WorkerProfile"> | string | null
   areaId?: Prisma.BigIntNullableFilter<"WorkerProfile"> | bigint | number | null
   bio?: Prisma.StringNullableFilter<"WorkerProfile"> | string | null
+  workType?: Prisma.StringNullableFilter<"WorkerProfile"> | string | null
   experienceYears?: Prisma.IntNullableFilter<"WorkerProfile"> | number | null
   openToWork?: Prisma.BoolFilter<"WorkerProfile"> | boolean
+  recipientRef?: Prisma.StringNullableFilter<"WorkerProfile"> | string | null
   avgRatingMilli?: Prisma.IntFilter<"WorkerProfile"> | number
   ratingsCount?: Prisma.IntFilter<"WorkerProfile"> | number
   jobsDoneCount?: Prisma.IntFilter<"WorkerProfile"> | number
@@ -354,6 +370,7 @@ export type WorkerProfileWhereInput = {
   staffAssignments?: Prisma.JobStaffAssignmentListRelationFilter
   attendances?: Prisma.AttendanceRecordListRelationFilter
   earnings?: Prisma.EarningListRelationFilter
+  payouts?: Prisma.PayoutListRelationFilter
 }
 
 export type WorkerProfileOrderByWithRelationInput = {
@@ -365,8 +382,10 @@ export type WorkerProfileOrderByWithRelationInput = {
   city?: Prisma.SortOrderInput | Prisma.SortOrder
   areaId?: Prisma.SortOrderInput | Prisma.SortOrder
   bio?: Prisma.SortOrderInput | Prisma.SortOrder
+  workType?: Prisma.SortOrderInput | Prisma.SortOrder
   experienceYears?: Prisma.SortOrderInput | Prisma.SortOrder
   openToWork?: Prisma.SortOrder
+  recipientRef?: Prisma.SortOrderInput | Prisma.SortOrder
   avgRatingMilli?: Prisma.SortOrder
   ratingsCount?: Prisma.SortOrder
   jobsDoneCount?: Prisma.SortOrder
@@ -384,6 +403,7 @@ export type WorkerProfileOrderByWithRelationInput = {
   staffAssignments?: Prisma.JobStaffAssignmentOrderByRelationAggregateInput
   attendances?: Prisma.AttendanceRecordOrderByRelationAggregateInput
   earnings?: Prisma.EarningOrderByRelationAggregateInput
+  payouts?: Prisma.PayoutOrderByRelationAggregateInput
   _relevance?: Prisma.WorkerProfileOrderByRelevanceInput
 }
 
@@ -399,8 +419,10 @@ export type WorkerProfileWhereUniqueInput = Prisma.AtLeast<{
   city?: Prisma.StringNullableFilter<"WorkerProfile"> | string | null
   areaId?: Prisma.BigIntNullableFilter<"WorkerProfile"> | bigint | number | null
   bio?: Prisma.StringNullableFilter<"WorkerProfile"> | string | null
+  workType?: Prisma.StringNullableFilter<"WorkerProfile"> | string | null
   experienceYears?: Prisma.IntNullableFilter<"WorkerProfile"> | number | null
   openToWork?: Prisma.BoolFilter<"WorkerProfile"> | boolean
+  recipientRef?: Prisma.StringNullableFilter<"WorkerProfile"> | string | null
   avgRatingMilli?: Prisma.IntFilter<"WorkerProfile"> | number
   ratingsCount?: Prisma.IntFilter<"WorkerProfile"> | number
   jobsDoneCount?: Prisma.IntFilter<"WorkerProfile"> | number
@@ -418,6 +440,7 @@ export type WorkerProfileWhereUniqueInput = Prisma.AtLeast<{
   staffAssignments?: Prisma.JobStaffAssignmentListRelationFilter
   attendances?: Prisma.AttendanceRecordListRelationFilter
   earnings?: Prisma.EarningListRelationFilter
+  payouts?: Prisma.PayoutListRelationFilter
 }, "id" | "publicId" | "accountId">
 
 export type WorkerProfileOrderByWithAggregationInput = {
@@ -429,8 +452,10 @@ export type WorkerProfileOrderByWithAggregationInput = {
   city?: Prisma.SortOrderInput | Prisma.SortOrder
   areaId?: Prisma.SortOrderInput | Prisma.SortOrder
   bio?: Prisma.SortOrderInput | Prisma.SortOrder
+  workType?: Prisma.SortOrderInput | Prisma.SortOrder
   experienceYears?: Prisma.SortOrderInput | Prisma.SortOrder
   openToWork?: Prisma.SortOrder
+  recipientRef?: Prisma.SortOrderInput | Prisma.SortOrder
   avgRatingMilli?: Prisma.SortOrder
   ratingsCount?: Prisma.SortOrder
   jobsDoneCount?: Prisma.SortOrder
@@ -457,8 +482,10 @@ export type WorkerProfileScalarWhereWithAggregatesInput = {
   city?: Prisma.StringNullableWithAggregatesFilter<"WorkerProfile"> | string | null
   areaId?: Prisma.BigIntNullableWithAggregatesFilter<"WorkerProfile"> | bigint | number | null
   bio?: Prisma.StringNullableWithAggregatesFilter<"WorkerProfile"> | string | null
+  workType?: Prisma.StringNullableWithAggregatesFilter<"WorkerProfile"> | string | null
   experienceYears?: Prisma.IntNullableWithAggregatesFilter<"WorkerProfile"> | number | null
   openToWork?: Prisma.BoolWithAggregatesFilter<"WorkerProfile"> | boolean
+  recipientRef?: Prisma.StringNullableWithAggregatesFilter<"WorkerProfile"> | string | null
   avgRatingMilli?: Prisma.IntWithAggregatesFilter<"WorkerProfile"> | number
   ratingsCount?: Prisma.IntWithAggregatesFilter<"WorkerProfile"> | number
   jobsDoneCount?: Prisma.IntWithAggregatesFilter<"WorkerProfile"> | number
@@ -475,8 +502,10 @@ export type WorkerProfileCreateInput = {
   photoStorageKey?: string | null
   city?: string | null
   bio?: string | null
+  workType?: string | null
   experienceYears?: number | null
   openToWork?: boolean
+  recipientRef?: string | null
   avgRatingMilli?: number
   ratingsCount?: number
   jobsDoneCount?: number
@@ -494,6 +523,7 @@ export type WorkerProfileCreateInput = {
   staffAssignments?: Prisma.JobStaffAssignmentCreateNestedManyWithoutWorkerInput
   attendances?: Prisma.AttendanceRecordCreateNestedManyWithoutWorkerInput
   earnings?: Prisma.EarningCreateNestedManyWithoutWorkerInput
+  payouts?: Prisma.PayoutCreateNestedManyWithoutWorkerInput
 }
 
 export type WorkerProfileUncheckedCreateInput = {
@@ -505,8 +535,10 @@ export type WorkerProfileUncheckedCreateInput = {
   city?: string | null
   areaId?: bigint | number | null
   bio?: string | null
+  workType?: string | null
   experienceYears?: number | null
   openToWork?: boolean
+  recipientRef?: string | null
   avgRatingMilli?: number
   ratingsCount?: number
   jobsDoneCount?: number
@@ -522,6 +554,7 @@ export type WorkerProfileUncheckedCreateInput = {
   staffAssignments?: Prisma.JobStaffAssignmentUncheckedCreateNestedManyWithoutWorkerInput
   attendances?: Prisma.AttendanceRecordUncheckedCreateNestedManyWithoutWorkerInput
   earnings?: Prisma.EarningUncheckedCreateNestedManyWithoutWorkerInput
+  payouts?: Prisma.PayoutUncheckedCreateNestedManyWithoutWorkerInput
 }
 
 export type WorkerProfileUpdateInput = {
@@ -531,8 +564,10 @@ export type WorkerProfileUpdateInput = {
   photoStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   experienceYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   openToWork?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  recipientRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   avgRatingMilli?: Prisma.IntFieldUpdateOperationsInput | number
   ratingsCount?: Prisma.IntFieldUpdateOperationsInput | number
   jobsDoneCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -550,6 +585,7 @@ export type WorkerProfileUpdateInput = {
   staffAssignments?: Prisma.JobStaffAssignmentUpdateManyWithoutWorkerNestedInput
   attendances?: Prisma.AttendanceRecordUpdateManyWithoutWorkerNestedInput
   earnings?: Prisma.EarningUpdateManyWithoutWorkerNestedInput
+  payouts?: Prisma.PayoutUpdateManyWithoutWorkerNestedInput
 }
 
 export type WorkerProfileUncheckedUpdateInput = {
@@ -561,8 +597,10 @@ export type WorkerProfileUncheckedUpdateInput = {
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   areaId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   experienceYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   openToWork?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  recipientRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   avgRatingMilli?: Prisma.IntFieldUpdateOperationsInput | number
   ratingsCount?: Prisma.IntFieldUpdateOperationsInput | number
   jobsDoneCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -578,6 +616,7 @@ export type WorkerProfileUncheckedUpdateInput = {
   staffAssignments?: Prisma.JobStaffAssignmentUncheckedUpdateManyWithoutWorkerNestedInput
   attendances?: Prisma.AttendanceRecordUncheckedUpdateManyWithoutWorkerNestedInput
   earnings?: Prisma.EarningUncheckedUpdateManyWithoutWorkerNestedInput
+  payouts?: Prisma.PayoutUncheckedUpdateManyWithoutWorkerNestedInput
 }
 
 export type WorkerProfileCreateManyInput = {
@@ -589,8 +628,10 @@ export type WorkerProfileCreateManyInput = {
   city?: string | null
   areaId?: bigint | number | null
   bio?: string | null
+  workType?: string | null
   experienceYears?: number | null
   openToWork?: boolean
+  recipientRef?: string | null
   avgRatingMilli?: number
   ratingsCount?: number
   jobsDoneCount?: number
@@ -607,8 +648,10 @@ export type WorkerProfileUpdateManyMutationInput = {
   photoStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   experienceYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   openToWork?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  recipientRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   avgRatingMilli?: Prisma.IntFieldUpdateOperationsInput | number
   ratingsCount?: Prisma.IntFieldUpdateOperationsInput | number
   jobsDoneCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -627,8 +670,10 @@ export type WorkerProfileUncheckedUpdateManyInput = {
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   areaId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   experienceYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   openToWork?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  recipientRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   avgRatingMilli?: Prisma.IntFieldUpdateOperationsInput | number
   ratingsCount?: Prisma.IntFieldUpdateOperationsInput | number
   jobsDoneCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -658,8 +703,10 @@ export type WorkerProfileCountOrderByAggregateInput = {
   city?: Prisma.SortOrder
   areaId?: Prisma.SortOrder
   bio?: Prisma.SortOrder
+  workType?: Prisma.SortOrder
   experienceYears?: Prisma.SortOrder
   openToWork?: Prisma.SortOrder
+  recipientRef?: Prisma.SortOrder
   avgRatingMilli?: Prisma.SortOrder
   ratingsCount?: Prisma.SortOrder
   jobsDoneCount?: Prisma.SortOrder
@@ -690,8 +737,10 @@ export type WorkerProfileMaxOrderByAggregateInput = {
   city?: Prisma.SortOrder
   areaId?: Prisma.SortOrder
   bio?: Prisma.SortOrder
+  workType?: Prisma.SortOrder
   experienceYears?: Prisma.SortOrder
   openToWork?: Prisma.SortOrder
+  recipientRef?: Prisma.SortOrder
   avgRatingMilli?: Prisma.SortOrder
   ratingsCount?: Prisma.SortOrder
   jobsDoneCount?: Prisma.SortOrder
@@ -710,8 +759,10 @@ export type WorkerProfileMinOrderByAggregateInput = {
   city?: Prisma.SortOrder
   areaId?: Prisma.SortOrder
   bio?: Prisma.SortOrder
+  workType?: Prisma.SortOrder
   experienceYears?: Prisma.SortOrder
   openToWork?: Prisma.SortOrder
+  recipientRef?: Prisma.SortOrder
   avgRatingMilli?: Prisma.SortOrder
   ratingsCount?: Prisma.SortOrder
   jobsDoneCount?: Prisma.SortOrder
@@ -948,6 +999,20 @@ export type WorkerProfileUpdateOneRequiredWithoutEarningsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.WorkerProfileUpdateToOneWithWhereWithoutEarningsInput, Prisma.WorkerProfileUpdateWithoutEarningsInput>, Prisma.WorkerProfileUncheckedUpdateWithoutEarningsInput>
 }
 
+export type WorkerProfileCreateNestedOneWithoutPayoutsInput = {
+  create?: Prisma.XOR<Prisma.WorkerProfileCreateWithoutPayoutsInput, Prisma.WorkerProfileUncheckedCreateWithoutPayoutsInput>
+  connectOrCreate?: Prisma.WorkerProfileCreateOrConnectWithoutPayoutsInput
+  connect?: Prisma.WorkerProfileWhereUniqueInput
+}
+
+export type WorkerProfileUpdateOneRequiredWithoutPayoutsNestedInput = {
+  create?: Prisma.XOR<Prisma.WorkerProfileCreateWithoutPayoutsInput, Prisma.WorkerProfileUncheckedCreateWithoutPayoutsInput>
+  connectOrCreate?: Prisma.WorkerProfileCreateOrConnectWithoutPayoutsInput
+  upsert?: Prisma.WorkerProfileUpsertWithoutPayoutsInput
+  connect?: Prisma.WorkerProfileWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.WorkerProfileUpdateToOneWithWhereWithoutPayoutsInput, Prisma.WorkerProfileUpdateWithoutPayoutsInput>, Prisma.WorkerProfileUncheckedUpdateWithoutPayoutsInput>
+}
+
 export type WorkerProfileCreateNestedOneWithoutAvailabilityInput = {
   create?: Prisma.XOR<Prisma.WorkerProfileCreateWithoutAvailabilityInput, Prisma.WorkerProfileUncheckedCreateWithoutAvailabilityInput>
   connectOrCreate?: Prisma.WorkerProfileCreateOrConnectWithoutAvailabilityInput
@@ -969,8 +1034,10 @@ export type WorkerProfileCreateWithoutAccountInput = {
   photoStorageKey?: string | null
   city?: string | null
   bio?: string | null
+  workType?: string | null
   experienceYears?: number | null
   openToWork?: boolean
+  recipientRef?: string | null
   avgRatingMilli?: number
   ratingsCount?: number
   jobsDoneCount?: number
@@ -987,6 +1054,7 @@ export type WorkerProfileCreateWithoutAccountInput = {
   staffAssignments?: Prisma.JobStaffAssignmentCreateNestedManyWithoutWorkerInput
   attendances?: Prisma.AttendanceRecordCreateNestedManyWithoutWorkerInput
   earnings?: Prisma.EarningCreateNestedManyWithoutWorkerInput
+  payouts?: Prisma.PayoutCreateNestedManyWithoutWorkerInput
 }
 
 export type WorkerProfileUncheckedCreateWithoutAccountInput = {
@@ -997,8 +1065,10 @@ export type WorkerProfileUncheckedCreateWithoutAccountInput = {
   city?: string | null
   areaId?: bigint | number | null
   bio?: string | null
+  workType?: string | null
   experienceYears?: number | null
   openToWork?: boolean
+  recipientRef?: string | null
   avgRatingMilli?: number
   ratingsCount?: number
   jobsDoneCount?: number
@@ -1014,6 +1084,7 @@ export type WorkerProfileUncheckedCreateWithoutAccountInput = {
   staffAssignments?: Prisma.JobStaffAssignmentUncheckedCreateNestedManyWithoutWorkerInput
   attendances?: Prisma.AttendanceRecordUncheckedCreateNestedManyWithoutWorkerInput
   earnings?: Prisma.EarningUncheckedCreateNestedManyWithoutWorkerInput
+  payouts?: Prisma.PayoutUncheckedCreateNestedManyWithoutWorkerInput
 }
 
 export type WorkerProfileCreateOrConnectWithoutAccountInput = {
@@ -1039,8 +1110,10 @@ export type WorkerProfileUpdateWithoutAccountInput = {
   photoStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   experienceYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   openToWork?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  recipientRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   avgRatingMilli?: Prisma.IntFieldUpdateOperationsInput | number
   ratingsCount?: Prisma.IntFieldUpdateOperationsInput | number
   jobsDoneCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1057,6 +1130,7 @@ export type WorkerProfileUpdateWithoutAccountInput = {
   staffAssignments?: Prisma.JobStaffAssignmentUpdateManyWithoutWorkerNestedInput
   attendances?: Prisma.AttendanceRecordUpdateManyWithoutWorkerNestedInput
   earnings?: Prisma.EarningUpdateManyWithoutWorkerNestedInput
+  payouts?: Prisma.PayoutUpdateManyWithoutWorkerNestedInput
 }
 
 export type WorkerProfileUncheckedUpdateWithoutAccountInput = {
@@ -1067,8 +1141,10 @@ export type WorkerProfileUncheckedUpdateWithoutAccountInput = {
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   areaId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   experienceYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   openToWork?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  recipientRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   avgRatingMilli?: Prisma.IntFieldUpdateOperationsInput | number
   ratingsCount?: Prisma.IntFieldUpdateOperationsInput | number
   jobsDoneCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1084,6 +1160,7 @@ export type WorkerProfileUncheckedUpdateWithoutAccountInput = {
   staffAssignments?: Prisma.JobStaffAssignmentUncheckedUpdateManyWithoutWorkerNestedInput
   attendances?: Prisma.AttendanceRecordUncheckedUpdateManyWithoutWorkerNestedInput
   earnings?: Prisma.EarningUncheckedUpdateManyWithoutWorkerNestedInput
+  payouts?: Prisma.PayoutUncheckedUpdateManyWithoutWorkerNestedInput
 }
 
 export type WorkerProfileCreateWithoutAreaInput = {
@@ -1093,8 +1170,10 @@ export type WorkerProfileCreateWithoutAreaInput = {
   photoStorageKey?: string | null
   city?: string | null
   bio?: string | null
+  workType?: string | null
   experienceYears?: number | null
   openToWork?: boolean
+  recipientRef?: string | null
   avgRatingMilli?: number
   ratingsCount?: number
   jobsDoneCount?: number
@@ -1111,6 +1190,7 @@ export type WorkerProfileCreateWithoutAreaInput = {
   staffAssignments?: Prisma.JobStaffAssignmentCreateNestedManyWithoutWorkerInput
   attendances?: Prisma.AttendanceRecordCreateNestedManyWithoutWorkerInput
   earnings?: Prisma.EarningCreateNestedManyWithoutWorkerInput
+  payouts?: Prisma.PayoutCreateNestedManyWithoutWorkerInput
 }
 
 export type WorkerProfileUncheckedCreateWithoutAreaInput = {
@@ -1121,8 +1201,10 @@ export type WorkerProfileUncheckedCreateWithoutAreaInput = {
   photoStorageKey?: string | null
   city?: string | null
   bio?: string | null
+  workType?: string | null
   experienceYears?: number | null
   openToWork?: boolean
+  recipientRef?: string | null
   avgRatingMilli?: number
   ratingsCount?: number
   jobsDoneCount?: number
@@ -1138,6 +1220,7 @@ export type WorkerProfileUncheckedCreateWithoutAreaInput = {
   staffAssignments?: Prisma.JobStaffAssignmentUncheckedCreateNestedManyWithoutWorkerInput
   attendances?: Prisma.AttendanceRecordUncheckedCreateNestedManyWithoutWorkerInput
   earnings?: Prisma.EarningUncheckedCreateNestedManyWithoutWorkerInput
+  payouts?: Prisma.PayoutUncheckedCreateNestedManyWithoutWorkerInput
 }
 
 export type WorkerProfileCreateOrConnectWithoutAreaInput = {
@@ -1178,8 +1261,10 @@ export type WorkerProfileScalarWhereInput = {
   city?: Prisma.StringNullableFilter<"WorkerProfile"> | string | null
   areaId?: Prisma.BigIntNullableFilter<"WorkerProfile"> | bigint | number | null
   bio?: Prisma.StringNullableFilter<"WorkerProfile"> | string | null
+  workType?: Prisma.StringNullableFilter<"WorkerProfile"> | string | null
   experienceYears?: Prisma.IntNullableFilter<"WorkerProfile"> | number | null
   openToWork?: Prisma.BoolFilter<"WorkerProfile"> | boolean
+  recipientRef?: Prisma.StringNullableFilter<"WorkerProfile"> | string | null
   avgRatingMilli?: Prisma.IntFilter<"WorkerProfile"> | number
   ratingsCount?: Prisma.IntFilter<"WorkerProfile"> | number
   jobsDoneCount?: Prisma.IntFilter<"WorkerProfile"> | number
@@ -1196,8 +1281,10 @@ export type WorkerProfileCreateWithoutSkillsInput = {
   photoStorageKey?: string | null
   city?: string | null
   bio?: string | null
+  workType?: string | null
   experienceYears?: number | null
   openToWork?: boolean
+  recipientRef?: string | null
   avgRatingMilli?: number
   ratingsCount?: number
   jobsDoneCount?: number
@@ -1214,6 +1301,7 @@ export type WorkerProfileCreateWithoutSkillsInput = {
   staffAssignments?: Prisma.JobStaffAssignmentCreateNestedManyWithoutWorkerInput
   attendances?: Prisma.AttendanceRecordCreateNestedManyWithoutWorkerInput
   earnings?: Prisma.EarningCreateNestedManyWithoutWorkerInput
+  payouts?: Prisma.PayoutCreateNestedManyWithoutWorkerInput
 }
 
 export type WorkerProfileUncheckedCreateWithoutSkillsInput = {
@@ -1225,8 +1313,10 @@ export type WorkerProfileUncheckedCreateWithoutSkillsInput = {
   city?: string | null
   areaId?: bigint | number | null
   bio?: string | null
+  workType?: string | null
   experienceYears?: number | null
   openToWork?: boolean
+  recipientRef?: string | null
   avgRatingMilli?: number
   ratingsCount?: number
   jobsDoneCount?: number
@@ -1241,6 +1331,7 @@ export type WorkerProfileUncheckedCreateWithoutSkillsInput = {
   staffAssignments?: Prisma.JobStaffAssignmentUncheckedCreateNestedManyWithoutWorkerInput
   attendances?: Prisma.AttendanceRecordUncheckedCreateNestedManyWithoutWorkerInput
   earnings?: Prisma.EarningUncheckedCreateNestedManyWithoutWorkerInput
+  payouts?: Prisma.PayoutUncheckedCreateNestedManyWithoutWorkerInput
 }
 
 export type WorkerProfileCreateOrConnectWithoutSkillsInput = {
@@ -1266,8 +1357,10 @@ export type WorkerProfileUpdateWithoutSkillsInput = {
   photoStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   experienceYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   openToWork?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  recipientRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   avgRatingMilli?: Prisma.IntFieldUpdateOperationsInput | number
   ratingsCount?: Prisma.IntFieldUpdateOperationsInput | number
   jobsDoneCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1284,6 +1377,7 @@ export type WorkerProfileUpdateWithoutSkillsInput = {
   staffAssignments?: Prisma.JobStaffAssignmentUpdateManyWithoutWorkerNestedInput
   attendances?: Prisma.AttendanceRecordUpdateManyWithoutWorkerNestedInput
   earnings?: Prisma.EarningUpdateManyWithoutWorkerNestedInput
+  payouts?: Prisma.PayoutUpdateManyWithoutWorkerNestedInput
 }
 
 export type WorkerProfileUncheckedUpdateWithoutSkillsInput = {
@@ -1295,8 +1389,10 @@ export type WorkerProfileUncheckedUpdateWithoutSkillsInput = {
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   areaId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   experienceYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   openToWork?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  recipientRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   avgRatingMilli?: Prisma.IntFieldUpdateOperationsInput | number
   ratingsCount?: Prisma.IntFieldUpdateOperationsInput | number
   jobsDoneCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1311,6 +1407,7 @@ export type WorkerProfileUncheckedUpdateWithoutSkillsInput = {
   staffAssignments?: Prisma.JobStaffAssignmentUncheckedUpdateManyWithoutWorkerNestedInput
   attendances?: Prisma.AttendanceRecordUncheckedUpdateManyWithoutWorkerNestedInput
   earnings?: Prisma.EarningUncheckedUpdateManyWithoutWorkerNestedInput
+  payouts?: Prisma.PayoutUncheckedUpdateManyWithoutWorkerNestedInput
 }
 
 export type WorkerProfileCreateWithoutApplicationsInput = {
@@ -1320,8 +1417,10 @@ export type WorkerProfileCreateWithoutApplicationsInput = {
   photoStorageKey?: string | null
   city?: string | null
   bio?: string | null
+  workType?: string | null
   experienceYears?: number | null
   openToWork?: boolean
+  recipientRef?: string | null
   avgRatingMilli?: number
   ratingsCount?: number
   jobsDoneCount?: number
@@ -1338,6 +1437,7 @@ export type WorkerProfileCreateWithoutApplicationsInput = {
   staffAssignments?: Prisma.JobStaffAssignmentCreateNestedManyWithoutWorkerInput
   attendances?: Prisma.AttendanceRecordCreateNestedManyWithoutWorkerInput
   earnings?: Prisma.EarningCreateNestedManyWithoutWorkerInput
+  payouts?: Prisma.PayoutCreateNestedManyWithoutWorkerInput
 }
 
 export type WorkerProfileUncheckedCreateWithoutApplicationsInput = {
@@ -1349,8 +1449,10 @@ export type WorkerProfileUncheckedCreateWithoutApplicationsInput = {
   city?: string | null
   areaId?: bigint | number | null
   bio?: string | null
+  workType?: string | null
   experienceYears?: number | null
   openToWork?: boolean
+  recipientRef?: string | null
   avgRatingMilli?: number
   ratingsCount?: number
   jobsDoneCount?: number
@@ -1365,6 +1467,7 @@ export type WorkerProfileUncheckedCreateWithoutApplicationsInput = {
   staffAssignments?: Prisma.JobStaffAssignmentUncheckedCreateNestedManyWithoutWorkerInput
   attendances?: Prisma.AttendanceRecordUncheckedCreateNestedManyWithoutWorkerInput
   earnings?: Prisma.EarningUncheckedCreateNestedManyWithoutWorkerInput
+  payouts?: Prisma.PayoutUncheckedCreateNestedManyWithoutWorkerInput
 }
 
 export type WorkerProfileCreateOrConnectWithoutApplicationsInput = {
@@ -1390,8 +1493,10 @@ export type WorkerProfileUpdateWithoutApplicationsInput = {
   photoStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   experienceYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   openToWork?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  recipientRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   avgRatingMilli?: Prisma.IntFieldUpdateOperationsInput | number
   ratingsCount?: Prisma.IntFieldUpdateOperationsInput | number
   jobsDoneCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1408,6 +1513,7 @@ export type WorkerProfileUpdateWithoutApplicationsInput = {
   staffAssignments?: Prisma.JobStaffAssignmentUpdateManyWithoutWorkerNestedInput
   attendances?: Prisma.AttendanceRecordUpdateManyWithoutWorkerNestedInput
   earnings?: Prisma.EarningUpdateManyWithoutWorkerNestedInput
+  payouts?: Prisma.PayoutUpdateManyWithoutWorkerNestedInput
 }
 
 export type WorkerProfileUncheckedUpdateWithoutApplicationsInput = {
@@ -1419,8 +1525,10 @@ export type WorkerProfileUncheckedUpdateWithoutApplicationsInput = {
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   areaId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   experienceYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   openToWork?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  recipientRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   avgRatingMilli?: Prisma.IntFieldUpdateOperationsInput | number
   ratingsCount?: Prisma.IntFieldUpdateOperationsInput | number
   jobsDoneCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1435,6 +1543,7 @@ export type WorkerProfileUncheckedUpdateWithoutApplicationsInput = {
   staffAssignments?: Prisma.JobStaffAssignmentUncheckedUpdateManyWithoutWorkerNestedInput
   attendances?: Prisma.AttendanceRecordUncheckedUpdateManyWithoutWorkerNestedInput
   earnings?: Prisma.EarningUncheckedUpdateManyWithoutWorkerNestedInput
+  payouts?: Prisma.PayoutUncheckedUpdateManyWithoutWorkerNestedInput
 }
 
 export type WorkerProfileCreateWithoutOffersInput = {
@@ -1444,8 +1553,10 @@ export type WorkerProfileCreateWithoutOffersInput = {
   photoStorageKey?: string | null
   city?: string | null
   bio?: string | null
+  workType?: string | null
   experienceYears?: number | null
   openToWork?: boolean
+  recipientRef?: string | null
   avgRatingMilli?: number
   ratingsCount?: number
   jobsDoneCount?: number
@@ -1462,6 +1573,7 @@ export type WorkerProfileCreateWithoutOffersInput = {
   staffAssignments?: Prisma.JobStaffAssignmentCreateNestedManyWithoutWorkerInput
   attendances?: Prisma.AttendanceRecordCreateNestedManyWithoutWorkerInput
   earnings?: Prisma.EarningCreateNestedManyWithoutWorkerInput
+  payouts?: Prisma.PayoutCreateNestedManyWithoutWorkerInput
 }
 
 export type WorkerProfileUncheckedCreateWithoutOffersInput = {
@@ -1473,8 +1585,10 @@ export type WorkerProfileUncheckedCreateWithoutOffersInput = {
   city?: string | null
   areaId?: bigint | number | null
   bio?: string | null
+  workType?: string | null
   experienceYears?: number | null
   openToWork?: boolean
+  recipientRef?: string | null
   avgRatingMilli?: number
   ratingsCount?: number
   jobsDoneCount?: number
@@ -1489,6 +1603,7 @@ export type WorkerProfileUncheckedCreateWithoutOffersInput = {
   staffAssignments?: Prisma.JobStaffAssignmentUncheckedCreateNestedManyWithoutWorkerInput
   attendances?: Prisma.AttendanceRecordUncheckedCreateNestedManyWithoutWorkerInput
   earnings?: Prisma.EarningUncheckedCreateNestedManyWithoutWorkerInput
+  payouts?: Prisma.PayoutUncheckedCreateNestedManyWithoutWorkerInput
 }
 
 export type WorkerProfileCreateOrConnectWithoutOffersInput = {
@@ -1514,8 +1629,10 @@ export type WorkerProfileUpdateWithoutOffersInput = {
   photoStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   experienceYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   openToWork?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  recipientRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   avgRatingMilli?: Prisma.IntFieldUpdateOperationsInput | number
   ratingsCount?: Prisma.IntFieldUpdateOperationsInput | number
   jobsDoneCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1532,6 +1649,7 @@ export type WorkerProfileUpdateWithoutOffersInput = {
   staffAssignments?: Prisma.JobStaffAssignmentUpdateManyWithoutWorkerNestedInput
   attendances?: Prisma.AttendanceRecordUpdateManyWithoutWorkerNestedInput
   earnings?: Prisma.EarningUpdateManyWithoutWorkerNestedInput
+  payouts?: Prisma.PayoutUpdateManyWithoutWorkerNestedInput
 }
 
 export type WorkerProfileUncheckedUpdateWithoutOffersInput = {
@@ -1543,8 +1661,10 @@ export type WorkerProfileUncheckedUpdateWithoutOffersInput = {
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   areaId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   experienceYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   openToWork?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  recipientRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   avgRatingMilli?: Prisma.IntFieldUpdateOperationsInput | number
   ratingsCount?: Prisma.IntFieldUpdateOperationsInput | number
   jobsDoneCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1559,6 +1679,7 @@ export type WorkerProfileUncheckedUpdateWithoutOffersInput = {
   staffAssignments?: Prisma.JobStaffAssignmentUncheckedUpdateManyWithoutWorkerNestedInput
   attendances?: Prisma.AttendanceRecordUncheckedUpdateManyWithoutWorkerNestedInput
   earnings?: Prisma.EarningUncheckedUpdateManyWithoutWorkerNestedInput
+  payouts?: Prisma.PayoutUncheckedUpdateManyWithoutWorkerNestedInput
 }
 
 export type WorkerProfileCreateWithoutCrewMembershipsInput = {
@@ -1568,8 +1689,10 @@ export type WorkerProfileCreateWithoutCrewMembershipsInput = {
   photoStorageKey?: string | null
   city?: string | null
   bio?: string | null
+  workType?: string | null
   experienceYears?: number | null
   openToWork?: boolean
+  recipientRef?: string | null
   avgRatingMilli?: number
   ratingsCount?: number
   jobsDoneCount?: number
@@ -1586,6 +1709,7 @@ export type WorkerProfileCreateWithoutCrewMembershipsInput = {
   staffAssignments?: Prisma.JobStaffAssignmentCreateNestedManyWithoutWorkerInput
   attendances?: Prisma.AttendanceRecordCreateNestedManyWithoutWorkerInput
   earnings?: Prisma.EarningCreateNestedManyWithoutWorkerInput
+  payouts?: Prisma.PayoutCreateNestedManyWithoutWorkerInput
 }
 
 export type WorkerProfileUncheckedCreateWithoutCrewMembershipsInput = {
@@ -1597,8 +1721,10 @@ export type WorkerProfileUncheckedCreateWithoutCrewMembershipsInput = {
   city?: string | null
   areaId?: bigint | number | null
   bio?: string | null
+  workType?: string | null
   experienceYears?: number | null
   openToWork?: boolean
+  recipientRef?: string | null
   avgRatingMilli?: number
   ratingsCount?: number
   jobsDoneCount?: number
@@ -1613,6 +1739,7 @@ export type WorkerProfileUncheckedCreateWithoutCrewMembershipsInput = {
   staffAssignments?: Prisma.JobStaffAssignmentUncheckedCreateNestedManyWithoutWorkerInput
   attendances?: Prisma.AttendanceRecordUncheckedCreateNestedManyWithoutWorkerInput
   earnings?: Prisma.EarningUncheckedCreateNestedManyWithoutWorkerInput
+  payouts?: Prisma.PayoutUncheckedCreateNestedManyWithoutWorkerInput
 }
 
 export type WorkerProfileCreateOrConnectWithoutCrewMembershipsInput = {
@@ -1638,8 +1765,10 @@ export type WorkerProfileUpdateWithoutCrewMembershipsInput = {
   photoStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   experienceYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   openToWork?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  recipientRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   avgRatingMilli?: Prisma.IntFieldUpdateOperationsInput | number
   ratingsCount?: Prisma.IntFieldUpdateOperationsInput | number
   jobsDoneCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1656,6 +1785,7 @@ export type WorkerProfileUpdateWithoutCrewMembershipsInput = {
   staffAssignments?: Prisma.JobStaffAssignmentUpdateManyWithoutWorkerNestedInput
   attendances?: Prisma.AttendanceRecordUpdateManyWithoutWorkerNestedInput
   earnings?: Prisma.EarningUpdateManyWithoutWorkerNestedInput
+  payouts?: Prisma.PayoutUpdateManyWithoutWorkerNestedInput
 }
 
 export type WorkerProfileUncheckedUpdateWithoutCrewMembershipsInput = {
@@ -1667,8 +1797,10 @@ export type WorkerProfileUncheckedUpdateWithoutCrewMembershipsInput = {
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   areaId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   experienceYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   openToWork?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  recipientRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   avgRatingMilli?: Prisma.IntFieldUpdateOperationsInput | number
   ratingsCount?: Prisma.IntFieldUpdateOperationsInput | number
   jobsDoneCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1683,6 +1815,7 @@ export type WorkerProfileUncheckedUpdateWithoutCrewMembershipsInput = {
   staffAssignments?: Prisma.JobStaffAssignmentUncheckedUpdateManyWithoutWorkerNestedInput
   attendances?: Prisma.AttendanceRecordUncheckedUpdateManyWithoutWorkerNestedInput
   earnings?: Prisma.EarningUncheckedUpdateManyWithoutWorkerNestedInput
+  payouts?: Prisma.PayoutUncheckedUpdateManyWithoutWorkerNestedInput
 }
 
 export type WorkerProfileCreateWithoutStaffAssignmentsInput = {
@@ -1692,8 +1825,10 @@ export type WorkerProfileCreateWithoutStaffAssignmentsInput = {
   photoStorageKey?: string | null
   city?: string | null
   bio?: string | null
+  workType?: string | null
   experienceYears?: number | null
   openToWork?: boolean
+  recipientRef?: string | null
   avgRatingMilli?: number
   ratingsCount?: number
   jobsDoneCount?: number
@@ -1710,6 +1845,7 @@ export type WorkerProfileCreateWithoutStaffAssignmentsInput = {
   crewMemberships?: Prisma.CrewMemberCreateNestedManyWithoutWorkerProfileInput
   attendances?: Prisma.AttendanceRecordCreateNestedManyWithoutWorkerInput
   earnings?: Prisma.EarningCreateNestedManyWithoutWorkerInput
+  payouts?: Prisma.PayoutCreateNestedManyWithoutWorkerInput
 }
 
 export type WorkerProfileUncheckedCreateWithoutStaffAssignmentsInput = {
@@ -1721,8 +1857,10 @@ export type WorkerProfileUncheckedCreateWithoutStaffAssignmentsInput = {
   city?: string | null
   areaId?: bigint | number | null
   bio?: string | null
+  workType?: string | null
   experienceYears?: number | null
   openToWork?: boolean
+  recipientRef?: string | null
   avgRatingMilli?: number
   ratingsCount?: number
   jobsDoneCount?: number
@@ -1737,6 +1875,7 @@ export type WorkerProfileUncheckedCreateWithoutStaffAssignmentsInput = {
   crewMemberships?: Prisma.CrewMemberUncheckedCreateNestedManyWithoutWorkerProfileInput
   attendances?: Prisma.AttendanceRecordUncheckedCreateNestedManyWithoutWorkerInput
   earnings?: Prisma.EarningUncheckedCreateNestedManyWithoutWorkerInput
+  payouts?: Prisma.PayoutUncheckedCreateNestedManyWithoutWorkerInput
 }
 
 export type WorkerProfileCreateOrConnectWithoutStaffAssignmentsInput = {
@@ -1762,8 +1901,10 @@ export type WorkerProfileUpdateWithoutStaffAssignmentsInput = {
   photoStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   experienceYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   openToWork?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  recipientRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   avgRatingMilli?: Prisma.IntFieldUpdateOperationsInput | number
   ratingsCount?: Prisma.IntFieldUpdateOperationsInput | number
   jobsDoneCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1780,6 +1921,7 @@ export type WorkerProfileUpdateWithoutStaffAssignmentsInput = {
   crewMemberships?: Prisma.CrewMemberUpdateManyWithoutWorkerProfileNestedInput
   attendances?: Prisma.AttendanceRecordUpdateManyWithoutWorkerNestedInput
   earnings?: Prisma.EarningUpdateManyWithoutWorkerNestedInput
+  payouts?: Prisma.PayoutUpdateManyWithoutWorkerNestedInput
 }
 
 export type WorkerProfileUncheckedUpdateWithoutStaffAssignmentsInput = {
@@ -1791,8 +1933,10 @@ export type WorkerProfileUncheckedUpdateWithoutStaffAssignmentsInput = {
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   areaId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   experienceYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   openToWork?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  recipientRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   avgRatingMilli?: Prisma.IntFieldUpdateOperationsInput | number
   ratingsCount?: Prisma.IntFieldUpdateOperationsInput | number
   jobsDoneCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1807,6 +1951,7 @@ export type WorkerProfileUncheckedUpdateWithoutStaffAssignmentsInput = {
   crewMemberships?: Prisma.CrewMemberUncheckedUpdateManyWithoutWorkerProfileNestedInput
   attendances?: Prisma.AttendanceRecordUncheckedUpdateManyWithoutWorkerNestedInput
   earnings?: Prisma.EarningUncheckedUpdateManyWithoutWorkerNestedInput
+  payouts?: Prisma.PayoutUncheckedUpdateManyWithoutWorkerNestedInput
 }
 
 export type WorkerProfileCreateWithoutAttendancesInput = {
@@ -1816,8 +1961,10 @@ export type WorkerProfileCreateWithoutAttendancesInput = {
   photoStorageKey?: string | null
   city?: string | null
   bio?: string | null
+  workType?: string | null
   experienceYears?: number | null
   openToWork?: boolean
+  recipientRef?: string | null
   avgRatingMilli?: number
   ratingsCount?: number
   jobsDoneCount?: number
@@ -1834,6 +1981,7 @@ export type WorkerProfileCreateWithoutAttendancesInput = {
   crewMemberships?: Prisma.CrewMemberCreateNestedManyWithoutWorkerProfileInput
   staffAssignments?: Prisma.JobStaffAssignmentCreateNestedManyWithoutWorkerInput
   earnings?: Prisma.EarningCreateNestedManyWithoutWorkerInput
+  payouts?: Prisma.PayoutCreateNestedManyWithoutWorkerInput
 }
 
 export type WorkerProfileUncheckedCreateWithoutAttendancesInput = {
@@ -1845,8 +1993,10 @@ export type WorkerProfileUncheckedCreateWithoutAttendancesInput = {
   city?: string | null
   areaId?: bigint | number | null
   bio?: string | null
+  workType?: string | null
   experienceYears?: number | null
   openToWork?: boolean
+  recipientRef?: string | null
   avgRatingMilli?: number
   ratingsCount?: number
   jobsDoneCount?: number
@@ -1861,6 +2011,7 @@ export type WorkerProfileUncheckedCreateWithoutAttendancesInput = {
   crewMemberships?: Prisma.CrewMemberUncheckedCreateNestedManyWithoutWorkerProfileInput
   staffAssignments?: Prisma.JobStaffAssignmentUncheckedCreateNestedManyWithoutWorkerInput
   earnings?: Prisma.EarningUncheckedCreateNestedManyWithoutWorkerInput
+  payouts?: Prisma.PayoutUncheckedCreateNestedManyWithoutWorkerInput
 }
 
 export type WorkerProfileCreateOrConnectWithoutAttendancesInput = {
@@ -1886,8 +2037,10 @@ export type WorkerProfileUpdateWithoutAttendancesInput = {
   photoStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   experienceYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   openToWork?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  recipientRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   avgRatingMilli?: Prisma.IntFieldUpdateOperationsInput | number
   ratingsCount?: Prisma.IntFieldUpdateOperationsInput | number
   jobsDoneCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1904,6 +2057,7 @@ export type WorkerProfileUpdateWithoutAttendancesInput = {
   crewMemberships?: Prisma.CrewMemberUpdateManyWithoutWorkerProfileNestedInput
   staffAssignments?: Prisma.JobStaffAssignmentUpdateManyWithoutWorkerNestedInput
   earnings?: Prisma.EarningUpdateManyWithoutWorkerNestedInput
+  payouts?: Prisma.PayoutUpdateManyWithoutWorkerNestedInput
 }
 
 export type WorkerProfileUncheckedUpdateWithoutAttendancesInput = {
@@ -1915,8 +2069,10 @@ export type WorkerProfileUncheckedUpdateWithoutAttendancesInput = {
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   areaId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   experienceYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   openToWork?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  recipientRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   avgRatingMilli?: Prisma.IntFieldUpdateOperationsInput | number
   ratingsCount?: Prisma.IntFieldUpdateOperationsInput | number
   jobsDoneCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1931,6 +2087,7 @@ export type WorkerProfileUncheckedUpdateWithoutAttendancesInput = {
   crewMemberships?: Prisma.CrewMemberUncheckedUpdateManyWithoutWorkerProfileNestedInput
   staffAssignments?: Prisma.JobStaffAssignmentUncheckedUpdateManyWithoutWorkerNestedInput
   earnings?: Prisma.EarningUncheckedUpdateManyWithoutWorkerNestedInput
+  payouts?: Prisma.PayoutUncheckedUpdateManyWithoutWorkerNestedInput
 }
 
 export type WorkerProfileCreateWithoutEarningsInput = {
@@ -1940,8 +2097,10 @@ export type WorkerProfileCreateWithoutEarningsInput = {
   photoStorageKey?: string | null
   city?: string | null
   bio?: string | null
+  workType?: string | null
   experienceYears?: number | null
   openToWork?: boolean
+  recipientRef?: string | null
   avgRatingMilli?: number
   ratingsCount?: number
   jobsDoneCount?: number
@@ -1958,6 +2117,7 @@ export type WorkerProfileCreateWithoutEarningsInput = {
   crewMemberships?: Prisma.CrewMemberCreateNestedManyWithoutWorkerProfileInput
   staffAssignments?: Prisma.JobStaffAssignmentCreateNestedManyWithoutWorkerInput
   attendances?: Prisma.AttendanceRecordCreateNestedManyWithoutWorkerInput
+  payouts?: Prisma.PayoutCreateNestedManyWithoutWorkerInput
 }
 
 export type WorkerProfileUncheckedCreateWithoutEarningsInput = {
@@ -1969,8 +2129,10 @@ export type WorkerProfileUncheckedCreateWithoutEarningsInput = {
   city?: string | null
   areaId?: bigint | number | null
   bio?: string | null
+  workType?: string | null
   experienceYears?: number | null
   openToWork?: boolean
+  recipientRef?: string | null
   avgRatingMilli?: number
   ratingsCount?: number
   jobsDoneCount?: number
@@ -1985,6 +2147,7 @@ export type WorkerProfileUncheckedCreateWithoutEarningsInput = {
   crewMemberships?: Prisma.CrewMemberUncheckedCreateNestedManyWithoutWorkerProfileInput
   staffAssignments?: Prisma.JobStaffAssignmentUncheckedCreateNestedManyWithoutWorkerInput
   attendances?: Prisma.AttendanceRecordUncheckedCreateNestedManyWithoutWorkerInput
+  payouts?: Prisma.PayoutUncheckedCreateNestedManyWithoutWorkerInput
 }
 
 export type WorkerProfileCreateOrConnectWithoutEarningsInput = {
@@ -2010,8 +2173,10 @@ export type WorkerProfileUpdateWithoutEarningsInput = {
   photoStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   experienceYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   openToWork?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  recipientRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   avgRatingMilli?: Prisma.IntFieldUpdateOperationsInput | number
   ratingsCount?: Prisma.IntFieldUpdateOperationsInput | number
   jobsDoneCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -2028,6 +2193,7 @@ export type WorkerProfileUpdateWithoutEarningsInput = {
   crewMemberships?: Prisma.CrewMemberUpdateManyWithoutWorkerProfileNestedInput
   staffAssignments?: Prisma.JobStaffAssignmentUpdateManyWithoutWorkerNestedInput
   attendances?: Prisma.AttendanceRecordUpdateManyWithoutWorkerNestedInput
+  payouts?: Prisma.PayoutUpdateManyWithoutWorkerNestedInput
 }
 
 export type WorkerProfileUncheckedUpdateWithoutEarningsInput = {
@@ -2039,8 +2205,10 @@ export type WorkerProfileUncheckedUpdateWithoutEarningsInput = {
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   areaId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   experienceYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   openToWork?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  recipientRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   avgRatingMilli?: Prisma.IntFieldUpdateOperationsInput | number
   ratingsCount?: Prisma.IntFieldUpdateOperationsInput | number
   jobsDoneCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -2055,6 +2223,143 @@ export type WorkerProfileUncheckedUpdateWithoutEarningsInput = {
   crewMemberships?: Prisma.CrewMemberUncheckedUpdateManyWithoutWorkerProfileNestedInput
   staffAssignments?: Prisma.JobStaffAssignmentUncheckedUpdateManyWithoutWorkerNestedInput
   attendances?: Prisma.AttendanceRecordUncheckedUpdateManyWithoutWorkerNestedInput
+  payouts?: Prisma.PayoutUncheckedUpdateManyWithoutWorkerNestedInput
+}
+
+export type WorkerProfileCreateWithoutPayoutsInput = {
+  id?: bigint | number
+  publicId?: string
+  fullName: string
+  photoStorageKey?: string | null
+  city?: string | null
+  bio?: string | null
+  workType?: string | null
+  experienceYears?: number | null
+  openToWork?: boolean
+  recipientRef?: string | null
+  avgRatingMilli?: number
+  ratingsCount?: number
+  jobsDoneCount?: number
+  attendanceRateMilli?: number | null
+  profileCompletePct?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  account: Prisma.AccountCreateNestedOneWithoutWorkerProfileInput
+  area?: Prisma.AreaCreateNestedOneWithoutWorkerProfilesInput
+  skills?: Prisma.WorkerSkillCreateNestedManyWithoutWorkerProfileInput
+  availability?: Prisma.AvailabilitySlotCreateNestedManyWithoutWorkerProfileInput
+  applications?: Prisma.ApplicationCreateNestedManyWithoutWorkerProfileInput
+  offers?: Prisma.QuickMatchOfferCreateNestedManyWithoutWorkerProfileInput
+  crewMemberships?: Prisma.CrewMemberCreateNestedManyWithoutWorkerProfileInput
+  staffAssignments?: Prisma.JobStaffAssignmentCreateNestedManyWithoutWorkerInput
+  attendances?: Prisma.AttendanceRecordCreateNestedManyWithoutWorkerInput
+  earnings?: Prisma.EarningCreateNestedManyWithoutWorkerInput
+}
+
+export type WorkerProfileUncheckedCreateWithoutPayoutsInput = {
+  id?: bigint | number
+  publicId?: string
+  accountId: bigint | number
+  fullName: string
+  photoStorageKey?: string | null
+  city?: string | null
+  areaId?: bigint | number | null
+  bio?: string | null
+  workType?: string | null
+  experienceYears?: number | null
+  openToWork?: boolean
+  recipientRef?: string | null
+  avgRatingMilli?: number
+  ratingsCount?: number
+  jobsDoneCount?: number
+  attendanceRateMilli?: number | null
+  profileCompletePct?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  skills?: Prisma.WorkerSkillUncheckedCreateNestedManyWithoutWorkerProfileInput
+  availability?: Prisma.AvailabilitySlotUncheckedCreateNestedManyWithoutWorkerProfileInput
+  applications?: Prisma.ApplicationUncheckedCreateNestedManyWithoutWorkerProfileInput
+  offers?: Prisma.QuickMatchOfferUncheckedCreateNestedManyWithoutWorkerProfileInput
+  crewMemberships?: Prisma.CrewMemberUncheckedCreateNestedManyWithoutWorkerProfileInput
+  staffAssignments?: Prisma.JobStaffAssignmentUncheckedCreateNestedManyWithoutWorkerInput
+  attendances?: Prisma.AttendanceRecordUncheckedCreateNestedManyWithoutWorkerInput
+  earnings?: Prisma.EarningUncheckedCreateNestedManyWithoutWorkerInput
+}
+
+export type WorkerProfileCreateOrConnectWithoutPayoutsInput = {
+  where: Prisma.WorkerProfileWhereUniqueInput
+  create: Prisma.XOR<Prisma.WorkerProfileCreateWithoutPayoutsInput, Prisma.WorkerProfileUncheckedCreateWithoutPayoutsInput>
+}
+
+export type WorkerProfileUpsertWithoutPayoutsInput = {
+  update: Prisma.XOR<Prisma.WorkerProfileUpdateWithoutPayoutsInput, Prisma.WorkerProfileUncheckedUpdateWithoutPayoutsInput>
+  create: Prisma.XOR<Prisma.WorkerProfileCreateWithoutPayoutsInput, Prisma.WorkerProfileUncheckedCreateWithoutPayoutsInput>
+  where?: Prisma.WorkerProfileWhereInput
+}
+
+export type WorkerProfileUpdateToOneWithWhereWithoutPayoutsInput = {
+  where?: Prisma.WorkerProfileWhereInput
+  data: Prisma.XOR<Prisma.WorkerProfileUpdateWithoutPayoutsInput, Prisma.WorkerProfileUncheckedUpdateWithoutPayoutsInput>
+}
+
+export type WorkerProfileUpdateWithoutPayoutsInput = {
+  id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  publicId?: Prisma.StringFieldUpdateOperationsInput | string
+  fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  photoStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  experienceYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  openToWork?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  recipientRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avgRatingMilli?: Prisma.IntFieldUpdateOperationsInput | number
+  ratingsCount?: Prisma.IntFieldUpdateOperationsInput | number
+  jobsDoneCount?: Prisma.IntFieldUpdateOperationsInput | number
+  attendanceRateMilli?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  profileCompletePct?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  account?: Prisma.AccountUpdateOneRequiredWithoutWorkerProfileNestedInput
+  area?: Prisma.AreaUpdateOneWithoutWorkerProfilesNestedInput
+  skills?: Prisma.WorkerSkillUpdateManyWithoutWorkerProfileNestedInput
+  availability?: Prisma.AvailabilitySlotUpdateManyWithoutWorkerProfileNestedInput
+  applications?: Prisma.ApplicationUpdateManyWithoutWorkerProfileNestedInput
+  offers?: Prisma.QuickMatchOfferUpdateManyWithoutWorkerProfileNestedInput
+  crewMemberships?: Prisma.CrewMemberUpdateManyWithoutWorkerProfileNestedInput
+  staffAssignments?: Prisma.JobStaffAssignmentUpdateManyWithoutWorkerNestedInput
+  attendances?: Prisma.AttendanceRecordUpdateManyWithoutWorkerNestedInput
+  earnings?: Prisma.EarningUpdateManyWithoutWorkerNestedInput
+}
+
+export type WorkerProfileUncheckedUpdateWithoutPayoutsInput = {
+  id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  publicId?: Prisma.StringFieldUpdateOperationsInput | string
+  accountId?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  photoStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  areaId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  experienceYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  openToWork?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  recipientRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avgRatingMilli?: Prisma.IntFieldUpdateOperationsInput | number
+  ratingsCount?: Prisma.IntFieldUpdateOperationsInput | number
+  jobsDoneCount?: Prisma.IntFieldUpdateOperationsInput | number
+  attendanceRateMilli?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  profileCompletePct?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  skills?: Prisma.WorkerSkillUncheckedUpdateManyWithoutWorkerProfileNestedInput
+  availability?: Prisma.AvailabilitySlotUncheckedUpdateManyWithoutWorkerProfileNestedInput
+  applications?: Prisma.ApplicationUncheckedUpdateManyWithoutWorkerProfileNestedInput
+  offers?: Prisma.QuickMatchOfferUncheckedUpdateManyWithoutWorkerProfileNestedInput
+  crewMemberships?: Prisma.CrewMemberUncheckedUpdateManyWithoutWorkerProfileNestedInput
+  staffAssignments?: Prisma.JobStaffAssignmentUncheckedUpdateManyWithoutWorkerNestedInput
+  attendances?: Prisma.AttendanceRecordUncheckedUpdateManyWithoutWorkerNestedInput
+  earnings?: Prisma.EarningUncheckedUpdateManyWithoutWorkerNestedInput
 }
 
 export type WorkerProfileCreateWithoutAvailabilityInput = {
@@ -2064,8 +2369,10 @@ export type WorkerProfileCreateWithoutAvailabilityInput = {
   photoStorageKey?: string | null
   city?: string | null
   bio?: string | null
+  workType?: string | null
   experienceYears?: number | null
   openToWork?: boolean
+  recipientRef?: string | null
   avgRatingMilli?: number
   ratingsCount?: number
   jobsDoneCount?: number
@@ -2082,6 +2389,7 @@ export type WorkerProfileCreateWithoutAvailabilityInput = {
   staffAssignments?: Prisma.JobStaffAssignmentCreateNestedManyWithoutWorkerInput
   attendances?: Prisma.AttendanceRecordCreateNestedManyWithoutWorkerInput
   earnings?: Prisma.EarningCreateNestedManyWithoutWorkerInput
+  payouts?: Prisma.PayoutCreateNestedManyWithoutWorkerInput
 }
 
 export type WorkerProfileUncheckedCreateWithoutAvailabilityInput = {
@@ -2093,8 +2401,10 @@ export type WorkerProfileUncheckedCreateWithoutAvailabilityInput = {
   city?: string | null
   areaId?: bigint | number | null
   bio?: string | null
+  workType?: string | null
   experienceYears?: number | null
   openToWork?: boolean
+  recipientRef?: string | null
   avgRatingMilli?: number
   ratingsCount?: number
   jobsDoneCount?: number
@@ -2109,6 +2419,7 @@ export type WorkerProfileUncheckedCreateWithoutAvailabilityInput = {
   staffAssignments?: Prisma.JobStaffAssignmentUncheckedCreateNestedManyWithoutWorkerInput
   attendances?: Prisma.AttendanceRecordUncheckedCreateNestedManyWithoutWorkerInput
   earnings?: Prisma.EarningUncheckedCreateNestedManyWithoutWorkerInput
+  payouts?: Prisma.PayoutUncheckedCreateNestedManyWithoutWorkerInput
 }
 
 export type WorkerProfileCreateOrConnectWithoutAvailabilityInput = {
@@ -2134,8 +2445,10 @@ export type WorkerProfileUpdateWithoutAvailabilityInput = {
   photoStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   experienceYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   openToWork?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  recipientRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   avgRatingMilli?: Prisma.IntFieldUpdateOperationsInput | number
   ratingsCount?: Prisma.IntFieldUpdateOperationsInput | number
   jobsDoneCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -2152,6 +2465,7 @@ export type WorkerProfileUpdateWithoutAvailabilityInput = {
   staffAssignments?: Prisma.JobStaffAssignmentUpdateManyWithoutWorkerNestedInput
   attendances?: Prisma.AttendanceRecordUpdateManyWithoutWorkerNestedInput
   earnings?: Prisma.EarningUpdateManyWithoutWorkerNestedInput
+  payouts?: Prisma.PayoutUpdateManyWithoutWorkerNestedInput
 }
 
 export type WorkerProfileUncheckedUpdateWithoutAvailabilityInput = {
@@ -2163,8 +2477,10 @@ export type WorkerProfileUncheckedUpdateWithoutAvailabilityInput = {
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   areaId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   experienceYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   openToWork?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  recipientRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   avgRatingMilli?: Prisma.IntFieldUpdateOperationsInput | number
   ratingsCount?: Prisma.IntFieldUpdateOperationsInput | number
   jobsDoneCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -2179,6 +2495,7 @@ export type WorkerProfileUncheckedUpdateWithoutAvailabilityInput = {
   staffAssignments?: Prisma.JobStaffAssignmentUncheckedUpdateManyWithoutWorkerNestedInput
   attendances?: Prisma.AttendanceRecordUncheckedUpdateManyWithoutWorkerNestedInput
   earnings?: Prisma.EarningUncheckedUpdateManyWithoutWorkerNestedInput
+  payouts?: Prisma.PayoutUncheckedUpdateManyWithoutWorkerNestedInput
 }
 
 export type WorkerProfileCreateManyAreaInput = {
@@ -2189,8 +2506,10 @@ export type WorkerProfileCreateManyAreaInput = {
   photoStorageKey?: string | null
   city?: string | null
   bio?: string | null
+  workType?: string | null
   experienceYears?: number | null
   openToWork?: boolean
+  recipientRef?: string | null
   avgRatingMilli?: number
   ratingsCount?: number
   jobsDoneCount?: number
@@ -2207,8 +2526,10 @@ export type WorkerProfileUpdateWithoutAreaInput = {
   photoStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   experienceYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   openToWork?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  recipientRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   avgRatingMilli?: Prisma.IntFieldUpdateOperationsInput | number
   ratingsCount?: Prisma.IntFieldUpdateOperationsInput | number
   jobsDoneCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -2225,6 +2546,7 @@ export type WorkerProfileUpdateWithoutAreaInput = {
   staffAssignments?: Prisma.JobStaffAssignmentUpdateManyWithoutWorkerNestedInput
   attendances?: Prisma.AttendanceRecordUpdateManyWithoutWorkerNestedInput
   earnings?: Prisma.EarningUpdateManyWithoutWorkerNestedInput
+  payouts?: Prisma.PayoutUpdateManyWithoutWorkerNestedInput
 }
 
 export type WorkerProfileUncheckedUpdateWithoutAreaInput = {
@@ -2235,8 +2557,10 @@ export type WorkerProfileUncheckedUpdateWithoutAreaInput = {
   photoStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   experienceYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   openToWork?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  recipientRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   avgRatingMilli?: Prisma.IntFieldUpdateOperationsInput | number
   ratingsCount?: Prisma.IntFieldUpdateOperationsInput | number
   jobsDoneCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -2252,6 +2576,7 @@ export type WorkerProfileUncheckedUpdateWithoutAreaInput = {
   staffAssignments?: Prisma.JobStaffAssignmentUncheckedUpdateManyWithoutWorkerNestedInput
   attendances?: Prisma.AttendanceRecordUncheckedUpdateManyWithoutWorkerNestedInput
   earnings?: Prisma.EarningUncheckedUpdateManyWithoutWorkerNestedInput
+  payouts?: Prisma.PayoutUncheckedUpdateManyWithoutWorkerNestedInput
 }
 
 export type WorkerProfileUncheckedUpdateManyWithoutAreaInput = {
@@ -2262,8 +2587,10 @@ export type WorkerProfileUncheckedUpdateManyWithoutAreaInput = {
   photoStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   experienceYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   openToWork?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  recipientRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   avgRatingMilli?: Prisma.IntFieldUpdateOperationsInput | number
   ratingsCount?: Prisma.IntFieldUpdateOperationsInput | number
   jobsDoneCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -2287,6 +2614,7 @@ export type WorkerProfileCountOutputType = {
   staffAssignments: number
   attendances: number
   earnings: number
+  payouts: number
 }
 
 export type WorkerProfileCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -2298,6 +2626,7 @@ export type WorkerProfileCountOutputTypeSelect<ExtArgs extends runtime.Types.Ext
   staffAssignments?: boolean | WorkerProfileCountOutputTypeCountStaffAssignmentsArgs
   attendances?: boolean | WorkerProfileCountOutputTypeCountAttendancesArgs
   earnings?: boolean | WorkerProfileCountOutputTypeCountEarningsArgs
+  payouts?: boolean | WorkerProfileCountOutputTypeCountPayoutsArgs
 }
 
 /**
@@ -2366,6 +2695,13 @@ export type WorkerProfileCountOutputTypeCountEarningsArgs<ExtArgs extends runtim
   where?: Prisma.EarningWhereInput
 }
 
+/**
+ * WorkerProfileCountOutputType without action
+ */
+export type WorkerProfileCountOutputTypeCountPayoutsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PayoutWhereInput
+}
+
 
 export type WorkerProfileSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -2376,8 +2712,10 @@ export type WorkerProfileSelect<ExtArgs extends runtime.Types.Extensions.Interna
   city?: boolean
   areaId?: boolean
   bio?: boolean
+  workType?: boolean
   experienceYears?: boolean
   openToWork?: boolean
+  recipientRef?: boolean
   avgRatingMilli?: boolean
   ratingsCount?: boolean
   jobsDoneCount?: boolean
@@ -2395,6 +2733,7 @@ export type WorkerProfileSelect<ExtArgs extends runtime.Types.Extensions.Interna
   staffAssignments?: boolean | Prisma.WorkerProfile$staffAssignmentsArgs<ExtArgs>
   attendances?: boolean | Prisma.WorkerProfile$attendancesArgs<ExtArgs>
   earnings?: boolean | Prisma.WorkerProfile$earningsArgs<ExtArgs>
+  payouts?: boolean | Prisma.WorkerProfile$payoutsArgs<ExtArgs>
   _count?: boolean | Prisma.WorkerProfileCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["workerProfile"]>
 
@@ -2409,8 +2748,10 @@ export type WorkerProfileSelectScalar = {
   city?: boolean
   areaId?: boolean
   bio?: boolean
+  workType?: boolean
   experienceYears?: boolean
   openToWork?: boolean
+  recipientRef?: boolean
   avgRatingMilli?: boolean
   ratingsCount?: boolean
   jobsDoneCount?: boolean
@@ -2420,7 +2761,7 @@ export type WorkerProfileSelectScalar = {
   updatedAt?: boolean
 }
 
-export type WorkerProfileOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "publicId" | "accountId" | "fullName" | "photoStorageKey" | "city" | "areaId" | "bio" | "experienceYears" | "openToWork" | "avgRatingMilli" | "ratingsCount" | "jobsDoneCount" | "attendanceRateMilli" | "profileCompletePct" | "createdAt" | "updatedAt", ExtArgs["result"]["workerProfile"]>
+export type WorkerProfileOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "publicId" | "accountId" | "fullName" | "photoStorageKey" | "city" | "areaId" | "bio" | "workType" | "experienceYears" | "openToWork" | "recipientRef" | "avgRatingMilli" | "ratingsCount" | "jobsDoneCount" | "attendanceRateMilli" | "profileCompletePct" | "createdAt" | "updatedAt", ExtArgs["result"]["workerProfile"]>
 export type WorkerProfileInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   account?: boolean | Prisma.AccountDefaultArgs<ExtArgs>
   area?: boolean | Prisma.WorkerProfile$areaArgs<ExtArgs>
@@ -2432,6 +2773,7 @@ export type WorkerProfileInclude<ExtArgs extends runtime.Types.Extensions.Intern
   staffAssignments?: boolean | Prisma.WorkerProfile$staffAssignmentsArgs<ExtArgs>
   attendances?: boolean | Prisma.WorkerProfile$attendancesArgs<ExtArgs>
   earnings?: boolean | Prisma.WorkerProfile$earningsArgs<ExtArgs>
+  payouts?: boolean | Prisma.WorkerProfile$payoutsArgs<ExtArgs>
   _count?: boolean | Prisma.WorkerProfileCountOutputTypeDefaultArgs<ExtArgs>
 }
 
@@ -2448,6 +2790,7 @@ export type $WorkerProfilePayload<ExtArgs extends runtime.Types.Extensions.Inter
     staffAssignments: Prisma.$JobStaffAssignmentPayload<ExtArgs>[]
     attendances: Prisma.$AttendanceRecordPayload<ExtArgs>[]
     earnings: Prisma.$EarningPayload<ExtArgs>[]
+    payouts: Prisma.$PayoutPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: bigint
@@ -2458,8 +2801,14 @@ export type $WorkerProfilePayload<ExtArgs extends runtime.Types.Extensions.Inter
     city: string | null
     areaId: bigint | null
     bio: string | null
+    workType: string | null
     experienceYears: number | null
     openToWork: boolean
+    /**
+     * Phase 1 payouts: opaque provider recipient reference (mock). Real bank/UPI
+     * onboarding lands in Phase 2 — never store raw account numbers here.
+     */
+    recipientRef: string | null
     avgRatingMilli: number
     ratingsCount: number
     jobsDoneCount: number
@@ -2817,6 +3166,7 @@ export interface Prisma__WorkerProfileClient<T, Null = never, ExtArgs extends ru
   staffAssignments<T extends Prisma.WorkerProfile$staffAssignmentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.WorkerProfile$staffAssignmentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$JobStaffAssignmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   attendances<T extends Prisma.WorkerProfile$attendancesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.WorkerProfile$attendancesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AttendanceRecordPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   earnings<T extends Prisma.WorkerProfile$earningsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.WorkerProfile$earningsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$EarningPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  payouts<T extends Prisma.WorkerProfile$payoutsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.WorkerProfile$payoutsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PayoutPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2854,8 +3204,10 @@ export interface WorkerProfileFieldRefs {
   readonly city: Prisma.FieldRef<"WorkerProfile", 'String'>
   readonly areaId: Prisma.FieldRef<"WorkerProfile", 'BigInt'>
   readonly bio: Prisma.FieldRef<"WorkerProfile", 'String'>
+  readonly workType: Prisma.FieldRef<"WorkerProfile", 'String'>
   readonly experienceYears: Prisma.FieldRef<"WorkerProfile", 'Int'>
   readonly openToWork: Prisma.FieldRef<"WorkerProfile", 'Boolean'>
+  readonly recipientRef: Prisma.FieldRef<"WorkerProfile", 'String'>
   readonly avgRatingMilli: Prisma.FieldRef<"WorkerProfile", 'Int'>
   readonly ratingsCount: Prisma.FieldRef<"WorkerProfile", 'Int'>
   readonly jobsDoneCount: Prisma.FieldRef<"WorkerProfile", 'Int'>
@@ -3419,6 +3771,30 @@ export type WorkerProfile$earningsArgs<ExtArgs extends runtime.Types.Extensions.
   take?: number
   skip?: number
   distinct?: Prisma.EarningScalarFieldEnum | Prisma.EarningScalarFieldEnum[]
+}
+
+/**
+ * WorkerProfile.payouts
+ */
+export type WorkerProfile$payoutsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Payout
+   */
+  select?: Prisma.PayoutSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Payout
+   */
+  omit?: Prisma.PayoutOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PayoutInclude<ExtArgs> | null
+  where?: Prisma.PayoutWhereInput
+  orderBy?: Prisma.PayoutOrderByWithRelationInput | Prisma.PayoutOrderByWithRelationInput[]
+  cursor?: Prisma.PayoutWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PayoutScalarFieldEnum | Prisma.PayoutScalarFieldEnum[]
 }
 
 /**

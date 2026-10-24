@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactElement } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
 
 import { ApiError, api, getTokens, setTokens, type Tokens } from './api';
 import { useToast } from './components/Toast';
@@ -40,15 +40,13 @@ const NAV: { id: PageId; label: string; hint: string }[] = [
 type Account = { publicId: string; role: string | null };
 
 /**
- * Console sign-in.
+ * Console sign-in — the real phone-OTP flow on a fixed console number.
  *
- * The visible gate is the web-server username/password prompt (nginx basic-auth
- * on admin.swon.in). Behind it the console signs in to the API silently on a
- * fixed admin number, so the operator never sees a phone/OTP screen.
- *
- * Ops note: VITE_ADMIN_PHONE must be a number listed in ADMIN_PHONES on the
- * backend, and the API must be in simulated-OTP mode. When real SMS is wired
- * this should become a proper admin username/password sign-in.
+ * POST /auth/otp/request either returns a devCode (OTP_SIM dev builds; the
+ * code is auto-submitted so devs never see an OTP screen) or, in
+ * production, only a challengeId: the 6-digit code is texted to the phone
+ * and the operator types it here to verify. VITE_ADMIN_PHONE must be a
+ * number listed in ADMIN_PHONES on the backend.
  */
 const ADMIN_PHONE =
   (typeof window !== 'undefined'
@@ -57,24 +55,27 @@ const ADMIN_PHONE =
   (import.meta.env.VITE_ADMIN_PHONE as string | undefined) ??
   '';
 
+type OtpChallenge = { challengeId: string; cooldownSec: number; expiresSec: number; devCode?: string };
+
+/** Console number masked for display (never echo the full phone). */
+const maskPhone = (phone: string): string => `••••••${phone.slice(-4)}`;
+
+const signInError = (e: unknown): string =>
+  e instanceof ApiError ? e.message : e instanceof Error ? e.message : 'Sign-in failed';
+
 function ConsoleSignIn({ onLogin }: { onLogin: (tokens: Tokens) => void }): ReactElement {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [challengeId, setChallengeId] = useState<string | null>(null);
+  const [code, setCode] = useState('');
+  const [cooldown, setCooldown] = useState(0);
 
-  const signIn = useCallback(async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      if (!ADMIN_PHONE) throw new Error('Console is not configured (missing VITE_ADMIN_PHONE).');
-      const sent = await api.post<{ challengeId: string; devCode?: string }>('/auth/otp/request', {
-        phone: ADMIN_PHONE,
-      });
-      if (!sent.devCode) {
-        throw new Error('Could not sign in automatically. Ask ops to finish the console setup.');
-      }
+  /** Verify the 6-digit code (or the devCode in OTP_SIM) and open the session. */
+  const completeSignIn = useCallback(
+    async (challenge: string, otp: string) => {
       const res = await api.post<{ accessToken: string; refreshToken: string; account: Account }>(
         '/auth/otp/verify',
-        { challengeId: sent.challengeId, code: sent.devCode },
+        { challengeId: challenge, code: otp },
       );
       if (res.account.role !== 'admin') {
         throw new Error(
@@ -84,16 +85,57 @@ function ConsoleSignIn({ onLogin }: { onLogin: (tokens: Tokens) => void }): Reac
       const tokens = { accessToken: res.accessToken, refreshToken: res.refreshToken };
       setTokens(tokens);
       onLogin(tokens);
+    },
+    [onLogin],
+  );
+
+  /** Start a challenge: dev builds auto-verify via devCode; production waits for the SMS code. */
+  const requestOtp = useCallback(async () => {
+    setBusy(true);
+    setError(null);
+    setCode('');
+    setChallengeId(null);
+    try {
+      if (!ADMIN_PHONE) throw new Error('Console is not configured (missing VITE_ADMIN_PHONE).');
+      const sent = await api.post<OtpChallenge>('/auth/otp/request', { phone: ADMIN_PHONE });
+      if (sent.devCode) {
+        await completeSignIn(sent.challengeId, sent.devCode);
+        return;
+      }
+      setChallengeId(sent.challengeId);
+      setCooldown(sent.cooldownSec);
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : e instanceof Error ? e.message : 'Sign-in failed');
+      setError(signInError(e));
     } finally {
       setBusy(false);
     }
-  }, [onLogin]);
+  }, [completeSignIn]);
+
+  const verify = useCallback(async () => {
+    if (!challengeId || code.length !== 6) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await completeSignIn(challengeId, code);
+    } catch (e) {
+      setError(signInError(e)); // wrong/expired code → visible message, form stays open
+    } finally {
+      setBusy(false);
+    }
+  }, [challengeId, code, completeSignIn]);
 
   useEffect(() => {
-    void signIn();
-  }, [signIn]);
+    void requestOtp();
+  }, [requestOtp]);
+
+  // Resend cooldown countdown (the server enforces the same OTP_COOLDOWN window).
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = window.setTimeout(() => setCooldown((c) => Math.max(c - 1, 0)), 1000);
+    return () => window.clearTimeout(timer);
+  }, [cooldown]);
+
+  const awaitingCode = challengeId !== null && !busy;
 
   return (
     <div className="shell">
@@ -101,17 +143,51 @@ function ConsoleSignIn({ onLogin }: { onLogin: (tokens: Tokens) => void }): Reac
         <header>
           <h1>SWON Admin</h1>
           <p className="muted">
-            {busy
-              ? 'Opening your console…'
-              : 'Access is protected by the username and password prompt.'}
+            {awaitingCode
+              ? `We texted a 6-digit code to ${maskPhone(ADMIN_PHONE)} — enter it below.`
+              : busy
+                ? 'Opening your console…'
+                : 'Sign in with the console phone number.'}
           </p>
         </header>
         <Card>
-          {busy ? <p className="muted">Signing in…</p> : null}
+          {awaitingCode ? (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void verify();
+              }}
+            >
+              <label className="field-label" htmlFor="otp-code">
+                Verification code
+              </label>
+              <input
+                id="otp-code"
+                className="full"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                autoFocus
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                placeholder="123456"
+              />
+              <div className="row-end" style={{ marginTop: 12 }}>
+                <Button variant="secondary" disabled={busy || cooldown > 0} onClick={() => void requestOtp()}>
+                  {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend code'}
+                </Button>
+                <Button variant="primary" type="submit" disabled={busy || code.length !== 6}>
+                  {busy ? 'Verifying…' : 'Verify'}
+                </Button>
+              </div>
+            </form>
+          ) : busy ? (
+            <p className="muted">Sending your code…</p>
+          ) : null}
           <ErrorBanner error={error} />
-          {error && !busy ? (
+          {error && !busy && !awaitingCode ? (
             <div className="row-end">
-              <Button variant="primary" className="btn-block" onClick={() => void signIn()}>
+              <Button variant="primary" className="btn-block" onClick={() => void requestOtp()}>
                 Try again
               </Button>
             </div>
@@ -147,16 +223,22 @@ type Detail = {
   applicantName: string;
 };
 
+type DocState = { status: 'loading' } | { status: 'loaded'; url: string } | { status: 'error'; message: string };
+
+type Doc = QueueItem['submission']['documents'][number];
+
 function KycQueuePage(): ReactElement {
   const toast = useToast();
   const [queue, setQueue] = useState<QueueItem[] | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [detail, setDetail] = useState<Detail | null>(null);
-  const [previews, setPreviews] = useState<Record<string, string>>({});
+  const [docStates, setDocStates] = useState<Record<string, DocState>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [attested, setAttested] = useState(false);
   const [reason, setReason] = useState('');
+  const docUrlsRef = useRef<string[]>([]); // created blob URLs, revoked on replace/unmount
+  const openIdRef = useRef<string | null>(null); // latest-opened submission (race guard)
 
   const loadQueue = useCallback(async () => {
     try {
@@ -172,22 +254,58 @@ function KycQueuePage(): ReactElement {
     void loadQueue();
   }, [loadQueue]);
 
+  // Blob URLs are only valid until revoked — track and revoke them so each
+  // review doesn't leak the previous submission's document bytes.
+  const revokeDocUrls = useCallback(() => {
+    for (const url of docUrlsRef.current) URL.revokeObjectURL(url);
+    docUrlsRef.current = [];
+  }, []);
+
+  useEffect(() => () => revokeDocUrls(), [revokeDocUrls]);
+
+  const loadDoc = async (publicId: string, doc: Doc) => {
+    setDocStates((prev) => ({ ...prev, [doc.publicId]: { status: 'loading' } }));
+    try {
+      const blob = await api.blob(`/admin/kyc/${publicId}/documents/${doc.docType}`);
+      if (openIdRef.current !== publicId) return; // a newer submission was opened meanwhile
+      const url = URL.createObjectURL(blob);
+      docUrlsRef.current.push(url);
+      setDocStates((prev) => ({ ...prev, [doc.publicId]: { status: 'loaded', url } }));
+    } catch (e) {
+      if (openIdRef.current !== publicId) return;
+      setDocStates((prev) => ({
+        ...prev,
+        [doc.publicId]: { status: 'error', message: e instanceof ApiError ? e.message : 'Document fetch failed' },
+      }));
+    }
+  };
+
   // Opening a submission = K2 pick server-side; each document GET = logged VIEW.
   const open = async (publicId: string) => {
     setSelected(publicId);
     setAttested(false);
     setReason('');
-    setPreviews({});
+    // Clear the previous submission up front: no stale name/docs while this
+    // one loads, and the old blob URLs are revoked instead of leaked.
+    openIdRef.current = publicId;
+    revokeDocUrls();
+    setDocStates({});
+    setDetail(null);
     try {
       const d = await api.get<Detail>(`/admin/kyc/${publicId}`);
+      if (openIdRef.current !== publicId) return;
       setDetail(d);
+      setDocStates(
+        Object.fromEntries(
+          d.submission.documents.map((doc): [string, DocState] => [doc.publicId, { status: 'loading' }]),
+        ),
+      );
       for (const doc of d.submission.documents) {
-        const blob = await api.blob(`/admin/kyc/${publicId}/documents/${doc.docType}`);
-        const url = URL.createObjectURL(blob);
-        setPreviews((prev) => ({ ...prev, [doc.docType]: url }));
+        await loadDoc(publicId, doc);
       }
       setError(null);
     } catch (e) {
+      if (openIdRef.current !== publicId) return;
       setDetail(null);
       setError(e instanceof ApiError ? e.message : 'Failed to open the submission');
     }
@@ -200,28 +318,28 @@ function KycQueuePage(): ReactElement {
     try {
       await api.post(`/admin/kyc/${selected}/decision`, {
         decision,
-        idNumberMatched: decision === 'VERIFIED' ? attested : attested,
+        idNumberMatched: attested,
         ...(decision === 'REJECTED' ? { reason: reason.trim() } : {}),
       });
       setSelected(null);
-            setDetail(null);
-            await loadQueue();
-            toast.success(decision === 'VERIFIED' ? 'Submission verified' : 'Submission rejected', `Account ${selected}`);
-          } catch (e) {
-            setError(e instanceof ApiError ? e.message : 'Decision failed');
-          } finally {
-            setBusy(false);
-          }
-        };
+      setDetail(null);
+      await loadQueue();
+      toast.success(decision === 'VERIFIED' ? 'Submission verified' : 'Submission rejected', `Account ${selected}`);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Decision failed');
+    } finally {
+      setBusy(false);
+    }
+  };
 
-        if (error && !queue) {
-          return (
-            <section>
-              <ErrorState message={error} onRetry={() => void loadQueue()} />
-            </section>
-          );
-        }
-        if (!queue) return <LoadingState label="Loading the KYC queue…" />;
+  if (error && !queue) {
+    return (
+      <section>
+        <ErrorState message={error} onRetry={() => void loadQueue()} />
+      </section>
+    );
+  }
+  if (!queue) return <LoadingState label="Loading the KYC queue…" />;
 
   return (
     <section>
@@ -267,20 +385,32 @@ function KycQueuePage(): ReactElement {
                 {detail.submission.idNumberMasked} (masked; number was verified against the documents at upload)
               </p>
               <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-                {detail.submission.documents.map((doc) => (
-                  <figure key={doc.publicId} style={{ margin: 0 }}>
-                    {previews[doc.docType] ? (
-                      <img
-                        src={previews[doc.docType]}
-                        alt={doc.docType}
-                        style={{ maxWidth: 220, maxHeight: 160, border: '1px solid var(--border)', borderRadius: 8 }}
-                      />
-                    ) : (
-                      <span className="pill">loading {doc.docType}…</span>
-                    )}
-                    <figcaption className="muted">{doc.docType}</figcaption>
-                  </figure>
-                ))}
+                {detail.submission.documents.map((doc) => {
+                  const docState = docStates[doc.publicId];
+                  return (
+                    <figure key={doc.publicId} style={{ margin: 0 }}>
+                      {docState?.status === 'loaded' ? (
+                        <img
+                          src={docState.url}
+                          alt={doc.docType}
+                          style={{ maxWidth: 220, maxHeight: 160, border: '1px solid var(--border)', borderRadius: 8 }}
+                        />
+                      ) : docState?.status === 'error' ? (
+                        <div style={{ maxWidth: 220 }}>
+                          <p className="alert-box" role="alert">
+                            {doc.docType}: {docState.message}
+                          </p>
+                          <Button size="sm" onClick={() => void loadDoc(detail.submission.publicId, doc)}>
+                            Retry
+                          </Button>
+                        </div>
+                      ) : (
+                        <span className="pill">loading {doc.docType}…</span>
+                      )}
+                      <figcaption className="muted">{doc.docType}</figcaption>
+                    </figure>
+                  );
+                })}
                 {detail.submission.documents.length === 0 ? <p>No documents.</p> : null}
               </div>
 
@@ -327,16 +457,20 @@ function HealthTile(): ReactElement {
   const [state, setState] = useState<{ kind: 'loading' } | { kind: 'ok'; status: string } | { kind: 'error'; message: string }>({ kind: 'loading' });
   useEffect(() => {
     let cancelled = false;
-    api
-      .get<{ status: string }>('/health')
-      .then((data) => !cancelled && setState({ kind: 'ok', status: data.status }))
-      .catch((e: unknown) => {
-        if (cancelled) return;
-        const msg = e instanceof ApiError ? e.message : 'Unexpected error';
-        setState({ kind: 'error', message: msg });
-      });
+    const check = () => {
+      api
+        .get<{ status: string }>('/health')
+        .then((data) => !cancelled && setState({ kind: 'ok', status: data.status }))
+        .catch((e: unknown) => {
+          if (cancelled) return;
+          setState({ kind: 'error', message: e instanceof ApiError ? e.message : 'Unexpected error' });
+        });
+    };
+    check();
+    const timer = window.setInterval(check, 60_000); // keep the tile honest without a manual refresh
     return () => {
       cancelled = true;
+      window.clearInterval(timer);
     };
   }, []);
   if (state.kind === 'loading') return <span className="pill">API: checking…</span>;
@@ -391,6 +525,11 @@ export function App(): ReactElement {
 
   const current = NAV.find((n) => n.id === page)!;
   const logout = () => {
+    // Best-effort server-side revoke first: POST /auth/logout kills the
+    // refresh token server-side (it would otherwise stay valid ~30 days).
+    // Failures are ignored — the local session must clear regardless.
+    const tokens = getTokens();
+    if (tokens) void api.post('/auth/logout', { refreshToken: tokens.refreshToken }).catch(() => undefined);
     setTokens(null);
     setTokensState(null);
   };
@@ -417,7 +556,7 @@ export function App(): ReactElement {
         <div className="sidebar-foot">
           <HealthTile />
           <button type="button" className="nav" onClick={logout}>
-            Reload session
+            Sign out
           </button>
         </div>
       </aside>

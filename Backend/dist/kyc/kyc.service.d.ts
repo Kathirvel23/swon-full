@@ -102,7 +102,10 @@ export declare class KycService {
             mime: string;
         };
     }>;
-    submit(accountId: bigint): Promise<{
+    submit(accountId: bigint, meta?: {
+        ip?: string | null;
+        requestId?: string | null;
+    }): Promise<{
         submission: {
             publicId: string;
             status: "DRAFT" | "REJECTED" | "SUBMITTED" | "UNDER_REVIEW" | "VERIFIED";
@@ -198,7 +201,10 @@ export declare class KycService {
         buffer: Buffer<ArrayBufferLike>;
         mime: string;
     }>;
-    adminDecide(adminId: bigint, publicId: string, input: KycDecide): Promise<{
+    adminDecide(adminId: bigint, publicId: string, input: KycDecide, meta?: {
+        ip?: string | null;
+        requestId?: string | null;
+    }): Promise<{
         submission: {
             publicId: string;
             status: "DRAFT" | "REJECTED" | "SUBMITTED" | "UNDER_REVIEW" | "VERIFIED";

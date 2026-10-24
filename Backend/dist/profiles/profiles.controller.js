@@ -12,7 +12,7 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 };
 import { BadRequestException, Controller, Get, Patch, Post, Put, Req, UploadedFile, UseInterceptors, } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { availabilityPutSchema, onboardInputSchema, orgPatchSchema, skillsInputSchema, workerProfilePatchSchema, } from '@workbridge/contracts';
+import { availabilityPutSchema, deleteAccountInputSchema, onboardInputSchema, orgPatchSchema, skillsInputSchema, workerProfilePatchSchema, } from '@workbridge/contracts';
 import { authOf } from '../common/guards.js';
 import { ZodBody } from '../common/zod.js';
 import { ProfilesService } from './profiles.service.js';
@@ -53,6 +53,11 @@ let ProfilesController = class ProfilesController {
         const auth = authOf(req);
         const result = await this.profiles.savePhoto(auth.accountIdBig, file);
         return { data: { ...result, photoUrl: `${baseOf(req)}/files/${result.storageKey}` } };
+    }
+    async deleteAccount(body, req) {
+        const auth = authOf(req);
+        const result = await this.profiles.deleteMyAccount(auth.accountIdBig);
+        return { data: { ...result, confirmed: body.confirm } };
     }
 };
 __decorate([
@@ -120,6 +125,14 @@ __decorate([
     __metadata("design:paramtypes", [Object, Object]),
     __metadata("design:returntype", Promise)
 ], ProfilesController.prototype, "uploadPhoto", null);
+__decorate([
+    Post('delete-account'),
+    __param(0, ZodBody(deleteAccountInputSchema)),
+    __param(1, Req()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:returntype", Promise)
+], ProfilesController.prototype, "deleteAccount", null);
 ProfilesController = __decorate([
     Controller('me'),
     __metadata("design:paramtypes", [ProfilesService])

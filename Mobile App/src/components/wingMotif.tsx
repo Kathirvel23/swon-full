@@ -26,8 +26,16 @@ export function WingMotif({
       viewBox="0 0 200 130"
       fill="none"
       aria-hidden={Platform.OS === 'web'}
-      accessibilityElementsHidden={Platform.OS !== 'web'}
-      importantForAccessibility="no-hide-descendants"
+      // accessibilityElementsHidden / importantForAccessibility are iOS and
+      // Android props — react-native-web forwards them to the DOM, where React
+      // rejects unknown attributes with a console error on every decorated
+      // screen. On web the aria-hidden above already hides this graphic.
+      {...(Platform.OS === 'web'
+        ? {}
+        : {
+            accessibilityElementsHidden: true,
+            importantForAccessibility: 'no-hide-descendants' as const,
+          })}
       style={style}
     >
       <Path

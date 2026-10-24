@@ -37,6 +37,12 @@ export default () => {
     return value;
   };
 
+  const boolEnv = (name: string, fallback: boolean): boolean => {
+    const raw = process.env[name];
+    if (raw === undefined || raw === '') return fallback;
+    return raw.toLowerCase() === 'true' || raw === '1';
+  };
+
   // Simulated OTP: codes surface in logs/responses outside production only.
   const otpSim = nodeEnv !== 'production' && (process.env.OTP_SIM ?? 'true') !== 'false';
 
@@ -51,6 +57,45 @@ export default () => {
     .split(',')
     .map((p) => p.trim())
     .filter((p) => p.length > 0);
+
+  // MSG91 OTP Widget server-side verification (POST /auth/msg91/verify).
+  // Optional at boot — when MSG91_AUTHKEY is empty the MSG91 route answers
+  // SERVICE_UNAVAILABLE (503) rather than blocking API startup, so the rest of
+  // the platform keeps running without the SMS vendor configured.
+  const msg91Authkey = process.env.MSG91_AUTHKEY ?? '';
+  const msg91BaseUrl = (
+    process.env.MSG91_BASE_URL ?? 'https://api.msg91.com/api/v5/widget'
+  ).replace(/\/+$/, '');
+
+  // Phase 1 payments: mock provider only. Real credentials are Phase 2.
+  // Production must never boot with the mock adapter enabled.
+  //
+  // Fixed 2026-10-23: an unset PAYMENT_PROVIDER used to default to 'mock',
+  // which threw in production — so the API could not boot at all there (the
+  // crash-loop behind the api.swon.in 502). Production now defaults to
+  // 'disabled': the platform starts, and every money-moving route answers a
+  // retryable 503 instead of the process dying at config load.
+  const paymentProvider = (
+    process.env.PAYMENT_PROVIDER ?? (nodeEnv === 'production' ? 'disabled' : 'mock')
+  ).toLowerCase();
+  if (paymentProvider !== 'mock' && paymentProvider !== 'disabled') {
+    throw new Error(
+      `PAYMENT_PROVIDER "${paymentProvider}" is not supported (mock | disabled; Phase 2 registers the real adapters)`,
+    );
+  }
+  if (nodeEnv === 'production' && paymentProvider === 'mock') {
+    throw new Error(
+      'PAYMENT_PROVIDER=mock is not allowed in production — configure a real adapter or leave payments disabled',
+    );
+  }
+  const paymentWebhookSecret =
+    process.env.PAYMENT_WEBHOOK_SECRET ??
+    (nodeEnv === 'production' ? '' : 'mock-webhook-secret-dev-only');
+  if (paymentProvider === 'mock' && paymentWebhookSecret.length < 16) {
+    throw new Error('PAYMENT_WEBHOOK_SECRET must be at least 16 chars for the mock provider');
+  }
+  const paymentMockEnabled =
+    nodeEnv !== 'production' && (process.env.PAYMENT_MOCK_ENABLED ?? 'true') !== 'false';
 
   return {
     port,
@@ -73,7 +118,28 @@ export default () => {
       maxBytes: intEnv('KYC_MAX_BYTES', 5 * 1024 * 1024),
       maxAttempts: intEnv('KYC_MAX_ATTEMPTS', 3), // M5 attempt cap (K1/K5)
       consentVersion: process.env.KYC_CONSENT_VERSION ?? '2026-09-v1',
+      // Per-process KYC endpoint limits (§23). Single-instance topology;
+      // set KYC_RATE_TRUST_PROXY=true when behind a reverse proxy so the
+      // client IP (x-forwarded-for) is used, not the gateway address.
+      rate: {
+        enabled: boolEnv('KYC_RATE_LIMIT_ENABLED', true),
+        windowSec: intEnv('KYC_RATE_WINDOW_SEC', 60),
+        limits: {
+          create: intEnv('KYC_RATE_CREATE', 10),
+          ticket: intEnv('KYC_RATE_TICKET', 20),
+          upload: intEnv('KYC_RATE_UPLOAD', 30),
+          submit: intEnv('KYC_RATE_SUBMIT', 10),
+        },
+        trustProxy: boolEnv('KYC_RATE_TRUST_PROXY', false),
+      },
     },
     admin: { phones: adminPhones },
+    msg91: { authkey: msg91Authkey, baseUrl: msg91BaseUrl },
+    payments: {
+      provider: paymentProvider,
+      webhookSecret: paymentWebhookSecret,
+      mockEnabled: paymentMockEnabled,
+      checkoutBaseUrl: process.env.PAYMENT_CHECKOUT_BASE_URL ?? 'https://mock.payments.local',
+    },
   };
 };

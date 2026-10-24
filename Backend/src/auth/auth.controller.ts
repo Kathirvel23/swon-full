@@ -2,6 +2,7 @@ import { Controller, Delete, Get, Post, Req } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   logoutInputSchema,
+  msg91VerifyInputSchema,
   otpRequestInputSchema,
   otpVerifyOutputSchema,
   otpVerifyInputSchema,
@@ -58,6 +59,26 @@ export class AuthController {
       requestId: (req as Request & { requestId?: string }).requestId ?? null,
     });
     // validate our own output against the contract before it reaches a client
+    return { data: otpVerifyOutputSchema.parse(out) };
+  }
+
+  /**
+   * MSG91 OTP Widget login (SecureOTPWidgetT6UF). The app verified the OTP via
+   * the MSG91 SDK and sends the widget access-token here; the server validates
+   * it with MSG91 (Authkey, backend-only) and only then issues WorkBridge tokens.
+   * Response shape is identical to otp/verify — the client stores the same pair.
+   */
+  @Public()
+  @Post('msg91/verify')
+  async verifyMsg91(
+    @ZodBody(msg91VerifyInputSchema) body: { accessToken: string },
+    @Req() req: Request,
+  ) {
+    const out = await this.auth.verifyMsg91(body.accessToken, {
+      ip: req.ip ?? null,
+      userAgent: req.headers['user-agent'] ?? null,
+      requestId: (req as Request & { requestId?: string }).requestId ?? null,
+    });
     return { data: otpVerifyOutputSchema.parse(out) };
   }
 

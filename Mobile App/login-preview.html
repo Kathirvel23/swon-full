@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SWON — Login preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F6F3EC; --card:#FFFFFF; --ink:#10201E; --muted:#4F5F5C;
+    --primary:#0F766E; --deep:#0B4540; --border:#E4DDD0; --danger:#B91C1C;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; background:#E9E3D7; color:var(--ink);
+    font-family:Manrope,system-ui,-apple-system,sans-serif;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:18px; padding:28px 16px;
+  }
+  .toolbar{display:flex; gap:14px; align-items:center; flex-wrap:wrap; justify-content:center}
+  .seg{display:flex; background:#fff; border:1px solid var(--border); border-radius:999px; padding:4px; box-shadow:0 2px 8px rgba(16,32,30,.06)}
+  .seg button{border:0;background:transparent;padding:7px 14px;border-radius:999px;font:700 13px Manrope;color:var(--muted);cursor:pointer}
+  .seg button.on{background:var(--deep);color:#fff}
+  .toggle{display:flex;align-items:center;gap:8px;font:600 13px Manrope;color:var(--muted);background:#fff;border:1px solid var(--border);border-radius:999px;padding:8px 14px;cursor:pointer}
+  .phone{
+    position:relative; width:390px; height:844px; border-radius:46px; overflow:hidden;
+    background:var(--bg); flex:0 0 auto;
+    box-shadow:0 30px 80px rgba(11,69,64,.28), 0 2px 0 rgba(255,255,255,.75) inset, 0 0 0 10px #0d1b19, 0 0 0 11px #2a3a37;
+  }
+  .bg{position:absolute;inset:0;background:url('assets/images/Login_BG.jpeg') center/cover no-repeat}
+  .scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(246,243,236,0) 0%,rgba(246,243,236,0) 28%,var(--bg) 52%)}
+  .status{position:absolute;top:14px;left:26px;right:26px;display:flex;justify-content:space-between;align-items:center;font:700 14px Manrope;color:#132825;letter-spacing:.2px}
+  .status .icons{display:flex;gap:6px;align-items:center}
+  .content{position:absolute;inset:0;padding:44px 24px 24px;display:flex;flex-direction:column;overflow-y:auto;scrollbar-width:none;transition:transform .28s ease}
+  .content::-webkit-scrollbar{display:none}
+  .wordmark{width:104px;height:30px;margin-top:16px;flex:0 0 auto}
+  .herogap{flex:1 1 auto;min-height:120px}
+  .hero{flex:0 0 auto}
+  .hero h1{margin:0;font-family:'Bricolage Grotesque',Manrope,sans-serif;font-weight:800;font-size:28px;line-height:34px;letter-spacing:-.4px;color:var(--deep)}
+  .hero .accent{color:var(--primary)}
+  .hero p{margin:8px 0 0;font:400 14.5px/21px Manrope;color:var(--muted);max-width:320px}
+  .spacer{flex:1 1 auto;min-height:24px}
+  .card{margin-top:24px;background:var(--card);border-radius:24px;padding:24px;display:flex;flex-direction:column;gap:16px;flex:0 0 auto;
+    box-shadow:0 1px 3px rgba(16,32,30,.10),0 10px 30px rgba(16,32,30,.06)}
+  .card h2{margin:0;font-family:'Bricolage Grotesque',Manrope,sans-serif;font-weight:800;font-size:21px;line-height:26px;color:var(--ink)}
+  .card .lead{margin:4px 0 0;font:400 14px/20px Manrope;color:var(--muted)}
+  .field{height:58px;border:1.5px solid var(--border);border-radius:14px;background:var(--bg);display:flex;align-items:center;gap:8px;padding:0 16px}
+  .prefix{font:800 17px Manrope;color:var(--muted)}
+  .placeholder{font:800 18px Manrope;color:var(--muted)}
+  .cta{height:58px;border:0;border-radius:14px;background:var(--primary);color:#fff;font:800 16px Manrope;letter-spacing:.1px}
+  .legal{margin:0;font:400 12px/17px Manrope;color:var(--muted);text-align:center}
+  .homebar{position:absolute;left:50%;bottom:9px;transform:translateX(-50%);width:134px;height:5px;border-radius:99px;background:rgba(16,32,30,.28)}
+  .keyboard{position:absolute;left:0;right:0;bottom:0;height:300px;background:#D9D6CF;transform:translateY(100%);transition:transform .28s ease;padding:10px 8px 18px;display:flex;flex-direction:column;gap:8px}
+  .phone.kb .keyboard{transform:translateY(0)}
+  .phone.kb .content{transform:translateY(-232px)}
+  .krow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .krow.four{grid-template-columns:repeat(4,1fr)}
+  .key{height:44px;border-radius:7px;background:#fff;display:flex;align-items:center;justify-content:center;font:600 17px Manrope;color:#10201E;box-shadow:0 1px 0 rgba(0,0,0,.22)}
+  .key.dark{background:#B9B6AF;font-weight:700}
+  .key.done{background:var(--primary);color:#fff;font-weight:800}
+  .note{margin:0;font:500 12.5px Manrope;color:#6B7A76;text-align:center;max-width:520px}
+  .badge{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--border);border-radius:999px;padding:5px 12px;font:700 11.5px Manrope;color:var(--muted);letter-spacing:.3px}
+  @media (max-width:460px){ .phone{width:min(390px,92vw);height:min(844px,calc(92vw*2.164))} }
+</style>
+</head>
+<body>
+  <div class="toolbar">
+    <div class="seg" id="lang">
+      <button data-loc="en" class="on">English</button>
+      <button data-loc="ta">தமிழ்</button>
+      <button data-loc="hi">हिन्दी</button>
+    </div>
+    <label class="toggle"><input type="checkbox" id="kb"> Show keyboard</label>
+    <span class="badge">DESIGN PREVIEW · 390×844</span>
+  </div>
+
+  <div class="phone" id="phone">
+    <div class="bg"></div>
+    <div class="scrim"></div>
+
+    <div class="status">
+      <span>9:41</span>
+      <span class="icons">
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="none"><rect x="0" y="7" width="3" height="4" rx="1" fill="#132825"/><rect x="4.5" y="5" width="3" height="6" rx="1" fill="#132825"/><rect x="9" y="2.5" width="3" height="8.5" rx="1" fill="#132825"/><rect x="13.5" y="0" width="3" height="11" rx="1" fill="#132825"/></svg>
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="none"><path d="M7.5 10.2 5.7 8.3a2.5 2.5 0 0 1 3.6 0l-1.8 1.9Z" fill="#132825"/><path d="M3.6 6.2a5.8 5.8 0 0 1 7.8 0l-1.2 1.3a4.1 4.1 0 0 0-5.4 0L3.6 6.2Z" fill="#132825"/><path d="M1.4 3.9a9 9 0 0 1 12.2 0l-1.2 1.3a7.3 7.3 0 0 0-9.8 0L1.4 3.9Z" fill="#132825"/></svg>
+        <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x=".5" y=".5" width="21" height="11" rx="3" stroke="#132825" opacity=".45"/><rect x="2" y="2" width="18" height="8" rx="1.8" fill="#132825"/><path d="M23 4v4c1-.3 1.4-1 1.4-2S24 4.3 23 4Z" fill="#132825" opacity=".45"/></svg>
+      </span>
+    </div>
+
+    <div class="content" id="content">
+      <img class="wordmark" src="assets/brand/swon-wordmark.png" alt="SWON">
+      <div class="herogap"></div>
+
+      <div class="hero">
+        <h1><span id="h1"></span><br><span class="accent" id="h2"></span></h1>
+        <p id="sub"></p>
+      </div>
+
+      <div class="card">
+        <div>
+          <h2 id="ct"></h2>
+          <p class="lead" id="cs"></p>
+        </div>
+        <div class="field">
+          <span class="prefix">+91</span>
+          <span class="placeholder" id="ph"></span>
+        </div>
+        <button class="cta" id="cta" type="button"></button>
+        <p class="legal" id="legal"></p>
+      </div>
+    </div>
+
+    <div class="keyboard" aria-hidden="true">
+      <div class="krow"><div class="key">1</div><div class="key">2</div><div class="key">3</div></div>
+      <div class="krow"><div class="key">4</div><div class="key">5</div><div class="key">6</div></div>
+      <div class="krow"><div class="key">7</div><div class="key">8</div><div class="key">9</div></div>
+      <div class="krow"><div class="key dark">*</div><div class="key">0</div><div class="key dark">#</div></div>
+      <div class="krow four"><div class="key dark">+91</div><div class="key">space</div><div class="key done">Done</div><div class="key dark">⌫</div></div>
+    </div>
+    <div class="homebar"></div>
+  </div>
+
+  <p class="note">Rendered from the real design tokens, assets and English/Tamil/Hindi strings. The card lifts above the keyboard exactly like the app (focus → scrollToEnd).</p>
+
+<script>
+const DATA = {"en":{"heroHeadline":"Work Today.\nA Better Tomorrow.","heroSubline":"Connecting skilled people with real opportunities.","loginCardTitle":"Enter your mobile number","loginSubtitle":"We'll send a verification code (OTP).","phonePlaceholder":"10-digit mobile","sendCode":"Continue","legal":"By continuing, you agree to our Terms of Service and Privacy Policy."},"ta":{"heroHeadline":"இன்று வேலை செய்யுங்கள்.\nசிறந்த நாளை நோக்கி.","heroSubline":"திறமையான மனிதர்களை உண்மையான வாய்ப்புகளுடன் இணைக்கிறோம்.","loginCardTitle":"மொபைல் எண்ணை உள்ளிடவும்","loginSubtitle":"நாங்கள் ஒரு சரிபார்ப்புக் கோடை (OTP) அனுப்புவோம்.","phonePlaceholder":"10 இலக்க மொபைல்","sendCode":"தொடர்க","legal":"தொடர்வதன் மூலம், நீங்கள் எங்கள் சேவை விதிமுறைகள் மற்றும் தனியுரிமைக் கொள்கையை ஏற்கிறீர்கள்."},"hi":{"heroHeadline":"आज काम।\nबेहतर कल।","heroSubline":"कुशल लोगों को असली अवसरों से जोड़ना।","loginCardTitle":"अपना मोबाइल नंबर डालें","loginSubtitle":"हम आपको सत्यापन कोड (OTP) भेजेंगे।","phonePlaceholder":"10 अंकों का मोबाइल","sendCode":"आगे बढ़ें","legal":"आगे बढ़ने पर आप हमारी सेवा की शर्तें और गोपनीयता नीति स्वीकार करते हैं।"}};
+let loc = 'en';
+
+function apply(l) {
+  loc = l;
+  const d = DATA[l];
+  const lines = d.heroHeadline.split('\n');
+  document.getElementById('h1').textContent = lines[0] || '';
+  document.getElementById('h2').textContent = lines[1] || '';
+  document.getElementById('sub').textContent = d.heroSubline;
+  document.getElementById('ct').textContent = d.loginCardTitle;
+  document.getElementById('cs').textContent = d.loginSubtitle;
+  document.getElementById('ph').textContent = d.phonePlaceholder;
+  document.getElementById('cta').textContent = d.sendCode + ' →';
+  document.getElementById('legal').textContent = d.legal;
+  document.documentElement.lang = l;
+  document.querySelectorAll('#lang button').forEach((b) => b.classList.toggle('on', b.dataset.loc === l));
+}
+
+document.querySelectorAll('#lang button').forEach((b) => {
+  b.addEventListener('click', () => apply(b.dataset.loc));
+});
+document.getElementById('kb').addEventListener('change', (e) => {
+  document.getElementById('phone').classList.toggle('kb', e.target.checked);
+});
+
+const q = new URLSearchParams(location.search).get('lang');
+apply(q === 'ta' || q === 'hi' ? q : 'en');
+</script>
+</body>
+</html>

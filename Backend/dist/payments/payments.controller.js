@@ -11,12 +11,17 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
     return function (target, key) { decorator(target, key, paramIndex); }
 };
 import { Body, Controller, Get, Headers, Param, Post, Query, Req } from '@nestjs/common';
-import { Roles, authOf } from '../common/guards.js';
+import { approveEarningsSchema, markPaidSchema, paymentOrderCreateSchema, } from '@workbridge/contracts';
+import { Public, Roles, authOf } from '../common/guards.js';
+import { ZodBody } from '../common/zod.js';
 import { PaymentsService } from './payments.service.js';
+import { Phase1PaymentsService } from './phase1-payments.service.js';
 let PaymentsController = class PaymentsController {
     payments;
-    constructor(payments) {
+    phase1;
+    constructor(payments, phase1) {
         this.payments = payments;
+        this.phase1 = phase1;
     }
     my(req, query) {
         return this.payments.myEarnings(authOf(req).accountIdBig, {
@@ -37,6 +42,27 @@ let PaymentsController = class PaymentsController {
     }
     async paid(req, body, key) {
         return { data: await this.payments.markPaid(authOf(req).accountIdBig, body, key) };
+    }
+    async preview(req, jobPublicId) {
+        if (!jobPublicId) {
+            return { error: { code: 'VALIDATION_FAILED', message: 'jobPublicId is required' } };
+        }
+        return { data: await this.phase1.previewCollection(authOf(req).accountIdBig, jobPublicId) };
+    }
+    async createOrder(req, body, key) {
+        return { data: await this.phase1.createCollection(authOf(req).accountIdBig, body, key) };
+    }
+    async order(req, publicId) {
+        return { data: await this.phase1.employerOrder(authOf(req).accountIdBig, publicId) };
+    }
+    async mockConfirm(req, publicId) {
+        return { data: await this.phase1.mockConfirm(authOf(req).accountIdBig, publicId) };
+    }
+    async payouts(req, status) {
+        return { data: await this.phase1.myPayouts(authOf(req).accountIdBig, status) };
+    }
+    async webhook(provider, headers, body) {
+        return this.phase1.applyWebhookEvent(provider, headers, body);
     }
 };
 __decorate([
@@ -62,7 +88,7 @@ __decorate([
     Post('earnings/approve'),
     Roles('employer'),
     __param(0, Req()),
-    __param(1, Body()),
+    __param(1, ZodBody(approveEarningsSchema)),
     __param(2, Headers('idempotency-key')),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [Object, Object, String]),
@@ -72,15 +98,72 @@ __decorate([
     Post('earnings/mark-paid'),
     Roles('employer'),
     __param(0, Req()),
-    __param(1, Body()),
+    __param(1, ZodBody(markPaidSchema)),
     __param(2, Headers('idempotency-key')),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [Object, Object, String]),
     __metadata("design:returntype", Promise)
 ], PaymentsController.prototype, "paid", null);
+__decorate([
+    Get('payments/orders/preview'),
+    Roles('employer'),
+    __param(0, Req()),
+    __param(1, Query('jobPublicId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:returntype", Promise)
+], PaymentsController.prototype, "preview", null);
+__decorate([
+    Post('payments/orders'),
+    Roles('employer'),
+    __param(0, Req()),
+    __param(1, ZodBody(paymentOrderCreateSchema)),
+    __param(2, Headers('idempotency-key')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object, String]),
+    __metadata("design:returntype", Promise)
+], PaymentsController.prototype, "createOrder", null);
+__decorate([
+    Get('payments/orders/:publicId'),
+    Roles('employer'),
+    __param(0, Req()),
+    __param(1, Param('publicId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:returntype", Promise)
+], PaymentsController.prototype, "order", null);
+__decorate([
+    Post('payments/orders/:publicId/mock-confirm'),
+    Roles('employer'),
+    __param(0, Req()),
+    __param(1, Param('publicId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:returntype", Promise)
+], PaymentsController.prototype, "mockConfirm", null);
+__decorate([
+    Get('payments/payouts'),
+    Roles('worker'),
+    __param(0, Req()),
+    __param(1, Query('status')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:returntype", Promise)
+], PaymentsController.prototype, "payouts", null);
+__decorate([
+    Public(),
+    Post('payments/webhook/:provider'),
+    __param(0, Param('provider')),
+    __param(1, Headers()),
+    __param(2, Body()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, Object, Object]),
+    __metadata("design:returntype", Promise)
+], PaymentsController.prototype, "webhook", null);
 PaymentsController = __decorate([
     Controller(),
-    __metadata("design:paramtypes", [PaymentsService])
+    __metadata("design:paramtypes", [PaymentsService,
+        Phase1PaymentsService])
 ], PaymentsController);
 export { PaymentsController };
 //# sourceMappingURL=payments.controller.js.map

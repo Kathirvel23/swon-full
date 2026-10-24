@@ -6,7 +6,7 @@ import Svg, { Circle } from 'react-native-svg';
 
 import { Avatar, type AccentTone } from '@/components/ui';
 import { Colors, Elevation, Fonts, Gradients, Radius, Spacing, TypeScale } from '@/constants/theme';
-import { en } from '@/i18n/strings';
+import { activeMessages as en, useT } from '@/i18n';
 
 /**
  * Marketplace content set (UI_UX_DESIGN.md §3, batch U3b) — the V3
@@ -60,6 +60,7 @@ export function MoneyDisplay({
   suffix?: string;
   size?: 'sm' | 'md' | 'lg' | 'hero';
 }) {
+  useT();
   const text = typeof amount === 'number' ? `₹${amount.toLocaleString('en-IN')}` : amount;
   return (
     <View style={styles.moneyRow}>
@@ -81,6 +82,7 @@ export function MoneyDisplay({
 
 /** Design §3 SeatDots — filled/empty dots for remaining seats. */
 export function SeatDots({ taken, total }: { taken: number; total: number }) {
+  useT();
   const dots = [];
   for (let i = 0; i < total; i += 1) {
     dots.push(
@@ -114,6 +116,7 @@ export function ProgressRing({
   color?: string;
   children?: ReactNode;
 }) {
+  useT();
   const clamped = Math.max(0, Math.min(100, percent));
   const r = (size - stroke) / 2;
   const circumference = 2 * Math.PI * r;
@@ -151,6 +154,7 @@ export function ProgressRing({
 
 /** Design §3 MatchRing — opportunity fit %. */
 export function MatchRing({ percent, size = 56 }: { percent: number; size?: number }) {
+  useT();
   return (
     <ProgressRing percent={percent} size={size} stroke={5}>
       <Text style={[styles.ringPct, { fontSize: Math.round(size * 0.26) }]}>{percent}%</Text>
@@ -160,6 +164,7 @@ export function MatchRing({ percent, size = 56 }: { percent: number; size?: numb
 
 /** Design §3 TrustScore — profile strength ring with caption. */
 export function TrustScore({ score, caption }: { score: number; caption?: string }) {
+  useT();
   return (
     <View style={styles.trustWrap}>
       <ProgressRing percent={score} size={72} stroke={7} color={Colors.light.green}>
@@ -172,6 +177,7 @@ export function TrustScore({ score, caption }: { score: number; caption?: string
 
 /** Design §3 WhiteWingBadge — trusted-worker verification pill. */
 export function WhiteWingBadge({ size = 'md' }: { size?: 'sm' | 'md' }) {
+  useT();
   return (
     <View
       accessibilityLabel="WhiteWing verified"
@@ -199,6 +205,7 @@ export function FormationAvatars({
   max?: number;
   size?: number;
 }) {
+  useT();
   const shown = names.slice(0, max);
   const extra = names.length - shown.length;
   return (
@@ -347,6 +354,7 @@ export function OpportunityCard({
   onPress?: () => void;
   onFavorite?: () => void;
 }) {
+  useT();
   const isCompact = variant === 'compact';
   const isUrgent = variant === 'urgent' || urgent === true;
   const withCta = showCta ?? !isCompact;
@@ -470,13 +478,15 @@ export function OpportunityCard({
             </View>
           ) : null}
         </View>
+        <View style={styles.payRow}>
+          <MoneyDisplay amount={payAmount} suffix={paySuffix} size="md" />
+          {seatsText != null ? (
+            <View style={styles.seatsPill}>
+              <Text style={styles.seatsPillText}>{seatsText}</Text>
+            </View>
+          ) : null}
+        </View>
         <View style={styles.metaRow}>
-          <View style={styles.metaItem}>
-            <Ionicons name="calendar-outline" size={14} color={Colors.light.textMuted} />
-            <Text style={styles.metaText} numberOfLines={1}>
-              {time}
-            </Text>
-          </View>
           {distance == null ? (
             <View style={styles.metaItem}>
               <Ionicons name="location-outline" size={14} color={Colors.light.textMuted} />
@@ -485,14 +495,12 @@ export function OpportunityCard({
               </Text>
             </View>
           ) : null}
-        </View>
-        <View style={styles.payRow}>
-          <MoneyDisplay amount={payAmount} suffix={paySuffix} size="md" />
-          {seatsText != null ? (
-            <View style={styles.seatsPill}>
-              <Text style={styles.seatsPillText}>{seatsText}</Text>
-            </View>
-          ) : null}
+          <View style={styles.metaItem}>
+            <Ionicons name="calendar-outline" size={14} color={Colors.light.textMuted} />
+            <Text style={styles.metaText} numberOfLines={1}>
+              {time}
+            </Text>
+          </View>
         </View>
         {!isCompact && skills && skills.length > 0 ? (
           <View style={styles.tagsRow}>
@@ -704,8 +712,8 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: Colors.light.card,
     borderWidth: 1,
-    borderColor: Colors.light.line,
-    borderRadius: Radius.lg,
+    borderColor: Colors.light.border,
+    borderRadius: 20,
     overflow: 'hidden',
     ...Elevation.card,
     ...cardShadow,
@@ -803,10 +811,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   cardBody: {
-    paddingTop: 13,
-    paddingHorizontal: 14,
-    paddingBottom: 14,
-    gap: Spacing.half,
+    paddingTop: 14,
+    paddingHorizontal: 16,
+    paddingBottom: 16,
+    gap: 4,
   },
   cardBodyCompact: {
     paddingTop: 11,
@@ -814,8 +822,8 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     fontFamily: Fonts.display, // prototype .o-title 17.5/800
-    fontSize: 17.5,
-    lineHeight: 20,
+    fontSize: 17,
+    lineHeight: 22,
     color: Colors.light.text,
   },
   hostRow: {

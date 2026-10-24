@@ -11,7 +11,7 @@ import { CountdownRing, Sheet } from '@/components/feedback';
 import { Button, Screen } from '@/components/screen';
 import { Avatar, Chip } from '@/components/ui';
 import { Colors, Elevation, Fonts, Radius, Spacing, TypeScale, statusColors } from '@/constants/theme';
-import { en } from '@/i18n/strings';
+import { activeMessages as en, useT } from '@/i18n';
 import { showAlert } from '@/lib/alert';
 
 /**
@@ -34,6 +34,7 @@ const dayLabel = (iso: string): string =>
 
 /** Prototype `.status` pill: 11.5/800, .05em tracking, pastel of the tone. */
 function ToneTag({ status, label }: { status: string; label: string }) {
+  useT();
   const tone = statusColors(status);
   return (
     <View
@@ -61,6 +62,7 @@ function RosterCard({
   onMarkOut: () => void;
   onNoShow: () => void;
 }) {
+  useT();
   const a = row.attendance;
   const status = a?.status ?? 'NONE';
   const needsMark = !a || status === 'NOT_STARTED';
@@ -130,6 +132,7 @@ function RosterCard({
 }
 
 export default function EmployerAttendanceScreen() {
+  useT();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { publicId } = useLocalSearchParams<{ publicId: string }>();
@@ -496,7 +499,7 @@ const s = StyleSheet.create({
     gap: Spacing.one,
     borderWidth: 1,
     borderColor: `${Colors.light.success}66`,
-    backgroundColor: Colors.light.onBrandSurface,
+    backgroundColor: Colors.light.sageSurface,
     borderRadius: Radius.pill,
     paddingVertical: Spacing.half,
     paddingHorizontal: Spacing.two,
@@ -512,7 +515,7 @@ const s = StyleSheet.create({
     fontSize: 11.5,
     fontFamily: Fonts.bodyExtra,
     letterSpacing: 0.6,
-    color: Colors.light.onPrimary,
+    color: Colors.light.success,
   },
 
   // --- date chip row ---

@@ -9,6 +9,9 @@
       ],
       "@/assets/*": [
         "./assets/*"
+      ],
+      "@msg91comm/sendotp-react-native": [
+        "./src/types/msg91-sdk.d.ts"
       ]
     }
   },

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
 import { ApiError } from '../common/api-error.js';
+import { todayIst } from '../common/ist.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
   computeIncentivePaise,
@@ -34,7 +35,10 @@ import {
 /** platform_config key holding the default attendance-manager incentive %. */
 const INCENTIVE_CONFIG_KEY = 'ATTENDANCE_MANAGER_INCENTIVE_PCT';
 
-const today = (): string => new Date().toISOString().slice(0, 10);
+// IST, not the machine's UTC date: the two disagree between 00:00 and 05:30 IST
+// and an event manager marking attendance that early was refused as
+// "not a work day" (fixed 2026-10-23 — see src/common/ist.ts).
+const today = (): string => todayIst();
 const asDate = (yyyyMmDd: string): Date => new Date(`${yyyyMmDd}T00:00:00.000Z`);
 
 @Injectable()

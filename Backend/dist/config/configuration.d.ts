@@ -19,9 +19,30 @@ declare const _default: () => {
         maxBytes: number;
         maxAttempts: number;
         consentVersion: string;
+        rate: {
+            enabled: boolean;
+            windowSec: number;
+            limits: {
+                create: number;
+                ticket: number;
+                upload: number;
+                submit: number;
+            };
+            trustProxy: boolean;
+        };
     };
     admin: {
         phones: string[];
+    };
+    msg91: {
+        authkey: string;
+        baseUrl: string;
+    };
+    payments: {
+        provider: string;
+        webhookSecret: string;
+        mockEnabled: boolean;
+        checkoutBaseUrl: string;
     };
 };
 export default _default;

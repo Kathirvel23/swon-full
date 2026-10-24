@@ -130,7 +130,7 @@ let JobsService = JobsService_1 = class JobsService {
         };
     }
     async toDto(job, viewer, badges, withBadges) {
-        const ownerView = viewer.isOwner || viewer.workerProfileId === null;
+        const ownerView = viewer.isOwner;
         const canSeeAddress = ownerView || viewer.hasCrewSeat;
         const base = {
             publicId: job.publicId,
@@ -473,6 +473,10 @@ let JobsService = JobsService_1 = class JobsService {
         assertJobAction(job.status, 'COMPLETE', 'EMPLOYER', { attendanceResolved: true });
         await this.prisma.job.update({ where: { id: job.id }, data: { status: 'COMPLETED' } });
         const earnings = await this.payments.finalizeJobEarnings(job.id);
+        await this.prisma.crewMember.updateMany({
+            where: { jobId: job.id, status: 'ACTIVE' },
+            data: { status: 'COMPLETED' },
+        });
         if (earnings.eligible > 0) {
             await this.dispatcher.enqueue({
                 eventKey: 'EARNINGS_READY',

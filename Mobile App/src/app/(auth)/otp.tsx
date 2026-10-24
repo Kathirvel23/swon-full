@@ -2,7 +2,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm, useWatch, type Control } from 'react-hook-form';
 import {
   Image,
@@ -32,8 +32,9 @@ import {
   Radius,
   Spacing,
 } from '@/constants/theme';
-import { en } from '@/i18n/strings';
-import { useSession } from '@/store/session';
+import { useT } from '@/i18n';
+import { establishSession, routeAfterLogin } from '@/lib/authFlow';
+import { retryOtpViaMsg91, verifyOtpViaMsg91 } from '@/lib/msg91';
 
 /**
  * H1 — OTP verification (§15): exact 6 digits; wrong code keeps you here with
@@ -62,8 +63,6 @@ import { useSession } from '@/store/session';
  * spacing and surfaces changed.
  */
 
-const codeSchema = /^\d{6}$/;
-
 type OtpFormValues = { code: string };
 
 type RouteParams = {
@@ -71,10 +70,15 @@ type RouteParams = {
   challengeId?: string;
   cooldownSec?: string;
   devCode?: string;
+  /** MSG91 widget request id — present on the production widget path. */
+  reqId?: string;
+  /** OTP digit count (4 for the MSG91 widget, 6 for the simulated backend). */
+  len?: string;
 };
 
-/** Number of code boxes rendered. */
-const BOXES = 6;
+/** OTP digit counts per path (the widget SecureOTPWidgetT6UF is 4 digits). */
+const MSG91_BOXES = 4;
+const SIM_BOXES = 6;
 
 /** Light wordmark (white letters + mint "o") — the dark asset is invisible on teal. */
 const WORDMARK_LIGHT = require('../../../assets/brand/swon-wordmark-light.png') as ImageSourcePropType;
@@ -93,8 +97,11 @@ const WARM_GLOW = [
   glow(Colors.light.orange, 0),
 ] as const;
 
-/** Keeps the real input invisible over the box row (caret + glyphs). */
-const INPUT_HIDDEN = { color: 'transparent', caretColor: 'transparent' } as const;
+/** Keeps the real input invisible over the box row (caret + glyphs).
+ *  `color: transparent` alone is not honored by every Android text input, so
+ *  opacity 0 guarantees no second copy of the digits is painted. The input
+ *  still receives touches, focus, typing, paste and SMS autofill. */
+const INPUT_HIDDEN = { color: 'transparent', opacity: 0 } as const;
 
 /**
  * The CTA watches ONLY the code field, so a keystroke re-renders just this
@@ -103,19 +110,22 @@ const INPUT_HIDDEN = { color: 'transparent', caretColor: 'transparent' } as cons
 function VerifyButton({
   control,
   verifying,
+  length,
   onPress,
 }: {
   control: Control<OtpFormValues>;
   verifying: boolean;
+  length: number;
   onPress: () => void;
 }) {
+  const { t } = useT();
   const code = useWatch({ control, name: 'code' }) ?? '';
-  const complete = code.length === BOXES;
+  const complete = code.length === length;
   return (
     <Button
       variant="primary"
       size="lg"
-      label={verifying ? en.auth.otpVerifying : en.auth.otpVerify}
+      label={verifying ? t.auth.otpVerifying : t.auth.otpVerify}
       loading={verifying}
       disabled={verifying || !complete}
       onPress={onPress}
@@ -124,10 +134,15 @@ function VerifyButton({
 }
 
 export default function OtpScreen() {
+  const { t } = useT();
   const router = useRouter();
-  const session = useSession();
   const params = useLocalSearchParams<RouteParams>();
   const phone = params.phone ?? '';
+  // Which channel proved this OTP: the MSG91 widget (reqId) or the simulated
+  // backend challenge (challengeId). The widget is the production path.
+  const usingMsg91 = Boolean(params.reqId);
+  const otpLength = Number(params.len) || (usingMsg91 ? MSG91_BOXES : SIM_BOXES);
+  const [reqId, setReqId] = useState(params.reqId ?? '');
   const [challengeId, setChallengeId] = useState(params.challengeId ?? '');
   const [devCode, setDevCode] = useState(params.devCode);
   const initialCooldown = Number(params.cooldownSec ?? '60') || 60;
@@ -136,7 +151,16 @@ export default function OtpScreen() {
   const [formError, setFormError] = useState<string | null>(null);
   const [verifying, setVerifying] = useState(false);
   const [resending, setResending] = useState(false);
+  const [resent, setResent] = useState(false);
   const [codeFocused, setCodeFocused] = useState(false);
+  // resend confirmation is timed so unmount never fires setState on a dead tree
+  const resentTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (resentTimer.current) clearTimeout(resentTimer.current);
+    },
+    [],
+  );
 
   const {
     control,
@@ -154,21 +178,18 @@ export default function OtpScreen() {
     setFormError(null);
     setVerifying(true);
     try {
-      const result = await authApi.verifyOtp(challengeId, values.code);
-      await session.setTokens(result.accessToken, result.refreshToken);
-      session.setAccount({
-        publicId: result.account.publicId,
-        role: result.account.role,
-        status: result.account.status,
-        isNewAccount: result.account.isNewAccount,
-      });
-      if (result.account.isNewAccount || !result.account.role) {
-        router.replace('/role');
-      } else if (result.account.role === 'employer') {
-        router.replace('/employer');
-      } else {
-        router.replace('/worker');
-      }
+      // MSG91 path: verify with the widget → exchange the widget access-token
+      // on the backend (server validates it with MSG91) → WorkBridge session.
+      // Simulated path: backend challenge verify. Both yield the same result
+      // shape, and a session is only created from that backend response.
+      const verified = usingMsg91
+        ? await authApi.verifyMsg91(
+            (await verifyOtpViaMsg91(reqId, values.code)).accessToken,
+          )
+        : await authApi.verifyOtp(challengeId, values.code);
+
+      await establishSession(verified);
+      routeAfterLogin(router, verified.account);
     } catch (error) {
       setFormError(errorMessage(error));
     } finally {
@@ -180,10 +201,20 @@ export default function OtpScreen() {
     setFormError(null);
     setResending(true);
     try {
-      const otp = await authApi.requestOtp(`+91${phone}`);
-      setChallengeId(otp.challengeId);
-      setDevCode(otp.devCode);
-      setCooldown(otp.cooldownSec);
+      if (usingMsg91) {
+        // Widget resend on its default channel; MSG91 returns a fresh reqId.
+        const { reqId: nextReqId } = await retryOtpViaMsg91(reqId);
+        setReqId(nextReqId);
+        setCooldown(initialCooldown);
+      } else {
+        const otp = await authApi.requestOtp(`+91${phone}`);
+        setChallengeId(otp.challengeId);
+        setDevCode(otp.devCode);
+        setCooldown(otp.cooldownSec);
+      }
+      setResent(true);
+      if (resentTimer.current) clearTimeout(resentTimer.current);
+      resentTimer.current = setTimeout(() => setResent(false), 2500);
     } catch (error) {
       setFormError(errorMessage(error));
     } finally {
@@ -233,12 +264,12 @@ export default function OtpScreen() {
                   resizeMode="contain"
                   style={styles.wordmark}
                   accessibilityRole="image"
-                  accessibilityLabel="SWON"
+                  accessibilityLabel={t.common.appName}
                 />
                 <Text style={styles.heading} accessibilityRole="header">
-                  {en.auth.otpTitle}
+                  {t.auth.otpTitle}
                 </Text>
-                <Text style={styles.tag}>{en.auth.otpSentTo(phone)}</Text>
+                <Text style={styles.tag}>{t.auth.otpSentTo(phone, otpLength)}</Text>
               </Enter>
 
               {/* ---- verification card ---- */}
@@ -247,8 +278,8 @@ export default function OtpScreen() {
               <View style={styles.card}>
                 {devCode ? (
                   <View style={styles.devBanner}>
-                    <Text style={styles.devMode}>{en.auth.otpDevMode}</Text>
-                    <Text style={styles.devCode}>{en.auth.otpDevCode(devCode)}</Text>
+                    <Text style={styles.devMode}>{t.auth.otpDevMode}</Text>
+                    <Text style={styles.devCode}>{t.auth.otpDevCode(devCode)}</Text>
                   </View>
                 ) : null}
 
@@ -256,11 +287,13 @@ export default function OtpScreen() {
                   control={control}
                   name="code"
                   rules={{
-                    validate: (value) => codeSchema.test(value) || en.auth.otpCodeRequired,
+                    validate: (value) =>
+                      new RegExp(`^\\d{${otpLength}}$`).test(value) ||
+                      t.auth.otpCodeRequired(otpLength),
                   }}
                   render={({ field: { onChange, onBlur, value } }) => (
                     <View style={styles.otpRow}>
-                      {Array.from({ length: BOXES }, (_, index) => {
+                      {Array.from({ length: otpLength }, (_, index) => {
                         const digit = value[index];
                         const filled = digit != null && digit !== '';
                         return (
@@ -281,9 +314,11 @@ export default function OtpScreen() {
                       })}
                       {/* the single real input — invisible, covering the row */}
                       <TextInput
-                        accessibilityLabel={en.auth.otpCodeLabel}
+                        accessibilityLabel={t.auth.otpCodeLabel(otpLength)}
+                        autoComplete="sms-otp"
+                        textContentType="oneTimeCode"
                         keyboardType="number-pad"
-                        maxLength={BOXES}
+                        maxLength={otpLength}
                         value={value}
                         onChangeText={(text: string) => onChange(text.replace(/\D/g, ''))}
                         onFocus={() => setCodeFocused(true)}
@@ -311,12 +346,17 @@ export default function OtpScreen() {
                 ) : null}
 
                 <View style={styles.resendRow}>
-                  {cooldown > 0 ? (
-                    <Text style={styles.resendText}>{en.auth.otpResendIn(cooldown)}</Text>
+                  {resent ? (
+                    <View style={styles.resentRow} accessibilityRole="alert">
+                      <Ionicons name="checkmark-circle" size={16} color={Colors.light.success} />
+                      <Text style={styles.resentText}>{t.auth.otpResent}</Text>
+                    </View>
+                  ) : cooldown > 0 ? (
+                    <Text style={styles.resendText}>{t.auth.otpResendIn(cooldown)}</Text>
                   ) : (
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={en.auth.otpResend}
+                      accessibilityLabel={t.auth.otpResend}
                       accessibilityState={{ disabled: resending, busy: resending }}
                       disabled={resending}
                       hitSlop={10}
@@ -326,7 +366,7 @@ export default function OtpScreen() {
                       <Text
                         style={[styles.resendAction, resending && styles.resendActionBusy]}
                       >
-                        {en.auth.otpResend}
+                        {resending ? t.auth.sending : t.auth.otpResend}
                       </Text>
                     </Pressable>
                   )}
@@ -335,12 +375,13 @@ export default function OtpScreen() {
                 <VerifyButton
                   control={control}
                   verifying={verifying}
+                  length={otpLength}
                   onPress={handleSubmit(onVerify)}
                 />
 
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={en.auth.otpChangeNumber}
+                  accessibilityLabel={t.auth.otpChangeNumber}
                   hitSlop={10}
                   onPress={() => router.back()}
                   style={styles.changeBtn}
@@ -348,7 +389,7 @@ export default function OtpScreen() {
                   {({ pressed }) => (
                     <Text style={[styles.changeText, pressed && styles.changeTextPressed]}>
                       {'\u2190 '}
-                      {en.auth.otpChangeNumber}
+                      {t.auth.otpChangeNumber}
                     </Text>
                   )}
                 </Pressable>
@@ -472,9 +513,10 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.light.dangerSoft,
   },
   otpDigit: {
-    fontFamily: Fonts.bodyExtra, // strong Manrope
-    fontSize: 24,
-    lineHeight: 28,
+    fontFamily: Fonts.display, // display face — big numbers per the type scale
+    fontSize: 26,
+    lineHeight: 30,
+    letterSpacing: 0.5,
     color: Colors.light.text,
   },
   otpInput: {
@@ -532,6 +574,18 @@ const styles = StyleSheet.create({
   },
   resendActionBusy: {
     opacity: 0.5,
+  },
+  resentRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  resentText: {
+    fontSize: 13.5,
+    lineHeight: 18,
+    fontFamily: Fonts.bodyBold,
+    color: Colors.light.success,
+    textAlign: 'center',
   },
   // ---- change number ----
   changeBtn: {

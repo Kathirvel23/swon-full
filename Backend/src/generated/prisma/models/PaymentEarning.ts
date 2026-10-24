@@ -30,30 +30,45 @@ export type PaymentEarningAvgAggregateOutputType = {
   earningId: number | null
   paymentTransactionId: number | null
   amountPaise: number | null
+  grossPaise: number | null
+  commissionPaise: number | null
+  netPaise: number | null
 }
 
 export type PaymentEarningSumAggregateOutputType = {
   earningId: bigint | null
   paymentTransactionId: bigint | null
   amountPaise: bigint | null
+  grossPaise: bigint | null
+  commissionPaise: bigint | null
+  netPaise: bigint | null
 }
 
 export type PaymentEarningMinAggregateOutputType = {
   earningId: bigint | null
   paymentTransactionId: bigint | null
   amountPaise: bigint | null
+  grossPaise: bigint | null
+  commissionPaise: bigint | null
+  netPaise: bigint | null
 }
 
 export type PaymentEarningMaxAggregateOutputType = {
   earningId: bigint | null
   paymentTransactionId: bigint | null
   amountPaise: bigint | null
+  grossPaise: bigint | null
+  commissionPaise: bigint | null
+  netPaise: bigint | null
 }
 
 export type PaymentEarningCountAggregateOutputType = {
   earningId: number
   paymentTransactionId: number
   amountPaise: number
+  grossPaise: number
+  commissionPaise: number
+  netPaise: number
   _all: number
 }
 
@@ -62,30 +77,45 @@ export type PaymentEarningAvgAggregateInputType = {
   earningId?: true
   paymentTransactionId?: true
   amountPaise?: true
+  grossPaise?: true
+  commissionPaise?: true
+  netPaise?: true
 }
 
 export type PaymentEarningSumAggregateInputType = {
   earningId?: true
   paymentTransactionId?: true
   amountPaise?: true
+  grossPaise?: true
+  commissionPaise?: true
+  netPaise?: true
 }
 
 export type PaymentEarningMinAggregateInputType = {
   earningId?: true
   paymentTransactionId?: true
   amountPaise?: true
+  grossPaise?: true
+  commissionPaise?: true
+  netPaise?: true
 }
 
 export type PaymentEarningMaxAggregateInputType = {
   earningId?: true
   paymentTransactionId?: true
   amountPaise?: true
+  grossPaise?: true
+  commissionPaise?: true
+  netPaise?: true
 }
 
 export type PaymentEarningCountAggregateInputType = {
   earningId?: true
   paymentTransactionId?: true
   amountPaise?: true
+  grossPaise?: true
+  commissionPaise?: true
+  netPaise?: true
   _all?: true
 }
 
@@ -179,6 +209,9 @@ export type PaymentEarningGroupByOutputType = {
   earningId: bigint
   paymentTransactionId: bigint
   amountPaise: bigint
+  grossPaise: bigint | null
+  commissionPaise: bigint | null
+  netPaise: bigint | null
   _count: PaymentEarningCountAggregateOutputType | null
   _avg: PaymentEarningAvgAggregateOutputType | null
   _sum: PaymentEarningSumAggregateOutputType | null
@@ -208,6 +241,9 @@ export type PaymentEarningWhereInput = {
   earningId?: Prisma.BigIntFilter<"PaymentEarning"> | bigint | number
   paymentTransactionId?: Prisma.BigIntFilter<"PaymentEarning"> | bigint | number
   amountPaise?: Prisma.BigIntFilter<"PaymentEarning"> | bigint | number
+  grossPaise?: Prisma.BigIntNullableFilter<"PaymentEarning"> | bigint | number | null
+  commissionPaise?: Prisma.BigIntNullableFilter<"PaymentEarning"> | bigint | number | null
+  netPaise?: Prisma.BigIntNullableFilter<"PaymentEarning"> | bigint | number | null
   earning?: Prisma.XOR<Prisma.EarningScalarRelationFilter, Prisma.EarningWhereInput>
   txn?: Prisma.XOR<Prisma.PaymentTransactionScalarRelationFilter, Prisma.PaymentTransactionWhereInput>
 }
@@ -216,6 +252,9 @@ export type PaymentEarningOrderByWithRelationInput = {
   earningId?: Prisma.SortOrder
   paymentTransactionId?: Prisma.SortOrder
   amountPaise?: Prisma.SortOrder
+  grossPaise?: Prisma.SortOrderInput | Prisma.SortOrder
+  commissionPaise?: Prisma.SortOrderInput | Prisma.SortOrder
+  netPaise?: Prisma.SortOrderInput | Prisma.SortOrder
   earning?: Prisma.EarningOrderByWithRelationInput
   txn?: Prisma.PaymentTransactionOrderByWithRelationInput
 }
@@ -228,6 +267,9 @@ export type PaymentEarningWhereUniqueInput = Prisma.AtLeast<{
   earningId?: Prisma.BigIntFilter<"PaymentEarning"> | bigint | number
   paymentTransactionId?: Prisma.BigIntFilter<"PaymentEarning"> | bigint | number
   amountPaise?: Prisma.BigIntFilter<"PaymentEarning"> | bigint | number
+  grossPaise?: Prisma.BigIntNullableFilter<"PaymentEarning"> | bigint | number | null
+  commissionPaise?: Prisma.BigIntNullableFilter<"PaymentEarning"> | bigint | number | null
+  netPaise?: Prisma.BigIntNullableFilter<"PaymentEarning"> | bigint | number | null
   earning?: Prisma.XOR<Prisma.EarningScalarRelationFilter, Prisma.EarningWhereInput>
   txn?: Prisma.XOR<Prisma.PaymentTransactionScalarRelationFilter, Prisma.PaymentTransactionWhereInput>
 }, "earningId_paymentTransactionId">
@@ -236,6 +278,9 @@ export type PaymentEarningOrderByWithAggregationInput = {
   earningId?: Prisma.SortOrder
   paymentTransactionId?: Prisma.SortOrder
   amountPaise?: Prisma.SortOrder
+  grossPaise?: Prisma.SortOrderInput | Prisma.SortOrder
+  commissionPaise?: Prisma.SortOrderInput | Prisma.SortOrder
+  netPaise?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.PaymentEarningCountOrderByAggregateInput
   _avg?: Prisma.PaymentEarningAvgOrderByAggregateInput
   _max?: Prisma.PaymentEarningMaxOrderByAggregateInput
@@ -250,10 +295,16 @@ export type PaymentEarningScalarWhereWithAggregatesInput = {
   earningId?: Prisma.BigIntWithAggregatesFilter<"PaymentEarning"> | bigint | number
   paymentTransactionId?: Prisma.BigIntWithAggregatesFilter<"PaymentEarning"> | bigint | number
   amountPaise?: Prisma.BigIntWithAggregatesFilter<"PaymentEarning"> | bigint | number
+  grossPaise?: Prisma.BigIntNullableWithAggregatesFilter<"PaymentEarning"> | bigint | number | null
+  commissionPaise?: Prisma.BigIntNullableWithAggregatesFilter<"PaymentEarning"> | bigint | number | null
+  netPaise?: Prisma.BigIntNullableWithAggregatesFilter<"PaymentEarning"> | bigint | number | null
 }
 
 export type PaymentEarningCreateInput = {
   amountPaise: bigint | number
+  grossPaise?: bigint | number | null
+  commissionPaise?: bigint | number | null
+  netPaise?: bigint | number | null
   earning: Prisma.EarningCreateNestedOneWithoutPaymentsInput
   txn: Prisma.PaymentTransactionCreateNestedOneWithoutEarningsInput
 }
@@ -262,10 +313,16 @@ export type PaymentEarningUncheckedCreateInput = {
   earningId: bigint | number
   paymentTransactionId: bigint | number
   amountPaise: bigint | number
+  grossPaise?: bigint | number | null
+  commissionPaise?: bigint | number | null
+  netPaise?: bigint | number | null
 }
 
 export type PaymentEarningUpdateInput = {
   amountPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  grossPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  commissionPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  netPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   earning?: Prisma.EarningUpdateOneRequiredWithoutPaymentsNestedInput
   txn?: Prisma.PaymentTransactionUpdateOneRequiredWithoutEarningsNestedInput
 }
@@ -274,22 +331,34 @@ export type PaymentEarningUncheckedUpdateInput = {
   earningId?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   paymentTransactionId?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   amountPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  grossPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  commissionPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  netPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
 }
 
 export type PaymentEarningCreateManyInput = {
   earningId: bigint | number
   paymentTransactionId: bigint | number
   amountPaise: bigint | number
+  grossPaise?: bigint | number | null
+  commissionPaise?: bigint | number | null
+  netPaise?: bigint | number | null
 }
 
 export type PaymentEarningUpdateManyMutationInput = {
   amountPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  grossPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  commissionPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  netPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
 }
 
 export type PaymentEarningUncheckedUpdateManyInput = {
   earningId?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   paymentTransactionId?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   amountPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  grossPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  commissionPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  netPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
 }
 
 export type PaymentEarningListRelationFilter = {
@@ -311,30 +380,45 @@ export type PaymentEarningCountOrderByAggregateInput = {
   earningId?: Prisma.SortOrder
   paymentTransactionId?: Prisma.SortOrder
   amountPaise?: Prisma.SortOrder
+  grossPaise?: Prisma.SortOrder
+  commissionPaise?: Prisma.SortOrder
+  netPaise?: Prisma.SortOrder
 }
 
 export type PaymentEarningAvgOrderByAggregateInput = {
   earningId?: Prisma.SortOrder
   paymentTransactionId?: Prisma.SortOrder
   amountPaise?: Prisma.SortOrder
+  grossPaise?: Prisma.SortOrder
+  commissionPaise?: Prisma.SortOrder
+  netPaise?: Prisma.SortOrder
 }
 
 export type PaymentEarningMaxOrderByAggregateInput = {
   earningId?: Prisma.SortOrder
   paymentTransactionId?: Prisma.SortOrder
   amountPaise?: Prisma.SortOrder
+  grossPaise?: Prisma.SortOrder
+  commissionPaise?: Prisma.SortOrder
+  netPaise?: Prisma.SortOrder
 }
 
 export type PaymentEarningMinOrderByAggregateInput = {
   earningId?: Prisma.SortOrder
   paymentTransactionId?: Prisma.SortOrder
   amountPaise?: Prisma.SortOrder
+  grossPaise?: Prisma.SortOrder
+  commissionPaise?: Prisma.SortOrder
+  netPaise?: Prisma.SortOrder
 }
 
 export type PaymentEarningSumOrderByAggregateInput = {
   earningId?: Prisma.SortOrder
   paymentTransactionId?: Prisma.SortOrder
   amountPaise?: Prisma.SortOrder
+  grossPaise?: Prisma.SortOrder
+  commissionPaise?: Prisma.SortOrder
+  netPaise?: Prisma.SortOrder
 }
 
 export type PaymentEarningCreateNestedManyWithoutEarningInput = {
@@ -423,12 +507,18 @@ export type PaymentEarningUncheckedUpdateManyWithoutTxnNestedInput = {
 
 export type PaymentEarningCreateWithoutEarningInput = {
   amountPaise: bigint | number
+  grossPaise?: bigint | number | null
+  commissionPaise?: bigint | number | null
+  netPaise?: bigint | number | null
   txn: Prisma.PaymentTransactionCreateNestedOneWithoutEarningsInput
 }
 
 export type PaymentEarningUncheckedCreateWithoutEarningInput = {
   paymentTransactionId: bigint | number
   amountPaise: bigint | number
+  grossPaise?: bigint | number | null
+  commissionPaise?: bigint | number | null
+  netPaise?: bigint | number | null
 }
 
 export type PaymentEarningCreateOrConnectWithoutEarningInput = {
@@ -464,16 +554,25 @@ export type PaymentEarningScalarWhereInput = {
   earningId?: Prisma.BigIntFilter<"PaymentEarning"> | bigint | number
   paymentTransactionId?: Prisma.BigIntFilter<"PaymentEarning"> | bigint | number
   amountPaise?: Prisma.BigIntFilter<"PaymentEarning"> | bigint | number
+  grossPaise?: Prisma.BigIntNullableFilter<"PaymentEarning"> | bigint | number | null
+  commissionPaise?: Prisma.BigIntNullableFilter<"PaymentEarning"> | bigint | number | null
+  netPaise?: Prisma.BigIntNullableFilter<"PaymentEarning"> | bigint | number | null
 }
 
 export type PaymentEarningCreateWithoutTxnInput = {
   amountPaise: bigint | number
+  grossPaise?: bigint | number | null
+  commissionPaise?: bigint | number | null
+  netPaise?: bigint | number | null
   earning: Prisma.EarningCreateNestedOneWithoutPaymentsInput
 }
 
 export type PaymentEarningUncheckedCreateWithoutTxnInput = {
   earningId: bigint | number
   amountPaise: bigint | number
+  grossPaise?: bigint | number | null
+  commissionPaise?: bigint | number | null
+  netPaise?: bigint | number | null
 }
 
 export type PaymentEarningCreateOrConnectWithoutTxnInput = {
@@ -505,41 +604,65 @@ export type PaymentEarningUpdateManyWithWhereWithoutTxnInput = {
 export type PaymentEarningCreateManyEarningInput = {
   paymentTransactionId: bigint | number
   amountPaise: bigint | number
+  grossPaise?: bigint | number | null
+  commissionPaise?: bigint | number | null
+  netPaise?: bigint | number | null
 }
 
 export type PaymentEarningUpdateWithoutEarningInput = {
   amountPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  grossPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  commissionPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  netPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   txn?: Prisma.PaymentTransactionUpdateOneRequiredWithoutEarningsNestedInput
 }
 
 export type PaymentEarningUncheckedUpdateWithoutEarningInput = {
   paymentTransactionId?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   amountPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  grossPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  commissionPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  netPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
 }
 
 export type PaymentEarningUncheckedUpdateManyWithoutEarningInput = {
   paymentTransactionId?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   amountPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  grossPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  commissionPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  netPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
 }
 
 export type PaymentEarningCreateManyTxnInput = {
   earningId: bigint | number
   amountPaise: bigint | number
+  grossPaise?: bigint | number | null
+  commissionPaise?: bigint | number | null
+  netPaise?: bigint | number | null
 }
 
 export type PaymentEarningUpdateWithoutTxnInput = {
   amountPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  grossPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  commissionPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  netPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   earning?: Prisma.EarningUpdateOneRequiredWithoutPaymentsNestedInput
 }
 
 export type PaymentEarningUncheckedUpdateWithoutTxnInput = {
   earningId?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   amountPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  grossPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  commissionPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  netPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
 }
 
 export type PaymentEarningUncheckedUpdateManyWithoutTxnInput = {
   earningId?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   amountPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  grossPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  commissionPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  netPaise?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
 }
 
 
@@ -548,6 +671,9 @@ export type PaymentEarningSelect<ExtArgs extends runtime.Types.Extensions.Intern
   earningId?: boolean
   paymentTransactionId?: boolean
   amountPaise?: boolean
+  grossPaise?: boolean
+  commissionPaise?: boolean
+  netPaise?: boolean
   earning?: boolean | Prisma.EarningDefaultArgs<ExtArgs>
   txn?: boolean | Prisma.PaymentTransactionDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["paymentEarning"]>
@@ -558,9 +684,12 @@ export type PaymentEarningSelectScalar = {
   earningId?: boolean
   paymentTransactionId?: boolean
   amountPaise?: boolean
+  grossPaise?: boolean
+  commissionPaise?: boolean
+  netPaise?: boolean
 }
 
-export type PaymentEarningOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"earningId" | "paymentTransactionId" | "amountPaise", ExtArgs["result"]["paymentEarning"]>
+export type PaymentEarningOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"earningId" | "paymentTransactionId" | "amountPaise" | "grossPaise" | "commissionPaise" | "netPaise", ExtArgs["result"]["paymentEarning"]>
 export type PaymentEarningInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   earning?: boolean | Prisma.EarningDefaultArgs<ExtArgs>
   txn?: boolean | Prisma.PaymentTransactionDefaultArgs<ExtArgs>
@@ -575,7 +704,14 @@ export type $PaymentEarningPayload<ExtArgs extends runtime.Types.Extensions.Inte
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     earningId: bigint
     paymentTransactionId: bigint
+    /**
+     * Allocated amount: net payable to the worker for COLLECTION rows; the
+     * settled amount for legacy MANUAL_SETTLEMENT rows.
+     */
     amountPaise: bigint
+    grossPaise: bigint | null
+    commissionPaise: bigint | null
+    netPaise: bigint | null
   }, ExtArgs["result"]["paymentEarning"]>
   composites: {}
 }
@@ -950,6 +1086,9 @@ export interface PaymentEarningFieldRefs {
   readonly earningId: Prisma.FieldRef<"PaymentEarning", 'BigInt'>
   readonly paymentTransactionId: Prisma.FieldRef<"PaymentEarning", 'BigInt'>
   readonly amountPaise: Prisma.FieldRef<"PaymentEarning", 'BigInt'>
+  readonly grossPaise: Prisma.FieldRef<"PaymentEarning", 'BigInt'>
+  readonly commissionPaise: Prisma.FieldRef<"PaymentEarning", 'BigInt'>
+  readonly netPaise: Prisma.FieldRef<"PaymentEarning", 'BigInt'>
 }
     
 

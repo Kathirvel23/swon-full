@@ -11,7 +11,7 @@ import { Button, Screen } from '@/components/screen';
 import { Chip, StatusChip } from '@/components/ui';
 import { Colors, Elevation, Fonts, Radius, Spacing, TypeScale } from '@/constants/theme';
 import { photoSourceForCategory } from '@/constants/jobPhotos';
-import { en } from '@/i18n/strings';
+import { activeMessages as en, useT } from '@/i18n';
 import { showAlert } from '@/lib/alert';
 
 /**
@@ -43,6 +43,7 @@ const FILTER_STATUSES: Record<Exclude<FilterKey, 'all'>, string[]> = {
 
 /** Prototype `.seats` — 9px ring dots + "n of m filled" count. */
 function SeatRow({ taken, total }: { taken: number; total: number }) {
+  useT();
   const dots = [];
   for (let i = 0; i < total; i += 1) {
     dots.push(<View key={i} style={[s.seatDot, i < taken ? s.seatDotOn : null]} />);
@@ -57,6 +58,7 @@ function SeatRow({ taken, total }: { taken: number; total: number }) {
 
 /** Prototype `.money` — display face, ink; the `/unit` runs muted. */
 function Pay({ label }: { label: string }) {
+  useT();
   const cut = label.indexOf('/');
   const amount = cut > 0 ? label.slice(0, cut).trim() : label;
   const unit = cut > 0 ? label.slice(cut) : null;
@@ -72,6 +74,7 @@ function Pay({ label }: { label: string }) {
 
 /** Prototype `.opp` media — photo (category) over the teal fallback gradient. */
 function OppMedia({ job }: { job: JobCard }) {
+  useT();
   const photo = photoSourceForCategory(job.category.code ?? job.category.name);
   return (
     <View style={s.oppMedia}>
@@ -110,6 +113,7 @@ function OppMedia({ job }: { job: JobCard }) {
 }
 
 export default function EmployerJobsScreen() {
+  useT();
   const router = useRouter();
   const queryClient = useQueryClient();
   const [filter, setFilter] = useState<FilterKey>('all');
@@ -325,7 +329,7 @@ const s = StyleSheet.create({
     lineHeight: 16,
     marginTop: 3,
     fontFamily: Fonts.bodySemi,
-    color: Colors.light.onPrimarySoft,
+    color: Colors.light.textMuted,
   },
   chipRow: {
     flexDirection: 'row',

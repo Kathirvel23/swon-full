@@ -5,17 +5,39 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
     return c > 3 && r && Object.defineProperty(target, key, r), r;
 };
 import { Module } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { NotificationsModule } from '../notifications/notifications.module.js';
+import { DisabledPaymentGateway } from './adapters/disabled-gateway.adapter.js';
+import { MockPaymentGateway } from './adapters/mock-gateway.adapter.js';
+import { PAYMENT_GATEWAY } from './payment-gateway.port.js';
 import { PaymentsController } from './payments.controller.js';
 import { PaymentsService } from './payments.service.js';
+import { Phase1PaymentsService } from './phase1-payments.service.js';
 let PaymentsModule = class PaymentsModule {
 };
 PaymentsModule = __decorate([
     Module({
         imports: [NotificationsModule],
         controllers: [PaymentsController],
-        providers: [PaymentsService],
-        exports: [PaymentsService],
+        providers: [
+            PaymentsService,
+            Phase1PaymentsService,
+            {
+                provide: PAYMENT_GATEWAY,
+                inject: [ConfigService],
+                useFactory: (config) => {
+                    const provider = config.get('payments.provider');
+                    if (provider === 'mock') {
+                        return new MockPaymentGateway(config.get('payments.webhookSecret') ?? '', config.get('payments.checkoutBaseUrl') ?? 'https://mock.payments.local');
+                    }
+                    if (provider === 'disabled') {
+                        return new DisabledPaymentGateway();
+                    }
+                    throw new Error(`Unsupported PAYMENT_PROVIDER "${String(provider)}"`);
+                },
+            },
+        ],
+        exports: [PaymentsService, Phase1PaymentsService],
     })
 ], PaymentsModule);
 export { PaymentsModule };

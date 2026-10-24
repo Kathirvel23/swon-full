@@ -1,9 +1,11 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
 
 import { ApiError } from '../common/api-error.js';
+import { minutesOfDayIst, todayIst } from '../common/ist.js';
 import { hmacish, randomToken, safeEqualHex } from '../common/crypto.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { DispatcherService } from '../notifications/dispatcher.service.js';
+import { PaymentsService } from '../payments/payments.service.js';
 import {
   approveEligible,
   assertCheckInWindow,
@@ -42,12 +44,9 @@ const secret = (): string => {
 
 const isoDate = (d: Date): string => d.toISOString().slice(0, 10);
 const minutesOfDay = (d: Date): number => d.getUTCHours() * 60 + d.getUTCMinutes();
-/** V1 jobs are Asia/Kolkata — wall clock as minutes-from-midnight IST. */
-const nowMinutesIst = (): number => {
-  const ist = new Date(Date.now() + 330 * 60_000);
-  return ist.getUTCHours() * 60 + ist.getUTCMinutes();
-};
-const todayIst = (): string => isoDate(new Date(Date.now() + 330 * 60_000));
+// V1 jobs are Asia/Kolkata — the IST wall clock comes from one shared helper
+// (src/common/ist.ts) so no module can drift back onto the UTC date.
+const nowMinutesIst = (): number => minutesOfDayIst();
 
 interface TokenClaims {
   j: string; // job publicId
@@ -73,6 +72,7 @@ export class AttendanceService implements OnModuleInit {
   constructor(
     private readonly prisma: PrismaService,
     private readonly dispatcher: DispatcherService,
+    private readonly payments: PaymentsService,
   ) {}
 
   onModuleInit(): void {
@@ -395,6 +395,14 @@ export class AttendanceService implements OnModuleInit {
 
   /** T3: bulk approve CHECKED_OUT records for the employer's own job. */
   async approve(accountId: bigint, recordIds: string[]) {
+    // Contract: min(1) unique ids — an empty/duplicate batch must never reach
+    // the records[0] audit/dispatch access below (was a TypeError 500).
+    if (recordIds.length === 0) {
+      throw new ApiError('VALIDATION_FAILED', 'recordIds must not be empty');
+    }
+    if (new Set(recordIds).size !== recordIds.length) {
+      throw new ApiError('VALIDATION_FAILED', 'Duplicate record ids in request');
+    }
     const profile = await this.prisma.employerProfile.findUnique({ where: { accountId } });
     if (!profile) throw new ApiError('PROFILE_INCOMPLETE', 'Complete your organisation profile first');
     const records = await this.prisma.attendanceRecord.findMany({
@@ -434,6 +442,19 @@ export class AttendanceService implements OnModuleInit {
       const profile = await this.prisma.employerProfile.findUnique({ where: { accountId } });
       if (!profile || profile.id !== record.job.employerProfileId) throw new ApiError('NOT_FOUND', 'Record not found');
     }
+    // Q1=A: once the earning is approved (or later) the amount is locked.
+    // Corrections are allowed only while PENDING/ELIGIBLE; an ELIGIBLE
+    // correction reprices the earning (audited) after the update.
+    const earning = await this.prisma.earning.findUnique({
+      where: { jobId_workerProfileId: { jobId: record.jobId, workerProfileId: record.workerProfileId } },
+      select: { status: true },
+    });
+    if (earning && !['PENDING', 'ELIGIBLE'].includes(earning.status)) {
+      throw new ApiError(
+        'STATE_INVALID',
+        'Attendance is locked because the earning is approved or paid — raise an audited admin adjustment',
+      );
+    }
     const current = record.status as AttendanceStatus;
     const isReversal = input.status === 'NOT_STARTED';
     if (isReversal) {
@@ -443,16 +464,27 @@ export class AttendanceService implements OnModuleInit {
     }
 
     const before = { status: record.status, checkInAt: record.checkInAt, checkOutAt: record.checkOutAt, durationMinutes: record.durationMinutes };
-    const data = isReversal
-      ? { status: 'NOT_STARTED', checkInAt: null, checkOutAt: null, durationMinutes: null, checkSource: 'CORRECTED' as const, correctionReason: input.reason, correctedByAccountId: accountId }
-      : {
-          ...(input.status ? { status: input.status } : {}),
-          ...(input.checkInAt ? { checkInAt: new Date(input.checkInAt) } : {}),
-          ...(input.checkOutAt ? { checkOutAt: new Date(input.checkOutAt) } : {}),
-          checkSource: 'CORRECTED' as const,
-          correctionReason: input.reason,
-          correctedByAccountId: accountId,
-        };
+    let data;
+    if (isReversal) {
+      data = { status: 'NOT_STARTED', checkInAt: null, checkOutAt: null, durationMinutes: null, checkSource: 'CORRECTED' as const, correctionReason: input.reason, correctedByAccountId: accountId };
+    } else {
+      // Payouts derive from APPROVED durationMinutes — a time correction must
+      // recompute it from the EFFECTIVE check-in/check-out (corrected value
+      // falling back to what's on the record), same helper as check-out.
+      const checkInAt = input.checkInAt ? new Date(input.checkInAt) : record.checkInAt;
+      const checkOutAt = input.checkOutAt ? new Date(input.checkOutAt) : record.checkOutAt;
+      const durationMinutes =
+        checkInAt && checkOutAt ? computeDurationMinutes(checkInAt.toISOString(), checkOutAt.toISOString()) : null;
+      data = {
+        ...(input.status ? { status: input.status } : {}),
+        ...(input.checkInAt ? { checkInAt } : {}),
+        ...(input.checkOutAt ? { checkOutAt } : {}),
+        durationMinutes,
+        checkSource: 'CORRECTED' as const,
+        correctionReason: input.reason,
+        correctedByAccountId: accountId,
+      };
+    }
     const updated = await this.prisma.attendanceRecord.update({
       where: { id: record.id },
       data,
@@ -463,6 +495,9 @@ export class AttendanceService implements OnModuleInit {
       checkInAt: updated.checkInAt,
       checkOutAt: updated.checkOutAt,
     });
+    if (earning?.status === 'ELIGIBLE') {
+      await this.payments.repriceEarningForWorker(record.jobId, record.workerProfileId);
+    }
     return this.dto(updated as never, record.job.publicId);
   }
 

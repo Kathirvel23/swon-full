@@ -1,11 +1,11 @@
-'use no memo'; // React Compiler is incompatible with react-hook-form v7 Controller (drops keystrokes in controlled inputs) — opt this file out.
+'use no memo'; // React Compiler is incompatible with react-hook-form v7 Controller (drops keystrokes in controlled inputs) â€” opt this file out.
 import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
-import {
-  Image,
+import { useEffect, useRef, useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';import {
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -14,7 +14,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import type { ImageSourcePropType, TextInputProps } from 'react-native';
+import type { TextInputProps } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { z } from 'zod';
 
@@ -22,6 +22,7 @@ import { errorMessage } from '@/api/client';
 import { authApi } from '@/api/auth';
 import { Enter } from '@/components/motion';
 import { Button } from '@/components/screen';
+import { isMsg91Configured } from '@/config/env';
 import {
   Colors,
   Elevation,
@@ -29,82 +30,62 @@ import {
   MaxContentWidth,
   Radius,
   Spacing,
-  Touch,
   TypeScale,
 } from '@/constants/theme';
-import { en } from '@/i18n/strings';
+import { useT } from '@/i18n';
+import { establishSession, routeAfterLogin } from '@/lib/authFlow';
+import { sendOtpViaMsg91 } from '@/lib/msg91';
 
 /**
- * H1 — real sign-in (§15): phone → POST /auth/otp/request → OTP screen.
+ * H1 â€” real sign-in (Â§15): phone â†’ POST /auth/otp/request â†’ OTP screen.
  * Phone regex = Indian mobile (6-9 start, 10 digits). The challengeId (not the
  * phone) travels to the next screen; devCode rides along only in DEV builds
  * where the backend simulates SMS.
  *
- * RN convention: RHF <Controller> + onChangeText (register() breaks on RN).
+ * Presentation (V6): calm two-zone layout â€” a soft photo band up top, then the
+ * wordmark, one headline, and a single focused card. The form logic, schema,
+ * RHF controller, MSG91/simulated hand-off, session and routing are unchanged.
  *
- * V4 login reskin — warm, human, work-first (owner reference, 2026-10-05):
- * the screen moves off the full-bleed teal shell onto the V3 warm canvas with a
- * soft mint wash up top. The top ~38% is a HERO: brand wordmark, the
- * "WORKER · OPPORTUNITY · HOST" eyebrow, the "Work Today. A Better Tomorrow."
- * headline, the "Find work. Build trust. Get paid." line, and a single real
- * work photo (bundled assets/jobs/*) with two small circular work photos —
- * communicating worker + opportunity + host without a stock-recruitment look.
- * Below sits the white login card (r-xxl, --shadow-pop) carrying the unchanged
- * form: canvas pill field (+91 prefix), full-width primary CTA, hint and legal.
- * The stats strip + KYC pill close the screen on the warm canvas.
- *
- * PRESENTATION ONLY. Schema, RHF controller, OTPhand-off, session and routing
- * are byte-for-byte the same as before. The card is a plain View on purpose
- * (the field keeps focus on Android / New Architecture); only non-input blocks
- * carry the FadeInDown entrance (components/motion Enter).
+ * Keyboard: the card is at the bottom, so focus scrolls it above the keyboard
+ * (Android adjustResize + explicit scrollToEnd). A Done key submits.
  */
-
-const phoneSchema = z.string().regex(/^[6-9][0-9]{9}$/, en.auth.invalidPhone);
 
 type LoginFormValues = { phone: string };
 
-/** Two real, bundled work photos (assets/jobs — CC-licensed, see CREDITS.md). */
-const HERO_PHOTO = require('../../../assets/jobs/construction.jpg') as ImageSourcePropType;
-const CIRCLE_A = require('../../../assets/jobs/delivery.jpg') as ImageSourcePropType;
-const CIRCLE_B = require('../../../assets/jobs/cleaning.jpg') as ImageSourcePropType;
-const WORDMARK = require('../../../assets/brand/swon-wordmark.png') as ImageSourcePropType;
+const LOGIN_BG = require('../../../assets/images/Login_BG.jpeg');
+const WORDMARK = require('../../../assets/brand/swon-wordmark.png');
 const WORD_ASPECT = 323 / 1119;
 
-/** Hero copy (owner reference, 2026-10-05). */
-const HEADLINE = 'Work Today.\nA Better Tomorrow.';
-const SUBLINE = 'Find work. Build trust. Get paid.';
-const CAPS = 'WORKER · OPPORTUNITY · HOST';
+/** Keep only an Indian 10-digit mobile; tolerate pasted +91 / spaces / dashes. */
+function normalizePhone(raw: string): string {
+  const digits = raw.replace(/\D/g, '');
+  const national = digits.length > 10 && digits.startsWith('91') ? digits.slice(2) : digits;
+  return national.slice(0, 10);
+}
 
-/** Simplified trust strip (existing copy, quieted to feel like real metrics). */
-const STATS = [
-  { value: '12,400+', label: 'WORKERS IN THE FLOCK', tone: Colors.light.primary },
-  { value: '3,200', label: 'OPPORTUNITIES THIS WEEK', tone: Colors.light.orange },
-  { value: '4.8★', label: 'AVG TRUSTSCORE', tone: Colors.light.green },
-] as const;
+function withAlpha(hex: string, alpha: number): string {
+  const rgb = parseInt(hex.replace('#', ''), 16);
+  return `rgba(${(rgb >> 16) & 255}, ${(rgb >> 8) & 255}, ${rgb & 255}, ${alpha})`;
+}
 
-/** Prototype `.field` — canvas box (r14, 1.5px border), label above, teal focus ring. */
-function PillField({
+/** Compact input: +91 prefix, 58dp target, teal focus ring, inline error. */
+function PhoneField({
   label,
   error,
   prefix,
+  hint,
   ...input
-}: { label: string; error?: string; prefix?: string } & TextInputProps) {
+}: { label: string; error?: string; prefix?: string; hint?: string } & TextInputProps) {
   const [focused, setFocused] = useState(false);
   return (
-    <View collapsable={false} style={styles.field}>
-      <Text style={styles.fieldLabel}>{label}</Text>
-      <View
-        collapsable={false}
-        style={[
-          styles.fieldBox,
-          focused && styles.fieldBoxFocus,
-          error != null && styles.fieldBoxError,
-        ]}
-      >
+    <View style={styles.field}>
+      <View style={[styles.fieldBox, focused && styles.fieldBoxFocus, error != null && styles.fieldBoxError]}>
         {prefix ? <Text style={styles.prefix}>{prefix}</Text> : null}
         <TextInput
           accessibilityLabel={label}
+          accessibilityHint={hint}
           placeholderTextColor={Colors.light.textMuted}
+          selectionColor={Colors.light.primary}
           {...input}
           onFocus={(e) => {
             setFocused(true);
@@ -118,8 +99,8 @@ function PillField({
         />
       </View>
       {error != null ? (
-        <View style={[styles.msgRow, styles.msgInField]}>
-          <Ionicons name="alert-circle" size={16} color={Colors.light.danger} />
+        <View style={styles.msgRow} accessibilityRole="alert" accessibilityLiveRegion="polite">
+          <Ionicons name="alert-circle" size={15} color={Colors.light.danger} />
           <Text style={styles.msgText}>{error}</Text>
         </View>
       ) : null}
@@ -128,7 +109,11 @@ function PillField({
 }
 
 export default function LoginScreen() {
+  const { t } = useT();
+  const phoneSchema = z.string().regex(/^[6-9][0-9]{9}$/, t.auth.invalidPhone);
+  const [headlineTop, headlineBottom] = t.auth.heroHeadline.split('\n');
   const router = useRouter();
+  const scrollRef = useRef<ScrollView>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const {
@@ -137,10 +122,37 @@ export default function LoginScreen() {
     formState: { errors },
   } = useForm<LoginFormValues>({ defaultValues: { phone: '' } });
 
+  // Android `adjustResize` fires onFocus BEFORE the window has resized, so
+  // scrollToEnd there scrolls ~0 and the card stays hidden behind the keyboard.
+  // Scroll again once the keyboard is actually shown, and let it settle back.
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const sub = Keyboard.addListener(showEvent, () => {
+      scrollRef.current?.scrollToEnd({ animated: true });
+    });
+    return () => sub.remove();
+  }, []);
+
+
   const onSubmit = async (values: LoginFormValues) => {
     setFormError(null);
     setSending(true);
     try {
+      if (isMsg91Configured) {
+        const result = await sendOtpViaMsg91(values.phone);
+        if (result.status === 'verified') {
+          const verified = await authApi.verifyMsg91(result.accessToken);
+          await establishSession(verified);
+          routeAfterLogin(router, verified.account);
+          return;
+        }
+        router.push({
+          pathname: '/otp',
+          params: { phone: values.phone, reqId: result.reqId, cooldownSec: '30', len: '4' },
+        });
+        return;
+      }
+
       const otp = await authApi.requestOtp(`+91${values.phone}`);
       router.push({
         pathname: '/otp',
@@ -160,72 +172,73 @@ export default function LoginScreen() {
 
   return (
     <View style={styles.root}>
-      {/* soft mint wash across the hero, settling onto the warm canvas */}
+      {/* Supplied artwork: photo on top, pale mint lower half for the copy/card. */}
+      <Image source={LOGIN_BG} contentFit="cover" alt="" style={StyleSheet.absoluteFill} />
       <LinearGradient
-        colors={[Colors.light.tint, Colors.light.background]}
-        locations={[0, 0.55]}
-        start={{ x: 0.1, y: 0 }}
-        end={{ x: 0.3, y: 1 }}
+        pointerEvents="none"
+        colors={[
+          withAlpha(Colors.light.background, 0),
+          withAlpha(Colors.light.background, 0),
+          Colors.light.background,
+        ]}
+        locations={[0, 0.28, 0.52]}
         style={StyleSheet.absoluteFill}
       />
 
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <SafeAreaView edges={['top']} style={styles.flex}>
+      <SafeAreaView edges={['top', 'bottom']} style={styles.flex}>
+        <KeyboardAvoidingView
+          style={styles.flex}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          keyboardVerticalOffset={0}
+        >
           <ScrollView
-            contentContainerStyle={styles.scrollContent}
-            keyboardShouldPersistTaps="always"
+            ref={scrollRef}
+            contentContainerStyle={styles.scroll}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+            automaticallyAdjustKeyboardInsets
+            showsVerticalScrollIndicator={false}
           >
             <View style={styles.inner}>
-              {/* ---- HERO: brand + story + real work photography ---- */}
-              <Enter style={styles.hero}>
-                <Image
-                  source={WORDMARK}
-                  resizeMode="contain"
-                  style={styles.wordmark}
-                  accessibilityRole="image"
-                  accessibilityLabel="SWON"
-                />
-                <Text style={styles.eyebrow}>{CAPS}</Text>
-                <Text style={styles.headline} accessibilityRole="header">
-                  {HEADLINE}
-                </Text>
-                <Text style={styles.subline}>{SUBLINE}</Text>
+              <Image
+                source={WORDMARK}
+                contentFit="contain"
+                style={styles.wordmark}
+                alt={t.common.appName}
+              />
 
-                <View style={styles.photoStage}>
-                  <View style={styles.photoWrap}>
-                    <Image source={HERO_PHOTO} resizeMode="cover" style={styles.photo} />
-                    {/* gentle deep-teal scrim so the photo reads as brand, not stock */}
-                    <LinearGradient
-                      colors={['rgba(11, 69, 64, 0)', 'rgba(11, 69, 64, 0.42)']}
-                      start={{ x: 0.5, y: 0.35 }}
-                      end={{ x: 0.5, y: 1 }}
-                      style={StyleSheet.absoluteFill}
-                    />
-                  </View>
-                  {/* supporting work visuals float OVER the photo edge (siblings of the
-                      clipped photo, so they never get cropped by its rounded corner) */}
-                  <View style={[styles.bubble, styles.bubbleTopRight]} pointerEvents="none">
-                    <Image source={CIRCLE_A} resizeMode="cover" style={styles.bubbleImg} />
-                  </View>
-                  <View style={[styles.bubble, styles.bubbleBottomLeft]} pointerEvents="none">
-                    <Image source={CIRCLE_B} resizeMode="cover" style={styles.bubbleImg} />
-                  </View>
+              {/* Push the headline into the artwork's pale mint zone. */}
+              <View style={styles.heroGap} />
+
+              <Enter duration={320}>
+                <View style={styles.hero}>
+                  <Text style={styles.headline} maxFontSizeMultiplier={1.2} accessibilityRole="header">
+                    {headlineTop}
+                  </Text>
+                  {headlineBottom ? (
+                    <Text
+                      style={[styles.headline, styles.headlineAccent]}
+                      maxFontSizeMultiplier={1.2}
+                      accessibilityRole="header"
+                    >
+                      {headlineBottom}
+                    </Text>
+                  ) : null}
+                  <Text style={styles.subline} maxFontSizeMultiplier={1.3}>
+                    {t.auth.heroSubline}
+                  </Text>
                 </View>
               </Enter>
 
-              {/* ---- LOGIN CARD: unchanged form, new surface ---- */}
-              {/* Plain View on purpose: wrapping the TextInput in an animated
-                  container made the field lose focus on Android (New Architecture
-                  re-creates/moves the native view). */}
+
               <View style={styles.card}>
                 <View style={styles.cardHead}>
-                  <Text style={styles.cardTitle} accessibilityRole="header">
-                    {en.auth.loginTitle}
+                  <Text style={styles.cardTitle} maxFontSizeMultiplier={1.2} accessibilityRole="header">
+                    {t.auth.loginCardTitle}
                   </Text>
-                  <Text style={styles.lead}>{en.auth.loginSubtitle}</Text>
+                  <Text style={styles.lead} maxFontSizeMultiplier={1.3}>
+                    {t.auth.loginSubtitle}
+                  </Text>
                 </View>
 
                 <Controller
@@ -236,26 +249,34 @@ export default function LoginScreen() {
                       const parsed = phoneSchema.safeParse(value);
                       return parsed.success
                         ? true
-                        : (parsed.error.issues[0]?.message ?? en.auth.invalidPhone);
+                        : (parsed.error.issues[0]?.message ?? t.auth.invalidPhone);
                     },
                   }}
                   render={({ field: { onChange, onBlur, value } }) => (
-                    <PillField
-                      label={en.auth.phoneLabel}
-                      prefix={en.auth.phonePrefix}
+                    <PhoneField
+                      label={t.auth.phoneLabel}
+                      hint={t.auth.phonePlaceholder}
+                      prefix={t.auth.phonePrefix}
                       error={errors.phone?.message}
+                      autoComplete="tel"
+                      textContentType="telephoneNumber"
                       keyboardType="phone-pad"
                       maxLength={10}
-                      placeholder={en.auth.phonePlaceholder}
+                      placeholder={t.auth.phonePlaceholder}
                       value={value}
-                      onChangeText={onChange}
+                      editable={!sending}
+                      returnKeyType="done"
+                      onSubmitEditing={handleSubmit(onSubmit)}
+                      onFocus={() => scrollRef.current?.scrollToEnd({ animated: true })}
+                      onChangeText={(text) => onChange(normalizePhone(text))}
                       onBlur={onBlur}
                     />
                   )}
                 />
+
                 {formError ? (
-                  <View style={styles.msgRow}>
-                    <Ionicons name="alert-circle" size={16} color={Colors.light.danger} />
+                  <View style={styles.msgRow} accessibilityRole="alert" accessibilityLiveRegion="polite">
+                    <Ionicons name="alert-circle" size={15} color={Colors.light.danger} />
                     <Text style={styles.msgText}>{formError}</Text>
                   </View>
                 ) : null}
@@ -263,54 +284,31 @@ export default function LoginScreen() {
                 <Button
                   variant="primary"
                   size="lg"
-                  label={sending ? en.auth.sending : en.auth.sendCode}
+                  label={sending ? t.auth.sending : `${t.auth.sendCode} â†’`}
+                  loading={sending}
                   disabled={sending}
                   onPress={handleSubmit(onSubmit)}
                 />
 
-                <View style={styles.cardFoot}>
-                  <Text style={styles.hint}>{en.auth.loginHint}</Text>
-                  <Text style={styles.legal}>{en.auth.legal}</Text>
-                </View>
+                <Text style={styles.legal} maxFontSizeMultiplier={1.4}>
+                  {t.auth.legal}
+                </Text>
               </View>
-
-              {/* ---- trust strip (simplified) ---- */}
-              <Enter delay={220} style={styles.stats}>
-                {STATS.map((stat) => (
-                  <View key={stat.label} style={styles.statBox}>
-                    <Text style={[styles.statValue, { color: stat.tone }]}>{stat.value}</Text>
-                    <Text style={styles.statLabel}>{stat.label}</Text>
-                  </View>
-                ))}
-              </Enter>
-
-              {/* ---- KYC pill ---- */}
-              <Enter delay={280} style={styles.kycWrap}>
-                <View style={styles.kyc}>
-                  <Ionicons name="shield-checkmark" size={14} color={Colors.light.primaryDark} />
-                  <Text style={styles.kycText}>KYC-protected marketplace</Text>
-                </View>
-              </Enter>
             </View>
           </ScrollView>
-        </SafeAreaView>
-      </KeyboardAvoidingView>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: Colors.light.background,
-  },
-  flex: {
-    flex: 1,
-  },
-  scrollContent: {
-    padding: Spacing.three,
-    paddingTop: Spacing.two,
+  root: { flex: 1, backgroundColor: Colors.light.background },
+  flex: { flex: 1 },
+  scroll: {
     flexGrow: 1,
+    paddingHorizontal: Spacing.four,
+    paddingBottom: Spacing.four,
   },
   inner: {
     width: '100%',
@@ -318,128 +316,69 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     flexGrow: 1,
   },
-  // ---- hero ----
-  hero: {
-    gap: 0,
-  },
   wordmark: {
-    width: 112,
-    height: Math.round(112 * WORD_ASPECT),
-    marginBottom: 16,
+    width: 104,
+    height: Math.round(104 * WORD_ASPECT),
+    marginTop: Spacing.three,
+    marginBottom: 0,
   },
-  eyebrow: {
-    fontSize: 11.5,
-    lineHeight: 16,
-    letterSpacing: 1.75,
-    fontFamily: Fonts.bodySemi,
-    color: Colors.light.primary,
-    marginBottom: 6,
-  },
+  hero: { gap: 2 },
   headline: {
     fontFamily: Fonts.display,
-    fontSize: 27,
-    lineHeight: 32,
+    fontSize: 28,
+    lineHeight: 34,
+    letterSpacing: -0.4,
     color: Colors.light.primaryDeep,
-    marginBottom: 6,
+    textShadowColor: 'rgba(246,243,236,0.92)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 12,
   },
+  headlineAccent: { color: Colors.light.primary },
   subline: {
-    fontFamily: Fonts.bodySemi,
-    fontSize: 14,
-    lineHeight: 20,
-    color: Colors.light.textMuted,
-    marginBottom: 16,
+    fontFamily: Fonts.body,
+    fontSize: 14.5,
+    lineHeight: 21,
+    color: Colors.light.textSecondary,
+    marginTop: Spacing.two,
+    textShadowColor: 'rgba(246,243,236,0.92)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 10,
+    maxWidth: 320,
   },
-  photoStage: {
-    height: 148,
-  },
-  photoWrap: {
-    flex: 1,
-    borderRadius: Radius.xl,
-    overflow: 'hidden',
-    backgroundColor: Colors.light.primaryDeep,
-    ...Elevation.card,
-  },
-  photo: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    width: '100%',
-    height: '100%',
-  },
-  bubble: {
-    position: 'absolute',
-    width: 58,
-    height: 58,
-    borderRadius: 29,
-    borderWidth: 3,
-    borderColor: Colors.light.card,
-    overflow: 'hidden',
-    backgroundColor: Colors.light.card,
-    ...Elevation.card,
-  },
-  bubbleTopRight: {
-    right: -4,
-    top: -4,
-  },
-  bubbleBottomLeft: {
-    left: -4,
-    bottom: -4,
-  },
-  bubbleImg: {
-    width: '100%',
-    height: '100%',
-  },
-  // ---- card ----
+  heroGap: { flexGrow: 1, minHeight: 120 },
   card: {
+    marginTop: Spacing.four,
     gap: Spacing.three,
     backgroundColor: Colors.light.card,
-    borderRadius: Radius.xxl, // 30 — soft, native "sheet" feel
-    padding: 22,
-    marginTop: 18,
-    ...Elevation.pop,
+    borderRadius: Radius.xl,
+    padding: Spacing.four,
+    ...Elevation.card,
   },
-  cardHead: {
-    gap: Spacing.one,
-  },
+  cardHead: { gap: 4 },
   cardTitle: {
-    fontSize: 22,
-    lineHeight: 28,
     fontFamily: Fonts.display,
+    fontSize: 21,
+    lineHeight: 26,
     color: Colors.light.text,
   },
   lead: {
     ...TypeScale.bodySm,
-    fontFamily: Fonts.bodySemi,
+    fontFamily: Fonts.body,
     color: Colors.light.textMuted,
   },
-  field: {
-    gap: 6,
-  },
-  fieldLabel: {
-    ...TypeScale.caption,
-    fontFamily: Fonts.bodyExtra,
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
-    color: Colors.light.textMuted,
-  },
+  field: { gap: 6 },
   fieldBox: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
-    minHeight: Touch.min,
+    minHeight: 58,
     borderWidth: 1.5,
     borderColor: Colors.light.border,
     borderRadius: Radius.btn,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    paddingHorizontal: Spacing.three,
     backgroundColor: Colors.light.background,
   },
   fieldBoxFocus: {
-    // Only recolor on focus. Adding elevation/shadow here changes native view
-    // properties mid-focus, which on the New Architecture can move the
-    // TextInput in the native hierarchy and drop focus.
     borderColor: Colors.light.primary,
     backgroundColor: Colors.light.card,
   },
@@ -448,101 +387,36 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.light.dangerSoft,
   },
   prefix: {
-    ...TypeScale.body,
+    fontSize: 17,
+    lineHeight: 22,
     fontFamily: Fonts.bodyExtra,
     color: Colors.light.textMuted,
   },
   fieldInput: {
     flex: 1,
-    ...TypeScale.body,
-    fontFamily: Fonts.bodyBold,
+    ...TypeScale.titleSm,
+    fontFamily: Fonts.bodyExtra,
     color: Colors.light.text,
+    paddingVertical: 0,
   },
   msgRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    marginTop: -6,
-  },
-  msgInField: {
-    marginTop: 10,
   },
   msgText: {
     flex: 1,
-    fontSize: 13.5,
+    fontSize: 13,
     lineHeight: 18,
-    fontFamily: Fonts.bodyBold,
+    fontFamily: Fonts.bodySemi,
     color: Colors.light.danger,
   },
-  cardFoot: {
-    gap: Spacing.one,
-  },
-  hint: {
-    ...TypeScale.caption,
-    fontFamily: Fonts.bodySemi,
-    lineHeight: 18,
-    textAlign: 'center',
-    color: Colors.light.textMuted,
-  },
   legal: {
-    fontSize: 11.5,
+    fontSize: 12,
     lineHeight: 17,
     textAlign: 'center',
-    fontFamily: Fonts.bodySemi,
+    fontFamily: Fonts.body,
     color: Colors.light.textMuted,
-    marginTop: Spacing.one,
-  },
-  // ---- stats ----
-  stats: {
-    flexDirection: 'row',
-    gap: Spacing.two,
-    marginTop: 14,
-  },
-  statBox: {
-    flex: 1,
-    alignItems: 'center',
-    gap: 2,
-    paddingVertical: 12,
-    paddingHorizontal: 6,
-    borderRadius: 16,
-    backgroundColor: Colors.light.card,
-    borderWidth: 1,
-    borderColor: Colors.light.border,
-    ...Elevation.card,
-  },
-  statValue: {
-    fontFamily: Fonts.display,
-    fontSize: 19,
-    lineHeight: 23,
-  },
-  statLabel: {
-    fontSize: 10,
-    lineHeight: 13,
-    fontFamily: Fonts.bodyBold,
-    color: Colors.light.textMuted,
-    textAlign: 'center',
-  },
-  // ---- KYC pill ----
-  kycWrap: {
-    marginTop: 'auto',
-    paddingTop: 12,
-    alignItems: 'center',
-  },
-  kyc: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingVertical: 5,
-    paddingHorizontal: 11,
-    borderRadius: Radius.pill,
-    backgroundColor: Colors.light.tint,
-    borderWidth: 1,
-    borderColor: Colors.light.primaryLight,
-  },
-  kycText: {
-    fontSize: 11.5,
-    lineHeight: 15,
-    fontFamily: Fonts.bodyExtra,
-    color: Colors.light.primaryDark,
   },
 });
+

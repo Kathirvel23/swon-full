@@ -90,13 +90,56 @@ export function assertDecidable(status, input) {
 export function gateAllows(kycStatus, _gate) {
     return kycStatus === 'VERIFIED';
 }
-export function docRules(mime, bytes, maxBytes) {
-    if (!mime.toLowerCase().startsWith('image/')) {
-        throw new ApiError('FILE_TYPE_NOT_ALLOWED', 'Only images are accepted (JPEG/PNG)');
+const JPEG_SIG = [0xff, 0xd8, 0xff];
+const PNG_SIG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+const MAX_IMAGE_DIMENSION = 20000;
+export function sniffImageType(buffer) {
+    if (!buffer || buffer.length < 12)
+        return null;
+    const b = buffer;
+    if (b[0] === JPEG_SIG[0] && b[1] === JPEG_SIG[1] && b[2] === JPEG_SIG[2])
+        return 'image/jpeg';
+    if (PNG_SIG.every((byte, i) => b[i] === byte)) {
+        if (b.length < 24)
+            return null;
+        if (b.toString('latin1', 12, 16) !== 'IHDR')
+            return null;
+        const width = b.readUInt32BE(16);
+        const height = b.readUInt32BE(20);
+        if (width === 0 || height === 0 || width > MAX_IMAGE_DIMENSION || height > MAX_IMAGE_DIMENSION) {
+            return null;
+        }
+        return 'image/png';
     }
-    if (bytes > maxBytes) {
+    if (b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP') {
+        const fourcc = b.toString('latin1', 12, 16);
+        if (fourcc !== 'VP8 ' && fourcc !== 'VP8L' && fourcc !== 'VP8X')
+            return null;
+        return 'image/webp';
+    }
+    return null;
+}
+export function docRules(buffer, maxBytes, claimedMime) {
+    if (!buffer || buffer.length === 0) {
+        throw new ApiError('FILE_TYPE_NOT_ALLOWED', 'Empty or unreadable image file');
+    }
+    if (buffer.length > maxBytes) {
         throw new ApiError('FILE_TOO_LARGE', `File exceeds ${Math.round(maxBytes / (1024 * 1024))} MB`);
     }
-    return true;
+    const mime = sniffImageType(buffer);
+    if (!mime) {
+        throw new ApiError('FILE_TYPE_NOT_ALLOWED', 'Only JPEG, PNG or WEBP images are accepted');
+    }
+    if (claimedMime) {
+        const claim = claimedMime.toLowerCase();
+        const allowed = new Set(['image/jpeg', 'image/png', 'image/webp']);
+        if (!allowed.has(claim)) {
+            throw new ApiError('FILE_TYPE_NOT_ALLOWED', 'Declared file type is not supported');
+        }
+        if (claim !== mime) {
+            throw new ApiError('FILE_TYPE_NOT_ALLOWED', 'File content does not match its declared type');
+        }
+    }
+    return mime;
 }
 //# sourceMappingURL=kyc.domain.js.map

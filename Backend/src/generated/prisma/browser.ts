@@ -155,6 +155,26 @@ export type PaymentTransaction = Prisma.PaymentTransactionModel
  */
 export type PaymentEarning = Prisma.PaymentEarningModel
 /**
+ * Model Payout
+ * 
+ */
+export type Payout = Prisma.PayoutModel
+/**
+ * Model PayoutAttempt
+ * 
+ */
+export type PayoutAttempt = Prisma.PayoutAttemptModel
+/**
+ * Model PaymentWebhookEvent
+ * 
+ */
+export type PaymentWebhookEvent = Prisma.PaymentWebhookEventModel
+/**
+ * Model PaymentRefund
+ * 
+ */
+export type PaymentRefund = Prisma.PaymentRefundModel
+/**
  * Model Rating
  * 
  */

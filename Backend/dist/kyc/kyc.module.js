@@ -9,13 +9,14 @@ import { NotificationsModule } from '../notifications/notifications.module.js';
 import { AdminKycController } from './admin-kyc.controller.js';
 import { KycController } from './kyc.controller.js';
 import { KycService } from './kyc.service.js';
+import { RateLimitService } from './rate-limit.js';
 let KycModule = class KycModule {
 };
 KycModule = __decorate([
     Module({
         imports: [NotificationsModule],
         controllers: [KycController, AdminKycController],
-        providers: [KycService],
+        providers: [KycService, RateLimitService],
         exports: [KycService],
     })
 ], KycModule);

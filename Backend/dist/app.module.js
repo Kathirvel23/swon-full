@@ -24,6 +24,7 @@ import { NotificationsModule } from './notifications/notifications.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { ProfilesModule } from './profiles/profiles.module.js';
 import { StaffModule } from './staff/staff.module.js';
+import { WelfareModule } from './welfare/welfare.module.js';
 let AppModule = class AppModule {
 };
 AppModule = __decorate([
@@ -45,6 +46,7 @@ AppModule = __decorate([
             ComplaintsModule,
             AdminModule,
             StaffModule,
+            WelfareModule,
         ],
         controllers: [ConfigController, CatalogController],
     })

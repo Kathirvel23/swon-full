@@ -1,0 +1,29 @@
+
+
+# ---------------------------------------------------------------------------
+# Repo hygiene (2026-10-23, release pass)
+# Keep build artifacts, device binaries and env files out of the repository.
+# ---------------------------------------------------------------------------
+node_modules/
+
+# Environment files — never tracked (values are secrets or build-time keys)
+.env
+.env.local
+.env*.local
+
+# Release/build artifacts (large binaries — they live on disk, not in git)
+*.apk
+*.aab
+*.keystore
+*.jks
+apk_extract/
+SWON-*.apk
+
+# Expo/Metro transient output
+Mobile App/builds/
+Mobile App/dist-web*/
+Mobile App/.expo/
+.expo/
+
+# Mobile env carries build-time keys that must never be published (2026-10-23)
+Mobile App/.env

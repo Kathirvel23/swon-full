@@ -11,7 +11,7 @@ import { RATING_TAGS, ratingsApi, type PendingRating, type RatingTag } from '@/a
 import { AttentionBanner } from '@/components/marketplace';
 import { Button, Screen } from '@/components/screen';
 import { Colors, Elevation, Fonts, Radius, Spacing, TypeScale } from '@/constants/theme';
-import { en } from '@/i18n/strings';
+import { activeMessages as en, useT } from '@/i18n';
 import { showAlert } from '@/lib/alert';
 
 /**
@@ -33,6 +33,7 @@ function TagChip({
   onPress: () => void;
   testID: string;
 }) {
+  useT();
   return (
     <Pressable
       testID={testID}
@@ -48,6 +49,7 @@ function TagChip({
 }
 
 export default function RateScreen() {
+  useT();
   const router = useRouter();
   const qc = useQueryClient();
   const [active, setActive] = useState<PendingRating | null>(null);
