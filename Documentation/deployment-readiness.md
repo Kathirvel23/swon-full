@@ -3,6 +3,7 @@
 **Project:** SWON (WorkBridge)
 **Status:** Living document — created 2026-10-11
 **Last Updated:** 2026-10-11
+**Update 2026-10-25:** the production API was restored at 17:37 IST (item 1 below is DONE — the outage was an incomplete copy of the code on the box, not the config guard) and the OTP verify route now reaches MSG91 successfully; item 3's `.env` checklist stays open because the server still runs `NODE_ENV=development` + `OTP_SIM=true`.
 **Update 2026-10-23:** the code-side blockers in this file are closed — see `RELEASE-FIX-AUDIT-2026-10-23.md`. The remaining blockers are the production server (502), MSG91/DLT and the Play Console steps — see `VPS-SERVER-ACTIONS-AUDIT.md`. The rows below are kept as the 2026-10-11 snapshot.
 
 **Headline (2026-10-11):** **PARTIALLY READY — SPECIFIC VERIFICATION STILL REQUIRED.** All code-side P0/P1 defects found in the 2026-10-11 audit are fixed and every local quality gate is green; remaining blockers are owner items (SMS vendor, store/signing config) and a device-verification pass. Cross-refs: `SWON-Production-API-502-Fix-Plan.md` (server runbook), `client-progress.md` §Upcoming, `remaining-issues.md`.

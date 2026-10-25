@@ -3,6 +3,7 @@
 **Created:** 2026-10-23 · **Audience:** the owner (you) or whoever holds the server, MSG91, Google Cloud, GitHub and Play Console logins.
 **Why this file exists:** everything in here needs a credential, a console, or a physical phone that the coding agent does not have. Nothing in this file has been done. Each item says exactly what to run or click, and how to know it worked.
 **Companion file:** `Documentation/RELEASE-FIX-AUDIT-2026-10-23.md` (what was fixed in the code today, with evidence).
+**Update 2026-10-25:** **items 1 and 2 are DONE.** The API is serving again — the crash-loop came from an incomplete copy of the code on the box (a source file missing, an old shared `packages/contracts`, a half-written `dist`), not from the boot guard §1 predicted. Health is 200 from outside and `POST /auth/msg91/verify` reaches MSG91 (`code=701`). **Item 3 stays open:** the server still runs `NODE_ENV=development` + `OTP_SIM=true`, so the live API hands out a login code for *any* phone number — flip both only AFTER the admin console stops signing in with that `devCode`. Evidence: `audit.md` → 2026-10-25.
 
 Order matters. Items 1 → 3 unblock "the app works at all"; 4 → 9 unblock the store upload; 10 is the store itself.
 

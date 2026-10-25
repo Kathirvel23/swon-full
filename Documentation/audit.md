@@ -752,3 +752,26 @@ a11y 6 · i18n 6 · worker UX 8 · host UX 8 · admin 9 => **~8/10**.
 1. Owner/server: restart + redeploy the API, MSG91 + DLT, GitHub privacy, host the legal pages (VPS audit §1–9).
 2. Play Console: upload the AAB, data safety + content rating, test accounts, screenshots, closed test first.
 3. First post-release UI task: migrate the long feeds/queues to `FlatList`.
+
+---
+
+## 2026-10-25 — Production API outage (502) restored; app OTP login path verified end-to-end
+
+### Completed
+- **Live outage fixed.** `swon-backend.service` on the production VPS was crash-looping (`ActiveState=activating`, `NRestarts=18258`), so nginx answered **502** for every request — which is exactly what the owner's phone showed on the OTP screen: `Request failed (502). Please try again.` (`Mobile App/src/api/client.ts:198` falls back to the HTTP status when nginx returns HTML instead of the API's JSON envelope).
+- **Root cause:** the box's code tree was an incomplete hand-copied build, not a config problem. `src/admin/admin.service.ts` imported `../payments/phase1-payments.service.js` while `src/payments/phase1-payments.service.ts` was **absent** on the server, `/var/www/swon/packages/contracts` was stale (no `deleteAccountInputSchema`), and `dist/` was half-written (`dist.failed-*` left behind) → `ERR_MODULE_NOT_FOUND` ~1 s after every start. The box's own git repo is not the deploy source (HEAD `6546b91`, Oct 2, while the files were Oct 24).
+- **Fix (over root SSH):** backup first (`/root/backups/backend-code-before-fix-<stamp>.tgz` + `swon_production` dump, 252 KB) → upload the current `Backend/` source and `packages/contracts` (never `.env`/`uploads`/`node_modules`) → `npm install` → `npx prisma generate` → `rm -rf dist tsconfig.build.tsbuildinfo && npm run build` → `npx prisma migrate deploy` (3 payment migrations, additive) → `systemctl restart swon-backend`.
+
+### Verification (run in-session)
+- **External** (from the dev PC, the only reading users share): `https://api.swon.in/api/v1/health` → **200** `{"status":"ok"}`; re-probed 2.5 min later → still 200; `systemctl show swon-backend -p NRestarts` → **0**.
+- Rebuild: `nest build` **0 TS errors**, 139 emitted files, `dist/payments/phase1-payments.service.js` present; `prisma migrate status` clean (14 migrations).
+- OTP routes alive: `POST /auth/otp/request {}` → 422, `POST /auth/msg91/verify {}` → 422 (validation, not 502/404); bogus token → **401 `MSG91_VERIFY_FAILED`** with journal `WARN [MSG91:Verify] … code=701` = MSG91 accepted the server authkey **and** the allow-listed IPv4 egress. `curl -6` still returns 418 — the known IPv6 block that `common/network.ts#preferIpv4()` avoids; the running build contains it.
+- `admin.swon.in` → 401 without the password gate (expected), its same-origin `/api/v1/health` → 200.
+
+### Issues
+- Production still runs **`NODE_ENV=development` + `OTP_SIM=true`**, so the live API returns a `devCode` for *any* phone number (`src/config/configuration.ts:47`) — a session can be minted for any account, admin included. Not flipped blindly because `Admin/src/App.tsx` auto-verifies with that same `devCode`; the console sign-in must change first.
+- Nothing was pushed to GitHub (the remote is public and its history holds KYC images); the deploy remains an upload, not a `git pull`.
+
+### Next
+1. Close the simulated-OTP hole: console sign-in change, then server `NODE_ENV=production` / `OTP_SIM=false`.
+2. Owner: attempt a real login on the phone — the app → nginx → API → MSG91 chain is now verified at every hop except the physical device.
