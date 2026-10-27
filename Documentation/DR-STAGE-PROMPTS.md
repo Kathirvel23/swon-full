@@ -19,7 +19,7 @@ Goal: prove the latest database backup can be restored correctly.
 
 1. Find the newest file /root/backups/db-*.sql. Report its name and size.
 2. Create database swon_restore_test. Restore that file into it.
-3. For every table, count rows in both swon_production and swon_restore_test. Write both lists to /tmp/rowcounts.txt.
+3. For every table, count rows in both swon_production and swon_restore_test. Use "select count(*) from <table>" for each table - do NOT use information_schema.table_rows, it returns InnoDB estimates and reports false mismatches.
 4. Compare: the two lists must match exactly. Report any table whose counts differ.
 5. Drop swon_restore_test.
 
