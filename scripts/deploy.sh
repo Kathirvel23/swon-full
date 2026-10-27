@@ -271,11 +271,25 @@ if [[ $SKIP_MIGRATE -eq 1 ]]; then
 else
   step "6/8 Migrations"
   cd "$BACKEND_DIR"
-  npx prisma migrate status >/tmp/deploy-migrate-status.log 2>&1 || true
+
+  # Least-privilege split: the running app holds DML only, so schema changes
+  # must run as a separate DDL user. MIGRATE_DATABASE_URL (optional) points at
+  # that user; without it we fall back to DATABASE_URL, which is the
+  # single-user setup that existed before the split.
+  MIGRATE_URL=$(grep -E '^MIGRATE_DATABASE_URL=' .env 2>/dev/null | head -1 | cut -d= -f2- | tr -d '"' | tr -d '\r')
+  if [[ -n "$MIGRATE_URL" ]]; then
+    ok "using MIGRATE_DATABASE_URL for schema changes"
+    MIGRATE_ENV=(env DATABASE_URL="$MIGRATE_URL")
+  else
+    warn "MIGRATE_DATABASE_URL not set — running migrations as the app user (no least-privilege split yet)"
+    MIGRATE_ENV=(env)
+  fi
+
+  "${MIGRATE_ENV[@]}" npx prisma migrate status >/tmp/deploy-migrate-status.log 2>&1 || true
   if grep -qiE "failed|error" /tmp/deploy-migrate-status.log; then
     warn "prisma migrate status reported a problem — read /tmp/deploy-migrate-status.log"
   fi
-  npx prisma migrate deploy >/tmp/deploy-migrate.log 2>&1 || { tail -20 /tmp/deploy-migrate.log; fail "prisma migrate deploy failed"; }
+  "${MIGRATE_ENV[@]}" npx prisma migrate deploy >/tmp/deploy-migrate.log 2>&1 || { tail -20 /tmp/deploy-migrate.log; fail "prisma migrate deploy failed"; }
   ok "migrations applied"
 fi
 
