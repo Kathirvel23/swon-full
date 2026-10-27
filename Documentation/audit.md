@@ -908,3 +908,41 @@ a11y 6 · i18n 6 · worker UX 8 · host UX 8 · admin 9 => **~8/10**.
 
 ### Next
 1. Stage 5 (host hardening: journald cap, fail2ban, non-root service user), then 6–7.
+
+---
+
+## 2026-10-27 (stage 5) — host hardened; the app no longer runs as root
+
+### Completed
+- **Stage 5 PASS.** journald capped (`SystemMaxUse=200M`, `MaxRetentionSec=7day`): usage **474 MB → 115 MB**.
+  fail2ban installed and active with the sshd jail.
+- **New dedicated service account `swon-app`** (system account, `/usr/sbin/nologin`, no home). The
+  `swon` account the first attempt reached for is **uid 1000 with `/bin/bash` and a 217 MB home — a human
+  login account**, so it was rejected: a web service must never run as a person's account.
+- Ownership limited to `Backend/` only, deliberately: `/var/www/swon/Backend` → `swon-app:swon-app`,
+  `.env` **640**, `uploads/` **750**. `.git`, `admin-site`, `Documentation` and `packages/` were left
+  alone — `admin-site` must stay readable by nginx (`www-data`).
+- Unit now runs `User=swon-app`, `Group=swon-app`. Verified: process user `swon-app`, health **200**
+  (`db:"up"`, 2 ms), OTP write **201** (rows 90 → 92 across two tests), `uploads/` writable as the
+  service user, **0** EACCES/permission lines in the journal.
+- **Deploy regression tested:** a full `deploy.sh` run with the app running as `swon-app` succeeded —
+  npm ci/build/migrate as root, `dist` and `node_modules` re-created root-owned and still readable,
+  health 200, `NRestarts=0`, uploads still writable afterwards.
+
+### Fixed — the admin console was silently broken
+- `admin-site/` came back from the wipe as **`root:root 700`** with files **`600`**, so nginx could never
+  read a page: the password gate answered 401, but anything behind it would have failed. Reset to
+  `www-data:www-data 755/644`; nginx can now read `index.html` and `config.js`, `nginx -t` passes, gate
+  still 401, its same-origin API still 200.
+
+### Issues
+- **My error:** the Stage 5 prompt I handed over contained a MASKED phone number (`+919****0014`), which
+  the agent dutifully sent and correctly reported as 422. Re-tested myself with a valid dummy number →
+  201. Lesson (already a documented pitfall): never put a masked identifier in a prompt or a script.
+- `NODE_ENV=development` + `OTP_SIM=true` is still live, so the OTP test sends **no real SMS** — and,
+  as recorded earlier, the public API therefore issues a login code for any phone number. Still open.
+
+### Next
+1. Stage 6 (watchdog + alarms), then 7 (full DR drill). Never type that one yourself — the masked-number
+   mistake above is the reason.
+2. Close the simulated-OTP hole (needs the admin console sign-in changed first).
