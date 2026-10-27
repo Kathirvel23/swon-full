@@ -808,3 +808,41 @@ a11y 6 · i18n 6 · worker UX 8 · host UX 8 · admin 9 => **~8/10**.
 1. Close the simulated-OTP hole (console sign-in change → then `.env` to `NODE_ENV=production`, `OTP_SIM=false`).
 2. Owner: log in on the phone to confirm the whole chain from the device.
 3. Make the GitHub repo private and purge the KYC images + `admin_phone.txt` from its history.
+
+---
+
+## 2026-10-27 (later) — Stage 2 of the hardening plan closed; credential-rotation near-miss
+
+### Completed
+- **Stage 2 PASS.** A from-zero database build now equals production. The missing `platform_config` row
+  (`ATTENDANCE_MANAGER_INCENTIVE_PCT`, production value `5`) is captured in migration
+  `20261027000000_platform_config_seed` with `ON DUPLICATE KEY UPDATE`, so an admin-edited value is never
+  overwritten. Verified after applying: `platform_config` count still 14, value still `5`, and
+  `updated_at` unchanged at `2026-10-06 13:00:47.123` — proof the guard is a real no-op.
+  `prisma migrate status` → "Database schema is up to date!" (15 migrations).
+- **Collation question settled with evidence.** Production table and column collations are identical to a
+  from-zero build (`utf8mb4_unicode_ci`, 0 table mismatches, 0 column mismatches across 179 columns). The
+  only difference is the *database-level* default (`swon_production` = `utf8mb4_0900_ai_ci`, the server
+  default; the scratch DB was created with an explicit `utf8mb4_unicode_ci`). All 46 tables declare their
+  charset explicitly in the migrations, so nothing depends on the DB default. No CHARACTER SET rewrite needed.
+
+### Fixed
+- Removed stale `ALL PRIVILEGES` grants my own earlier test databases had left on `swon_app`
+  (`swon_drift_test`, `swon_restore_test`); it now holds `swon_production` only. Dropped the leftover
+  `swon_drift_test` scratch database.
+
+### Incident (self-caused, contained) — ~2 minute outage 09:37–09:39
+- Attempted to rotate the `swon_app` database password because the VPS AI agent had printed it in its own
+  chat output. The `ALTER USER` succeeded but the follow-up `.env` rewrite dropped the password portion of
+  `DATABASE_URL`, so the backend exited with `DATABASE_URL is not set` and the API served 502 for ~2 minutes
+  (5 crash-restarts).
+- **Rolled back within 2 minutes** from `/root/.env.before-pwrotate.20261027_093741`: restored `.env`,
+  reverted the MySQL user to its previous password. Proof of full recovery: DB auth OK, API health 200
+  locally and externally, `NRestarts=0`, and a real DB write confirmed (`otp_challenge` 84 → 85 on a test
+  OTP request).
+- **The password is unchanged.** The rotation should be done inside Stage 4, which recreates the users and
+  privileges anyway, with the ordering: write and verify `.env` FIRST, then `ALTER USER`, then restart.
+  Parking a live password on disk for rollback was also the wrong call for a secret that never expired.
+
+### Next
+1. Stage 3 (MySQL config file), then 4–7. Stage 4 absorbs the password rotation.
