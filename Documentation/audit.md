@@ -875,3 +875,36 @@ a11y 6 · i18n 6 · worker UX 8 · host UX 8 · admin 9 => **~8/10**.
 
 ### Next
 1. Stage 4 (least-privilege users; absorbs the password rotation), then 5–7.
+
+---
+
+## 2026-10-27 (stage 4) — least-privilege split done; exposed password rotated with zero downtime
+
+### Completed
+- **Stage 4 PASS.** Three host-local accounts now exist on `swon_production`: `swon_migrator` (ALL,
+  schema changes only), `swon_ro` (SELECT), and `swon_app` (**SELECT, INSERT, UPDATE, DELETE only** —
+  the `ALL PRIVILEGES` grant is gone from both `@localhost` and `@127.0.0.1`).
+- **Proof the restriction is real:** `DROP TABLE account` as `swon_app` → `ERROR 1142 ... DROP command
+  denied`. `DELETE` as `swon_ro` → denied. `CREATE TABLE`/`DROP TABLE` as `swon_migrator` succeeds.
+- `MIGRATE_DATABASE_URL` appended to `.env`; `scripts/deploy.sh` was extended to run
+  `prisma migrate status/deploy` **as the migrator** when that variable is set (falls back to
+  `DATABASE_URL` otherwise). A full deploy run confirmed it: `OK using MIGRATE_DATABASE_URL for schema
+  changes` → `migrations applied` → health 200.
+- **The exposed `swon_app` password was rotated with zero downtime** using MySQL 8.4 dual passwords:
+  `ALTER USER ... RETAIN CURRENT PASSWORD` → rewrite `.env` → verify auth → restart → `DISCARD OLD
+  PASSWORD` → prove the old one is rejected. The app never lost database access; the earlier failure
+  mode (rewrite `.env` before the user exists) cannot recur with this order.
+- Verified after rotation: health **200 ×3** (`db:"up"`, 3 ms), OTP write 201 (rows 89 → 90), DDL still
+  denied for the app user.
+
+### Fixed / cleaned
+- Deleted the agent's plaintext password file `/root/.swon_split_tmp` and my probe scripts. One root-only
+  `.env` backup remains (current credentials); stale `.env.bak-*` copies containing the now-dead password
+  were removed.
+- **`swon_ro`'s password is intentionally not stored anywhere.** Nothing uses that account yet — reset it
+  with `ALTER USER 'swon_ro'@'localhost' IDENTIFIED BY ...` when read-only reporting is actually needed.
+- **Lesson recorded:** this app takes ~10 s to boot, so any script that restarts it must wait **15 s**
+  before probing health; checking at 10 s reads 502/503 and looks like a failure when it is not.
+
+### Next
+1. Stage 5 (host hardening: journald cap, fail2ban, non-root service user), then 6–7.
