@@ -5,15 +5,29 @@ import { NotoSansTamil_500Medium, NotoSansTamil_700Bold } from '@expo-google-fon
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
+import * as NativeSplash from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useSession } from '@/store/session';
+import { Colors } from '@/constants/theme';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { SplashScreen } from '@/components/SplashScreen';
 import { LocaleProvider, useT } from '@/i18n';
+
+/**
+ * Hold the OS splash from the earliest module evaluation. Without this the
+ * native splash is released at the first committed frame, and the frame below
+ * (`!fontsLoaded`) paints nothing — so on a cold start the window background
+ * flashes before the animated splash appears. Both surfaces are #0B4540, so
+ * holding it makes the hand-off invisible.
+ *
+ * Fails silently on platforms where the API is a no-op (web).
+ */
+void NativeSplash.preventAutoHideAsync().catch(() => undefined);
 
 /**
  * Holds the navigator until the saved language has been read, so the first frame
@@ -48,7 +62,7 @@ export default function RootLayout() {
   const hydrate = useSession((state) => state.hydrate);
   const hydrated = useSession((state) => state.hydrated);
   const [splashHidden, setSplashHidden] = useState(false);
-  const [fontsLoaded] = useFonts({
+  const [fontsLoaded, fontError] = useFonts({
     BricolageGrotesque_600SemiBold,
     BricolageGrotesque_800ExtraBold,
     Manrope_400Regular,
@@ -61,13 +75,27 @@ export default function RootLayout() {
     NotoSansDevanagari_700Bold,
   });
 
+  // A font failure must never trap the app behind a splash: proceed with the
+  // platform fallback family rather than blocking every screen forever.
+  const appReady = fontsLoaded || Boolean(fontError);
+
   useEffect(() => {
     void hydrate();
   }, [hydrate]);
 
-  // Local fonts load in well under a second; hold the frame so no screen
-  // ever paints with a fallback family.
-  if (!fontsLoaded) return null;
+  // Release the OS splash only AFTER the commit that paints the animated
+  // splash, so the hand-off is teal → teal with no window-background frame
+  // between them. NativeSplash.hideAsync is a no-op where unsupported.
+  useEffect(() => {
+    if (!appReady) return;
+    void NativeSplash.hideAsync().catch(() => undefined);
+  }, [appReady]);
+
+  // Fonts load in well under a second. Paint the brand field rather than null
+  // so that even if the OS splash was already released (or the platform ignores
+  // the hold), the visible frame is #0B4540 and never the white window
+  // background.
+  if (!appReady) return <View style={styles.bootCover} />;
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -86,3 +114,11 @@ export default function RootLayout() {
     </QueryClientProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  /** The brand field shown while fonts load — identical to the OS splash colour. */
+  bootCover: {
+    flex: 1,
+    backgroundColor: Colors.light.primaryDeep,
+  },
+});
