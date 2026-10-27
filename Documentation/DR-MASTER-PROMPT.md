@@ -21,7 +21,7 @@ THE 7 STAGES, in this order:
 6. Add an automatic watchdog and alarms
 7. Run a full disaster-recovery drill and write the runbook
 
-BEFORE EACH STAGE: read that stage's full prompt from /var/www/swon/Documentation/DR-STAGE-PROMPTS.md and follow it exactly. Do not improvise your own steps.
+I WILL PASTE THE FULL PROMPT FOR EACH STAGE. Do not start a stage until I paste it.
 
 RULES:
 - Do ONE stage, then stop and report. Wait for my go-ahead before the next stage.
@@ -44,14 +44,18 @@ REPORT BACK exactly these, then stop:
 
 | Moment | What happens |
 |---|---|
-| You paste the master prompt | The agent confirms health is 200, reads the stage file, and does **Stage 1 only** |
-| The agent reports | You check PASS/FAIL and the verification values, then say **"go"** |
-| You say "go" | It does **Stage 2**, then stops again |
-| … | One stage per go-ahead, all seven |
+| You paste the master prompt | The agent confirms health is 200 and waits |
+| You paste the Stage 1 block | It does **Stage 1 only**, then stops |
+| The agent reports | You check PASS/FAIL and the verification values, then paste the Stage 2 block |
+| … | One stage per paste, all seven |
 | Stage 7 finishes | The DR runbook exists and a full wipe-and-restore has been proven end to end |
 
-**Stage file on the server:** `/var/www/swon/Documentation/DR-STAGE-PROMPTS.md`
-**Same file in the repo:** `Documentation/DR-STAGE-PROMPTS.md` (keep the two identical)
+**Every stage block is self-contained** — it repeats the paths, the database name, the credentials
+location and the health check, so the agent never has to remember or look anything up.
+
+**Same files in the repo:** `Documentation/DR-STAGE-PROMPTS.md` (all seven blocks) and
+`Documentation/DR-MASTER-PROMPT.md` (this file). The copy on the server is a convenience, not a
+dependency.
 
 ---
 
