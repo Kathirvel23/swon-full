@@ -191,9 +191,10 @@ Context: app root /var/www/swon, service unit swon-backend.service, backend list
 
 1. Run: curl -s -o /dev/null -w '%{http_code}' https://api.swon.in/api/v1/health   (if not 200, stop and report)
 2. Look at what the health endpoint returns: curl -s https://api.swon.in/api/v1/health
+   It reports db=up or db=down and answers 503 when the database is unreachable. Treat any non-200, or db=down, as broken.
 3. Write /usr/local/bin/swon-watchdog.sh so that it:
    - curls http://127.0.0.1:3000/api/v1/health
-   - if that fails, runs: systemctl restart swon-backend   (once, not in a loop)
+   - if that fails OR returns 503 OR contains db=down, runs: systemctl restart swon-backend   (once, not in a loop)
    - reads systemctl show swon-backend -p NRestarts --value
    - writes a line beginning ALERT to /var/log/swon-watchdog.log when NRestarts is above 50
    - writes a line beginning ALERT to the same log when disk usage on / is above 85 percent (df -P / | awk 'NR==2{print $5}')

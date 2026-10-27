@@ -846,3 +846,32 @@ a11y 6 · i18n 6 · worker UX 8 · host UX 8 · admin 9 => **~8/10**.
 
 ### Next
 1. Stage 3 (MySQL config file), then 4–7. Stage 4 absorbs the password rotation.
+
+---
+
+## 2026-10-27 (stage 3) — MySQL tuned; two hidden failures found and fixed
+
+### Completed
+- **Stage 3 PASS.** `/etc/mysql/mysql.conf.d/swon.cnf` written and live: buffer pool **128 MB → 2048 MB**
+  (8 GB box), `max_connections` 151 → 200, `wait_timeout` 28800 → 600, `long_query_time` 10 → 1,
+  slow query log ON, `default-time-zone='+00:00'`. `mysqld --validate-config` passes, so it survives a
+  reboot. App verified after: health 200, three consecutive OTP writes succeeded (201, rows 85→88).
+
+### Fixed — a health endpoint that could not see a dead database
+- **The health endpoint was static.** It returned `{"status":"ok"}` and HTTP 200 with no database probe,
+  so it reported green while every database request was failing. A watchdog built on it could never fire.
+- `Backend/src/health/health.controller.ts` now runs `SELECT 1` with a 3 s cap, adds `db` (`up`/`down`),
+  `dbLatencyMs` and `uptimeSec` to the envelope, and answers **503** when the database is unreachable.
+  Two unit tests cover both paths. Deployed via `scripts/deploy.sh`.
+- Proven live: a throwaway instance pointed at a missing database returned **503 + `db:"down"`**; production
+  returned **200 + `db:"up"`, `dbLatencyMs:3`**.
+
+### Found — restarting MySQL silently kills the backend's connection pool
+- After `systemctl restart mysql`, the app's Prisma pool went to `active=0 idle=0 limit=10` and every
+  database request returned 500 (`pool timeout ... after 10000ms`) for several minutes. **Health still said
+  200.** Only `systemctl restart swon-backend` restored it; writes then passed 201 ×3.
+- **Operational rule, now in the runbook: after any MySQL restart, restart the backend too.**
+  Stage 6's watchdog (with the DB-aware health check above) is what automates this recovery.
+
+### Next
+1. Stage 4 (least-privilege users; absorbs the password rotation), then 5–7.
