@@ -946,3 +946,47 @@ a11y 6 · i18n 6 · worker UX 8 · host UX 8 · admin 9 => **~8/10**.
 1. Stage 6 (watchdog + alarms), then 7 (full DR drill). Never type that one yourself — the masked-number
    mistake above is the reason.
 2. Close the simulated-OTP hole (needs the admin console sign-in changed first).
+
+---
+
+## 2026-10-27 (stages 6–7) — the seven-stage hardening plan is COMPLETE
+
+### Stage 6 — watchdog (PASS)
+- `swon-watchdog.timer` runs every 2 minutes: probes `http://127.0.0.1:3000/api/v1/health`, restarts
+  `swon-backend` when it is not 200, and appends `ALERT` lines to `/var/log/swon-watchdog.log`.
+- **Proven by stopping the service on purpose:** the timer brought it back with
+  `ALERT 2026-10-27T10:51:42+00:00 http=000`, no human involved.
+
+### Stage 7 — disaster-recovery drill (PASS)
+- The VPS agent refused to drop the live database without confirmation and first proved the restore into a
+  **scratch database** (`swon_restore_check`) — correct judgement. It also caught a flaw in my prompt:
+  restoring the 10:45 dump would have discarded two hours of writes.
+- Re-run as a real drill with a **fresh dump taken immediately before the drop**
+  (`db-swon_production-20261027_132741.sql`): database dropped → recreated → restored → app restarted.
+  **Counts identical before and after: account 38, job 8, kyc_submission 11.** Health 200, `db:"up"`.
+  Scratch database dropped afterwards.
+- Verified separately: **MySQL grants survive `DROP DATABASE`** (scratch-tested), so no re-grant step is
+  needed in a real restore.
+- **`Documentation/DR-RUNBOOK.md` written** from the executed commands (it was dropped from the shortened
+  prompt the agent ran, so it was written here). It carries the symptom→section table, the restore
+  procedure with the 15 s boot wait, the password-rotation order, account/privilege state, and an explicit
+  list of what is NOT automated: off-site copies, binlog PITR, and alert delivery.
+
+### Final state, verified from outside
+| Check | Value |
+|---|---|
+| Services | backend, mysql, nginx, fail2ban, watchdog timer — all **active** |
+| Backend user / restarts | `swon-app` (non-root) / **0** |
+| Data | account 38 · job 8 · kyc_submission 11 · platform_config 14 · migrations 15 · uploads 109 files |
+| Least privilege | `swon_app` DML only · `swon_migrator` DDL · `swon_ro` SELECT |
+| MySQL | buffer pool 2048 MB · max_connections 200 · slow log ON |
+| Host | journald 115 MB (was 474) · fail2ban active (sshd) |
+| Backups | 7 db dumps + 6 uploads tars, daily cron, 30-day retention |
+| External | health 200 `db:"up"` · admin console 401 behind its gate |
+
+### Still open (carried forward)
+1. **`NODE_ENV=development` + `OTP_SIM=true`** — the public API issues a login code for any phone number.
+   Blocked on changing the admin console's sign-in, which currently depends on that `devCode`.
+2. Off-site backup copies, binlog PITR, and alert delivery (all documented as gaps in the runbook).
+3. Public GitHub repo still holds the KYC images and `admin_phone.txt` in history.
+4. Simulated OTP means the phone app's login still cannot be proven end to end on a real device.
