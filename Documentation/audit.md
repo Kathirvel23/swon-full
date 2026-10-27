@@ -775,3 +775,36 @@ a11y 6 · i18n 6 · worker UX 8 · host UX 8 · admin 9 => **~8/10**.
 ### Next
 1. Close the simulated-OTP hole: console sign-in change, then server `NODE_ENV=production` / `OTP_SIM=false`.
 2. Owner: attempt a real login on the phone — the app → nginx → API → MSG91 chain is now verified at every hop except the physical device.
+
+---
+
+## 2026-10-27 — Full server wipe + rebuild; one-command deploy script
+
+### Completed
+- **Owner-directed wipe executed** (via the owner's VPS AI agent, per the handoff prompt) and the server rebuilt from the backup. The box went 502 during the gap and is back to 200.
+- **Wipe state found on arrival:** `swon_production` database dropped, `/var/www/swon` deleted, the systemd unit deleted, nginx vhosts + Let's Encrypt certs + `/root/backups` untouched. The **backup was complete** (`/root/backups/wipe-2026-10-27/`: code tree 710 MB incl. all 109 KYC images + `.env`, `db.sql` 268 KB).
+- **Also found and cleaned:** a zombie `node dist/main.js` still holding :3000 (its unit was gone, so nothing supervised it), my own leftover test unit (`swon-backend-test`, 382 crash-restarts) and scratch tree, and a corrupted artifact file in the tree root (`t" "$restart" "$active" "$http"; exit 0` — a mangled shell command the agent had run).
+- **Rebuild:** restored the tree → recreated the database + `swon_app` user + grants → restored the dump (46 tables, **38 accounts, 8 jobs, 175 sessions, 11 KYC submissions** intact, encrypted ID numbers still readable because `KYC_ID_SECRET` was carried over) → recreated the systemd unit and its drop-in → rebuilt via the new deploy script.
+- **`scripts/deploy.sh` (new):** one-command, 8 verified steps — preflight (disk, secrets length, required `.env` keys) → backup (code + **uploads** + DB, 30-day retention) → `npm ci` → `prisma generate` → build (contracts first, then backend) → **build-completeness check** (resolves every relative import in `src/` against `dist/` — this is the check that would have caught the 25 Oct outage) → `prisma migrate deploy` → restart + port wait → health on the box AND from the public URL.
+- **Deploy script hardening (3 bugs found by testing it against a real service unit):** the build-completeness check resolved imports against the wrong base directory (158 false "MISSING"); the port was read from `.env` instead of the systemd unit, so a test instance verified the **production** instance; `--check-only` did not actually stop before the backup step.
+
+### Verification (run in-session)
+- From a **from-zero tree** (no `node_modules`, no `dist`, no compiled contracts): steps 0–6 in **23 seconds**.
+- **Negative test:** a source file importing a non-existent module → build fails → script exits **1**, service untouched (production stayed 200).
+- **Verifier test:** deleting one compiled module from `dist/` → the check reports it as MISSING (the 25 Oct outage shape); restoring it → passes.
+- **Full rebuild after the wipe:** all 8 steps green, `NRestarts=0`, health **200** from outside on three consecutive probes, `otp/request` 422, `msg91/verify` 422 (validation, not 502/404), `admin.swon.in` 401 behind its password gate with its same-origin API at 200.
+- **MSG91 chain:** journal shows `code=701` (authkey + allow-listed IPv4 egress accepted; only the deliberately fake token rejected).
+- Script flags tested on the box: `--backup-only` (writes code + uploads + DB backups, changes nothing else), `--check-only` (leaves `dist/main.js` byte-identical).
+
+### Fixed in passing
+- **Automatic daily backups** (`/etc/cron.d/swon-backup` → `deploy.sh --backup-only`) — there were **none** before; the wipe proved why that mattered.
+- **The uploads folder now has backups.** It holds the 109 KYC identity images, is not in the database, and had no backup anywhere until this run.
+
+### Issues
+- Production still runs **`NODE_ENV=development` + `OTP_SIM=true`** in `.env` (the systemd drop-in sets `NODE_ENV=production`, but `EnvironmentFile=` is read first and `.env` wins for this value) — the live API returns a `devCode` for any phone number. `deploy.sh` warns about it on every run. Fixing it needs the admin console's sign-in to stop depending on that `devCode` first (VPS audit item 3).
+- `ADMIN_PHONES` still contains the owner's number, and `Backend/admin_phone.txt` (same value) is still in the **public** GitHub repo's history.
+
+### Next
+1. Close the simulated-OTP hole (console sign-in change → then `.env` to `NODE_ENV=production`, `OTP_SIM=false`).
+2. Owner: log in on the phone to confirm the whole chain from the device.
+3. Make the GitHub repo private and purge the KYC images + `admin_phone.txt` from its history.
