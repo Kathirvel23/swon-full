@@ -990,3 +990,41 @@ a11y 6 · i18n 6 · worker UX 8 · host UX 8 · admin 9 => **~8/10**.
 2. Off-site backup copies, binlog PITR, and alert delivery (all documented as gaps in the runbook).
 3. Public GitHub repo still holds the KYC images and `admin_phone.txt` in history.
 4. Simulated OTP means the phone app's login still cannot be proven end to end on a real device.
+
+---
+
+## 2026-10-27 (evening) — splash flash fix + release artifacts built
+
+### Fixed — splash hand-off (one file)
+- `Mobile App/src/app/_layout.tsx`: the OS splash was never held (`preventAutoHideAsync` absent) and
+  `if (!fontsLoaded) return null` committed an empty frame, so a cold start could flash the window
+  background before the animated splash. Now: `preventAutoHideAsync()` at module scope (unawaited, as the
+  package's own docs require), `hideAsync()` in an effect **after** the commit that paints the animated
+  splash, and a `#0B4540` boot cover instead of `null`. Font **errors** no longer trap the app
+  (`appReady = fontsLoaded || fontError`). `SplashScreen.tsx` and `app.json` are byte-identical —
+  animation, timings, tagline, assets and reduced-motion path untouched. Committed `d28301c`.
+- Verified: `tsc --noEmit` 0 · `expo lint` 0 · jest **41/41 (5 suites)** · `expo-splash-screen@57.0.9`
+  exports confirmed in `node_modules` · web shim returns `false` and cannot throw.
+
+### Built — signed release artifacts (both verified, not inferred)
+| | AAB | APK |
+|---|---|---|
+| Command | `./gradlew bundleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a` | `./gradlew assembleRelease …` |
+| Result | **BUILD SUCCESSFUL in 7m 7s** | **BUILD SUCCESSFUL in 5m 11s** |
+| Size | 52 MB | 68 MB |
+| Path | `android/app/build/outputs/bundle/release/app-release.aab` | `android/app/build/outputs/apk/release/app-release.apk` |
+| ABIs | `arm64-v8a`, `armeabi-v7a` | same |
+| Signature | `SWON-UPL` upload key | v2 scheme, `CN=SWON`, SHA-1 `a3a8b124…b49f183a` (**upload key, not debug**) |
+
+- Package `com.swon.app`, versionCode **1**, versionName 1.0.0, minSdk 24, targetSdk 36.
+- **Bundle content proof** (raw byte search of `assets/index.android.bundle`): `api.swon.in` ×1,
+  MSG91 widget id ×1, `192.168.*`/`localhost:3000` ×**0** — production API and the real OTP path are baked
+  in, no dev host leaked.
+- `APP_ENV` was `development`; corrected to `production` in the **untracked** `.env.local` before building
+  (no tracked file changed). `.env.local` also holds the MSG91 widget credentials, which is why this build
+  uses **real WhatsApp OTP** rather than the on-screen dev code — an earlier claim in this log that the
+  widget was unconfigured was wrong: `.env` has them empty, `.env.local` overrides it.
+
+### Not verified (no device attached)
+- Cold-start splash hand-off (no white flash) and login/session-restore on a real phone.
+- `versionCode` is still 1 — must be bumped before every Play upload.
