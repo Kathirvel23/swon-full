@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SWON — Trusted People. Real Work. Everywhere.</title>
+<meta name="description" content="SWON connects event organizers, businesses and service providers with verified temporary workers across Coimbatore and Tiruppur.">
+<meta name="theme-color" content="#0F1E3D">
+<link rel="icon" href="assets/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* tokens taken from the app (src/constants/theme.ts) */
+    --navy:#0F1E3D; --navy-deep:#0A162D; --secondary:#1E3A8A;
+    --mint:#14B8A6; --mint-soft:#A7F3D0; --mint-tint:#E8FBF5; --mint-ink:#0F766E;
+    --canvas:#F3F6F9; --card:#FFFFFF; --ink:#101828; --muted:#667085;
+    --border:#E4E7EC; --border-strong:#7E8A9C;
+    --r-md:12px; --r-lg:18px; --r-xl:24px;
+    --shadow: 3px 4px 10px rgba(15,30,61,.09);
+    --shadow-lg: 3px 8px 24px -12px rgba(15,30,61,.18);
+    --display:"Quicksand","Manrope",system-ui,sans-serif;
+    --body:"Manrope",system-ui,-apple-system,sans-serif;
+    --max:1140px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--canvas);color:var(--ink);font-family:var(--body);line-height:1.6;-webkit-font-smoothing:antialiased}
+  h1,h2,h3,h4{font-family:var(--display);color:var(--navy);margin:0;line-height:1.15;letter-spacing:-.01em}
+  p{margin:0}
+  img{max-width:100%;display:block}
+  a{color:inherit}
+  .wrap{width:100%;max-width:var(--max);margin:0 auto;padding:0 24px}
+
+  /* ---------- nav ---------- */
+  .nav{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--border)}
+  .nav-in{display:flex;align-items:center;gap:28px;height:72px}
+  .nav img{height:34px;width:auto}
+  .nav-links{display:flex;gap:26px;margin-left:auto}
+  .nav-links a{font-size:.92rem;font-weight:600;color:var(--navy);text-decoration:none;position:relative;padding:6px 0}
+  .nav-links a::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--mint);border-radius:2px;transform:scaleX(0);transform-origin:left;transition:transform .16s ease}
+  .nav-links a:hover::after{transform:scaleX(1)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:999px;font-family:var(--body);font-weight:700;font-size:.92rem;padding:11px 20px;text-decoration:none;border:1.5px solid transparent;transition:transform .14s ease,background .14s ease,border-color .14s ease}
+  .btn:hover{transform:translateY(-1px)}
+  .btn-mint{background:var(--mint);color:var(--navy)}
+  .btn-mint:hover{background:#0FA396}
+  .btn-ghost{border-color:var(--border-strong);color:var(--navy);background:#fff}
+  .btn-lg{padding:14px 26px;font-size:1rem}
+
+  /* ---------- hero ---------- */
+  .hero{padding:76px 0 64px;background:
+    radial-gradient(60% 50% at 85% 0%, rgba(20,184,166,.10) 0%, rgba(20,184,166,0) 62%),
+    linear-gradient(180deg,#fff 0%, var(--canvas) 100%)}
+  .hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center}
+  .pill{display:inline-flex;align-items:center;gap:8px;background:var(--mint-tint);color:var(--mint-ink);border:1px solid rgba(20,184,166,.32);border-radius:999px;padding:7px 14px;font-size:.72rem;font-weight:800;letter-spacing:.13em;text-transform:uppercase}
+  .hero h1{font-size:clamp(2.4rem,4.3vw,3.7rem);margin:22px 0 18px;font-weight:700}
+  .hero h1 em{font-style:normal;color:var(--mint-ink)}
+  .lede{font-size:1.06rem;color:var(--muted);max-width:52ch;margin-bottom:30px}
+  .cta-row{display:flex;flex-wrap:wrap;gap:12px}
+  .trust{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;margin:28px 0 0;padding:0}
+  .trust li{display:flex;align-items:center;gap:8px;font-size:.86rem;font-weight:600;color:var(--muted)}
+  .trust li::before{content:"✓";display:grid;place-items:center;width:19px;height:19px;border-radius:50%;background:var(--mint-tint);color:var(--mint-ink);font-size:.66rem;font-weight:800}
+
+  /* hero visual */
+  .visual{position:relative;min-height:480px}
+  .visual .photo{position:absolute;right:0;top:0;width:76%;height:100%;object-fit:cover;border-radius:var(--r-xl);box-shadow:var(--shadow-lg)}
+  .blob{position:absolute;border-radius:50%;z-index:0}
+  .blob-a{width:300px;height:300px;right:6%;top:2%;background:radial-gradient(circle at 30% 30%,#D9F7EF,var(--mint-tint) 70%)}
+  .blob-b{width:170px;height:170px;left:2%;bottom:4%;background:var(--mint-tint)}
+  .phone{position:absolute;width:206px;aspect-ratio:9/15.2;background:#fff;border:6px solid var(--navy);border-radius:30px;box-shadow:0 26px 48px -26px rgba(15,30,61,.45), 3px 4px 10px rgba(15,30,61,.10);padding:12px 12px 10px;z-index:2;display:flex;flex-direction:column;gap:2px;overflow:hidden}
+  .phone-a{left:-3%;top:36px}
+  .phone-b{right:-1%;bottom:14px;width:186px;z-index:3}
+  .phone i{display:block;width:44px;height:4px;border-radius:3px;background:var(--border);margin:0 auto 10px}
+  .phone .kicker{font-size:.62rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#51617A}
+  .phone strong{font-family:var(--display);font-size:.9rem;color:var(--navy);display:block;margin-bottom:8px}
+  .row{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--border)}
+  .row:first-of-type{border-top:0}
+  .row .t{font-size:.78rem;font-weight:700;color:var(--navy);line-height:1.25}
+  .row .m{font-size:.68rem;color:#51617A}
+  .row .p{margin-left:auto;font-family:var(--display);font-weight:700;font-size:.8rem;color:var(--navy);font-variant-numeric:tabular-nums}
+  .bar{height:6px;border-radius:4px;background:#E3E8EF;overflow:hidden;margin:5px 0 4px}
+  .bar span{display:block;height:100%;background:var(--mint);border-radius:4px}
+  .phone .cta-mini{margin-top:auto;display:block;text-align:center;background:var(--mint);color:var(--navy);border-radius:999px;padding:8px 10px;font-size:.74rem;font-weight:800}
+  .phone .note-mini{margin-top:6px;text-align:center;font-size:.6rem;color:#51617A}
+
+  /* ---------- stats ---------- */
+  .stats{background:#fff;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+  .stats-in{display:grid;grid-template-columns:repeat(4,1fr)}
+  .stat{padding:26px 22px;border-left:1px solid var(--border);text-align:left}
+  .stat:first-child{border-left:0}
+  .stat b{display:block;font-family:var(--display);font-size:1.7rem;color:var(--navy);line-height:1.1}
+  .stat span{font-size:.82rem;color:var(--muted);font-weight:600}
+
+  /* ---------- sections ---------- */
+  section{padding:76px 0}
+  .eyebrow{display:block;font-size:.72rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--mint-ink);margin-bottom:12px}
+  .h2{font-size:clamp(1.7rem,2.6vw,2.3rem);margin-bottom:12px}
+  .sub{color:var(--muted);max-width:58ch;margin-bottom:44px}
+  .center{text-align:center}
+  .center .sub{margin-left:auto;margin-right:auto}
+
+  .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+  .card{background:#fff;border:1px solid var(--border);border-radius:var(--r-lg);padding:24px;box-shadow:var(--shadow);transition:transform .18s ease,box-shadow .18s ease}
+  .card:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg)}
+  .ico{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--mint-tint);color:var(--mint-ink);font-size:1.1rem;margin-bottom:14px}
+  .card h3{font-size:1rem;margin-bottom:6px}
+  .card p{font-size:.87rem;color:var(--muted)}
+
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+  .step{background:#fff;border:1px solid var(--border);border-radius:var(--r-lg);padding:26px;position:relative}
+  .step:not(:last-child)::after{content:"→";position:absolute;right:-17px;top:50%;transform:translateY(-50%);color:var(--mint-ink);font-size:1.1rem}
+  .step b{display:inline-block;font-family:var(--display);font-size:.78rem;color:var(--mint-ink);background:var(--mint-tint);border-radius:8px;padding:4px 9px;margin-bottom:14px}
+  .step h3{font-size:1.02rem;margin-bottom:6px}
+  .step p{font-size:.87rem;color:var(--muted)}
+
+  /* two journeys */
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  .panel{position:relative;border-radius:var(--r-xl);overflow:hidden;display:grid;grid-template-columns:1fr .82fr;min-height:300px}
+  .panel-copy{padding:34px 30px;display:flex;flex-direction:column;justify-content:center;gap:12px;position:relative;z-index:1}
+  .panel h3{font-size:1.4rem}
+  .panel p{font-size:.92rem}
+  .panel img{width:100%;height:100%;object-fit:cover}
+  .panel-dark{background:var(--navy)}
+  .panel-dark h3{color:#fff}
+  .panel-dark p{color:rgba(255,255,255,.82)}
+  .panel-mint{background:var(--mint-tint)}
+  .panel-mint h3{color:var(--navy)}
+  .panel-mint p{color:#33514C}
+
+  /* categories */
+  .chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+  .chip{background:#fff;border:1px solid var(--border);border-radius:999px;padding:9px 16px;font-size:.85rem;font-weight:600;color:var(--navy);box-shadow:var(--shadow)}
+
+  /* features list */
+  .features{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+
+  /* faq */
+  .faq{max-width:760px;margin:0 auto}
+  details{background:#fff;border:1px solid var(--border);border-radius:var(--r-md);padding:16px 20px;margin-bottom:10px;box-shadow:var(--shadow)}
+  details summary{cursor:pointer;font-weight:700;color:var(--navy);font-size:.95rem;list-style:none}
+  details summary::-webkit-details-marker{display:none}
+  details summary::after{content:"+";float:right;color:var(--mint-ink);font-weight:700}
+  details[open] summary::after{content:"–"}
+  details p{margin-top:10px;font-size:.9rem;color:var(--muted)}
+
+  /* cta + footer */
+  .cta{background:var(--navy);border-radius:var(--r-xl);padding:52px 44px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:26px}
+  .cta h2{color:#fff;font-size:clamp(1.5rem,2.2vw,2rem)}
+  .cta p{color:rgba(255,255,255,.78);margin-top:8px;max-width:46ch}
+  footer{background:var(--navy-deep);color:#fff;padding:52px 0 36px;margin-top:76px}
+  .foot{display:grid;grid-template-columns:1.5fr 1fr auto;gap:32px;align-items:start}
+  .foot img{height:32px;width:auto;margin-bottom:14px}
+  .foot p{color:rgba(255,255,255,.66);font-size:.88rem;max-width:34ch}
+  .foot nav{display:grid;gap:10px}
+  .foot nav a{color:rgba(255,255,255,.82);text-decoration:none;font-size:.88rem;font-weight:600}
+  .foot nav a:hover{color:#fff;text-decoration:underline}
+  .foot .meta{text-align:right;color:rgba(255,255,255,.55);font-size:.8rem;display:grid;gap:8px}
+
+  @media (max-width:960px){
+    .hero-grid{grid-template-columns:1fr;gap:40px}
+    .visual{min-height:420px;max-width:520px;margin:0 auto;width:100%}
+    .cards{grid-template-columns:repeat(2,1fr)}
+    .features{grid-template-columns:repeat(2,1fr)}
+    .stats-in{grid-template-columns:repeat(2,1fr)}
+    .stat:nth-child(3){border-left:0}
+    .stat:nth-child(n+3){border-top:1px solid var(--border)}
+    .split{grid-template-columns:1fr}
+    .foot{grid-template-columns:1fr;gap:24px}
+    .foot .meta{text-align:left}
+  }
+  @media (max-width:640px){
+    .nav-links{display:none}
+    .hero{padding:44px 0 40px}
+    .cards,.features,.steps{grid-template-columns:1fr}
+    .step:not(:last-child)::after{content:"↓";right:auto;left:50%;top:auto;bottom:-17px;transform:translateX(-50%)}
+    .panel{grid-template-columns:1fr}
+    .panel img{height:170px;order:-1}
+    section{padding:52px 0}
+    .cta{padding:34px 24px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .btn,.card{transition:none}
+    .btn:hover,.card:hover{transform:none}
+  }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap nav-in">
+    <a href="#top"><img src="assets/logo.png" alt="SWON"></a>
+    <nav class="nav-links">
+      <a href="#how">How it works</a>
+      <a href="#work">For workers</a>
+      <a href="#hire">For hosts</a>
+      <a href="#features">Features</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <a class="btn btn-mint" href="downloads/swon-android.apk" download>Download app</a>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <span class="pill">Temporary workforce platform</span>
+        <h1>Trusted People.<br>Real Work. <em>Everywhere.</em></h1>
+        <p class="lede">SWON connects event organizers, businesses and service providers with verified temporary workers — quickly, safely and efficiently.</p>
+        <div class="cta-row">
+          <a class="btn btn-mint btn-lg" href="downloads/swon-android.apk" download>Download the app</a>
+          <a class="btn btn-ghost btn-lg" href="#how">See how it works</a>
+        </div>
+        <ul class="trust">
+          <li>Verified workers</li>
+          <li>Fast &amp; easy</li>
+          <li>Secure payments</li>
+        </ul>
+      </div>
+
+      <div class="visual">
+        <div class="blob blob-a"></div>
+        <div class="blob blob-b"></div>
+        <img class="photo" src="assets/event.webp" alt="Event crew at work">
+
+        <div class="phone phone-a">
+          <i></i>
+          <span class="kicker">Available now</span>
+          <strong>Work near you</strong>
+          <div class="row"><div><div class="t">Banquet Stewards</div><div class="m">Hotels &amp; Catering</div></div><span class="p">₹700</span></div>
+          <div class="row"><div><div class="t">Construction Helpers</div><div class="m">Construction &amp; Labour</div></div><span class="p">₹800</span></div>
+          <div class="row"><div><div class="t">Warehouse Loaders</div><div class="m">Warehouse &amp; Loading</div></div><span class="p">₹750</span></div>
+          <span class="cta-mini">Apply in 2 taps</span>
+          <span class="note-mini">Pay shown before you apply</span>
+        </div>
+
+        <div class="phone phone-b">
+          <i></i>
+          <span class="kicker">Crew</span>
+          <strong>Fill your shift</strong>
+          <div class="row"><div style="width:100%"><div class="t">Banquet Stewards</div><div class="bar"><span style="width:80%"></span></div><div class="m">4 of 5 filled</div></div></div>
+          <div class="row"><div style="width:100%"><div class="t">Event Crew</div><div class="bar"><span style="width:60%"></span></div><div class="m">6 of 10 filled</div></div></div>
+          <span class="cta-mini">Confirm crew</span>
+          <span class="note-mini">Applications reviewed in app</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <div class="stats">
+    <div class="wrap stats-in">
+      <div class="stat"><b>12</b><span>work categories</span></div>
+      <div class="stat"><b>3</b><span>languages — English, हिंदी, தமிழ்</span></div>
+      <div class="stat"><b>2</b><span>cities — Coimbatore &amp; Tiruppur</span></div>
+      <div class="stat"><b>35</b><span>screens in the app</span></div>
+    </div>
+  </div>
+
+  <!-- BENEFITS -->
+  <section id="work">
+    <div class="wrap">
+      <div class="center">
+        <span class="eyebrow">Built for both sides</span>
+        <h2 class="h2">One app. Two ways to earn a day.</h2>
+        <p class="sub">Whether you need a crew for tomorrow morning or a shift that starts in two hours, the same app handles both sides of the deal.</p>
+      </div>
+      <div class="cards">
+        <div class="card"><div class="ico">◈</div><h3>For event organizers</h3><p>Book verified crews for events, setups, logistics and more.</p></div>
+        <div class="card"><div class="ico">▤</div><h3>For businesses</h3><p>Hire temporary staff for your operations and projects.</p></div>
+        <div class="card"><div class="ico">◇</div><h3>For workers</h3><p>Find flexible work opportunities near you.</p></div>
+        <div class="card"><div class="ico">◉</div><h3>Built for trust</h3><p>Verified profiles, secure payments and transparent processes.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section id="how" style="background:#fff;border-top:1px solid var(--border);border-bottom:1px solid var(--border)">
+    <div class="wrap">
+      <div class="center">
+        <span class="eyebrow">How it works</span>
+        <h2 class="h2">Get started in three steps</h2>
+        <p class="sub">Whether you’re hiring or looking for work, everything happens in one place.</p>
+      </div>
+      <div class="steps">
+        <div class="step"><b>01</b><h3>Sign up</h3><p>Create your account in minutes with your phone number.</p></div>
+        <div class="step"><b>02</b><h3>Find or post</h3><p>Browse work near you, or post the crew you need with pay, dates and headcount.</p></div>
+        <div class="step"><b>03</b><h3>Get to work</h3><p>Confirm the shift, turn up, and track your earnings in the app.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TWO JOURNEYS -->
+  <section id="hire">
+    <div class="wrap">
+      <div class="split">
+        <div class="panel panel-dark">
+          <div class="panel-copy">
+            <h3>Looking to hire a crew?</h3>
+            <p>Post the shift with the pay and headcount. Review applications, shortlist, and confirm your crew.</p>
+            <a class="btn btn-mint" href="downloads/swon-android.apk" download>Get the app</a>
+          </div>
+          <img src="assets/crew.webp" alt="Crew at work">
+        </div>
+        <div class="panel panel-mint">
+          <div class="panel-copy">
+            <h3>Looking for work?</h3>
+            <p>See day rates and shift details before you apply. Build your profile once, apply in two taps.</p>
+            <a class="btn btn-ghost" href="downloads/swon-android.apk" download>Get the app</a>
+          </div>
+          <img src="assets/worker.webp" alt="Worker on a shift">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CATEGORIES -->
+  <section style="background:#fff;border-top:1px solid var(--border)">
+    <div class="wrap">
+      <span class="eyebrow">Where SWON works</span>
+      <h2 class="h2">Twelve kinds of work, one marketplace</h2>
+      <p class="sub">Every category below is live in the app today.</p>
+      <div class="chips">
+        <span class="chip">Construction &amp; Labour</span>
+        <span class="chip">Delivery &amp; Logistics</span>
+        <span class="chip">Drivers &amp; Transport</span>
+        <span class="chip">Events &amp; Weddings</span>
+        <span class="chip">Healthcare Support</span>
+        <span class="chip">Hotels &amp; Catering</span>
+        <span class="chip">Housekeeping &amp; Cleaning</span>
+        <span class="chip">Manufacturing &amp; Units</span>
+        <span class="chip">Promotions &amp; Field Sales</span>
+        <span class="chip">Retail &amp; Showroom</span>
+        <span class="chip">Security &amp; Surveillance</span>
+        <span class="chip">Warehouse &amp; Loading</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section id="features">
+    <div class="wrap">
+      <div class="center">
+        <span class="eyebrow">In the app</span>
+        <h2 class="h2">Everything the day needs</h2>
+        <p class="sub">The screens that matter on a working day — nothing bolted on for show.</p>
+      </div>
+      <div class="features">
+        <div class="card"><div class="ico">✓</div><h3>Profile &amp; verification</h3><p>Build a worker profile, add skills, and complete KYC so hosts can hire with confidence.</p></div>
+        <div class="card"><div class="ico">▦</div><h3>Applications &amp; offers</h3><p>Track every application, see offers, and accept the shift that fits.</p></div>
+        <div class="card"><div class="ico">◷</div><h3>Shift attendance</h3><p>Check in to a shift and see the day’s attendance in one place.</p></div>
+        <div class="card"><div class="ico">₹</div><h3>Earnings &amp; payouts</h3><p>See what each job earned and what has been paid, with paise-accurate amounts.</p></div>
+        <div class="card"><div class="ico">▣</div><h3>Hiring management</h3><p>Hosts review applications, shortlist and hire a crew without a phone call.</p></div>
+        <div class="card"><div class="ico">◍</div><h3>Ratings &amp; support</h3><p>Rate a shift, raise a complaint, and keep a record of how the day went.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq" style="background:#fff;border-top:1px solid var(--border)">
+    <div class="wrap">
+      <div class="center">
+        <span class="eyebrow">Questions</span>
+        <h2 class="h2">Good to know</h2>
+        <p class="sub">Short answers to the things people ask before their first shift.</p>
+      </div>
+      <div class="faq">
+        <details open>
+          <summary>Is SWON free for workers?</summary>
+          <p>Workers browse opportunities and apply from the app. Pay, dates and headcount are shown on the shift before you apply.</p>
+        </details>
+        <details>
+          <summary>Which areas do you cover?</summary>
+          <p>SWON currently operates across Coimbatore and Tiruppur, with work grouped into twelve categories.</p>
+        </details>
+        <details>
+          <summary>What languages does the app support?</summary>
+          <p>English, Hindi and Tamil — the full interface, not just labels.</p>
+        </details>
+        <details>
+          <summary>How do I install it?</summary>
+          <p>Download the APK from this page and open it. Android will ask you to allow installs from your browser once; after that it installs like any other app.</p>
+        </details>
+        <details>
+          <summary>How are payments handled?</summary>
+          <p>Every job shows the day rate up front, and the app records what each job earned and what has been paid out.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section>
+    <div class="wrap">
+      <div class="cta">
+        <div>
+          <h2>Get the SWON app</h2>
+          <p>Available for Android. Post a shift, find work, and keep the whole day in one place.</p>
+        </div>
+        <a class="btn btn-mint btn-lg" href="downloads/swon-android.apk" download>Download APK</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div>
+      <img src="assets/logo-light.png" alt="SWON">
+      <p>Temporary workforce marketplace for Coimbatore and Tiruppur — verified people, real work, agreed pay.</p>
+    </div>
+    <nav>
+      <a href="#how">How it works</a>
+      <a href="#work">For workers</a>
+      <a href="#hire">For hosts</a>
+      <a href="#features">Features</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <div class="meta">
+      <span>Coimbatore · Tiruppur</span>
+      <span>English · हिंदी · தமிழ்</span>
+      <span>© <span id="yr">2026</span> SWON</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+  document.getElementById('yr').textContent = new Date().getFullYear();
+</script>
+</body>
+</html>
