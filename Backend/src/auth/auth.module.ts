@@ -9,7 +9,7 @@ import { AuthService } from './auth.service.js';
 import { MSG91_VERIFIER, Msg91WidgetVerifier } from './msg91.service.js';
 import { OtpService } from './otp.service.js';
 import { PrismaOtpStore, PrismaSessionStore } from './prisma-stores.js';
-import { DevSmsAdapter, SMS_PORT } from './sms.service.js';
+import { DevSmsAdapter, Msg91SmsAdapter, SMS_PORT } from './sms.service.js';
 import { TokenService } from './token.service.js';
 
 /**
@@ -22,8 +22,20 @@ import { TokenService } from './token.service.js';
   providers: [
     {
       provide: SMS_PORT,
-      useFactory: (prisma: PrismaService) => new DevSmsAdapter(prisma),
-      inject: [PrismaService],
+      inject: [PrismaService, ConfigService],
+      useFactory: (prisma: PrismaService, config: ConfigService) => {
+        // `otp.sim` is the single switch: it is forced false whenever
+        // NODE_ENV=production, so production can never fall back to the
+        // dev adapter that logs codes and writes fake 'SENT' rows.
+        const sim = config.get<boolean>('otp.sim') === true;
+        if (sim) return new DevSmsAdapter(prisma);
+        return new Msg91SmsAdapter(prisma, {
+          authkey: config.get<string>('msg91.authkey') ?? '',
+          templateId: config.get<string>('msg91.otpTemplateId') ?? '',
+          baseUrl: config.get<string>('msg91.smsBaseUrl') ?? 'https://control.msg91.com/api/v5',
+          timeoutMs: 10_000,
+        });
+      },
     },
     {
       // MSG91 widget access-token verifier — authkey stays server-side only.
