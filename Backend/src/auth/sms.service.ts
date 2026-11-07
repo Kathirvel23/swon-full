@@ -67,6 +67,14 @@ export class Msg91SmsAdapter implements SmsPort {
     private readonly opts: {
       authkey: string;
       templateId: string;
+      /**
+       * When true, `/otp` is called without `template_id` and MSG91 uses the
+       * account's default template. That default is the one route that does not
+       * require our own DLT registration, so it unblocks login before the
+       * branded template is approved. Explicit opt-in: a silent "sent" for an
+       * SMS that never arrives is worse than a clear 503.
+       */
+      useDefaultTemplate?: boolean;
       baseUrl: string;
       timeoutMs: number;
     },
@@ -74,23 +82,25 @@ export class Msg91SmsAdapter implements SmsPort {
 
   /** True only when the vendor is fully configured — callers can gate the route on it. */
   get configured(): boolean {
-    return this.opts.authkey.trim().length > 0 && this.opts.templateId.trim().length > 0;
+    const hasTemplate = this.opts.templateId.trim().length > 0;
+    return this.opts.authkey.trim().length > 0 && (hasTemplate || this.opts.useDefaultTemplate === true);
   }
 
   async sendOtp(phone: string, code: string): Promise<void> {
     if (!this.configured) {
       throw new ApiError(
         'SERVICE_UNAVAILABLE',
-        'SMS login is not configured on this server (MSG91_OTP_TEMPLATE_ID) — use the in-app OTP widget or configure the template',
+        'SMS login is not configured on this server (MSG91_OTP_TEMPLATE_ID or MSG91_USE_DEFAULT_TEMPLATE) — use the in-app OTP widget or configure the template',
       );
     }
 
     const mobile = phone.replace(/^\+/, '').replace(/^0+/, '');
     const digits = mobile.startsWith('91') ? mobile : `91${mobile}`;
+    const template = this.opts.templateId.trim();
     const url =
       `${this.opts.baseUrl.replace(/\/+$/, '')}/otp` +
-      `?template_id=${encodeURIComponent(this.opts.templateId.trim())}` +
-      `&mobile=${encodeURIComponent(digits)}` +
+      (template.length > 0 ? `?template_id=${encodeURIComponent(template)}&` : '?') +
+      `mobile=${encodeURIComponent(digits)}` +
       `&otp=${encodeURIComponent(code)}` +
       `&authkey=${encodeURIComponent(this.opts.authkey.trim())}`;
 
@@ -113,7 +123,7 @@ export class Msg91SmsAdapter implements SmsPort {
       .create({
         data: {
           phoneHash: sha256Hex(phone),
-          templateId: this.opts.templateId.trim(),
+          templateId: this.opts.templateId.trim() || 'MSG91_DEFAULT',
           purpose: 'LOGIN',
           providerRef: 'msg91',
           status: ok ? 'SENT' : 'FAILED',

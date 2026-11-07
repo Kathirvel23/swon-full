@@ -67,6 +67,14 @@ export default () => {
     process.env.MSG91_BASE_URL ?? 'https://api.msg91.com/api/v5/widget'
   ).replace(/\/+$/, '');
 
+  // Server-side SMS channel (POST /auth/otp/request). Requires a DLT-approved
+  // OTP template id from the MSG91 dashboard; without it the route fails closed
+  // with SERVICE_UNAVAILABLE instead of minting an OTP nobody can receive.
+  const msg91OtpTemplateId = process.env.MSG91_OTP_TEMPLATE_ID ?? '';
+  const msg91SmsBaseUrl = (
+    process.env.MSG91_SMS_BASE_URL ?? 'https://control.msg91.com/api/v5'
+  ).replace(/\/+$/, '');
+
   // Phase 1 payments: mock provider only. Real credentials are Phase 2.
   // Production must never boot with the mock adapter enabled.
   //
@@ -78,9 +86,9 @@ export default () => {
   const paymentProvider = (
     process.env.PAYMENT_PROVIDER ?? (nodeEnv === 'production' ? 'disabled' : 'mock')
   ).toLowerCase();
-  if (paymentProvider !== 'mock' && paymentProvider !== 'disabled') {
+  if (paymentProvider !== 'mock' && paymentProvider !== 'disabled' && paymentProvider !== 'razorpay') {
     throw new Error(
-      `PAYMENT_PROVIDER "${paymentProvider}" is not supported (mock | disabled; Phase 2 registers the real adapters)`,
+      `PAYMENT_PROVIDER "${paymentProvider}" is not supported (mock | disabled | razorpay)`,
     );
   }
   if (nodeEnv === 'production' && paymentProvider === 'mock') {
@@ -96,6 +104,97 @@ export default () => {
   }
   const paymentMockEnabled =
     nodeEnv !== 'production' && (process.env.PAYMENT_MOCK_ENABLED ?? 'true') !== 'false';
+
+  // ---------------------------------------------------------------------------
+  // Razorpay credentials. Validated only when the adapter is actually selected,
+  // so a laptop or a staging box can run with the mock and no keys at all.
+  // ---------------------------------------------------------------------------
+  const razorpayKeyId = process.env.RAZORPAY_KEY_ID ?? '';
+  const razorpayKeySecret = process.env.RAZORPAY_KEY_SECRET ?? '';
+  const razorpayWebhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET ?? '';
+  const razorpayAccountNumber = process.env.RAZORPAY_ACCOUNT_NUMBER ?? '';
+  const razorpayBaseUrl = process.env.RAZORPAY_BASE_URL ?? 'https://api.razorpay.com/v1';
+  const razorpayCallbackUrl = process.env.RAZORPAY_CALLBACK_URL ?? '';
+  if (paymentProvider === 'razorpay') {
+    const missing = [
+      ['RAZORPAY_KEY_ID', razorpayKeyId],
+      ['RAZORPAY_KEY_SECRET', razorpayKeySecret],
+      ['RAZORPAY_WEBHOOK_SECRET', razorpayWebhookSecret],
+    ]
+      .filter(([, v]) => !v)
+      .map(([k]) => k);
+    if (missing.length > 0) {
+      throw new Error(`PAYMENT_PROVIDER=razorpay requires ${missing.join(', ')}`);
+    }
+    if (razorpayWebhookSecret.length < 16) {
+      throw new Error('RAZORPAY_WEBHOOK_SECRET must be at least 16 chars');
+    }
+    if ((process.env.PAYOUTS_ENABLED ?? 'false').toLowerCase() === 'true' && !razorpayAccountNumber) {
+      // Fail closed, loudly in the log, quietly in the API: payouts stay off.
+      // eslint-disable-next-line no-console
+      console.warn(
+        'PAYOUTS_ENABLED=true but RAZORPAY_ACCOUNT_NUMBER is empty — payouts stay disabled',
+      );
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // P0-4 — payout kill switch and limits.
+  //
+  // Every default is the closed position: a missing or malformed value can never
+  // enable a transfer. Payouts also stay impossible while the provider adapter
+  // is the production `disabled` placeholder, whatever the flag says.
+  // ---------------------------------------------------------------------------
+  const parsePositiveInt = (raw: string | undefined, fallback: number, name: string): number => {
+    if (raw === undefined || raw.trim() === '') return fallback;
+    const n = Number(raw);
+    if (!Number.isInteger(n) || n <= 0) {
+      throw new Error(`${name} must be a positive integer (paise), got "${raw}"`);
+    }
+    return n;
+  };
+
+  const payoutsRequested = (process.env.PAYOUTS_ENABLED ?? 'false').toLowerCase() === 'true';
+  const payoutsEnabled =
+    payoutsRequested &&
+    paymentProvider !== 'disabled' &&
+    (paymentProvider !== 'razorpay' || razorpayAccountNumber.length > 0);
+  const payoutMaxPaise = parsePositiveInt(process.env.PAYOUT_MAX_PAISE, 5_000_000, 'PAYOUT_MAX_PAISE');
+  const payoutDailyMaxPaise = parsePositiveInt(
+    process.env.PAYOUT_DAILY_MAX_PAISE,
+    20_000_000,
+    'PAYOUT_DAILY_MAX_PAISE',
+  );
+  const payoutWorkerEnabled = (process.env.PAYOUT_WORKER_ENABLED ?? 'true') !== 'false';
+  const payoutWorkerIntervalMs = parsePositiveInt(
+    process.env.PAYOUT_WORKER_INTERVAL_MS,
+    5_000,
+    'PAYOUT_WORKER_INTERVAL_MS',
+  );
+  if (payoutWorkerIntervalMs < 1_000) {
+    throw new Error('PAYOUT_WORKER_INTERVAL_MS must be at least 1000 ms');
+  }
+  if (payoutDailyMaxPaise < payoutMaxPaise) {
+    throw new Error('PAYOUT_DAILY_MAX_PAISE must be greater than or equal to PAYOUT_MAX_PAISE');
+  }
+
+  // ---------------------------------------------------------------------------
+  // Phase 3 — financial operations. Thresholds are the only tunables; the
+  // accounting treatment itself is code (permitted adjustment types), not config.
+  // ---------------------------------------------------------------------------
+  const adjustmentApprovalThresholdPaise = parsePositiveInt(
+    process.env.ADJUSTMENT_APPROVAL_THRESHOLD_PAISE,
+    500_000,
+    'ADJUSTMENT_APPROVAL_THRESHOLD_PAISE',
+  );
+  const adjustmentMaxPaise = parsePositiveInt(
+    process.env.ADJUSTMENT_MAX_PAISE,
+    10_000_000,
+    'ADJUSTMENT_MAX_PAISE',
+  );
+  if (adjustmentMaxPaise < adjustmentApprovalThresholdPaise) {
+    throw new Error('ADJUSTMENT_MAX_PAISE must be greater than or equal to the approval threshold');
+  }
 
   return {
     port,
@@ -134,12 +233,37 @@ export default () => {
       },
     },
     admin: { phones: adminPhones },
-    msg91: { authkey: msg91Authkey, baseUrl: msg91BaseUrl },
+    msg91: {
+      authkey: msg91Authkey,
+      baseUrl: msg91BaseUrl,
+      otpTemplateId: msg91OtpTemplateId,
+      useDefaultTemplate: (process.env.MSG91_USE_DEFAULT_TEMPLATE ?? 'false').toLowerCase() === 'true',
+      smsBaseUrl: msg91SmsBaseUrl,
+    },
     payments: {
       provider: paymentProvider,
-      webhookSecret: paymentWebhookSecret,
+      webhookSecret: paymentProvider === 'razorpay' ? razorpayWebhookSecret : paymentWebhookSecret,
+      razorpay: {
+        keyId: razorpayKeyId,
+        keySecret: razorpayKeySecret,
+        webhookSecret: razorpayWebhookSecret,
+        accountNumber: razorpayAccountNumber,
+        baseUrl: razorpayBaseUrl,
+        callbackUrl: razorpayCallbackUrl,
+      },
       mockEnabled: paymentMockEnabled,
       checkoutBaseUrl: process.env.PAYMENT_CHECKOUT_BASE_URL ?? 'https://mock.payments.local',
+      // P0-4 payout safety (see the block above for the fail-closed rules)
+      payoutsEnabled,
+      payoutMaxPaise,
+      payoutDailyMaxPaise,
+      payoutWorkerEnabled,
+      payoutWorkerIntervalMs,
+    },
+    finance: {
+      adjustmentApprovalThresholdPaise,
+      adjustmentMaxPaise,
+      integrityCronHint: process.env.LEDGER_INTEGRITY_CRON ?? '15 2 * * * (IST)',
     },
   };
 };

@@ -32,6 +32,7 @@ import { TokenService } from './token.service.js';
         return new Msg91SmsAdapter(prisma, {
           authkey: config.get<string>('msg91.authkey') ?? '',
           templateId: config.get<string>('msg91.otpTemplateId') ?? '',
+          useDefaultTemplate: config.get<boolean>('msg91.useDefaultTemplate') === true,
           baseUrl: config.get<string>('msg91.smsBaseUrl') ?? 'https://control.msg91.com/api/v5',
           timeoutMs: 10_000,
         });
