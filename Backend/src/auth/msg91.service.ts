@@ -137,6 +137,7 @@ export class Msg91WidgetOtpClient implements Msg91WidgetOtpPort {
       widgetId: string;
       tokenAuth: string;
       baseUrl: string;
+      origin: string;
       timeoutMs: number;
     },
   ) {}
@@ -158,10 +159,12 @@ export class Msg91WidgetOtpClient implements Msg91WidgetOtpPort {
     if (body.type !== 'success' || typeof body.message !== 'string' || body.message.trim().length === 0) {
       const text = body.message ?? `code ${body.code ?? 'unknown'}`;
       this.logger.error(`widget sendOtp failed: ${text}`);
-      if (/web requests are not allowed/i.test(text)) {
+      if (/web requests are not allowed/i.test(text) || /ipblocked|ip blocked/i.test(text)) {
+        // Both messages are MSG91 account switches, not code faults: the API
+        // key must allow this server's IP and the widget must allow Web.
         throw new ApiError(
           'SERVICE_UNAVAILABLE',
-          'WhatsApp OTP is switched off for the MSG91 widget — enable Web for widget SecureOTPWidgetT6UF in the MSG91 dashboard (allow admin.swon.in), or use console sign-in.',
+          'MSG91 is refusing this server: allow the server IP for the authkey and enable Web for widget SecureOTPWidgetT6UF (domain admin.swon.in) in the MSG91 dashboard, then retry — or use console sign-in.',
         );
       }
       throw new ApiError('SERVICE_UNAVAILABLE', 'Could not send the WhatsApp code — try again in a moment');
@@ -190,7 +193,14 @@ export class Msg91WidgetOtpClient implements Msg91WidgetOtpPort {
     try {
       const res = await fetch(`${this.opts.baseUrl.replace(/\/+$/, '')}${path}`, {
         method: 'POST',
-        headers: { authkey: this.opts.authkey.trim(), 'content-type': 'application/json' },
+        headers: {
+          authkey: this.opts.authkey.trim(),
+          'content-type': 'application/json',
+          // The widget validates the referring web origin once its Web
+          // integration is on; server-side fetches carry none by default.
+          origin: this.opts.origin,
+          referer: `${this.opts.origin}/`,
+        },
         body: JSON.stringify(payload),
         signal: controller.signal,
       });

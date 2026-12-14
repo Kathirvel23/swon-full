@@ -30,6 +30,7 @@ export declare class Msg91WidgetOtpClient implements Msg91WidgetOtpPort {
         widgetId: string;
         tokenAuth: string;
         baseUrl: string;
+        origin: string;
         timeoutMs: number;
     });
     get configured(): boolean;

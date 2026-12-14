@@ -78,8 +78,8 @@ let Msg91WidgetOtpClient = class Msg91WidgetOtpClient {
         if (body.type !== 'success' || typeof body.message !== 'string' || body.message.trim().length === 0) {
             const text = body.message ?? `code ${body.code ?? 'unknown'}`;
             this.logger.error(`widget sendOtp failed: ${text}`);
-            if (/web requests are not allowed/i.test(text)) {
-                throw new ApiError('SERVICE_UNAVAILABLE', 'WhatsApp OTP is switched off for the MSG91 widget — enable Web for widget SecureOTPWidgetT6UF in the MSG91 dashboard (allow admin.swon.in), or use console sign-in.');
+            if (/web requests are not allowed/i.test(text) || /ipblocked|ip blocked/i.test(text)) {
+                throw new ApiError('SERVICE_UNAVAILABLE', 'MSG91 is refusing this server: allow the server IP for the authkey and enable Web for widget SecureOTPWidgetT6UF (domain admin.swon.in) in the MSG91 dashboard, then retry — or use console sign-in.');
             }
             throw new ApiError('SERVICE_UNAVAILABLE', 'Could not send the WhatsApp code — try again in a moment');
         }
@@ -105,7 +105,12 @@ let Msg91WidgetOtpClient = class Msg91WidgetOtpClient {
         try {
             const res = await fetch(`${this.opts.baseUrl.replace(/\/+$/, '')}${path}`, {
                 method: 'POST',
-                headers: { authkey: this.opts.authkey.trim(), 'content-type': 'application/json' },
+                headers: {
+                    authkey: this.opts.authkey.trim(),
+                    'content-type': 'application/json',
+                    origin: this.opts.origin,
+                    referer: `${this.opts.origin}/`,
+                },
                 body: JSON.stringify(payload),
                 signal: controller.signal,
             });

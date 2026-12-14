@@ -87,6 +87,7 @@ import { TokenService } from './token.service.js';
           tokenAuth: config.get<string>('msg91.widgetToken') ?? '',
           baseUrl:
             config.get<string>('msg91.widgetBaseUrl') ?? 'https://control.msg91.com/api/v5/widget',
+          origin: config.get<string>('admin.consoleOrigin') ?? 'https://admin.swon.in',
           timeoutMs: 10_000,
         }),
       inject: [ConfigService],

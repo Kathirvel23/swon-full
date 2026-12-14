@@ -66,6 +66,7 @@ AuthModule = __decorate([
                     widgetId: config.get('msg91.widgetId') ?? '',
                     tokenAuth: config.get('msg91.widgetToken') ?? '',
                     baseUrl: config.get('msg91.widgetBaseUrl') ?? 'https://control.msg91.com/api/v5/widget',
+                    origin: config.get('admin.consoleOrigin') ?? 'https://admin.swon.in',
                     timeoutMs: 10_000,
                 }),
                 inject: [ConfigService],
