@@ -1,0 +1,20 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+  <style name="AppTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
+    <item name="android:editTextBackground">@drawable/rn_edit_text_material</item>
+    <item name="colorPrimary">@color/colorPrimary</item>
+    <item name="android:statusBarColor">@android:color/transparent</item>
+    <item name="android:navigationBarColor">@android:color/transparent</item>
+    <!-- Pre-Android-12 window background: the same brand teal (#0B4540) the JS
+         splash paints, so no white/cream window ever shows between them. -->
+    <item name="android:windowBackground">@color/splashscreen_background</item>
+  </style>
+  <style name="Theme.App.SplashScreen" parent="Theme.SplashScreen">
+    <item name="windowSplashScreenBackground">@color/splashscreen_background</item>
+    <!-- Brand reveal only: the OS window shows the flat teal field, then the JS
+         splash pops the SWON mark. A 1x1 transparent drawable keeps the Expo
+         chevron (and any other template icon) out of the cold start. -->
+    <item name="windowSplashScreenAnimatedIcon">@drawable/splash_blank</item>
+    <item name="postSplashScreenTheme">@style/AppTheme</item>
+    <item name="android:windowSplashScreenBehavior">icon_preferred</item>
+  </style>
+</resources>

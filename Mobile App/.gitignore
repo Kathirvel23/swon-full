@@ -39,5 +39,16 @@ yarn-error.*
 example
 
 # generated native folders
+# /ios stays generated (Expo CNG). /android is PREBUILT and hand-maintained here
+# (manifest permissions + release signing block in app/build.gradle): track its source,
+# ignore all build output and caches.
 /ios
-/android
+/android/build/
+/android/app/build/
+/android/.gradle/
+/android/.cxx/
+/android/.kotlin/
+/android/app/.cxx/
+/android/local.properties
+/android/*.bak
+/android/app/*.keystore
