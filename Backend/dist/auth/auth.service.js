@@ -14,7 +14,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ApiError } from '../common/api-error.js';
-import { maskPhone, sha256Hex } from '../common/crypto.js';
+import { maskPhone, maskPhoneDisplay, sha256Hex } from '../common/crypto.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { computeEmployerCompletePct } from '../profiles/completeness.js';
 import { OtpService } from './otp.service.js';
@@ -37,6 +37,10 @@ let AuthService = class AuthService {
         this.sms = sms;
         this.msg91 = msg91;
         this.config = config;
+    }
+    otpLength() {
+        const n = this.config.get('otp.length');
+        return typeof n === 'number' && n >= 4 && n <= 8 ? n : 6;
     }
     isAdminPhone(phone) {
         return (this.config.get('admin.phones') ?? []).includes(phone);
@@ -70,10 +74,11 @@ let AuthService = class AuthService {
         this.logger.warn(`Console password sign-in for ${maskPhone(phone)}`);
         return this.completeLogin(phone, meta);
     }
-    async requestOtp(phone, meta) {
+    async requestOtp(phone, meta, channel = 'sms') {
         this.checkRate(meta.ip ?? 'unknown');
         try {
-            return await this.otp.request(phone, (code) => this.sms.sendOtp(phone, code));
+            const out = await this.otp.request(phone, (code) => this.sms.sendOtp(phone, code, channel));
+            return { ...out, maskedPhone: maskPhoneDisplay(phone), channel, codeLength: this.otpLength() };
         }
         catch (error) {
             if (!this.isAdminPhone(phone) || !this.recoveryCode())
@@ -86,6 +91,9 @@ let AuthService = class AuthService {
                 challengeId: active.id,
                 cooldownSec: 0,
                 expiresSec: Math.max(0, Math.ceil((active.expiresAt.getTime() - Date.now()) / 1000)),
+                maskedPhone: maskPhoneDisplay(phone),
+                channel,
+                codeLength: this.otpLength(),
             };
         }
     }

@@ -6,12 +6,21 @@ import { z } from 'zod';
  */
 export declare const otpRequestInputSchema: z.ZodObject<{
     phone: z.ZodString;
+    channel: z.ZodOptional<z.ZodEnum<{
+        sms: "sms";
+        whatsapp: "whatsapp";
+    }>>;
 }, z.core.$strip>;
 export type OtpRequestInput = z.infer<typeof otpRequestInputSchema>;
 export declare const otpRequestOutputSchema: z.ZodObject<{
     challengeId: z.ZodString;
     cooldownSec: z.ZodNumber;
     expiresSec: z.ZodNumber;
+    maskedPhone: z.ZodOptional<z.ZodString>;
+    channel: z.ZodOptional<z.ZodEnum<{
+        sms: "sms";
+        whatsapp: "whatsapp";
+    }>>;
     devCode: z.ZodOptional<z.ZodString>;
 }, z.core.$strip>;
 export type OtpRequestOutput = z.infer<typeof otpRequestOutputSchema>;

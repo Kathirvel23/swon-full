@@ -9,7 +9,13 @@ import { AuthService } from './auth.service.js';
 import { MSG91_VERIFIER, Msg91WidgetVerifier } from './msg91.service.js';
 import { OtpService } from './otp.service.js';
 import { PrismaOtpStore, PrismaSessionStore } from './prisma-stores.js';
-import { DevSmsAdapter, Msg91SmsAdapter, SMS_PORT } from './sms.service.js';
+import {
+  ChannelSmsAdapter,
+  DevSmsAdapter,
+  Msg91SmsAdapter,
+  SMS_PORT,
+  WhatsAppSmsAdapter,
+} from './sms.service.js';
 import { TokenService } from './token.service.js';
 
 /**
@@ -29,7 +35,7 @@ import { TokenService } from './token.service.js';
         // dev adapter that logs codes and writes fake 'SENT' rows.
         const sim = config.get<boolean>('otp.sim') === true;
         if (sim) return new DevSmsAdapter(prisma);
-        return new Msg91SmsAdapter(prisma, {
+        const sms = new Msg91SmsAdapter(prisma, {
           authkey: config.get<string>('msg91.authkey') ?? '',
           templateId: config.get<string>('msg91.otpTemplateId') ?? '',
           useDefaultTemplate: config.get<boolean>('msg91.useDefaultTemplate') === true,
@@ -39,6 +45,20 @@ import { TokenService } from './token.service.js';
           baseUrl: config.get<string>('msg91.smsBaseUrl') ?? 'https://control.msg91.com/api/v5',
           timeoutMs: 10_000,
         });
+        // The admin console asks for channel:'whatsapp'; every other caller
+        // keeps SMS. WhatsApp needs its own approved template — until
+        // MSG91_WA_NUMBER / MSG91_WA_TEMPLATE are set, that channel answers an
+        // honest SERVICE_UNAVAILABLE instead of silently falling back.
+        const whatsapp = new WhatsAppSmsAdapter(prisma, {
+          authkey: config.get<string>('msg91.authkey') ?? '',
+          number: config.get<string>('msg91.whatsappNumber') ?? '',
+          template: config.get<string>('msg91.whatsappTemplate') ?? '',
+          lang: config.get<string>('msg91.whatsappLang') ?? 'en',
+          namespace: config.get<string>('msg91.whatsappNamespace') ?? '',
+          baseUrl: config.get<string>('msg91.whatsappBaseUrl') ?? 'https://control.msg91.com/api/v5',
+          timeoutMs: 10_000,
+        });
+        return new ChannelSmsAdapter(sms, whatsapp);
       },
     },
     {

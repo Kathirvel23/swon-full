@@ -3,7 +3,7 @@ import type { AccountSummary, SessionDto } from '@workbridge/contracts';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { OtpService } from './otp.service.js';
 import { type Msg91VerifierPort } from './msg91.service.js';
-import { type SmsPort } from './sms.service.js';
+import { type SmsChannel, type SmsPort } from './sms.service.js';
 import { TokenService } from './token.service.js';
 export interface RequestMeta {
     ip?: string | null;
@@ -20,6 +20,7 @@ export declare class AuthService {
     private readonly logger;
     private readonly rateBuckets;
     constructor(prisma: PrismaService, otp: OtpService, tokens: TokenService, sms: SmsPort, msg91: Msg91VerifierPort, config: ConfigService);
+    private otpLength;
     private isAdminPhone;
     private recoveryCode;
     private matchesRecoveryCode;
@@ -38,7 +39,10 @@ export declare class AuthService {
             kycStatus: "VERIFIED" | "DRAFT" | "REJECTED" | "SUBMITTED" | "UNDER_REVIEW" | "NONE";
         };
     }>;
-    requestOtp(phone: string, meta: RequestMeta): Promise<{
+    requestOtp(phone: string, meta: RequestMeta, channel?: SmsChannel): Promise<{
+        maskedPhone: string;
+        channel: SmsChannel;
+        codeLength: number;
         challengeId: string;
         cooldownSec: number;
         expiresSec: number;

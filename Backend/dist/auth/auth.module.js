@@ -14,7 +14,7 @@ import { AuthService } from './auth.service.js';
 import { MSG91_VERIFIER, Msg91WidgetVerifier } from './msg91.service.js';
 import { OtpService } from './otp.service.js';
 import { PrismaOtpStore, PrismaSessionStore } from './prisma-stores.js';
-import { DevSmsAdapter, Msg91SmsAdapter, SMS_PORT } from './sms.service.js';
+import { ChannelSmsAdapter, DevSmsAdapter, Msg91SmsAdapter, SMS_PORT, WhatsAppSmsAdapter, } from './sms.service.js';
 import { TokenService } from './token.service.js';
 let AuthModule = class AuthModule {
 };
@@ -29,7 +29,7 @@ AuthModule = __decorate([
                     const sim = config.get('otp.sim') === true;
                     if (sim)
                         return new DevSmsAdapter(prisma);
-                    return new Msg91SmsAdapter(prisma, {
+                    const sms = new Msg91SmsAdapter(prisma, {
                         authkey: config.get('msg91.authkey') ?? '',
                         templateId: config.get('msg91.otpTemplateId') ?? '',
                         useDefaultTemplate: config.get('msg91.useDefaultTemplate') === true,
@@ -39,6 +39,16 @@ AuthModule = __decorate([
                         baseUrl: config.get('msg91.smsBaseUrl') ?? 'https://control.msg91.com/api/v5',
                         timeoutMs: 10_000,
                     });
+                    const whatsapp = new WhatsAppSmsAdapter(prisma, {
+                        authkey: config.get('msg91.authkey') ?? '',
+                        number: config.get('msg91.whatsappNumber') ?? '',
+                        template: config.get('msg91.whatsappTemplate') ?? '',
+                        lang: config.get('msg91.whatsappLang') ?? 'en',
+                        namespace: config.get('msg91.whatsappNamespace') ?? '',
+                        baseUrl: config.get('msg91.whatsappBaseUrl') ?? 'https://control.msg91.com/api/v5',
+                        timeoutMs: 10_000,
+                    });
+                    return new ChannelSmsAdapter(sms, whatsapp);
                 },
             },
             {

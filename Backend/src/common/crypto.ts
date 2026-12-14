@@ -31,3 +31,15 @@ export const maskPhone = (phone: string): string => {
   if (phone.length <= 6) return '***';
   return `${phone.slice(0, 3)}${'*'.repeat(phone.length - 7)}${phone.slice(-4)}`;
 };
+
+/**
+ * Mask tailored to the admin login dialog: "+91 8*******11".
+ * Keeps the country code, the first digit and the last two so the operator can
+ * recognise the number without the string being usable elsewhere.
+ */
+export const maskPhoneDisplay = (phone: string): string => {
+  const digits = phone.replace(/\D/g, '');
+  const national = digits.length > 10 ? digits.slice(-10) : digits;
+  if (national.length !== 10) return maskPhone(phone);
+  return `+91 ${national[0]}${'*'.repeat(7)}${national.slice(-2)}`;
+};

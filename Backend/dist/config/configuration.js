@@ -159,6 +159,11 @@ export default () => {
             otpTemplateId: msg91OtpTemplateId,
             useDefaultTemplate: (process.env.MSG91_USE_DEFAULT_TEMPLATE ?? 'false').toLowerCase() === 'true',
             smsBaseUrl: msg91SmsBaseUrl,
+            whatsappNumber: (process.env.MSG91_WA_NUMBER ?? '').trim(),
+            whatsappTemplate: (process.env.MSG91_WA_TEMPLATE ?? '').trim(),
+            whatsappLang: (process.env.MSG91_WA_LANG ?? 'en').trim(),
+            whatsappNamespace: (process.env.MSG91_WA_NAMESPACE ?? '').trim(),
+            whatsappBaseUrl: (process.env.MSG91_WA_BASE_URL ?? 'https://control.msg91.com/api/v5').replace(/\/+$/, ''),
         },
         payments: {
             provider: paymentProvider,

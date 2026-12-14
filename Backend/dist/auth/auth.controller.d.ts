@@ -8,6 +8,7 @@ export declare class AuthController {
     constructor(auth: AuthService, config: ConfigService);
     requestOtp(body: {
         phone: string;
+        channel?: 'sms' | 'whatsapp';
     }, req: Request): Promise<{
         data: Record<string, unknown>;
     }>;

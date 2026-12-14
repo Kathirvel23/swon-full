@@ -20,4 +20,11 @@ export const maskPhone = (phone) => {
         return '***';
     return `${phone.slice(0, 3)}${'*'.repeat(phone.length - 7)}${phone.slice(-4)}`;
 };
+export const maskPhoneDisplay = (phone) => {
+    const digits = phone.replace(/\D/g, '');
+    const national = digits.length > 10 ? digits.slice(-10) : digits;
+    if (national.length !== 10)
+        return maskPhone(phone);
+    return `+91 ${national[0]}${'*'.repeat(7)}${national.slice(-2)}`;
+};
 //# sourceMappingURL=crypto.js.map

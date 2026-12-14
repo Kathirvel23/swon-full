@@ -261,6 +261,16 @@ export default () => {
       otpTemplateId: msg91OtpTemplateId,
       useDefaultTemplate: (process.env.MSG91_USE_DEFAULT_TEMPLATE ?? 'false').toLowerCase() === 'true',
       smsBaseUrl: msg91SmsBaseUrl,
+      /**
+       * WhatsApp OTP (admin console): MSG91 "send WhatsApp template" API.
+       * Needs an approved template whose first body variable ({{1}}) is the
+       * code, and the WhatsApp sender number registered on the MSG91 account.
+       */
+      whatsappNumber: (process.env.MSG91_WA_NUMBER ?? '').trim(),
+      whatsappTemplate: (process.env.MSG91_WA_TEMPLATE ?? '').trim(),
+      whatsappLang: (process.env.MSG91_WA_LANG ?? 'en').trim(),
+      whatsappNamespace: (process.env.MSG91_WA_NAMESPACE ?? '').trim(),
+      whatsappBaseUrl: (process.env.MSG91_WA_BASE_URL ?? 'https://control.msg91.com/api/v5').replace(/\/+$/, ''),
     },
     payments: {
       provider: paymentProvider,

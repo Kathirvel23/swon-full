@@ -5,12 +5,12 @@ import { ConfigService } from '@nestjs/config';
 import type { AccountSummary, SessionDto } from '@workbridge/contracts';
 
 import { ApiError } from '../common/api-error.js';
-import { maskPhone, sha256Hex } from '../common/crypto.js';
+import { maskPhone, maskPhoneDisplay, sha256Hex } from '../common/crypto.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { computeEmployerCompletePct } from '../profiles/completeness.js';
 import { OtpService } from './otp.service.js';
 import { MSG91_VERIFIER, type Msg91VerifierPort } from './msg91.service.js';
-import { SMS_PORT, type SmsPort } from './sms.service.js';
+import { SMS_PORT, type SmsChannel, type SmsPort } from './sms.service.js';
 import { TokenService } from './token.service.js';
 
 export interface RequestMeta {
@@ -39,6 +39,12 @@ export class AuthService {
   ) {}
 
   /** ADMIN_PHONES check shared by the recovery path. */
+  /** OTP code length from config (OTP_LENGTH, 4–8) so the login field sizes to it. */
+  private otpLength(): number {
+    const n = this.config.get<number>('otp.length');
+    return typeof n === 'number' && n >= 4 && n <= 8 ? n : 6;
+  }
+
   private isAdminPhone(phone: string): boolean {
     return (this.config.get<string[]>('admin.phones') ?? []).includes(phone);
   }
@@ -79,10 +85,13 @@ export class AuthService {
     return this.completeLogin(phone, meta);
   }
 
-  async requestOtp(phone: string, meta: RequestMeta) {
+  async requestOtp(phone: string, meta: RequestMeta, channel: SmsChannel = 'sms') {
     this.checkRate(meta.ip ?? 'unknown');
     try {
-      return await this.otp.request(phone, (code) => this.sms.sendOtp(phone, code));
+      const out = await this.otp.request(phone, (code) => this.sms.sendOtp(phone, code, channel));
+      // mask + channel travel back so the login dialog can say "OTP sent to
+      // +91 8*******11 on WhatsApp" without the client knowing the number.
+      return { ...out, maskedPhone: maskPhoneDisplay(phone), channel, codeLength: this.otpLength() };
     } catch (error) {
       // Break-glass: with the SMS channel unavailable, an admin number still
       // gets a challenge so the console can accept the recovery code. Every
@@ -97,6 +106,9 @@ export class AuthService {
         challengeId: active.id,
         cooldownSec: 0,
         expiresSec: Math.max(0, Math.ceil((active.expiresAt.getTime() - Date.now()) / 1000)),
+        maskedPhone: maskPhoneDisplay(phone),
+        channel,
+        codeLength: this.otpLength(),
       };
     }
   }

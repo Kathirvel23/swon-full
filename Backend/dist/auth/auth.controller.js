@@ -30,7 +30,7 @@ let AuthController = class AuthController {
         const out = await this.auth.requestOtp(body.phone, {
             ip: req.ip ?? null,
             userAgent: req.headers['user-agent'] ?? null,
-        });
+        }, body.channel ?? 'sms');
         const sim = this.config.get('otp.sim') === true;
         const data = sim ? out : { ...out, devCode: undefined };
         if (!sim)

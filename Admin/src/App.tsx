@@ -88,28 +88,58 @@ type Account = { publicId: string; role: string | null };
  * number listed in ADMIN_PHONES on the backend.
  */
 const ADMIN_PHONE =
-  (typeof window !== 'undefined'
-    ? (window as unknown as { __ADMIN_PHONE__?: string }).__ADMIN_PHONE__
-    : undefined) ??
-  (import.meta.env.VITE_ADMIN_PHONE as string | undefined) ??
-  '';
+  // `||` not `??`: the deployed config.js ships an empty string when the server
+  // has not set the number, and an empty string must fall through to the build
+  // env instead of counting as "configured".
+  (
+    (typeof window !== 'undefined'
+      ? (window as unknown as { __ADMIN_PHONE__?: string }).__ADMIN_PHONE__
+      : undefined) ||
+    (import.meta.env.VITE_ADMIN_PHONE as string | undefined) ||
+    ''
+  ).trim();
 
-type OtpChallenge = { challengeId: string; cooldownSec: number; expiresSec: number; devCode?: string };
+type OtpChallenge = {
+  challengeId: string;
+  cooldownSec: number;
+  expiresSec: number;
+  devCode?: string;
+  /** Server-built mask, e.g. "+91 8*******11" — the dialog never sees the full number. */
+  maskedPhone?: string;
+  channel?: 'sms' | 'whatsapp';
+  /** Digits the server generated (OTP_LENGTH=4 on our servers): sizes the field. */
+  codeLength?: number;
+};
 
-/** Console number masked for display (never echo the full phone). */
-const maskPhone = (phone: string): string => `••••••${phone.slice(-4)}`;
+/** Same mask the server builds (crypto.ts maskPhoneDisplay); used before the reply lands. */
+const maskPhone = (phone: string): string => {
+  const d = phone.replace(/\D/g, '');
+  const n = d.length > 10 ? d.slice(-10) : d;
+  return n.length === 10 ? `+91 ${n[0]}${'*'.repeat(7)}${n.slice(-2)}` : '+91 8*******11';
+};
 
 const signInError = (e: unknown): string =>
   e instanceof ApiError ? e.message : e instanceof Error ? e.message : 'Sign-in failed';
 
+/**
+ * Opening the console now means an OTP VERIFICATION dialog: as soon as
+ * admin.swon.in loads, the server sends a 4-digit code to the console number
+ * over WhatsApp and this modal asks for it. The old silent sign-in is kept
+ * ONLY as an explicit fallback shown when the WhatsApp send fails, so a
+ * misconfigured vendor cannot lock the operator out.
+ */
 function ConsoleSignIn({ onLogin }: { onLogin: (tokens: Tokens) => void }): ReactElement {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [challengeId, setChallengeId] = useState<string | null>(null);
   const [code, setCode] = useState('');
   const [cooldown, setCooldown] = useState(0);
+  const [masked, setMasked] = useState(() => (ADMIN_PHONE ? maskPhone(ADMIN_PHONE) : '+91 8*******11'));
+  const [digits, setDigits] = useState(4);
+  const [canFallback, setCanFallback] = useState(false);
+  const submittedRef = useRef('');
 
-  /** Verify the 6-digit code (or the devCode in OTP_SIM) and open the session. */
+  /** Verify the code (or the devCode in OTP_SIM) and open the session. */
   const completeSignIn = useCallback(
     async (challenge: string, otp: string) => {
       const res = await api.post<{ accessToken: string; refreshToken: string; account: Account }>(
@@ -129,17 +159,14 @@ function ConsoleSignIn({ onLogin }: { onLogin: (tokens: Tokens) => void }): Reac
   );
 
   /**
-   * Silent sign-in: nginx adds x-console-secret for this one path, so the
-   * console opens straight into the dashboard. There is no username/password
-   * for now — if the server refuses, we quietly fall back to phone + OTP.
-   * Returns false instead of throwing so the fallback owns the error message.
+   * Emergency path only: nginx adds x-console-secret for this one endpoint.
+   * Offered as a link inside the modal when the WhatsApp send failed — never
+   * attempted on its own, because the OTP dialog is the front door now.
    */
   const signInSilently = useCallback(async (): Promise<boolean> => {
     setBusy(true);
     setError(null);
     try {
-      // Same-origin call: nginx adds x-console-secret after basic auth; the
-      // custom header blocks cross-site form posts (CORS preflight fails).
       const res = await fetch('/api/v1/auth/admin/console-login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-requested-with': 'swon-admin' },
@@ -165,67 +192,83 @@ function ConsoleSignIn({ onLogin }: { onLogin: (tokens: Tokens) => void }): Reac
       setTokens(tokens);
       onLogin(tokens);
       return true;
-    } catch {
-      return false; // server refused (not configured / wrong secret) → fall back to OTP
+    } catch (e) {
+      setError(signInError(e));
+      return false;
     } finally {
       setBusy(false);
     }
   }, [onLogin]);
 
-  /** Start a challenge: dev builds auto-verify via devCode; production waits for the SMS code. */
+  /** Send the code over WhatsApp (dev builds auto-verify via devCode). */
   const requestOtp = useCallback(async () => {
     setBusy(true);
     setError(null);
     setCode('');
+    submittedRef.current = '';
     setChallengeId(null);
+    setCanFallback(false);
     try {
       if (!ADMIN_PHONE) throw new Error('Console is not configured (missing VITE_ADMIN_PHONE).');
-      const sent = await api.post<OtpChallenge>('/auth/otp/request', { phone: ADMIN_PHONE });
+      const sent = await api.post<OtpChallenge>('/auth/otp/request', {
+        phone: ADMIN_PHONE,
+        channel: 'whatsapp',
+      });
       if (sent.devCode) {
         await completeSignIn(sent.challengeId, sent.devCode);
         return;
       }
+      if (sent.maskedPhone) setMasked(sent.maskedPhone);
+      if (sent.codeLength && sent.codeLength >= 4 && sent.codeLength <= 8) setDigits(sent.codeLength);
       setChallengeId(sent.challengeId);
       setCooldown(sent.cooldownSec);
       // cooldownSec 0 = the server fell back to the break-glass path because the
-      // vendor refused the send (MSG91 blocks server-side widget calls until the
-      // dashboard allows web + the server IP). Say so instead of lying.
+      // vendor refused the send. Say so instead of pretending the code arrived.
       if (sent.cooldownSec === 0) {
-        setError(
-          'The SMS code could not be delivered (MSG91 is refusing server sends). Retry in a minute, or ask ops to restore SMS delivery.',
-        );
+        setError('The WhatsApp code could not be delivered (MSG91 refused the send). Retry in a minute, or ask ops to check WhatsApp OTP settings.');
       }
     } catch (e) {
       setError(signInError(e));
+      setCanFallback(true); // vendor/config failure → offer the explicit fallback link
     } finally {
       setBusy(false);
     }
   }, [completeSignIn]);
 
-  const verify = useCallback(async () => {
-    if (!challengeId || code.length < 4) return;
-    setBusy(true);
-    setError(null);
-    try {
-      await completeSignIn(challengeId, code);
-    } catch (e) {
-      setError(signInError(e)); // wrong/expired code → visible message, form stays open
-    } finally {
-      setBusy(false);
-    }
-  }, [challengeId, code, completeSignIn]);
+  const verify = useCallback(
+    async (candidate?: string) => {
+      const otp = candidate ?? code;
+      if (!challengeId || otp.length !== digits) return;
+      setBusy(true);
+      setError(null);
+      try {
+        await completeSignIn(challengeId, otp);
+      } catch (e) {
+        setError(signInError(e)); // wrong/expired code → visible message, field cleared
+        setCode('');
+        submittedRef.current = '';
+      } finally {
+        setBusy(false);
+      }
+    },
+    [challengeId, code, digits, completeSignIn],
+  );
 
-  // Open the console directly (no username/password): try the silent sign-in
-  // first, and only fall back to phone + OTP if the server refuses.
+  // The dialog IS the login: ask for a WhatsApp code the moment the console opens.
   const autoTried = useRef(false);
   useEffect(() => {
     if (autoTried.current) return;
     autoTried.current = true;
-    void (async () => {
-      if (await signInSilently()) return;
-      await requestOtp();
-    })();
-  }, [signInSilently, requestOtp]);
+    void requestOtp();
+  }, [requestOtp]);
+
+  // Auto-submit once the field holds the full code (4 digits on our servers).
+  useEffect(() => {
+    if (!challengeId || busy || code.length !== digits) return;
+    if (submittedRef.current === code) return;
+    submittedRef.current = code;
+    void verify(code);
+  }, [challengeId, busy, code, digits, verify]);
 
   // Resend cooldown countdown (the server enforces the same OTP_COOLDOWN window).
   useEffect(() => {
@@ -234,65 +277,88 @@ function ConsoleSignIn({ onLogin }: { onLogin: (tokens: Tokens) => void }): Reac
     return () => window.clearTimeout(timer);
   }, [cooldown]);
 
-  const awaitingCode = challengeId !== null && !busy;
+  const sent = challengeId !== null;
 
   return (
-    <div className="shell">
-      <main className="content" style={{ maxWidth: 440, margin: '0 auto' }}>
-        <header>
-          <h1>SWON Admin</h1>
-          <p className="muted">
-            {awaitingCode
-              ? `We texted a code to ${maskPhone(ADMIN_PHONE)} — enter it below.`
-              : busy
-                ? 'Opening your console…'
-                : 'Sign in with the console phone number.'}
-          </p>
-        </header>
-        <Card>
-          {awaitingCode ? (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                void verify();
-              }}
-            >
-              <label className="field-label" htmlFor="otp-code">
-                Verification code
-              </label>
-              <input
-                id="otp-code"
-                className="full"
-                inputMode="text"
-                autoComplete="one-time-code"
-                maxLength={32}
-                autoFocus
-                value={code}
-                onChange={(e) => setCode(e.target.value.replace(/[^A-Za-z0-9]/g, '').slice(0, 32))}
-                placeholder="Enter the code"
-              />
-              <div className="row-end" style={{ marginTop: 12 }}>
-                <Button variant="secondary" disabled={busy || cooldown > 0} onClick={() => void requestOtp()}>
-                  {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend code'}
-                </Button>
-                <Button variant="primary" type="submit" disabled={busy || code.length < 4}>
-                  {busy ? 'Verifying…' : 'Verify'}
-                </Button>
-              </div>
-            </form>
+    <div className="otp-backdrop">
+      <div className="otp-modal" role="dialog" aria-modal="true" aria-labelledby="otp-title">
+        <div className="otp-brand">
+          <span className="otp-brand-mark" aria-hidden="true" />
+          SWON <span className="otp-brand-sub">Admin</span>
+        </div>
+        <h2 id="otp-title" className="otp-title">
+          OTP VERIFICATION
+        </h2>
+        <p className="otp-lead">
+          {sent ? (
+            <>
+              OTP sent to <strong className="otp-phone">{masked}</strong> on WhatsApp. Enter the{' '}
+              {digits}-digit code below.
+            </>
           ) : busy ? (
-            <p className="muted">Sending your code…</p>
-          ) : null}
+            <>
+              Sending OTP to <strong className="otp-phone">{masked}</strong> on WhatsApp…
+            </>
+          ) : (
+            <>
+              OTP will be sent to <strong className="otp-phone">{masked}</strong> on WhatsApp.
+            </>
+          )}
+        </p>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void verify();
+          }}
+        >
+          <input
+            id="otp-code"
+            className="otp-input"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            autoComplete="one-time-code"
+            maxLength={digits}
+            autoFocus
+            disabled={!sent || busy}
+            value={code}
+            placeholder={sent ? '•'.repeat(digits) : ''}
+            aria-label={`${digits}-digit OTP`}
+            onChange={(e) => {
+              submittedRef.current = '';
+              setCode(e.target.value.replace(/\D/g, '').slice(0, digits));
+            }}
+          />
           <ErrorBanner error={error} />
-          {error && !busy && !awaitingCode ? (
-            <div className="row-end">
-              <Button variant="primary" className="btn-block" onClick={() => void requestOtp()}>
-                Try again
-              </Button>
-            </div>
+          <Button
+            variant="primary"
+            className="btn-block"
+            type="submit"
+            disabled={!sent || busy || code.length !== digits}
+          >
+            {busy ? (sent ? 'Verifying…' : 'Sending OTP…') : 'Verify OTP'}
+          </Button>
+        </form>
+        <div className="otp-foot">
+          <button
+            type="button"
+            className="link-btn"
+            disabled={busy || cooldown > 0}
+            onClick={() => void requestOtp()}
+          >
+            {cooldown > 0 ? `Resend OTP in ${cooldown}s` : 'Resend OTP'}
+          </button>
+          {canFallback && !sent ? (
+            <button
+              type="button"
+              className="link-btn"
+              disabled={busy}
+              onClick={() => void signInSilently()}
+            >
+              Use console sign-in instead
+            </button>
           ) : null}
-        </Card>
-      </main>
+        </div>
+      </div>
     </div>
   );
 }

@@ -34,13 +34,13 @@ export class AuthController {
   @Public()
   @Post('otp/request')
   async requestOtp(
-    @ZodBody(otpRequestInputSchema) body: { phone: string },
+    @ZodBody(otpRequestInputSchema) body: { phone: string; channel?: 'sms' | 'whatsapp' },
     @Req() req: Request,
   ): Promise<{ data: Record<string, unknown> }> {
     const out = await this.auth.requestOtp(body.phone, {
       ip: req.ip ?? null,
       userAgent: req.headers['user-agent'] ?? null,
-    });
+    }, body.channel ?? 'sms');
     // devCode exists only in OTP_SIM mode; strip unless sim is actually on
     const sim = this.config.get<boolean>('otp.sim') === true;
     const data: Record<string, unknown> = sim ? out : { ...out, devCode: undefined };

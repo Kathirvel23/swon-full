@@ -888,3 +888,113 @@ html.dense table.data thead th { padding: 7px 10px; }
   cursor: pointer;
 }
 .link-btn:hover { color: var(--primary); }
+
+/* ---------------------------------------- OTP VERIFICATION dialog (admin login) */
+.otp-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: radial-gradient(120% 120% at 50% 0%, rgba(15, 30, 61, 0.55), rgba(10, 22, 45, 0.82));
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+
+.otp-modal {
+  width: min(420px, 100%);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: 0 24px 64px rgba(10, 22, 45, 0.35);
+  padding: 26px 26px 22px;
+}
+
+.otp-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  font-size: 13px;
+  color: var(--primary);
+}
+
+.otp-brand-mark {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+}
+
+.otp-brand-sub {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.otp-title {
+  margin: 14px 0 6px;
+  font-size: 22px;
+  letter-spacing: 0.04em;
+  color: var(--text);
+}
+
+.otp-lead {
+  margin: 0 0 18px;
+  color: var(--muted);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.otp-phone {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.otp-input {
+  width: 100%;
+  box-sizing: border-box;
+  height: 62px;
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  background: var(--canvas);
+  text-align: center;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: 0.5em;
+  text-indent: 0.5em;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  outline: none;
+  margin-bottom: 12px;
+}
+
+.otp-input:focus {
+  border-color: var(--primary-dark);
+  box-shadow: 0 0 0 4px rgba(30, 58, 138, 0.12);
+  background: var(--card);
+}
+
+.otp-input::placeholder {
+  color: var(--muted);
+  letter-spacing: 0.5em;
+  text-indent: 0.5em;
+}
+
+.otp-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+
+.otp-foot .link-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}

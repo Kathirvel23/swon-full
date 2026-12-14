@@ -46,6 +46,11 @@ declare const _default: () => {
         otpTemplateId: string;
         useDefaultTemplate: boolean;
         smsBaseUrl: string;
+        whatsappNumber: string;
+        whatsappTemplate: string;
+        whatsappLang: string;
+        whatsappNamespace: string;
+        whatsappBaseUrl: string;
     };
     payments: {
         provider: string;

@@ -10,6 +10,11 @@ import { accountStatusSchema, phoneSchema, publicIdSchema, roleSchema } from './
 
 export const otpRequestInputSchema = z.object({
   phone: phoneSchema,
+  /**
+   * Where this code should be delivered. `whatsapp` is the admin console's
+   * channel (MSG91 WhatsApp template message); omitted/`sms` keeps SMS.
+   */
+  channel: z.enum(['sms', 'whatsapp']).optional(),
 });
 export type OtpRequestInput = z.infer<typeof otpRequestInputSchema>;
 
@@ -18,6 +23,12 @@ export const otpRequestOutputSchema = z.object({
   /** seconds until the next legal request (cooldown) */
   cooldownSec: z.number().int().nonnegative(),
   expiresSec: z.number().int().positive(),
+  /** Display-ready mask of the number the code went to, e.g. +91 8*******11. */
+  maskedPhone: z.string().optional(),
+  /** Channel the server used for this code. */
+  channel: z.enum(['sms', 'whatsapp']).optional(),
+  /** How many digits the server generated (OTP_LENGTH) — the field sizes to it. */
+  codeLength: z.number().int().min(4).max(8).optional(),
   /**
    * Development only, when OTP_SIM=true: the raw 6-digit code, so dev builds
    * can complete login without a real SMS vendor. MUST be absent in production.
