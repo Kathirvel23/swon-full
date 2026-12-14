@@ -1,8 +1,9 @@
-﻿import { useCallback, useEffect, useState, type ReactElement } from 'react';
+import { useCallback, useEffect, useState, type ReactElement } from 'react';
 
 import { api } from './api';
 import { Dialog } from './components/Dialog';
 import { useToast } from './components/Toast';
+import { navigateTo } from './lib/router';
 import { Button, Card, ErrorBanner, StatusPill, statusTone } from './ui';
 
 type OrderRow = {
@@ -148,13 +149,32 @@ export function PaymentsPhase1(): ReactElement {
               {orders.map((o) => (
                 <tr key={o.publicId}>
                   <td className="mono">{o.publicId}</td>
-                  <td>{o.jobTitle ?? '—'}</td>
+                  <td>
+                    {o.jobPublicId && o.jobTitle ? (
+                      <button
+                        type="button"
+                        className="link-btn"
+                        onClick={() =>
+                          navigateTo({
+                            page: 'jobs',
+                            openId: o.jobPublicId,
+                            status: null,
+                            query: o.jobPublicId,
+                          })
+                        }
+                      >
+                        {o.jobTitle}
+                      </button>
+                    ) : (
+                      o.jobTitle ?? '—'
+                    )}
+                  </td>
                   <td>{inr(o.grossPaise)}</td>
                   <td>{inr(o.commissionPaise)}</td>
                   <td>{inr(o.netPaise)}</td>
                   <td>
                     <StatusPill tone={statusTone(o.status)}>{o.status}</StatusPill>
-                    {o.refund ? <span className="muted"> Â· refunded</span> : null}
+                    {o.refund ? <span className="muted"> · refunded</span> : null}
                   </td>
                   <td className="mono">{o.providerOrderId ?? o.reference}</td>
                   <td>
@@ -202,7 +222,26 @@ export function PaymentsPhase1(): ReactElement {
                 <tr key={p.publicId}>
                   <td className="mono">{p.publicId}</td>
                   <td>{p.workerName}</td>
-                  <td>{p.jobTitle ?? '—'}</td>
+                  <td>
+                    {p.jobPublicId && p.jobTitle ? (
+                      <button
+                        type="button"
+                        className="link-btn"
+                        onClick={() =>
+                          navigateTo({
+                            page: 'jobs',
+                            openId: p.jobPublicId,
+                            status: null,
+                            query: p.jobPublicId,
+                          })
+                        }
+                      >
+                        {p.jobTitle}
+                      </button>
+                    ) : (
+                      p.jobTitle ?? '—'
+                    )}
+                  </td>
                   <td>{inr(p.amountPaise)}</td>
                   <td>
                     <StatusPill tone={statusTone(p.status)}>{p.status}</StatusPill>

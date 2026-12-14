@@ -224,7 +224,7 @@ export function AdjustmentsPanel(): ReactElement {
     try {
       const paise = Math.round(Number(amount) * 100);
       if (!Number.isFinite(paise) || paise <= 0) throw new Error('Enter an amount in rupees');
-      const res = await api.post<{ data: { adjustment: Adjustment; duplicate: boolean } }>('/admin/adjustments', {
+      const res = await api.post<{ adjustment: Adjustment; duplicate: boolean }>('/admin/adjustments', {
         type: 'EMPLOYER_RECEIVABLE_COLLECTED',
         amountPaise: String(paise),
         referencePublicId: reference,
@@ -233,7 +233,7 @@ export function AdjustmentsPanel(): ReactElement {
       });
       toast.push(
         'info',
-        res.data.adjustment.status === 'POSTED'
+        res.adjustment.status === 'POSTED'
           ? 'Adjustment posted.'
           : 'Adjustment submitted — a second admin must approve it.',
       );
@@ -381,8 +381,8 @@ export function ClosePanel(): ReactElement {
 
   const close = async () => {
     try {
-      const res = await api.post<{ data: { status: string; idempotent: boolean } }>(`/admin/periods/${periodKey}/close`);
-      toast.push('success', res.data.idempotent ? 'Already closed with these totals.' : 'Period closed.');
+      const res = await api.post<{ status: string; idempotent: boolean }>(`/admin/periods/${periodKey}/close`);
+      toast.push('success', res.idempotent ? 'Already closed with these totals.' : 'Period closed.');
       await load();
       await show();
     } catch (e) {

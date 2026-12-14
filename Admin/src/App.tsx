@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
 
 import { ApiError, api, getTokens, onAuthLost, setTokens, type Tokens } from './api';
+import { NAV_EVENT, ensureUrl, navigateTo, parseLocation, type AdminPageId, type AppRoute } from './lib/router';
 import { GrowthPage, TrustPage, AnnouncementsPage, CommandPalette } from './ops-pages';
 import { useToast } from './components/Toast';
 import { FinancePhase2Page } from './FinancePhase2';
@@ -24,9 +25,7 @@ import {
  * Every other page stays an explicit placeholder (never fabricate data).
  */
 
-type PageId =
-  | 'dashboard' | 'growth' | 'trust' | 'announce'
-  | 'kyc' | 'hirers' | 'users' | 'roles' | 'jobs' | 'complaints' | 'payments' | 'finance' | 'config' | 'audit';
+type PageId = AdminPageId;
 
 type NavItem = { id: PageId; label: string; hint: string; icon: string; badge?: 'pendingKyc' | 'openComplaints' | 'heldEarnings' | 'hiddenJobs' | 'openJobs' };
 
@@ -756,7 +755,10 @@ function HealthTile(): ReactElement {
 
 export function App(): ReactElement {
   const [tokens, setTokensState] = useState<Tokens | null>(getTokens());
-  const [page, setPage] = useState<PageId>('dashboard');
+  const [route, setRoute] = useState<AppRoute>(() =>
+    parseLocation(window.location.pathname, window.location.search),
+  );
+  const page = route.page;
   const [checking, setChecking] = useState<boolean>(() => getTokens() !== null);
   const [collapsed, setCollapsed] = useState<boolean>(() => localStorage.getItem('swon.nav.collapsed') === '1');
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -770,6 +772,20 @@ export function App(): ReactElement {
   useEffect(() => {
     onAuthLost(() => setTokensState(null));
     return () => onAuthLost(null);
+  }, []);
+
+  // The URL is the source of truth for which page shows: popstate covers
+  // Back/Forward, NAV_EVENT covers clicks inside the app (pushState alone never
+  // fires popstate). ensureUrl() makes a reload of "/" keep the current page.
+  useEffect(() => {
+    ensureUrl(parseLocation(window.location.pathname, window.location.search));
+    const sync = (): void => setRoute(parseLocation(window.location.pathname, window.location.search));
+    window.addEventListener('popstate', sync);
+    window.addEventListener(NAV_EVENT, sync);
+    return () => {
+      window.removeEventListener('popstate', sync);
+      window.removeEventListener(NAV_EVENT, sync);
+    };
   }, []);
 
   // Queue counts on the rail stay fresh without a manual refresh.
@@ -815,8 +831,7 @@ export function App(): ReactElement {
   }, [dense]);
 
   const go = (id: string, prefill?: string): void => {
-    if (prefill) sessionStorage.setItem(`swon.prefill.${id}`, prefill);
-    setPage(id as PageId);
+    navigateTo({ page: id as PageId, openId: null, status: null, query: prefill ?? null });
   };
 
   const toggleCollapsed = (): void => {
@@ -896,7 +911,7 @@ export function App(): ReactElement {
                     type="button"
                     className={item.id === page ? 'nav active' : 'nav'}
                     title={item.hint}
-                    onClick={() => setPage(item.id)}
+                    onClick={() => go(item.id)}
                   >
                     <span className="nav-ico" aria-hidden="true">
                       {item.icon}
@@ -967,13 +982,13 @@ export function App(): ReactElement {
         ) : page === 'hirers' ? (
           <HirersPage />
         ) : page === 'users' ? (
-          <UsersPage />
+          <UsersPage openId={route.openId} initialQuery={route.query} />
         ) : page === 'roles' ? (
           <RoleChangesPage />
         ) : page === 'jobs' ? (
-          <JobsPage />
+          <JobsPage openId={route.openId} initialQuery={route.query} />
         ) : page === 'complaints' ? (
-          <ComplaintsPage />
+          <ComplaintsPage openId={route.openId} />
         ) : page === 'payments' ? (
           <PaymentsPage />
         ) : page === 'finance' ? (

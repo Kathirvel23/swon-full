@@ -283,15 +283,15 @@ function ReconciliationPanel(): ReactElement {
     setBusy(true);
     setError(null);
     try {
-      const res = await api.post<{ data: { duplicate: boolean; batch: { publicId: string; itemCount: number } } }>(
+      const res = await api.post<{ duplicate: boolean; batch: { publicId: string; itemCount: number } }>(
         '/admin/reconciliation/imports',
         { provider, csv, fileName: 'paste.csv' },
       );
       toast.push(
         'info',
-        res.data.duplicate
+        res.duplicate
           ? 'That statement was already imported — nothing changed.'
-          : `Imported ${res.data.batch.itemCount} rows.`,
+          : `Imported ${res.batch.itemCount} rows.`,
       );
       await load();
     } catch (e) {

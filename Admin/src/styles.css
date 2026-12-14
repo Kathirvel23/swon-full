@@ -872,3 +872,19 @@ table.data input[type="checkbox"] { width: 16px; height: 16px; accent-color: var
 /* comfort / dense table density (persisted by the shell) */
 html.dense table.data tbody td { padding: 6px 10px; font-size: 12.5px; }
 html.dense table.data thead th { padding: 7px 10px; }
+
+/* ------------------------------------------- deep links (2026-12-14) ------- */
+/* Inline button that behaves like a hyperlink: used where one record's publicId
+   jumps to the page that owns it (audit → user, payments → job). */
+.link-btn {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--primary-dark);
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  font-size: inherit;
+  cursor: pointer;
+}
+.link-btn:hover { color: var(--primary); }
