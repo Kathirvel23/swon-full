@@ -52,3 +52,6 @@ example
 /android/local.properties
 /android/*.bak
 /android/app/*.keystore
+
+# local Maps key for native builds
+/android/maps.properties

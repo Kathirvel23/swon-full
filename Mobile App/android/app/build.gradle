@@ -5,6 +5,17 @@ apply plugin: "com.facebook.react"
 def projectRoot = rootDir.getAbsoluteFile().getParentFile().getAbsolutePath()
 
 /**
+ * Google Maps key never enters source control (the repo is public).
+ * Resolution order: GOOGLE_MAPS_API_KEY env var, then the git-ignored
+ * android/maps.properties (GOOGLE_MAPS_API_KEY=...). Empty = map renders but
+ * Google watermarks the tiles "For development purposes only".
+ */
+def swonMapsProps = new Properties()
+def swonMapsFile = rootProject.file('maps.properties')
+if (swonMapsFile.exists()) { swonMapsFile.withInputStream { swonMapsProps.load(it) } }
+def swonMapsApiKey = System.getenv('GOOGLE_MAPS_API_KEY') ?: swonMapsProps.getProperty('GOOGLE_MAPS_API_KEY', '')
+
+/**
  * This is the configuration block to customize your React Native Android app.
  * By default you don't need to apply any configuration, just uncomment the lines you need.
  */
@@ -111,6 +122,7 @@ android {
         versionName "1.0.2"
 
         buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
+        manifestPlaceholders = [googleMapsApiKey: swonMapsApiKey]
     }
     signingConfigs {
         debug {
