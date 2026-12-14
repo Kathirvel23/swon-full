@@ -76,6 +76,39 @@ let AuthService = class AuthService {
         this.logger.warn(`Console password sign-in for ${maskPhone(phone)}`);
         return this.completeLogin(phone, meta);
     }
+    async adminLogin(username, password, meta) {
+        this.checkRate(`${meta.ip ?? 'unknown'}|adminlogin`, 10);
+        const expectedUser = (this.config.get('admin.loginUser') ?? '').trim();
+        const expectedPass = (this.config.get('admin.loginPassword') ?? '').trim();
+        if (expectedUser.length === 0 || expectedPass.length < 8) {
+            throw new ApiError('SERVICE_UNAVAILABLE', 'Admin password sign-in is not configured on this server');
+        }
+        const userOk = this.safeEqualText(username.trim().toLowerCase(), expectedUser.toLowerCase());
+        const passOk = this.safeEqualText(password, expectedPass);
+        if (!userOk || !passOk) {
+            this.logger.warn(`Admin password login failed from ${meta.ip ?? 'unknown'}`);
+            throw new ApiError('UNAUTHENTICATED', 'Wrong username or password');
+        }
+        const phone = (this.config.get('admin.phones') ?? [])[0];
+        if (!phone)
+            throw new ApiError('SERVICE_UNAVAILABLE', 'No admin phone is configured');
+        await this.prisma.auditLog
+            .create({
+            data: {
+                actorRole: 'ADMIN',
+                action: 'ADMIN_PASSWORD_LOGIN',
+                entityType: 'ACCOUNT',
+                entityPublicId: phone,
+            },
+        })
+            .catch(() => undefined);
+        return this.completeLogin(phone, meta);
+    }
+    safeEqualText(a, b) {
+        const ha = createHash('sha256').update(a).digest();
+        const hb = createHash('sha256').update(b).digest();
+        return timingSafeEqual(ha, hb);
+    }
     async requestOtp(phone, meta, channel = 'sms') {
         this.checkRate(meta.ip ?? 'unknown');
         if (channel === 'whatsapp' && !this.whatsappTemplateConfigured() && this.widgetOtp.configured) {

@@ -19,6 +19,10 @@ import { authOf, Public } from '../common/guards.js';
 import { ZodBody, ZodParams } from '../common/zod.js';
 import { AuthService } from './auth.service.js';
 const publicIdParamSchema = z.object({ publicId: publicIdSchema });
+const adminLoginInputSchema = z.object({
+    username: z.string().trim().min(1).max(64),
+    password: z.string().min(1).max(200),
+});
 let AuthController = class AuthController {
     auth;
     config;
@@ -48,6 +52,14 @@ let AuthController = class AuthController {
             requestId: req.requestId ?? null,
         });
         return { data: out };
+    }
+    async adminLogin(body, req) {
+        const out = await this.auth.adminLogin(body.username, body.password, {
+            ip: req.ip ?? null,
+            userAgent: req.headers['user-agent'] ?? null,
+            requestId: req.requestId ?? null,
+        });
+        return { data: otpVerifyOutputSchema.parse(out) };
     }
     async verifyOtp(body, req) {
         const out = await this.auth.verifyOtp(body.challengeId, body.code, {
@@ -102,6 +114,15 @@ __decorate([
     __metadata("design:paramtypes", [Object]),
     __metadata("design:returntype", Promise)
 ], AuthController.prototype, "consoleLogin", null);
+__decorate([
+    Public(),
+    Post('admin/login'),
+    __param(0, ZodBody(adminLoginInputSchema)),
+    __param(1, Req()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:returntype", Promise)
+], AuthController.prototype, "adminLogin", null);
 __decorate([
     Public(),
     Post('otp/verify'),

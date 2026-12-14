@@ -91,6 +91,49 @@ export class AuthService {
     return this.completeLogin(phone, meta);
   }
 
+  /**
+   * Username + password sign-in for the admin console (admin.swon.in).
+   * Credentials live in env (ADMIN_LOGIN_USER / ADMIN_LOGIN_PASSWORD): no OTP,
+   * no SMS/WhatsApp vendor. Both fields are compared in constant time and a
+   * failed attempt counts against the same per-IP rate limit as OTP. Success
+   * maps to the first ADMIN_PHONES number, so every existing admin rule
+   * (role bootstrap, audit, session rotation) still applies unchanged.
+   */
+  async adminLogin(username: string, password: string, meta: RequestMeta) {
+    this.checkRate(`${meta.ip ?? 'unknown'}|adminlogin`, 10);
+    const expectedUser = (this.config.get<string>('admin.loginUser') ?? '').trim();
+    const expectedPass = (this.config.get<string>('admin.loginPassword') ?? '').trim();
+    if (expectedUser.length === 0 || expectedPass.length < 8) {
+      throw new ApiError('SERVICE_UNAVAILABLE', 'Admin password sign-in is not configured on this server');
+    }
+    const userOk = this.safeEqualText(username.trim().toLowerCase(), expectedUser.toLowerCase());
+    const passOk = this.safeEqualText(password, expectedPass);
+    if (!userOk || !passOk) {
+      this.logger.warn(`Admin password login failed from ${meta.ip ?? 'unknown'}`);
+      throw new ApiError('UNAUTHENTICATED', 'Wrong username or password');
+    }
+    const phone = (this.config.get<string[]>('admin.phones') ?? [])[0];
+    if (!phone) throw new ApiError('SERVICE_UNAVAILABLE', 'No admin phone is configured');
+    await this.prisma.auditLog
+      .create({
+        data: {
+          actorRole: 'ADMIN',
+          action: 'ADMIN_PASSWORD_LOGIN',
+          entityType: 'ACCOUNT',
+          entityPublicId: phone,
+        },
+      })
+      .catch(() => undefined);
+    return this.completeLogin(phone, meta);
+  }
+
+  /** Constant-time string compare (hash first so lengths never leak). */
+  private safeEqualText(a: string, b: string): boolean {
+    const ha = createHash('sha256').update(a).digest();
+    const hb = createHash('sha256').update(b).digest();
+    return timingSafeEqual(ha, hb);
+  }
+
   async requestOtp(phone: string, meta: RequestMeta, channel: SmsChannel = 'sms') {
     this.checkRate(meta.ip ?? 'unknown');
     // WhatsApp has two delivery routes. A registered template + sender number is

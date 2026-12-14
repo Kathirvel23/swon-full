@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactElement } from 'react';
 
 import { ApiError, api, getTokens, onAuthLost, setTokens, type Tokens } from './api';
 import { NAV_EVENT, ensureUrl, navigateTo, parseLocation, type AdminPageId, type AppRoute } from './lib/router';
@@ -19,7 +19,7 @@ import {
 
 /**
  * Admin shell + Wave 2 pages:
- * - Login: phone → OTP → tokens (role must be 'admin', #4 CONFIRMED), silent refresh.
+ * - Login: username + password → tokens (role must be 'admin'), silent refresh.
  * - KYC queue: real /admin/kyc data — pick (K2), logged document views (bytes
  *   via authed blob), decide (K3/K4) with the view attestation + reject reason.
  * Every other page stays an explicit placeholder (never fabricate data).
@@ -78,286 +78,94 @@ const NAV: NavItem[] = NAV_GROUPS.flatMap((g) => g.items);
 
 type Account = { publicId: string; role: string | null };
 
-/**
- * Console sign-in — the real phone-OTP flow on a fixed console number.
- *
- * POST /auth/otp/request either returns a devCode (OTP_SIM dev builds; the
- * code is auto-submitted so devs never see an OTP screen) or, in
- * production, only a challengeId: the 6-digit code is texted to the phone
- * and the operator types it here to verify. VITE_ADMIN_PHONE must be a
- * number listed in ADMIN_PHONES on the backend.
- */
-const ADMIN_PHONE =
-  // `||` not `??`: the deployed config.js ships an empty string when the server
-  // has not set the number, and an empty string must fall through to the build
-  // env instead of counting as "configured".
-  (
-    (typeof window !== 'undefined'
-      ? (window as unknown as { __ADMIN_PHONE__?: string }).__ADMIN_PHONE__
-      : undefined) ||
-    (import.meta.env.VITE_ADMIN_PHONE as string | undefined) ||
-    ''
-  ).trim();
-
-type OtpChallenge = {
-  challengeId: string;
-  cooldownSec: number;
-  expiresSec: number;
-  devCode?: string;
-  /** Server-built mask, e.g. "+91 8*******11" — the dialog never sees the full number. */
-  maskedPhone?: string;
-  channel?: 'sms' | 'whatsapp';
-  /** Digits the server generated (OTP_LENGTH=4 on our servers): sizes the field. */
-  codeLength?: number;
-};
-
-/** Same mask the server builds (crypto.ts maskPhoneDisplay); used before the reply lands. */
-const maskPhone = (phone: string): string => {
-  const d = phone.replace(/\D/g, '');
-  const n = d.length > 10 ? d.slice(-10) : d;
-  return n.length === 10 ? `+91 ${n[0]}${'*'.repeat(7)}${n.slice(-2)}` : '+91 8*******11';
-};
-
 const signInError = (e: unknown): string =>
   e instanceof ApiError ? e.message : e instanceof Error ? e.message : 'Sign-in failed';
 
 /**
- * Opening the console now means an OTP VERIFICATION dialog: as soon as
- * admin.swon.in loads, the server sends a 4-digit code to the console number
- * over WhatsApp and this modal asks for it. The old silent sign-in is kept
- * ONLY as an explicit fallback shown when the WhatsApp send fails, so a
- * misconfigured vendor cannot lock the operator out.
+ * Console sign-in — plain username + password on admin.swon.in.
+ * Credentials are checked by POST /auth/admin/login against ADMIN_LOGIN_USER /
+ * ADMIN_LOGIN_PASSWORD on the server (constant-time, rate-limited, audited);
+ * no OTP, no SMS/WhatsApp vendor in the path.
  */
 function ConsoleSignIn({ onLogin }: { onLogin: (tokens: Tokens) => void }): ReactElement {
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [challengeId, setChallengeId] = useState<string | null>(null);
-  const [code, setCode] = useState('');
-  const [cooldown, setCooldown] = useState(0);
-  const [masked, setMasked] = useState(() => (ADMIN_PHONE ? maskPhone(ADMIN_PHONE) : '+91 8*******11'));
-  const [digits, setDigits] = useState(4);
-  const [canFallback, setCanFallback] = useState(false);
-  const submittedRef = useRef('');
 
-  /** Verify the code (or the devCode in OTP_SIM) and open the session. */
-  const completeSignIn = useCallback(
-    async (challenge: string, otp: string) => {
-      const res = await api.post<{ accessToken: string; refreshToken: string; account: Account }>(
-        '/auth/otp/verify',
-        { challengeId: challenge, code: otp },
-      );
-      if (res.account.role !== 'admin') {
-        throw new Error(
-          'This console account is not an admin on the server. Ask ops to add its number to ADMIN_PHONES.',
-        );
-      }
-      const tokens = { accessToken: res.accessToken, refreshToken: res.refreshToken };
-      setTokens(tokens);
-      onLogin(tokens);
-    },
-    [onLogin],
-  );
-
-  /**
-   * Emergency path only: nginx adds x-console-secret for this one endpoint.
-   * Offered as a link inside the modal when the WhatsApp send failed — never
-   * attempted on its own, because the OTP dialog is the front door now.
-   */
-  const signInSilently = useCallback(async (): Promise<boolean> => {
-    setBusy(true);
-    setError(null);
-    try {
-      const res = await fetch('/api/v1/auth/admin/console-login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-requested-with': 'swon-admin' },
-        body: '{}',
-      });
-      const payload = (await res.json().catch(() => ({}))) as {
-        data?: { accessToken: string; refreshToken: string; account: Account };
-        error?: { code?: string; message?: string };
-      };
-      if (!res.ok || !payload.data) {
-        throw new ApiError(
-          payload.error?.code ?? 'FETCH_FAILED',
-          payload.error?.message ?? `Sign-in failed (${res.status})`,
-        );
-      }
-      if (payload.data.account.role !== 'admin') {
-        throw new Error('This account is not an admin on the server.');
-      }
-      const tokens = {
-        accessToken: payload.data.accessToken,
-        refreshToken: payload.data.refreshToken,
-      };
-      setTokens(tokens);
-      onLogin(tokens);
-      return true;
-    } catch (e) {
-      setError(signInError(e));
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  }, [onLogin]);
-
-  /** Send the code over WhatsApp (dev builds auto-verify via devCode). */
-  const requestOtp = useCallback(async () => {
-    setBusy(true);
-    setError(null);
-    setCode('');
-    submittedRef.current = '';
-    setChallengeId(null);
-    setCanFallback(false);
-    try {
-      if (!ADMIN_PHONE) throw new Error('Console is not configured (missing VITE_ADMIN_PHONE).');
-      const sent = await api.post<OtpChallenge>('/auth/otp/request', {
-        phone: ADMIN_PHONE,
-        channel: 'whatsapp',
-      });
-      if (sent.devCode) {
-        await completeSignIn(sent.challengeId, sent.devCode);
-        return;
-      }
-      if (sent.maskedPhone) setMasked(sent.maskedPhone);
-      if (sent.codeLength && sent.codeLength >= 4 && sent.codeLength <= 8) setDigits(sent.codeLength);
-      setChallengeId(sent.challengeId);
-      setCooldown(sent.cooldownSec);
-      // cooldownSec 0 = the server fell back to the break-glass path because the
-      // vendor refused the send. Say so instead of pretending the code arrived.
-      if (sent.cooldownSec === 0) {
-        setError('The WhatsApp code could not be delivered (MSG91 refused the send). Retry in a minute, or ask ops to check WhatsApp OTP settings.');
-      }
-    } catch (e) {
-      setError(signInError(e));
-      setCanFallback(true); // vendor/config failure → offer the explicit fallback link
-    } finally {
-      setBusy(false);
-    }
-  }, [completeSignIn]);
-
-  const verify = useCallback(
-    async (candidate?: string) => {
-      const otp = candidate ?? code;
-      if (!challengeId || otp.length !== digits) return;
+  const submit = useCallback(
+    async (e: FormEvent) => {
+      e.preventDefault();
+      const user = username.trim();
+      if (!user || !password || busy) return;
       setBusy(true);
       setError(null);
       try {
-        await completeSignIn(challengeId, otp);
-      } catch (e) {
-        setError(signInError(e)); // wrong/expired code → visible message, field cleared
-        setCode('');
-        submittedRef.current = '';
+        const res = await api.post<{ accessToken: string; refreshToken: string; account: Account }>(
+          '/auth/admin/login',
+          { username: user, password },
+        );
+        if (res.account.role !== 'admin') {
+          throw new Error('This account is not an admin on the server.');
+        }
+        const tokens = { accessToken: res.accessToken, refreshToken: res.refreshToken };
+        setTokens(tokens);
+        onLogin(tokens);
+      } catch (err) {
+        setError(signInError(err));
+        setPassword('');
       } finally {
         setBusy(false);
       }
     },
-    [challengeId, code, digits, completeSignIn],
+    [busy, onLogin, password, username],
   );
-
-  // The dialog IS the login: ask for a WhatsApp code the moment the console opens.
-  const autoTried = useRef(false);
-  useEffect(() => {
-    if (autoTried.current) return;
-    autoTried.current = true;
-    void requestOtp();
-  }, [requestOtp]);
-
-  // Auto-submit once the field holds the full code (4 digits on our servers).
-  useEffect(() => {
-    if (!challengeId || busy || code.length !== digits) return;
-    if (submittedRef.current === code) return;
-    submittedRef.current = code;
-    void verify(code);
-  }, [challengeId, busy, code, digits, verify]);
-
-  // Resend cooldown countdown (the server enforces the same OTP_COOLDOWN window).
-  useEffect(() => {
-    if (cooldown <= 0) return;
-    const timer = window.setTimeout(() => setCooldown((c) => Math.max(c - 1, 0)), 1000);
-    return () => window.clearTimeout(timer);
-  }, [cooldown]);
-
-  const sent = challengeId !== null;
 
   return (
     <div className="otp-backdrop">
-      <div className="otp-modal" role="dialog" aria-modal="true" aria-labelledby="otp-title">
+      <div className="otp-modal" role="dialog" aria-modal="true" aria-labelledby="login-title">
         <div className="otp-brand">
           <span className="otp-brand-mark" aria-hidden="true" />
           SWON <span className="otp-brand-sub">Admin</span>
         </div>
-        <h2 id="otp-title" className="otp-title">
-          OTP VERIFICATION
+        <h2 id="login-title" className="otp-title">
+          ADMIN SIGN IN
         </h2>
-        <p className="otp-lead">
-          {sent ? (
-            <>
-              OTP sent to <strong className="otp-phone">{masked}</strong> on WhatsApp. Enter the{' '}
-              {digits}-digit code below.
-            </>
-          ) : busy ? (
-            <>
-              Sending OTP to <strong className="otp-phone">{masked}</strong> on WhatsApp…
-            </>
-          ) : (
-            <>
-              OTP will be sent to <strong className="otp-phone">{masked}</strong> on WhatsApp.
-            </>
-          )}
-        </p>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void verify();
-          }}
-        >
+        <p className="otp-lead">Enter your console username and password.</p>
+        <form onSubmit={(e) => void submit(e)}>
           <input
-            id="otp-code"
-            className="otp-input"
-            inputMode="numeric"
-            pattern="[0-9]*"
-            autoComplete="one-time-code"
-            maxLength={digits}
+            id="admin-username"
+            className="login-input"
+            type="text"
+            autoComplete="username"
             autoFocus
-            disabled={!sent || busy}
-            value={code}
-            placeholder={sent ? '•'.repeat(digits) : ''}
-            aria-label={`${digits}-digit OTP`}
-            onChange={(e) => {
-              submittedRef.current = '';
-              setCode(e.target.value.replace(/\D/g, '').slice(0, digits));
-            }}
+            value={username}
+            placeholder="Username"
+            aria-label="Username"
+            disabled={busy}
+            onChange={(e) => setUsername(e.target.value)}
+          />
+          <input
+            id="admin-password"
+            className="login-input"
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            placeholder="Password"
+            aria-label="Password"
+            disabled={busy}
+            onChange={(e) => setPassword(e.target.value)}
           />
           <ErrorBanner error={error} />
           <Button
             variant="primary"
             className="btn-block"
             type="submit"
-            disabled={!sent || busy || code.length !== digits}
+            disabled={busy || !username.trim() || !password}
           >
-            {busy ? (sent ? 'Verifying…' : 'Sending OTP…') : 'Verify OTP'}
+            {busy ? 'Signing in…' : 'Sign in'}
           </Button>
         </form>
-        <div className="otp-foot">
-          <button
-            type="button"
-            className="link-btn"
-            disabled={busy || cooldown > 0}
-            onClick={() => void requestOtp()}
-          >
-            {cooldown > 0 ? `Resend OTP in ${cooldown}s` : 'Resend OTP'}
-          </button>
-          {canFallback && !sent ? (
-            <button
-              type="button"
-              className="link-btn"
-              disabled={busy}
-              onClick={() => void signInSilently()}
-            >
-              Use console sign-in instead
-            </button>
-          ) : null}
-        </div>
       </div>
     </div>
   );

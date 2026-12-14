@@ -40,6 +40,22 @@ export declare class AuthService {
             kycStatus: "VERIFIED" | "DRAFT" | "REJECTED" | "SUBMITTED" | "UNDER_REVIEW" | "NONE";
         };
     }>;
+    adminLogin(username: string, password: string, meta: RequestMeta): Promise<{
+        accessToken: string;
+        refreshToken: string;
+        tokenType: "Bearer";
+        expiresInSec: number;
+        account: {
+            publicId: string;
+            role: "worker" | "employer" | "admin" | null;
+            status: "ACTIVE" | "PENDING_VERIFICATION" | "SUSPENDED" | "CLOSED";
+            phoneMasked: string;
+            isNewAccount: boolean;
+            profileCompletePct: number;
+            kycStatus: "VERIFIED" | "DRAFT" | "REJECTED" | "SUBMITTED" | "UNDER_REVIEW" | "NONE";
+        };
+    }>;
+    private safeEqualText;
     requestOtp(phone: string, meta: RequestMeta, channel?: SmsChannel): Promise<{
         challengeId: string;
         cooldownSec: number;

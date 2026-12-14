@@ -250,6 +250,9 @@ export default () => {
        * SMS channel is down. Empty string disables the entry point.
        */
       consoleSecret: (process.env.ADMIN_CONSOLE_SECRET ?? '').trim(),
+      /** Username + password for the admin console sign-in dialog (admin.swon.in). */
+      loginUser: (process.env.ADMIN_LOGIN_USER ?? 'admin').trim(),
+      loginPassword: (process.env.ADMIN_LOGIN_PASSWORD ?? '').trim(),
     },
     msg91: {
       authkey: msg91Authkey,

@@ -149,6 +149,8 @@ export default () => {
             phones: adminPhones,
             recoveryCode: (process.env.ADMIN_RECOVERY_CODE ?? '').trim(),
             consoleSecret: (process.env.ADMIN_CONSOLE_SECRET ?? '').trim(),
+            loginUser: (process.env.ADMIN_LOGIN_USER ?? 'admin').trim(),
+            loginPassword: (process.env.ADMIN_LOGIN_PASSWORD ?? '').trim(),
         },
         msg91: {
             authkey: msg91Authkey,

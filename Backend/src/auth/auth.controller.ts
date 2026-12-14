@@ -18,6 +18,10 @@ import { ZodBody, ZodParams } from '../common/zod.js';
 import { AuthService } from './auth.service.js';
 
 const publicIdParamSchema = z.object({ publicId: publicIdSchema });
+const adminLoginInputSchema = z.object({
+  username: z.string().trim().min(1).max(64),
+  password: z.string().min(1).max(200),
+});
 
 /**
  * /auth (§14 row 1): phone-first OTP login, rotating refresh, session list.
@@ -68,6 +72,21 @@ export class AuthController {
       },
     );
     return { data: out };
+  }
+
+  /** Admin console username + password sign-in (admin.swon.in) — replaces OTP here. */
+  @Public()
+  @Post('admin/login')
+  async adminLogin(
+    @ZodBody(adminLoginInputSchema) body: { username: string; password: string },
+    @Req() req: Request,
+  ): Promise<{ data: Record<string, unknown> }> {
+    const out = await this.auth.adminLogin(body.username, body.password, {
+      ip: req.ip ?? null,
+      userAgent: req.headers['user-agent'] ?? null,
+      requestId: (req as Request & { requestId?: string }).requestId ?? null,
+    });
+    return { data: otpVerifyOutputSchema.parse(out) };
   }
 
   @Public()

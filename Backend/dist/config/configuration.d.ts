@@ -36,6 +36,8 @@ declare const _default: () => {
         phones: string[];
         recoveryCode: string;
         consoleSecret: string;
+        loginUser: string;
+        loginPassword: string;
     };
     msg91: {
         authkey: string;

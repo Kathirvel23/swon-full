@@ -15,6 +15,12 @@ export declare class AuthController {
     consoleLogin(req: Request): Promise<{
         data: Record<string, unknown>;
     }>;
+    adminLogin(body: {
+        username: string;
+        password: string;
+    }, req: Request): Promise<{
+        data: Record<string, unknown>;
+    }>;
     verifyOtp(body: {
         challengeId: string;
         code: string;
