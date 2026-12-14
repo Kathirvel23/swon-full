@@ -21,6 +21,7 @@ export declare const otpRequestOutputSchema: z.ZodObject<{
         sms: "sms";
         whatsapp: "whatsapp";
     }>>;
+    codeLength: z.ZodOptional<z.ZodNumber>;
     devCode: z.ZodOptional<z.ZodString>;
 }, z.core.$strip>;
 export type OtpRequestOutput = z.infer<typeof otpRequestOutputSchema>;

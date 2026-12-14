@@ -15,9 +15,9 @@ export declare class KycService {
         documents: {
             id: bigint;
             createdAt: Date;
-            storageKey: string;
             submissionId: bigint;
             docType: string;
+            storageKey: string;
             contentSha: string;
             mime: string;
             sizeBytes: number;
@@ -25,18 +25,18 @@ export declare class KycService {
     } & {
         publicId: string;
         accountId: bigint;
-        attempts: number;
         id: bigint;
         status: string;
         createdAt: Date;
         updatedAt: Date;
+        decidedAt: Date | null;
+        rejectionReason: string | null;
+        submittedAt: Date | null;
+        decidedByAccountId: bigint | null;
         idType: string;
         idNumberEnc: import("@prisma/client/runtime/client").Bytes;
         idNumberHash: string;
-        rejectionReason: string | null;
-        submittedAt: Date | null;
-        decidedAt: Date | null;
-        decidedByAccountId: bigint | null;
+        attempts: number;
     }) | null>;
     private dto;
     getActive(accountId: bigint): Promise<{

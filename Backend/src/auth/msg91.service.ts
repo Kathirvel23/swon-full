@@ -95,3 +95,111 @@ export class Msg91WidgetVerifier implements Msg91VerifierPort {
     }
   }
 }
+
+/**
+ * Server-side OTP Widget client — send + verify through the same MSG91 widget
+ * the mobile app uses (SecureOTPWidgetT6UF: 4 digits, WhatsApp channel 12).
+ *
+ * WHY: the widget is the only WhatsApp OTP this MSG91 account is set up for —
+ * no WhatsApp Business template or sender number is registered, while the
+ * widget already sends 4-digit WhatsApp codes. Calling it server-side lets the
+ * admin console keep its own 4-digit dialog without the mobile SDK.
+ *
+ * Needs MSG91_WIDGET_ID + MSG91_WIDGET_TOKEN + MSG91_AUTHKEY and the widget's
+ * web integration enabled in the MSG91 dashboard (allowed domain). Until that
+ * switch is on MSG91 answers "Web requests are not allowed for this widget",
+ * which sendOtp() turns into an actionable SERVICE_UNAVAILABLE.
+ */
+export interface Msg91WidgetOtpPort {
+  readonly configured: boolean;
+  /** Send the widget OTP → MSG91 reqId. */
+  sendOtp(identifier: string): Promise<string>;
+  /** Verify the code with the widget → widget access-token (JWT). */
+  verifyOtp(identifier: string, otp: string, reqId: string): Promise<string>;
+}
+
+export const MSG91_WIDGET_OTP = Symbol('MSG91_WIDGET_OTP');
+
+interface WidgetOtpResponse {
+  type?: string;
+  message?: string;
+  hasError?: boolean;
+  code?: string | number;
+}
+
+@Injectable()
+export class Msg91WidgetOtpClient implements Msg91WidgetOtpPort {
+  private readonly logger = new Logger('MSG91:WidgetOTP');
+
+  constructor(
+    private readonly opts: {
+      authkey: string;
+      widgetId: string;
+      tokenAuth: string;
+      baseUrl: string;
+      timeoutMs: number;
+    },
+  ) {}
+
+  get configured(): boolean {
+    return (
+      this.opts.authkey.trim().length > 0 &&
+      this.opts.widgetId.trim().length > 0 &&
+      this.opts.tokenAuth.trim().length > 0
+    );
+  }
+
+  async sendOtp(identifier: string): Promise<string> {
+    const body = await this.call('/sendOtp', {
+      widgetId: this.opts.widgetId.trim(),
+      identifier,
+      tokenAuth: this.opts.tokenAuth.trim(),
+    });
+    if (body.type !== 'success' || typeof body.message !== 'string' || body.message.trim().length === 0) {
+      const text = body.message ?? `code ${body.code ?? 'unknown'}`;
+      this.logger.error(`widget sendOtp failed: ${text}`);
+      if (/web requests are not allowed/i.test(text)) {
+        throw new ApiError(
+          'SERVICE_UNAVAILABLE',
+          'WhatsApp OTP is switched off for the MSG91 widget — enable Web for widget SecureOTPWidgetT6UF in the MSG91 dashboard (allow admin.swon.in), or use console sign-in.',
+        );
+      }
+      throw new ApiError('SERVICE_UNAVAILABLE', 'Could not send the WhatsApp code — try again in a moment');
+    }
+    return body.message.trim();
+  }
+
+  async verifyOtp(identifier: string, otp: string, reqId: string): Promise<string> {
+    const body = await this.call('/verifyOtp', {
+      widgetId: this.opts.widgetId.trim(),
+      identifier,
+      otp,
+      reqId,
+      tokenAuth: this.opts.tokenAuth.trim(),
+    });
+    if (body.type !== 'success' || typeof body.message !== 'string' || body.message.trim().length === 0) {
+      this.logger.warn(`widget verifyOtp rejected (code=${body.code ?? 'n/a'}, msg=${body.message ?? 'n/a'})`);
+      throw new ApiError('OTP_INVALID', 'Incorrect code');
+    }
+    return body.message.trim();
+  }
+
+  private async call(path: string, payload: Record<string, unknown>): Promise<WidgetOtpResponse> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), this.opts.timeoutMs);
+    try {
+      const res = await fetch(`${this.opts.baseUrl.replace(/\/+$/, '')}${path}`, {
+        method: 'POST',
+        headers: { authkey: this.opts.authkey.trim(), 'content-type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      });
+      return (await res.json().catch(() => ({}))) as WidgetOtpResponse;
+    } catch (error) {
+      this.logger.error(`widget ${path} network failure: ${(error as Error).message}`);
+      throw new ApiError('SERVICE_UNAVAILABLE', 'Could not reach the OTP provider — try again');
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+}

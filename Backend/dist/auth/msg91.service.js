@@ -57,4 +57,72 @@ Msg91WidgetVerifier = __decorate([
     __metadata("design:paramtypes", [Object])
 ], Msg91WidgetVerifier);
 export { Msg91WidgetVerifier };
+export const MSG91_WIDGET_OTP = Symbol('MSG91_WIDGET_OTP');
+let Msg91WidgetOtpClient = class Msg91WidgetOtpClient {
+    opts;
+    logger = new Logger('MSG91:WidgetOTP');
+    constructor(opts) {
+        this.opts = opts;
+    }
+    get configured() {
+        return (this.opts.authkey.trim().length > 0 &&
+            this.opts.widgetId.trim().length > 0 &&
+            this.opts.tokenAuth.trim().length > 0);
+    }
+    async sendOtp(identifier) {
+        const body = await this.call('/sendOtp', {
+            widgetId: this.opts.widgetId.trim(),
+            identifier,
+            tokenAuth: this.opts.tokenAuth.trim(),
+        });
+        if (body.type !== 'success' || typeof body.message !== 'string' || body.message.trim().length === 0) {
+            const text = body.message ?? `code ${body.code ?? 'unknown'}`;
+            this.logger.error(`widget sendOtp failed: ${text}`);
+            if (/web requests are not allowed/i.test(text)) {
+                throw new ApiError('SERVICE_UNAVAILABLE', 'WhatsApp OTP is switched off for the MSG91 widget — enable Web for widget SecureOTPWidgetT6UF in the MSG91 dashboard (allow admin.swon.in), or use console sign-in.');
+            }
+            throw new ApiError('SERVICE_UNAVAILABLE', 'Could not send the WhatsApp code — try again in a moment');
+        }
+        return body.message.trim();
+    }
+    async verifyOtp(identifier, otp, reqId) {
+        const body = await this.call('/verifyOtp', {
+            widgetId: this.opts.widgetId.trim(),
+            identifier,
+            otp,
+            reqId,
+            tokenAuth: this.opts.tokenAuth.trim(),
+        });
+        if (body.type !== 'success' || typeof body.message !== 'string' || body.message.trim().length === 0) {
+            this.logger.warn(`widget verifyOtp rejected (code=${body.code ?? 'n/a'}, msg=${body.message ?? 'n/a'})`);
+            throw new ApiError('OTP_INVALID', 'Incorrect code');
+        }
+        return body.message.trim();
+    }
+    async call(path, payload) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), this.opts.timeoutMs);
+        try {
+            const res = await fetch(`${this.opts.baseUrl.replace(/\/+$/, '')}${path}`, {
+                method: 'POST',
+                headers: { authkey: this.opts.authkey.trim(), 'content-type': 'application/json' },
+                body: JSON.stringify(payload),
+                signal: controller.signal,
+            });
+            return (await res.json().catch(() => ({})));
+        }
+        catch (error) {
+            this.logger.error(`widget ${path} network failure: ${error.message}`);
+            throw new ApiError('SERVICE_UNAVAILABLE', 'Could not reach the OTP provider — try again');
+        }
+        finally {
+            clearTimeout(timer);
+        }
+    }
+};
+Msg91WidgetOtpClient = __decorate([
+    Injectable(),
+    __metadata("design:paramtypes", [Object])
+], Msg91WidgetOtpClient);
+export { Msg91WidgetOtpClient };
 //# sourceMappingURL=msg91.service.js.map

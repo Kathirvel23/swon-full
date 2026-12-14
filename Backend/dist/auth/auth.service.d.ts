@@ -2,7 +2,7 @@ import { ConfigService } from '@nestjs/config';
 import type { AccountSummary, SessionDto } from '@workbridge/contracts';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { OtpService } from './otp.service.js';
-import { type Msg91VerifierPort } from './msg91.service.js';
+import { type Msg91VerifierPort, type Msg91WidgetOtpPort } from './msg91.service.js';
 import { type SmsChannel, type SmsPort } from './sms.service.js';
 import { TokenService } from './token.service.js';
 export interface RequestMeta {
@@ -16,10 +16,11 @@ export declare class AuthService {
     private readonly tokens;
     private readonly sms;
     private readonly msg91;
+    private readonly widgetOtp;
     private readonly config;
     private readonly logger;
     private readonly rateBuckets;
-    constructor(prisma: PrismaService, otp: OtpService, tokens: TokenService, sms: SmsPort, msg91: Msg91VerifierPort, config: ConfigService);
+    constructor(prisma: PrismaService, otp: OtpService, tokens: TokenService, sms: SmsPort, msg91: Msg91VerifierPort, widgetOtp: Msg91WidgetOtpPort, config: ConfigService);
     private otpLength;
     private isAdminPhone;
     private recoveryCode;
@@ -40,6 +41,13 @@ export declare class AuthService {
         };
     }>;
     requestOtp(phone: string, meta: RequestMeta, channel?: SmsChannel): Promise<{
+        challengeId: string;
+        cooldownSec: number;
+        expiresSec: number;
+        maskedPhone: string;
+        channel: "whatsapp";
+        codeLength: number;
+    } | {
         maskedPhone: string;
         channel: SmsChannel;
         codeLength: number;
@@ -48,6 +56,10 @@ export declare class AuthService {
         expiresSec: number;
         devCode?: string;
     }>;
+    private whatsappTemplateConfigured;
+    private widgetIdentifier;
+    private requestWidgetOtp;
+    private verifyWidgetOtp;
     verifyOtp(challengeId: string, code: string, meta: RequestMeta): Promise<{
         accessToken: string;
         refreshToken: string;

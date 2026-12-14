@@ -11,7 +11,7 @@ import { JwtAuthGuard, RolesGuard } from '../common/guards.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
-import { MSG91_VERIFIER, Msg91WidgetVerifier } from './msg91.service.js';
+import { MSG91_VERIFIER, MSG91_WIDGET_OTP, Msg91WidgetOtpClient, Msg91WidgetVerifier, } from './msg91.service.js';
 import { OtpService } from './otp.service.js';
 import { PrismaOtpStore, PrismaSessionStore } from './prisma-stores.js';
 import { ChannelSmsAdapter, DevSmsAdapter, Msg91SmsAdapter, SMS_PORT, WhatsAppSmsAdapter, } from './sms.service.js';
@@ -56,6 +56,17 @@ AuthModule = __decorate([
                 useFactory: (config) => new Msg91WidgetVerifier({
                     authkey: config.get('msg91.authkey') ?? '',
                     baseUrl: config.get('msg91.baseUrl') ?? 'https://api.msg91.com/api/v5/widget',
+                }),
+                inject: [ConfigService],
+            },
+            {
+                provide: MSG91_WIDGET_OTP,
+                useFactory: (config) => new Msg91WidgetOtpClient({
+                    authkey: config.get('msg91.authkey') ?? '',
+                    widgetId: config.get('msg91.widgetId') ?? '',
+                    tokenAuth: config.get('msg91.widgetToken') ?? '',
+                    baseUrl: config.get('msg91.widgetBaseUrl') ?? 'https://control.msg91.com/api/v5/widget',
+                    timeoutMs: 10_000,
                 }),
                 inject: [ConfigService],
             },

@@ -22,6 +22,8 @@ export const otpRequestOutputSchema = z.object({
     maskedPhone: z.string().optional(),
     /** Channel the server used for this code. */
     channel: z.enum(['sms', 'whatsapp']).optional(),
+    /** How many digits the server generated (OTP_LENGTH) — the field sizes to it. */
+    codeLength: z.number().int().min(4).max(8).optional(),
     /**
      * Development only, when OTP_SIM=true: the raw 6-digit code, so dev builds
      * can complete login without a real SMS vendor. MUST be absent in production.

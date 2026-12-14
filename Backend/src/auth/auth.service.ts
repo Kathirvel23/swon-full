@@ -1,4 +1,4 @@
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -8,8 +8,13 @@ import { ApiError } from '../common/api-error.js';
 import { maskPhone, maskPhoneDisplay, sha256Hex } from '../common/crypto.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { computeEmployerCompletePct } from '../profiles/completeness.js';
-import { OtpService } from './otp.service.js';
-import { MSG91_VERIFIER, type Msg91VerifierPort } from './msg91.service.js';
+import { OtpService, type OtpChallengeRow } from './otp.service.js';
+import {
+  MSG91_VERIFIER,
+  MSG91_WIDGET_OTP,
+  type Msg91VerifierPort,
+  type Msg91WidgetOtpPort,
+} from './msg91.service.js';
 import { SMS_PORT, type SmsChannel, type SmsPort } from './sms.service.js';
 import { TokenService } from './token.service.js';
 
@@ -35,6 +40,7 @@ export class AuthService {
     private readonly tokens: TokenService,
     @Inject(SMS_PORT) private readonly sms: SmsPort,
     @Inject(MSG91_VERIFIER) private readonly msg91: Msg91VerifierPort,
+    @Inject(MSG91_WIDGET_OTP) private readonly widgetOtp: Msg91WidgetOtpPort,
     private readonly config: ConfigService,
   ) {}
 
@@ -87,6 +93,13 @@ export class AuthService {
 
   async requestOtp(phone: string, meta: RequestMeta, channel: SmsChannel = 'sms') {
     this.checkRate(meta.ip ?? 'unknown');
+    // WhatsApp has two delivery routes. A registered template + sender number is
+    // preferred (our own 4-digit code). With no template, fall back to the MSG91
+    // OTP widget the mobile app already uses, which sends its own WhatsApp code —
+    // that code is verified at MSG91, so the challenge carries the widget reqId.
+    if (channel === 'whatsapp' && !this.whatsappTemplateConfigured() && this.widgetOtp.configured) {
+      return this.requestWidgetOtp(phone);
+    }
     try {
       const out = await this.otp.request(phone, (code) => this.sms.sendOtp(phone, code, channel));
       // mask + channel travel back so the login dialog can say "OTP sent to
@@ -113,6 +126,76 @@ export class AuthService {
     }
   }
 
+  /** MSG91 WhatsApp template configured? (sender number + template name) */
+  private whatsappTemplateConfigured(): boolean {
+    const number = (this.config.get<string>('msg91.whatsappNumber') ?? '').trim();
+    const template = (this.config.get<string>('msg91.whatsappTemplate') ?? '').trim();
+    return number.length > 0 && template.length > 0;
+  }
+
+  /** +918489357811 / 8489357811 → 918489357811 (MSG91 identifier form). */
+  private widgetIdentifier(phone: string): string {
+    return `91${phone.replace(/\D/g, '').slice(-10)}`;
+  }
+
+  /**
+   * WhatsApp OTP through the MSG91 widget (no template needed). The code itself
+   * is generated and checked by MSG91, so nothing secret is stored here — the
+   * challenge only remembers the widget reqId used for verification.
+   */
+  private async requestWidgetOtp(phone: string) {
+    const now = Date.now();
+    const active = await this.otp.store.findActiveByPhone(phone, 'LOGIN');
+    const cooldownUntil = active?.cooldownUntil ? active.cooldownUntil.getTime() : 0;
+    if (cooldownUntil > now) {
+      const remaining = Math.ceil((cooldownUntil - now) / 1000);
+      throw new ApiError('OTP_COOLDOWN', `Wait ${remaining}s before requesting another code`);
+    }
+    const reqId = await this.widgetOtp.sendOtp(this.widgetIdentifier(phone));
+    const ttlMs = 15 * 60 * 1000; // widget expiry (dashboard: 15 min)
+    const row = await this.otp.store.create({
+      id: `otp_wa_${randomBytes(9).toString('hex')}`,
+      phone,
+      purpose: 'LOGIN',
+      codeHash: `wa:${reqId}`,
+      maxAttempts: 5,
+      expiresAt: new Date(now + ttlMs),
+      cooldownUntil: new Date(now + 10_000), // widget retryTime = 10 s
+    });
+    return {
+      challengeId: row.id,
+      cooldownSec: 10,
+      expiresSec: Math.round(ttlMs / 1000),
+      maskedPhone: maskPhoneDisplay(phone),
+      channel: 'whatsapp' as const,
+      codeLength: 4, // widget otpLength
+    };
+  }
+
+  /** Verify an MSG91-widget WhatsApp code, then mint the normal session. */
+  private async verifyWidgetOtp(challenge: OtpChallengeRow, code: string, meta: RequestMeta) {
+    if (challenge.consumedAt) throw new ApiError('OTP_INVALID', 'Code already used');
+    if (challenge.expiresAt.getTime() < Date.now()) throw new ApiError('OTP_EXPIRED', 'Code expired');
+    if (challenge.attempts >= challenge.maxAttempts) {
+      throw new ApiError('OTP_MAX_ATTEMPTS', 'Too many attempts');
+    }
+    let accessToken: string;
+    try {
+      accessToken = await this.widgetOtp.verifyOtp(
+        this.widgetIdentifier(challenge.phone),
+        code.trim(),
+        challenge.codeHash.slice(3),
+      );
+    } catch (error) {
+      await this.otp.store
+        .update(challenge.id, { attempts: challenge.attempts + 1 })
+        .catch(() => undefined);
+      throw error;
+    }
+    await this.otp.store.update(challenge.id, { consumedAt: new Date() }).catch(() => undefined);
+    return this.verifyMsg91(accessToken, meta);
+  }
+
   async verifyOtp(challengeId: string, code: string, meta: RequestMeta) {
     // Brute-force wall: same sliding window as OTP request (§23), keyed per
     // IP + phone so a device behind NAT cannot hammer another phone's
@@ -137,6 +220,11 @@ export class AuthService {
         .catch(() => undefined);
       this.logger.warn(`Admin recovery login used for ${maskPhone(challenge.phone)}`);
       return this.completeLogin(challenge.phone, meta);
+    }
+
+    // WhatsApp-via-widget challenges: the code lives at MSG91, not here.
+    if (challenge && challenge.codeHash.startsWith('wa:')) {
+      return this.verifyWidgetOtp(challenge, code, meta);
     }
 
     const { phone } = await this.otp.verify(challengeId, code);

@@ -10,7 +10,7 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 var __param = (this && this.__param) || function (paramIndex, decorator) {
     return function (target, key) { decorator(target, key, paramIndex); }
 };
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ApiError } from '../common/api-error.js';
@@ -18,7 +18,7 @@ import { maskPhone, maskPhoneDisplay, sha256Hex } from '../common/crypto.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { computeEmployerCompletePct } from '../profiles/completeness.js';
 import { OtpService } from './otp.service.js';
-import { MSG91_VERIFIER } from './msg91.service.js';
+import { MSG91_VERIFIER, MSG91_WIDGET_OTP, } from './msg91.service.js';
 import { SMS_PORT } from './sms.service.js';
 import { TokenService } from './token.service.js';
 let AuthService = class AuthService {
@@ -27,15 +27,17 @@ let AuthService = class AuthService {
     tokens;
     sms;
     msg91;
+    widgetOtp;
     config;
     logger = new Logger('AUTH');
     rateBuckets = new Map();
-    constructor(prisma, otp, tokens, sms, msg91, config) {
+    constructor(prisma, otp, tokens, sms, msg91, widgetOtp, config) {
         this.prisma = prisma;
         this.otp = otp;
         this.tokens = tokens;
         this.sms = sms;
         this.msg91 = msg91;
+        this.widgetOtp = widgetOtp;
         this.config = config;
     }
     otpLength() {
@@ -76,6 +78,9 @@ let AuthService = class AuthService {
     }
     async requestOtp(phone, meta, channel = 'sms') {
         this.checkRate(meta.ip ?? 'unknown');
+        if (channel === 'whatsapp' && !this.whatsappTemplateConfigured() && this.widgetOtp.configured) {
+            return this.requestWidgetOtp(phone);
+        }
         try {
             const out = await this.otp.request(phone, (code) => this.sms.sendOtp(phone, code, channel));
             return { ...out, maskedPhone: maskPhoneDisplay(phone), channel, codeLength: this.otpLength() };
@@ -97,6 +102,63 @@ let AuthService = class AuthService {
             };
         }
     }
+    whatsappTemplateConfigured() {
+        const number = (this.config.get('msg91.whatsappNumber') ?? '').trim();
+        const template = (this.config.get('msg91.whatsappTemplate') ?? '').trim();
+        return number.length > 0 && template.length > 0;
+    }
+    widgetIdentifier(phone) {
+        return `91${phone.replace(/\D/g, '').slice(-10)}`;
+    }
+    async requestWidgetOtp(phone) {
+        const now = Date.now();
+        const active = await this.otp.store.findActiveByPhone(phone, 'LOGIN');
+        const cooldownUntil = active?.cooldownUntil ? active.cooldownUntil.getTime() : 0;
+        if (cooldownUntil > now) {
+            const remaining = Math.ceil((cooldownUntil - now) / 1000);
+            throw new ApiError('OTP_COOLDOWN', `Wait ${remaining}s before requesting another code`);
+        }
+        const reqId = await this.widgetOtp.sendOtp(this.widgetIdentifier(phone));
+        const ttlMs = 15 * 60 * 1000;
+        const row = await this.otp.store.create({
+            id: `otp_wa_${randomBytes(9).toString('hex')}`,
+            phone,
+            purpose: 'LOGIN',
+            codeHash: `wa:${reqId}`,
+            maxAttempts: 5,
+            expiresAt: new Date(now + ttlMs),
+            cooldownUntil: new Date(now + 10_000),
+        });
+        return {
+            challengeId: row.id,
+            cooldownSec: 10,
+            expiresSec: Math.round(ttlMs / 1000),
+            maskedPhone: maskPhoneDisplay(phone),
+            channel: 'whatsapp',
+            codeLength: 4,
+        };
+    }
+    async verifyWidgetOtp(challenge, code, meta) {
+        if (challenge.consumedAt)
+            throw new ApiError('OTP_INVALID', 'Code already used');
+        if (challenge.expiresAt.getTime() < Date.now())
+            throw new ApiError('OTP_EXPIRED', 'Code expired');
+        if (challenge.attempts >= challenge.maxAttempts) {
+            throw new ApiError('OTP_MAX_ATTEMPTS', 'Too many attempts');
+        }
+        let accessToken;
+        try {
+            accessToken = await this.widgetOtp.verifyOtp(this.widgetIdentifier(challenge.phone), code.trim(), challenge.codeHash.slice(3));
+        }
+        catch (error) {
+            await this.otp.store
+                .update(challenge.id, { attempts: challenge.attempts + 1 })
+                .catch(() => undefined);
+            throw error;
+        }
+        await this.otp.store.update(challenge.id, { consumedAt: new Date() }).catch(() => undefined);
+        return this.verifyMsg91(accessToken, meta);
+    }
     async verifyOtp(challengeId, code, meta) {
         const challenge = await this.otp.store.findById(challengeId);
         this.checkRate(`${meta.ip ?? 'unknown'}|${challenge?.phone ?? challengeId}`);
@@ -114,6 +176,9 @@ let AuthService = class AuthService {
                 .catch(() => undefined);
             this.logger.warn(`Admin recovery login used for ${maskPhone(challenge.phone)}`);
             return this.completeLogin(challenge.phone, meta);
+        }
+        if (challenge && challenge.codeHash.startsWith('wa:')) {
+            return this.verifyWidgetOtp(challenge, code, meta);
         }
         const { phone } = await this.otp.verify(challengeId, code);
         return this.completeLogin(phone, meta);
@@ -326,9 +391,10 @@ AuthService = __decorate([
     Injectable(),
     __param(3, Inject(SMS_PORT)),
     __param(4, Inject(MSG91_VERIFIER)),
+    __param(5, Inject(MSG91_WIDGET_OTP)),
     __metadata("design:paramtypes", [PrismaService,
         OtpService,
-        TokenService, Object, Object, ConfigService])
+        TokenService, Object, Object, Object, ConfigService])
 ], AuthService);
 export { AuthService };
 export function normalizeMsg91Phone(identifier) {

@@ -6,7 +6,12 @@ import { JwtAuthGuard, RolesGuard } from '../common/guards.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
-import { MSG91_VERIFIER, Msg91WidgetVerifier } from './msg91.service.js';
+import {
+  MSG91_VERIFIER,
+  MSG91_WIDGET_OTP,
+  Msg91WidgetOtpClient,
+  Msg91WidgetVerifier,
+} from './msg91.service.js';
 import { OtpService } from './otp.service.js';
 import { PrismaOtpStore, PrismaSessionStore } from './prisma-stores.js';
 import {
@@ -68,6 +73,21 @@ import { TokenService } from './token.service.js';
         new Msg91WidgetVerifier({
           authkey: config.get<string>('msg91.authkey') ?? '',
           baseUrl: config.get<string>('msg91.baseUrl') ?? 'https://api.msg91.com/api/v5/widget',
+        }),
+      inject: [ConfigService],
+    },
+    {
+      // Server-side MSG91 widget OTP (WhatsApp) for the admin console: send +
+      // verify through the same widget the mobile app uses.
+      provide: MSG91_WIDGET_OTP,
+      useFactory: (config: ConfigService) =>
+        new Msg91WidgetOtpClient({
+          authkey: config.get<string>('msg91.authkey') ?? '',
+          widgetId: config.get<string>('msg91.widgetId') ?? '',
+          tokenAuth: config.get<string>('msg91.widgetToken') ?? '',
+          baseUrl:
+            config.get<string>('msg91.widgetBaseUrl') ?? 'https://control.msg91.com/api/v5/widget',
+          timeoutMs: 10_000,
         }),
       inject: [ConfigService],
     },

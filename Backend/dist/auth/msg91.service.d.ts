@@ -16,3 +16,24 @@ export declare class Msg91WidgetVerifier implements Msg91VerifierPort {
     verifyAccessToken(accessToken: string): Promise<Msg91VerifiedUser>;
     private parseJson;
 }
+export interface Msg91WidgetOtpPort {
+    readonly configured: boolean;
+    sendOtp(identifier: string): Promise<string>;
+    verifyOtp(identifier: string, otp: string, reqId: string): Promise<string>;
+}
+export declare const MSG91_WIDGET_OTP: unique symbol;
+export declare class Msg91WidgetOtpClient implements Msg91WidgetOtpPort {
+    private readonly opts;
+    private readonly logger;
+    constructor(opts: {
+        authkey: string;
+        widgetId: string;
+        tokenAuth: string;
+        baseUrl: string;
+        timeoutMs: number;
+    });
+    get configured(): boolean;
+    sendOtp(identifier: string): Promise<string>;
+    verifyOtp(identifier: string, otp: string, reqId: string): Promise<string>;
+    private call;
+}
