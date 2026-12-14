@@ -23,6 +23,23 @@ export const matchCandidateSchema = z.object({
     overlapMilli: z.number().int(),
   }),
   reasonCodes: z.array(z.string()), // explainability strings for UI chips
+  /**
+   * Display summary — WHO the candidate is. Optional so quick-match waves and
+   * match_log replays keep their existing shape; only the employer candidate
+   * list fills it (a hire person cannot act on a score with no name on it).
+   */
+  worker: z
+    .object({
+      publicId: publicIdSchema,
+      fullName: z.string(),
+      photoUrl: z.string().nullable().optional(),
+      avgRatingMilli: z.number().int(),
+      ratingsCount: z.number().int(),
+      jobsDoneCount: z.number().int(),
+      experienceYears: z.number().int().nullable().optional(),
+      skills: z.array(z.object({ skillId: z.string(), name: z.string() })),
+    })
+    .optional(),
 });
 export type MatchCandidate = z.infer<typeof matchCandidateSchema>;
 

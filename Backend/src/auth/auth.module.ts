@@ -33,6 +33,9 @@ import { TokenService } from './token.service.js';
           authkey: config.get<string>('msg91.authkey') ?? '',
           templateId: config.get<string>('msg91.otpTemplateId') ?? '',
           useDefaultTemplate: config.get<boolean>('msg91.useDefaultTemplate') === true,
+          widgetId: config.get<string>('msg91.widgetId') ?? '',
+          widgetToken: config.get<string>('msg91.widgetToken') ?? '',
+          widgetBaseUrl: config.get<string>('msg91.widgetBaseUrl') ?? undefined,
           baseUrl: config.get<string>('msg91.smsBaseUrl') ?? 'https://control.msg91.com/api/v5',
           timeoutMs: 10_000,
         });
@@ -55,6 +58,7 @@ import { TokenService } from './token.service.js';
           cooldownSec: config.get<number>('otp.cooldownSec') ?? 60,
           ttlSec: config.get<number>('otp.ttlSec') ?? 120,
           maxAttempts: config.get<number>('otp.maxAttempts') ?? 5,
+          length: config.get<number>('otp.length') ?? 6,
           sim: config.get<boolean>('otp.sim') ?? false,
           hashSecret: config.get<string>('auth.accessSecret') ?? '',
         }),

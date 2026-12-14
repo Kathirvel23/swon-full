@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { activeMessages } from '@/i18n';
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Colors, Elevation, Fonts, Radius, Spacing, Touch, TypeScale } from '@/constants/theme';
 
@@ -120,6 +120,10 @@ export function MultiSelectField({
         animationType="fade"
         onRequestClose={() => setOpen(false)}
       >
+        <KeyboardAvoidingView
+          style={styles.fill}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
         <Pressable style={styles.backdrop} accessibilityRole="button" accessibilityLabel={activeMessages.common.cancel} onPress={() => setOpen(false)}>
           <Pressable style={styles.card} accessible={false} onPress={() => {}}>
             <View style={styles.cardHead}>
@@ -177,12 +181,14 @@ export function MultiSelectField({
             </Pressable>
           </Pressable>
         </Pressable>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  fill: { flex: 1 },
   field: { gap: Spacing.half },
   fieldLabel: {
     ...TypeScale.caption,
@@ -194,7 +200,7 @@ const styles = StyleSheet.create({
   fieldBox: {
     minHeight: Touch.min,
     borderWidth: 1.5,
-    borderColor: Colors.light.border,
+    borderColor: Colors.light.borderStrong,
     borderRadius: Radius.pill,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,

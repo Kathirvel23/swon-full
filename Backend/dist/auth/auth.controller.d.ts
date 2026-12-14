@@ -11,6 +11,9 @@ export declare class AuthController {
     }, req: Request): Promise<{
         data: Record<string, unknown>;
     }>;
+    consoleLogin(req: Request): Promise<{
+        data: Record<string, unknown>;
+    }>;
     verifyOtp(body: {
         challengeId: string;
         code: string;
@@ -23,11 +26,11 @@ export declare class AuthController {
             account: {
                 publicId: string;
                 role: "worker" | "employer" | "admin" | null;
-                status: "PENDING_VERIFICATION" | "ACTIVE" | "SUSPENDED" | "CLOSED";
+                status: "ACTIVE" | "PENDING_VERIFICATION" | "SUSPENDED" | "CLOSED";
                 phoneMasked: string;
                 isNewAccount: boolean;
                 profileCompletePct: number;
-                kycStatus: "DRAFT" | "REJECTED" | "SUBMITTED" | "UNDER_REVIEW" | "VERIFIED" | "NONE";
+                kycStatus: "VERIFIED" | "DRAFT" | "REJECTED" | "SUBMITTED" | "UNDER_REVIEW" | "NONE";
             };
         };
     }>;
@@ -42,11 +45,11 @@ export declare class AuthController {
             account: {
                 publicId: string;
                 role: "worker" | "employer" | "admin" | null;
-                status: "PENDING_VERIFICATION" | "ACTIVE" | "SUSPENDED" | "CLOSED";
+                status: "ACTIVE" | "PENDING_VERIFICATION" | "SUSPENDED" | "CLOSED";
                 phoneMasked: string;
                 isNewAccount: boolean;
                 profileCompletePct: number;
-                kycStatus: "DRAFT" | "REJECTED" | "SUBMITTED" | "UNDER_REVIEW" | "VERIFIED" | "NONE";
+                kycStatus: "VERIFIED" | "DRAFT" | "REJECTED" | "SUBMITTED" | "UNDER_REVIEW" | "NONE";
             };
         };
     }>;

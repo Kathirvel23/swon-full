@@ -94,6 +94,15 @@ export function DashboardPage(): ReactElement {
     { label: 'On hold', value: stats['heldEarnings'] ?? 0, color: Colors.amber },
   ];
   const accountsTotal = typeof stats['accounts'] === 'number' ? stats['accounts'] : null;
+  // The donut used to total fewer accounts than the "accounts" tile whenever an
+  // account had no worker/employer profile yet (a fresh admin, a role change in
+  // flight). Chart the remainder explicitly so the two numbers always agree.
+  const roleSum = roleSlices.reduce((sum, slice) => sum + slice.value, 0);
+  const unprofiled = accountsTotal !== null ? Math.max(0, accountsTotal - roleSum) : 0;
+  const donutSlices =
+    unprofiled > 0
+      ? [...roleSlices, { label: 'No profile yet', value: unprofiled, color: Colors.info }]
+      : roleSlices;
 
   return (
     <section>
@@ -116,7 +125,7 @@ export function DashboardPage(): ReactElement {
                   : 'from live counters · /admin/stats'}
               </span>
             </div>
-            <DonutChart data={roleSlices} centerLabel="accounts" />
+            <DonutChart data={donutSlices} centerLabel="accounts" />
             <p className="muted">
               Every number is a live counter from the same /admin/stats payload as the tiles; roles without a
               counter in that payload are left out (no estimated numbers).
@@ -344,8 +353,13 @@ type AccountDetail = AccountRow & {
 
 export function UsersPage(): ReactElement {
   const toast = useToast();
-  const [query, setQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
+  // Arriving from the command palette lands with the search already applied.
+  const [query, setQuery] = useState(() => {
+    const pre = sessionStorage.getItem('swon.prefill.users');
+    if (pre) sessionStorage.removeItem('swon.prefill.users');
+    return pre ?? localStorage.getItem('swon.users.query') ?? '';
+  });
+  const [statusFilter, setStatusFilter] = useState(() => localStorage.getItem('swon.users.status') ?? '');
   const [rows, setRows] = useState<AccountRow[] | null>(null);
   const [detail, setDetail] = useState<AccountDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -356,6 +370,10 @@ export function UsersPage(): ReactElement {
   const [confirming, setConfirming] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState('');
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkConfirm, setBulkConfirm] = useState('');
+  const [exporting, setExporting] = useState(false);
 
   const abortRef = useRef<AbortController | null>(null);
 
@@ -370,6 +388,8 @@ export function UsersPage(): ReactElement {
       if (query.trim()) params.set('query', query.trim());
       if (statusFilter) params.set('status', statusFilter);
       setRows(await api.get<AccountRow[]>(`/admin/accounts?${params.toString()}`, { signal: ctrl.signal }));
+      localStorage.setItem('swon.users.query', query.trim());
+      localStorage.setItem('swon.users.status', statusFilter);
       setError(null);
     } catch (e) {
       if (ctrl.signal.aborted) return; // superseded by a newer request — not an error
@@ -377,6 +397,15 @@ export function UsersPage(): ReactElement {
     }
   }, [query, statusFilter]);
   useDebouncedEffect(() => void load(), [load]);
+
+  // Esc closes the detail drawer, like any inspector panel.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setDetail(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   const open = async (publicId: string) => {
     try {
@@ -436,6 +465,65 @@ export function UsersPage(): ReactElement {
     }
   };
 
+  const toggle = (publicId: string): void => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(publicId)) next.delete(publicId);
+      else next.add(publicId);
+      return next;
+    });
+  };
+
+  const toggleAll = (): void => {
+    setSelected((prev) => (prev.size === (rows?.length ?? 0) ? new Set() : new Set((rows ?? []).map((r) => r.publicId))));
+  };
+
+  const exportCsv = async (): Promise<void> => {
+    setExporting(true);
+    try {
+      const params = new URLSearchParams();
+      if (query.trim()) params.set('query', query.trim());
+      if (statusFilter) params.set('status', statusFilter);
+      const res = await api.get<{ filename: string; csv: string }>(`/admin/accounts/export?${params.toString()}`);
+      const url = URL.createObjectURL(new Blob([res.csv], { type: 'text/csv;charset=utf-8' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = res.filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      toast.success('CSV downloaded', res.filename);
+    } catch (e) {
+      setError(errText(e, 'Export failed'));
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const bulkDelete = async (): Promise<void> => {
+    setBusy(true);
+    try {
+      const res = await api.post<{ requested: number; deleted: number; refused: { publicId: string; reason?: string }[] }>(
+        '/admin/accounts/bulk-delete',
+        { publicIds: [...selected] },
+      );
+      toast.success('Bulk delete done', `${res.deleted} of ${res.requested} accounts reset`);
+      if (res.refused.length > 0) {
+        setError(`${res.refused.length} account(s) were refused — admins and your own account cannot be deleted.`);
+      }
+      setBulkOpen(false);
+      setBulkConfirm('');
+      setSelected(new Set());
+      if (detail && selected.has(detail.publicId)) setDetail(null);
+      await load();
+    } catch (e) {
+      setError(errText(e, 'Bulk delete failed'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <section>
       <ErrorBanner error={error} />
@@ -456,9 +544,15 @@ export function UsersPage(): ReactElement {
         <Button variant="primary" size="sm" onClick={() => void load()}>
           Search
         </Button>
+        <Button variant="secondary" size="sm" disabled={exporting} onClick={() => void exportCsv()}>
+          {exporting ? 'Exporting…' : 'Export CSV'}
+        </Button>
+        <Button variant="ghost" size="sm" onClick={toggleAll}>
+          {selected.size > 0 && selected.size === (rows?.length ?? 0) ? 'Clear selection' : 'Select all'}
+        </Button>
       </FilterBar>
 
-      <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
+      <div>
         <div style={{ flex: 1, minWidth: 280 }}>
           <p className="muted">{rows?.length ?? 0} matches (latest first, max 25)</p>
           {rows === null && error ? (
@@ -469,32 +563,73 @@ export function UsersPage(): ReactElement {
             <EmptyState title="No accounts match" hint="Try a different phone, account id or status filter." />
           ) : null}
           {rows?.map((a) => (
-            <Button
-              key={a.publicId}
-              variant={detail?.publicId === a.publicId ? 'primary' : 'secondary'}
-              className="full"
-              style={{ display: 'block', textAlign: 'left', marginBottom: 6 }}
-              onClick={() => void open(a.publicId)}
-            >
-              <strong>{a.name ?? a.phone}</strong> · {a.role ?? 'no role'} ·{' '}
-              <StatusPill tone={statusTone(a.status)}>{a.status}</StatusPill>
-              {a.activeSanctions.length > 0 ? (
-                <StatusPill tone="warning"> {a.activeSanctions.length} active</StatusPill>
-              ) : null}
-              <br />
-              <span className="muted">{a.phone}</span>
-            </Button>
+            <div key={a.publicId} className="row-sel" style={{ marginBottom: 6 }}>
+              <input
+                type="checkbox"
+                checked={selected.has(a.publicId)}
+                onChange={() => toggle(a.publicId)}
+                aria-label={`Select ${a.phone}`}
+              />
+              <Button
+                variant={detail?.publicId === a.publicId ? 'primary' : 'secondary'}
+                className="full"
+                style={{ display: 'block', textAlign: 'left', flex: 1, minWidth: 0 }}
+                onClick={() => void open(a.publicId)}
+              >
+                <strong>{a.name ?? a.phone}</strong> · {a.role ?? 'no role'} ·{' '}
+                <StatusPill tone={statusTone(a.status)}>{a.status}</StatusPill>
+                {a.activeSanctions.length > 0 ? (
+                  <StatusPill tone="warning"> {a.activeSanctions.length} active</StatusPill>
+                ) : null}
+                <br />
+                <span className="muted">{a.phone}</span>
+              </Button>
+            </div>
           ))}
+
+          {selected.size > 0 ? (
+            <div className="bulk-bar">
+              <strong>{selected.size} selected</strong>
+              <span className="muted">delete frees the phone and keeps history</span>
+              <span className="spacer" />
+              <Button
+                variant="ghost"
+                size="sm"
+                style={{ color: '#fff' }}
+                onClick={() => setSelected(new Set())}
+              >
+                Clear
+              </Button>
+              <Button
+                variant="danger"
+                size="sm"
+                onClick={() => {
+                  setBulkConfirm('');
+                  setBulkOpen(true);
+                }}
+              >
+                Delete selected
+              </Button>
+            </div>
+          ) : null}
         </div>
 
-        <div style={{ flex: 2, minWidth: 300 }}>
-          {!detail ? (
-            <p className="muted">Search and pick an account to see sessions, sanctions and its audit trail.</p>
-          ) : (
+        {detail ? (
+          <>
+            <div className="drawer-backdrop" role="presentation" onClick={() => setDetail(null)} />
+            <aside className="drawer" aria-label="Account detail">
+              <div className="drawer-head">
+                <h2 style={{ margin: 0 }}>
+                  {detail.name ?? detail.phone}
+                </h2>
+                <button type="button" className="drawer-close" onClick={() => setDetail(null)} aria-label="Close detail">
+                  ×
+                </button>
+              </div>
+              <p className="muted" style={{ marginTop: 0 }}>
+                {detail.status} · {detail.publicId}
+              </p>
             <Card>
-              <h2>
-                {detail.name ?? detail.phone} — {detail.status}
-              </h2>
               <p className="muted">
                 {detail.phone} · {detail.role ?? 'no role'} · joined {new Date(detail.createdAt).toLocaleDateString('en-IN')} ·{' '}
                 {detail.activeSessions} live session(s)
@@ -567,8 +702,11 @@ export function UsersPage(): ReactElement {
                 Delete user (reset)
               </Button>
             </Card>
-          )}
-        </div>
+            </aside>
+          </>
+        ) : (
+          <p className="muted">Search and pick an account to see sessions, sanctions and its audit trail.</p>
+        )}
       </div>
 
       <Dialog
@@ -633,6 +771,37 @@ export function UsersPage(): ReactElement {
           value={deleteConfirm}
           onChange={(e) => setDeleteConfirm(e.target.value)}
           placeholder={detail?.phone}
+        />
+      </Dialog>
+
+      <Dialog
+        open={bulkOpen}
+        title={`Delete ${selected.size} user${selected.size === 1 ? '' : 's'}?`}
+        onClose={() => setBulkOpen(false)}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setBulkOpen(false)}>
+              Cancel
+            </Button>
+            <Button variant="danger" disabled={busy || bulkConfirm.trim() !== 'DELETE'} onClick={() => void bulkDelete()}>
+              Delete {selected.size}
+            </Button>
+          </>
+        }
+      >
+        <p>
+          Each selected account is logged out everywhere and its phone number freed. History is kept for audit; any admin
+          account in the selection is skipped and reported back.
+        </p>
+        <p className="muted">At most 50 accounts per batch.</p>
+        <p>
+          <strong>Type DELETE to confirm:</strong>
+        </p>
+        <input
+          style={{ width: '100%' }}
+          value={bulkConfirm}
+          onChange={(e) => setBulkConfirm(e.target.value)}
+          placeholder="DELETE"
         />
       </Dialog>
     </section>
@@ -1304,6 +1473,161 @@ export function AuditPage(): ReactElement {
             />
           }
         />
+      )}
+    </section>
+  );
+}
+
+// ------------------------------------------------------- role changes (switch role)
+
+type RoleChangeRow = {
+  publicId: string;
+  fromRole: 'worker' | 'employer';
+  toRole: 'worker' | 'employer';
+  reason: string;
+  workType: 'DAILY' | 'CONTRACT' | null;
+  status: string;
+  createdAt: string;
+  account: {
+    publicId: string;
+    phone: string;
+    role: string | null;
+    status: string;
+    name: string | null;
+    city: string | null;
+    targetProfileReady: boolean;
+    blocked: boolean;
+  };
+};
+
+/**
+ * Switch-role queue. The user's reason is the payload: approving flips the
+ * account role server-side and creates the missing target profile from what the
+ * account already has. Blocked rows (a worker with no area) cannot be approved
+ * until the worker adds an area — the button says so instead of failing later.
+ */
+export function RoleChangesPage(): ReactElement {
+  const toast = useToast();
+  const [rows, setRows] = useState<RoleChangeRow[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      setRows(await api.get<RoleChangeRow[]>('/admin/role-changes'));
+      setError(null);
+    } catch (e) {
+      setError(errText(e, 'Failed to load role-change requests'));
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const decide = async (row: RoleChangeRow, decision: 'APPROVED' | 'REJECTED') => {
+    setBusy(row.publicId);
+    const note = (notes[row.publicId] ?? '').trim();
+    try {
+      await api.post(`/admin/role-changes/${row.publicId}/decide`, {
+        decision,
+        note: note.length > 0 ? note : undefined,
+      });
+      toast.success(
+        decision === 'APPROVED' ? 'Role switched' : 'Request rejected',
+        `${row.account.name ?? row.account.phone} · ${row.fromRole} → ${row.toRole}`,
+      );
+      setNotes((prev) => {
+        const next = { ...prev };
+        delete next[row.publicId];
+        return next;
+      });
+      await load();
+    } catch (e) {
+      setError(errText(e, 'Decision failed'));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  if (error && rows == null) return <ErrorState message={error} onRetry={() => void load()} />;
+  if (rows == null) return <LoadingState label="Loading switch-role requests…" />;
+
+  return (
+    <section>
+      {error ? <ErrorBanner error={error} /> : null}
+      <Toolbar onRefresh={() => void load()} hint={`${rows.length} pending`} />
+      {rows.length === 0 ? (
+        <Card>
+          <EmptyState
+            title="No switch-role requests"
+            hint="A request appears here the moment a worker or employer asks to switch."
+          />
+        </Card>
+      ) : (
+        <div style={{ display: 'grid', gap: 14 }}>
+          {rows.map((row) => (
+            <Card key={row.publicId}>
+              <div className="row-between">
+                <div>
+                  <strong>{row.account.name ?? 'Unnamed account'}</strong>{' '}
+                  <span className="muted">{row.account.phone}</span>
+                  <div className="muted">
+                    {row.fromRole} → {row.toRole}
+                    {row.workType ? ` · ${row.workType === 'DAILY' ? 'temporary / weekly' : 'contract basis'}` : ''} · requested{' '}
+                    {new Date(row.createdAt).toLocaleDateString('en-IN', {
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric',
+                    })}
+                  </div>
+                </div>
+                <div className="row-inline">
+                  <span className={`pill ${row.account.targetProfileReady ? 'ok' : ''}`}>
+                    {row.account.targetProfileReady ? 'Target profile exists' : 'Target profile will be created'}
+                  </span>
+                  {row.account.blocked ? <span className="pill error">Needs the worker&apos;s area first</span> : null}
+                </div>
+              </div>
+
+              <blockquote
+                style={{
+                  margin: '12px 0',
+                  padding: '10px 14px',
+                  borderLeft: '3px solid var(--line, #E9EDF3)',
+                  borderRadius: 6,
+                  background: 'var(--surface-alt, #F7F9FC)',
+                  fontSize: 14,
+                }}
+              >
+                “{row.reason}”
+              </blockquote>
+
+              <div className="row-inline">
+                <input
+                  className="grow"
+                  value={notes[row.publicId] ?? ''}
+                  onChange={(e) => setNotes((prev) => ({ ...prev, [row.publicId]: e.target.value }))}
+                  placeholder="Note back to the user (optional, audited)"
+                />
+                <Button
+                  variant="primary"
+                  disabled={busy === row.publicId || row.account.blocked}
+                  onClick={() => void decide(row, 'APPROVED')}
+                >
+                  {busy === row.publicId ? 'Working…' : `Approve → ${row.toRole}`}
+                </Button>
+                <Button
+                  disabled={busy === row.publicId}
+                  onClick={() => void decide(row, 'REJECTED')}
+                >
+                  Reject
+                </Button>
+              </div>
+            </Card>
+          ))}
+        </div>
       )}
     </section>
   );

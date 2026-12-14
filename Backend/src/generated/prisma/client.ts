@@ -47,6 +47,11 @@ export { Prisma }
  */
 export type Account = Prisma.AccountModel
 /**
+ * Model RoleChangeRequest
+ * 
+ */
+export type RoleChangeRequest = Prisma.RoleChangeRequestModel
+/**
  * Model WorkerProfile
  * 
  */
@@ -56,6 +61,13 @@ export type WorkerProfile = Prisma.WorkerProfileModel
  * 
  */
 export type EmployerProfile = Prisma.EmployerProfileModel
+/**
+ * Model EmployerVerification
+ * One row per (employer, check kind). Nothing here is auto-approved: an admin
+ * decides, exactly like the worker KYC queue. Publishing a job requires the
+ * KYC check (from kyc_submission) AND the MSME check to be VERIFIED.
+ */
+export type EmployerVerification = Prisma.EmployerVerificationModel
 /**
  * Model KycSubmission
  * 
@@ -199,6 +211,71 @@ export type PaymentWebhookEvent = Prisma.PaymentWebhookEventModel
  */
 export type PaymentRefund = Prisma.PaymentRefundModel
 /**
+ * Model PaymentRefundAttempt
+ * P0-2: durable record of every refund attempt (mirrors payout_attempt).
+ */
+export type PaymentRefundAttempt = Prisma.PaymentRefundAttemptModel
+/**
+ * Model PayoutJob
+ * P0-3: durable payout work queue — one row per payout, claimed with a
+ * conditional update so two workers can never execute the same payout.
+ */
+export type PayoutJob = Prisma.PayoutJobModel
+/**
+ * Model LedgerEvent
+ * One balanced accounting event. The totals are stored (and CHECKed) so an
+ * unbalanced group cannot exist in the database, not merely in application code.
+ */
+export type LedgerEvent = Prisma.LedgerEventModel
+/**
+ * Model LedgerEntry
+ * Append-only debit/credit line. UPDATE is blocked by a database trigger.
+ */
+export type LedgerEntry = Prisma.LedgerEntryModel
+/**
+ * Model LedgerIntegrityRun
+ * Result of one integrity sweep.
+ */
+export type LedgerIntegrityRun = Prisma.LedgerIntegrityRunModel
+/**
+ * Model OpsRunLock
+ * Phase 3: single-flight lock for operational jobs (no scheduler in-process).
+ */
+export type OpsRunLock = Prisma.OpsRunLockModel
+/**
+ * Model OpsAlert
+ * Phase 3: operator alerts with dedupe + recovery, so a broken ledger pages once.
+ */
+export type OpsAlert = Prisma.OpsAlertModel
+/**
+ * Model FinancialAdjustment
+ * Phase 3: explicit adjustment workflow. Never a free-form ledger editor — the
+ * type fixes the debit/credit pair, and material amounts need a second admin.
+ */
+export type FinancialAdjustment = Prisma.FinancialAdjustmentModel
+/**
+ * Model FinancialPeriod
+ * Phase 3: monthly close. Closing snapshots the period so later postings cannot
+ * silently change an already-reported month.
+ */
+export type FinancialPeriod = Prisma.FinancialPeriodModel
+/**
+ * Model ProviderSettlement
+ * One imported provider settlement statement.
+ */
+export type ProviderSettlement = Prisma.ProviderSettlementModel
+/**
+ * Model ProviderSettlementItem
+ * One provider transaction line inside a settlement, with its match result.
+ */
+export type ProviderSettlementItem = Prisma.ProviderSettlementItemModel
+/**
+ * Model PayoutDayTotal
+ * P0-4: per-day payout total, incremented under a row lock so concurrent
+ * payouts cannot overshoot the daily cap.
+ */
+export type PayoutDayTotal = Prisma.PayoutDayTotalModel
+/**
  * Model Rating
  * 
  */
@@ -268,3 +345,20 @@ export type IdempotencyKey = Prisma.IdempotencyKeyModel
  * 
  */
 export type MatchLog = Prisma.MatchLogModel
+/**
+ * Model ReferralReward
+ * Referral program v1. SIGNUP is created PENDING at claim time and only turns
+ * EARNED when the invited worker completes a first approved shift (this kills
+ * fake-account farming); FIRST_GIG is created EARNED at that same moment. The
+ * monthly cap is enforced in code at grant time, never by the DB.
+ */
+export type ReferralReward = Prisma.ReferralRewardModel
+/**
+ * Model JobManager
+ * A venue supervisor, scoped to the jobs they were invited to. They can open
+ * the roster and approve the day's attendance (which is what releases the pay)
+ * for those jobs only — no posting jobs, no other employer's data.
+ * Linked by phone at invite time; the account is attached at first OTP login,
+ * which is also where the `manager` role is granted.
+ */
+export type JobManager = Prisma.JobManagerModel

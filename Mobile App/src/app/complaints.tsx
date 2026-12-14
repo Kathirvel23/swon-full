@@ -1,5 +1,4 @@
 'use no memo'; // React Compiler is incompatible with react-hook-form v7 Controller (drops keystrokes in controlled inputs) — opt this file out.
-import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -15,8 +14,10 @@ import {
 } from '@/api/complaints';
 import { Timeline } from '@/components/feedback';
 import { AttentionBanner } from '@/components/marketplace';
+import { EmptyState } from '@/components/patterns';
 import { Button, Screen } from '@/components/screen';
-import { Colors, Elevation, Fonts, Radius, Spacing, statusColors, TypeScale } from '@/constants/theme';
+import { StatusChip } from '@/components/ui';
+import { Colors, Elevation, Fonts, Radius, Spacing, TypeScale } from '@/constants/theme';
 import { activeMessages as en, useT } from '@/i18n';
 import { showAlert } from '@/lib/alert';
 import { useSession } from '@/store/session';
@@ -28,21 +29,6 @@ import { useSession } from '@/store/session';
  * V3: soft case cards, the shared status colour map, and the Timeline
  * component for the event rail.
  */
-
-/** Status pill built from the shared theme colour map + the i18n labels. */
-function StatusPill({ status, label }: { status: string; label: string }) {
-  useT();
-  const { fg, bg } = statusColors(status);
-  return (
-    <View
-      accessibilityRole="text"
-      accessibilityLabel={`Status ${label}`}
-      style={[styles.pill, { backgroundColor: bg, borderColor: fg }]}
-    >
-      <Text style={[styles.pillText, { color: fg }]}>{label}</Text>
-    </View>
-  );
-}
 
 /** Local type pill — keeps each type's testID on the pressable itself. */
 function TypeChip({
@@ -205,25 +191,24 @@ export default function ComplaintsScreen() {
 
       <Button label={en.complaints.new} variant="primary" size="lg" onPress={() => setComposing(true)} />
 
-      {rows.length === 0 && !list.isLoading ? (
-        <View style={styles.empty}>
-          <View style={styles.emptyIcon}>
-            <Ionicons name="help-buoy-outline" size={30} color={Colors.light.primary} />
-          </View>
-          <Text style={styles.emptyText}>{en.complaints.listEmpty}</Text>
-        </View>
+      {rows.length === 0 && !list.isLoading && !list.isError ? (
+        <EmptyState
+          icon="help-buoy-outline"
+          title={en.complaints.title}
+          message={en.complaints.listEmpty}
+        />
       ) : null}
 
       {rows.map((c: Complaint) => (
         <View key={c.publicId} style={styles.card}>
           <View style={styles.caseHead}>
             <Text style={styles.cardTitle}>{en.complaints.typeLabels[c.type] ?? c.type}</Text>
-            <StatusPill status={c.status} label={en.complaints.statusLabels[c.status] ?? c.status} />
+            <StatusChip status={c.status} label={en.complaints.statusLabels[c.status] ?? c.status} />
           </View>
           <Text style={styles.hint}>
             {new Date(c.createdAt).toLocaleDateString('en-IN')}
           </Text>
-          <Text style={styles.caseBody}>{c.narrative.slice(0, 160)}</Text>
+          <Text numberOfLines={4} style={styles.caseBody}>{c.narrative.slice(0, 160)}</Text>
 
           {timeline(c)}
 
@@ -262,8 +247,8 @@ export default function ComplaintsScreen() {
         </View>
       ))}
 
-      <Button label={en.common.retry} onPress={() => void list.refetch()} />
-      <Button label={en.common.back} onPress={goHome} />
+      <Button label={en.common.retry} variant="outline" onPress={() => void list.refetch()} />
+      <Button label={en.common.back} variant="ghost" onPress={goHome} />
     </Screen>
   );
 }
@@ -273,45 +258,36 @@ const styles = StyleSheet.create({
   card: {
     gap: Spacing.mid,
     backgroundColor: Colors.light.card,
-    borderColor: Colors.light.line,
-    borderWidth: 1,
+    borderColor: Colors.light.border,
+    borderWidth: StyleSheet.hairlineWidth,
     borderRadius: Radius.lg,
     padding: Spacing.three,
     ...Elevation.card,
   },
   caseHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
-  cardTitle: { ...TypeScale.titleSm, fontFamily: Fonts.bodyBold, color: Colors.light.text, flexShrink: 1 },
-  caseBody: { ...TypeScale.body, color: Colors.light.text },
-  hint: { ...TypeScale.caption, color: Colors.light.textMuted },
+  cardTitle: { ...TypeScale.cardTitle, fontFamily: Fonts.bodyBold, color: Colors.light.text, flexShrink: 1 },
+  caseBody: { ...TypeScale.bodySm, lineHeight: 21, color: Colors.light.text },
+  hint: { ...TypeScale.caption, fontFamily: Fonts.bodyMedium, color: Colors.light.textMuted },
   resolution: { ...TypeScale.bodySm, fontFamily: Fonts.bodyBold, color: Colors.light.success },
 
-  pill: {
-    alignSelf: 'flex-start',
-    borderWidth: 1,
-    borderRadius: Radius.pill,
-    paddingVertical: Spacing.half,
-    paddingHorizontal: Spacing.two,
-  },
-  pillText: { ...TypeScale.caption, fontFamily: Fonts.bodyBold, letterSpacing: 0.4 },
-
-  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.one },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.one + 2 },
   tag: {
     borderWidth: 1,
-    borderColor: Colors.light.border,
+    borderColor: Colors.light.borderStrong,
     borderRadius: Radius.pill,
-    paddingVertical: Spacing.one,
+    paddingVertical: Spacing.one + 1,
     paddingHorizontal: Spacing.mid,
-    minHeight: 36,
+    minHeight: 40,
     justifyContent: 'center',
     backgroundColor: Colors.light.card,
   },
   tagOn: { backgroundColor: Colors.light.primary, borderColor: Colors.light.primary },
-  tagText: { ...TypeScale.caption, fontFamily: Fonts.bodySemi, color: Colors.light.text },
-  tagTextOn: { color: Colors.light.onPrimary },
+  tagText: { ...TypeScale.label, fontFamily: Fonts.bodySemi, color: Colors.light.text },
+  tagTextOn: { color: Colors.light.onPrimary, fontFamily: Fonts.bodyBold },
 
   textarea: {
     borderWidth: 1,
-    borderColor: Colors.light.border,
+    borderColor: Colors.light.borderStrong,
     borderRadius: Radius.md,
     padding: Spacing.mid,
     minHeight: 120,
@@ -322,7 +298,7 @@ const styles = StyleSheet.create({
   },
   reply: {
     borderWidth: 1,
-    borderColor: Colors.light.border,
+    borderColor: Colors.light.borderStrong,
     borderRadius: Radius.md,
     padding: Spacing.mid,
     minHeight: 72,
@@ -331,27 +307,6 @@ const styles = StyleSheet.create({
     color: Colors.light.text,
     backgroundColor: Colors.light.card,
   },
-
-  empty: {
-    alignItems: 'center',
-    gap: Spacing.mid,
-    backgroundColor: Colors.light.card,
-    borderColor: Colors.light.line,
-    borderWidth: 1,
-    borderRadius: Radius.lg,
-    paddingVertical: Spacing.five,
-    paddingHorizontal: Spacing.three,
-    ...Elevation.card,
-  },
-  emptyIcon: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: Colors.light.tint,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  emptyText: { ...TypeScale.body, color: Colors.light.textMuted, textAlign: 'center' },
 
   error: { ...TypeScale.bodySm, color: Colors.light.danger },
 });

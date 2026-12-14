@@ -10,7 +10,7 @@ import { api, errorMessage } from '@/api/client';
 import { matchingApi, type LaunchWave } from '@/api/matching';
 import { ProgressRing } from '@/components/marketplace';
 import { Button } from '@/components/screen';
-import { Colors, Fonts, Gradients, Radius, Spacing, TypeScale } from '@/constants/theme';
+import { Border, Colors, Elevation, Fonts, Gradients, Radius, Spacing, TypeScale } from '@/constants/theme';
 import { activeMessages as en, useT } from '@/i18n';
 import { showAlert } from '@/lib/alert';
 
@@ -42,14 +42,12 @@ const bandRank = (band: string): number => {
   return i < 0 ? BAND_ORDER.length : i;
 };
 
-/** Prototype FlashMatch copy (no i18n key yet — same rule as offers.tsx). */
-
 function mmss(totalMs: number): string {
   const s = Math.max(0, Math.floor(totalMs / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
-/** Dark-stage field — white box (prototype input) + on-brand label. */
+/** Field on the navy stage — white box with a strong control edge. */
 function Field({
   label,
   value,
@@ -94,7 +92,9 @@ function CountRow({ label, value }: { label: string; value: number }) {
   useT();
   return (
     <View style={s.availRow}>
-      <Text style={s.availLabel}>{label}</Text>
+      <Text numberOfLines={1} style={s.availLabel}>
+        {label}
+      </Text>
       <Text accessibilityLabel={`${label}: ${value}`} style={s.availValue}>
         {value}
       </Text>
@@ -103,14 +103,18 @@ function CountRow({ label, value }: { label: string; value: number }) {
 }
 
 /**
- * Employer FlashMatch stage (prototype #w-offer, host side): the deep
- * g-deep gradient, yellow FLASHMATCH kicker, seats figure, countdown ring on
- * the wave's real `respondBy`, then the launch form.
+ * Employer FlashMatch stage (prototype #w-offer, host side): the deep navy
+ * field, the FLASHMATCH kicker, seats figure, countdown ring on the wave's real
+ * `respondBy`, then the launch form.
  * Offer logic is untouched — same job query, same seat default, same
  * `POST /quick-match` mutation with its Idempotency-Key (§8), the same
  * launch/launchNone/error alerts, and the same back navigation. The server
  * still owns the offer window (QUICKMATCH_EXPIRED); accept/decline lives on
  * the worker side (GET /quick-match + /respond) and is not exposed here.
+ *
+ * Presentation pass (Navy + Mint): navy stage with solid white cards, mint
+ * used as fill/highlight only, 16 px padding and one consistent block rhythm.
+ * No handler, payload, radius clamp or count changed.
  */
 export default function QuickMatchLaunchScreen() {
   const { t } = useT();
@@ -195,7 +199,7 @@ export default function QuickMatchLaunchScreen() {
       <SafeAreaView edges={['top']} style={s.head}>
         <View style={s.headRow}>
           <View style={s.kicker}>
-            <Ionicons name="flash" size={18} color={Colors.light.yellow} />
+            <Ionicons name="flash" size={18} color={Colors.light.accent} />
             <Text style={s.kickerText}>{en.quickmatch.title.toUpperCase()}</Text>
           </View>
           <Pressable
@@ -210,24 +214,30 @@ export default function QuickMatchLaunchScreen() {
         <Text numberOfLines={2} style={s.stageTitle}>
           {job.data?.title ?? en.quickmatch.title}
         </Text>
-        <Text style={s.stageSub}>{en.quickmatch.launchForm}</Text>
+        <Text numberOfLines={2} style={s.stageSub}>
+          {en.quickmatch.launchForm}
+        </Text>
       </SafeAreaView>
 
       <ScrollView contentContainerStyle={s.scroll}>
-        {job.isError ? <Text style={s.error}>{errorMessage(job.error)}</Text> : null}
+        {job.isError ? (
+          <View style={s.errorBox}>
+            <Text style={s.error}>{errorMessage(job.error)}</Text>
+          </View>
+        ) : null}
 
         <View style={s.flashCard}>
           <View style={s.seatsRow}>
-            <View>
+            <View style={s.seatsBlock}>
               <Text accessibilityLabel={`${seats} seats open`} style={s.seatsValue}>
                 {seats}
               </Text>
               <Text style={s.seatsUnit}>seats open</Text>
             </View>
             <View style={s.seatsMetaBlock}>
-              <Text style={s.cardMeta}>{en.apps.seats(filled, required)}</Text>
+              <Text numberOfLines={1} style={s.cardMeta}>{en.apps.seats(filled, required)}</Text>
               {job.data ? (
-                <Text style={s.cardMeta}>{`${job.data.startsOn} → ${job.data.endsOn}`}</Text>
+                <Text numberOfLines={1} style={s.cardMeta}>{`${job.data.startsOn} → ${job.data.endsOn}`}</Text>
               ) : null}
             </View>
           </View>
@@ -240,7 +250,7 @@ export default function QuickMatchLaunchScreen() {
             </Text>
             <Text style={s.ringCap}>{t.quickmatch.ringCaption}</Text>
             <View style={s.ring}>
-              <ProgressRing percent={ringPercent} size={92} stroke={7} color={Colors.light.orange}>
+              <ProgressRing percent={ringPercent} size={92} stroke={7} color={Colors.light.accent}>
                 <Text style={s.ringTime}>{mmss(remainingMs)}</Text>
               </ProgressRing>
             </View>
@@ -264,35 +274,37 @@ export default function QuickMatchLaunchScreen() {
           </View>
         ) : null}
 
-        <Field
-          label={en.quickmatch.headcount}
-          testID="headcount"
-          value={headcount || String(seats)}
-          onChangeText={setHeadcount}
-          keyboardType="numeric"
-        />
-        <Field
-          label={en.quickmatch.radius}
-          testID="radius"
-          value={radius}
-          onChangeText={setRadius}
-          keyboardType="numeric"
-        />
-        <Field
-          label={en.quickmatch.snapshot}
-          testID="snapshot"
-          value={snapshot}
-          onChangeText={setSnapshot}
-          placeholder={en.quickmatch.snapshotPlaceholder}
-          maxLength={255}
-          multiline
-        />
+        <View style={s.form}>
+          <Field
+            label={en.quickmatch.headcount}
+            testID="headcount"
+            value={headcount || String(seats)}
+            onChangeText={setHeadcount}
+            keyboardType="numeric"
+          />
+          <Field
+            label={en.quickmatch.radius}
+            testID="radius"
+            value={radius}
+            onChangeText={setRadius}
+            keyboardType="numeric"
+          />
+          <Field
+            label={en.quickmatch.snapshot}
+            testID="snapshot"
+            value={snapshot}
+            onChangeText={setSnapshot}
+            placeholder={en.quickmatch.snapshotPlaceholder}
+            maxLength={255}
+            multiline
+          />
+        </View>
 
         {/* PRE-launch availability preview — real aggregates only, re-queried
             whenever the radius field changes (§13/§17, owner-only endpoint) */}
         <View style={s.availCard}>
           <View style={s.availHead}>
-            <Text style={s.availTitle}>{t.quickmatch.availTitle}</Text>
+            <Text numberOfLines={1} style={s.availTitle}>{t.quickmatch.availTitle}</Text>
             <View style={s.livePill}>
               <Text style={s.livePillText}>{t.quickmatch.liveCounts}</Text>
             </View>
@@ -326,7 +338,7 @@ export default function QuickMatchLaunchScreen() {
 
         <Button
           label={en.quickmatch.launch}
-          variant="warm"
+          variant="secondary"
           size="lg"
           onPress={() => launch.mutate()}
           disabled={launch.isPending || !job.data}
@@ -355,7 +367,7 @@ const s = StyleSheet.create({
   head: {
     paddingHorizontal: Spacing.three,
     paddingTop: Spacing.two,
-    paddingBottom: Spacing.mid,
+    paddingBottom: Spacing.three,
     gap: Spacing.one,
   },
   headRow: {
@@ -367,192 +379,96 @@ const s = StyleSheet.create({
   kicker: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.one,
+    gap: Spacing.one + 2,
+    flexShrink: 1,
   },
   kickerText: {
     fontFamily: Fonts.display,
-    fontSize: 20,
+    fontSize: 19,
+    lineHeight: 24,
     letterSpacing: 1.2,
-    color: Colors.light.yellow,
+    color: Colors.light.accent,
   },
   stageTitle: {
     fontFamily: Fonts.display,
-    fontSize: 26,
+    fontSize: 25,
     lineHeight: 30,
+    letterSpacing: -0.4,
     color: Colors.light.onPrimary,
   },
   stageSub: {
     ...TypeScale.bodySm,
-    fontFamily: Fonts.bodyBold,
-    color: Colors.light.orange,
+    fontFamily: Fonts.bodySemi,
+    color: Colors.light.onPrimarySoft,
   },
   scroll: {
     paddingHorizontal: Spacing.three,
     paddingBottom: Spacing.six,
-    gap: Spacing.mid,
+    gap: Spacing.three,
+  },
+  errorBox: {
+    backgroundColor: Colors.light.dangerSoft,
+    borderRadius: Radius.md,
+    paddingHorizontal: Spacing.mid,
+    paddingVertical: Spacing.two,
   },
   error: {
     ...TypeScale.bodySm,
-    color: Colors.light.yellow,
+    color: Colors.light.danger,
   },
+
+  // --- seats card (white) ---
   flashCard: {
-    backgroundColor: Colors.light.onBrandSurface,
-    borderWidth: 1.5,
-    borderColor: Colors.light.onBrandBorder,
+    backgroundColor: Colors.light.card,
+    borderWidth: 1,
+    borderColor: Colors.light.border,
     borderRadius: Radius.lg,
     padding: Spacing.three,
+    ...Elevation.card,
   },
   seatsRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: Spacing.two,
+    gap: Spacing.three,
+  },
+  seatsBlock: {
+    gap: 0,
   },
   seatsValue: {
     fontFamily: Fonts.display,
     fontSize: 34,
     lineHeight: 38,
-    color: Colors.light.yellow,
+    letterSpacing: -0.6,
+    color: Colors.light.primary,
+    fontVariant: ['tabular-nums'],
   },
   seatsUnit: {
     ...TypeScale.caption,
+    fontSize: 11,
     fontFamily: Fonts.bodyExtra,
     letterSpacing: 0.6,
     textTransform: 'uppercase',
-    color: Colors.light.onPrimarySoft,
+    color: Colors.light.textMuted,
   },
   seatsMetaBlock: {
     flex: 1,
+    minWidth: 0,
     alignItems: 'flex-end',
     gap: 2,
   },
   cardMeta: {
     ...TypeScale.caption,
-    color: Colors.light.onPrimarySoft,
-    textAlign: 'right',
-  },
-  // --- pre-launch availability preview (§13/§17) ---
-  availCard: {
-    gap: Spacing.two,
-    backgroundColor: Colors.light.onBrandSurface,
-    borderWidth: 1.5,
-    borderColor: Colors.light.onBrandBorder,
-    borderRadius: Radius.lg,
-    padding: Spacing.three,
-  },
-  availHead: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    flexWrap: 'wrap',
-    gap: Spacing.two,
-  },
-  availTitle: {
-    fontFamily: Fonts.display,
-    fontSize: 16,
-    lineHeight: 20,
-    color: Colors.light.onPrimary,
-  },
-  livePill: {
-    alignSelf: 'flex-start',
-    backgroundColor: Colors.light.onBrandSurface,
-    borderWidth: 1,
-    borderColor: Colors.light.onBrandBorder,
-    borderRadius: Radius.pill,
-    paddingVertical: 3,
-    paddingHorizontal: 9,
-  },
-  livePillText: {
-    ...TypeScale.caption,
-    fontFamily: Fonts.bodyExtra,
-    letterSpacing: 0.4,
-    color: Colors.light.yellow,
-  },
-  availRadius: {
-    ...TypeScale.caption,
-    fontFamily: Fonts.bodySemi,
-    color: Colors.light.onPrimarySoft,
-  },
-  availRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: Spacing.two,
-    paddingVertical: 3,
-  },
-  availLabel: {
-    ...TypeScale.bodySm,
-    color: Colors.light.onPrimarySoft,
-  },
-  availValue: {
-    fontFamily: Fonts.display,
-    fontSize: 17,
-    lineHeight: 20,
-    color: Colors.light.yellow,
-    fontVariant: ['tabular-nums'],
-  },
-  availBandHead: {
-    ...TypeScale.caption,
-    fontFamily: Fonts.bodyExtra,
-    letterSpacing: 0.4,
-    textTransform: 'uppercase',
-    color: Colors.light.onPrimarySoft,
-    marginTop: Spacing.half,
-  },
-  bandRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-  },
-  bandChip: {
-    backgroundColor: Colors.light.onBrandSurface,
-    borderWidth: 1,
-    borderColor: Colors.light.onBrandBorder,
-    borderRadius: Radius.pill,
-    paddingVertical: 4,
-    paddingHorizontal: 10,
-  },
-  bandChipText: {
-    fontSize: 11.5,
-    lineHeight: 15,
-    fontFamily: Fonts.bodyExtra,
-    color: Colors.light.onPrimary,
-  },
-  availEmpty: {
-    ...TypeScale.bodySm,
-    fontFamily: Fonts.bodySemi,
-    color: Colors.light.onPrimarySoft,
-  },
-
-  // --- post-launch zero-created state (§17) ---
-  noneBox: {
-    gap: Spacing.half,
-    backgroundColor: Colors.light.warningSoft,
-    borderWidth: 1,
-    borderColor: Colors.light.amber,
-    borderRadius: Radius.md,
-    padding: Spacing.mid,
-  },
-  noneHead: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.one,
-  },
-  noneTitle: {
-    ...TypeScale.bodySm,
-    fontFamily: Fonts.bodyExtra,
-    color: Colors.light.warning,
-  },
-  noneHint: {
-    ...TypeScale.caption,
     fontFamily: Fonts.bodySemi,
     color: Colors.light.textMuted,
+    textAlign: 'right',
   },
 
+  // --- wave countdown (on navy) ---
   ringBlock: {
     alignItems: 'center',
-    gap: Spacing.two,
-    marginTop: Spacing.half,
+    gap: Spacing.one,
+    paddingVertical: Spacing.two,
   },
   ringCap: {
     ...TypeScale.caption,
@@ -562,15 +478,16 @@ const s = StyleSheet.create({
     color: Colors.light.onPrimarySoft,
   },
   waveLine: {
-    ...TypeScale.caption,
+    ...TypeScale.bodySm,
     fontFamily: Fonts.bodyBold,
-    letterSpacing: 0.4,
+    letterSpacing: 0.2,
     textAlign: 'center',
-    color: Colors.light.yellow,
+    color: Colors.light.accent,
   },
   ring: {
     alignItems: 'center',
     justifyContent: 'center',
+    marginVertical: Spacing.one,
   },
   ringTime: {
     fontFamily: Fonts.display,
@@ -581,14 +498,45 @@ const s = StyleSheet.create({
   },
   ringLabel: {
     ...TypeScale.caption,
-    fontFamily: Fonts.bodyBold,
+    fontFamily: Fonts.bodySemi,
     color: Colors.light.onPrimarySoft,
   },
-  field: {
+
+  // --- zero-created state ---
+  noneBox: {
     gap: Spacing.half,
+    backgroundColor: Colors.light.warningSoft,
+    borderWidth: 1,
+    borderColor: Colors.light.warningSoft,
+    borderRadius: Radius.md,
+    padding: Spacing.mid,
+  },
+  noneHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one + 2,
+  },
+  noneTitle: {
+    ...TypeScale.bodySm,
+    fontFamily: Fonts.bodyBold,
+    color: Colors.light.warningInk,
+    flexShrink: 1,
+  },
+  noneHint: {
+    ...TypeScale.caption,
+    fontFamily: Fonts.bodySemi,
+    color: Colors.light.textMuted,
+  },
+
+  // --- form ---
+  form: {
+    gap: Spacing.three,
+  },
+  field: {
+    gap: Spacing.one + 2,
   },
   fieldLabel: {
-    ...TypeScale.bodySm,
+    ...TypeScale.label,
     fontFamily: Fonts.bodySemi,
     color: Colors.light.onPrimary,
   },
@@ -596,22 +544,116 @@ const s = StyleSheet.create({
     ...TypeScale.body,
     color: Colors.light.text,
     backgroundColor: Colors.light.card,
-    borderWidth: 1,
-    borderColor: Colors.light.border,
+    borderWidth: Border.control,
+    borderColor: Colors.light.borderStrong,
     borderRadius: Radius.md,
-    paddingHorizontal: Spacing.two,
-    paddingVertical: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.mid,
     minHeight: 48,
   },
   fieldBoxMultiline: {
-    minHeight: 90,
+    minHeight: 92,
+    paddingTop: Spacing.mid,
     textAlignVertical: 'top',
   },
+
+  // --- availability card (white) ---
+  availCard: {
+    gap: Spacing.two,
+    backgroundColor: Colors.light.card,
+    borderWidth: 1,
+    borderColor: Colors.light.border,
+    borderRadius: Radius.lg,
+    padding: Spacing.three,
+    ...Elevation.card,
+  },
+  availHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.two,
+  },
+  availTitle: {
+    flexShrink: 1,
+    fontFamily: Fonts.bodyBold,
+    fontSize: 16,
+    lineHeight: 21,
+    color: Colors.light.primary,
+  },
+  livePill: {
+    alignSelf: 'flex-start',
+    backgroundColor: Colors.light.accentTint,
+    borderRadius: Radius.pill,
+    paddingVertical: 3,
+    paddingHorizontal: Spacing.two,
+  },
+  livePillText: {
+    ...TypeScale.caption,
+    fontSize: 11,
+    fontFamily: Fonts.bodyExtra,
+    letterSpacing: 0.4,
+    color: Colors.light.accentInk,
+  },
+  availRadius: {
+    ...TypeScale.caption,
+    fontFamily: Fonts.bodySemi,
+    color: Colors.light.textMuted,
+  },
+  availRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.two,
+    paddingVertical: Spacing.one,
+  },
+  availLabel: {
+    ...TypeScale.bodySm,
+    color: Colors.light.textMuted,
+    flexShrink: 1,
+  },
+  availValue: {
+    fontFamily: Fonts.displaySemi,
+    fontSize: 18,
+    lineHeight: 22,
+    color: Colors.light.primary,
+    fontVariant: ['tabular-nums'],
+  },
+  availBandHead: {
+    ...TypeScale.caption,
+    fontSize: 11,
+    fontFamily: Fonts.bodyExtra,
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+    color: Colors.light.textMuted,
+    marginTop: Spacing.one,
+  },
+  bandRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.one + 2,
+  },
+  bandChip: {
+    backgroundColor: Colors.light.neutralSoft,
+    borderRadius: Radius.pill,
+    paddingVertical: 4,
+    paddingHorizontal: Spacing.two + 2,
+  },
+  bandChipText: {
+    fontSize: 12,
+    lineHeight: 16,
+    fontFamily: Fonts.bodyBold,
+    color: Colors.light.text,
+  },
+  availEmpty: {
+    ...TypeScale.bodySm,
+    fontFamily: Fonts.bodySemi,
+    color: Colors.light.textMuted,
+  },
+
   footer: {
     ...TypeScale.caption,
     fontFamily: Fonts.bodySemi,
     textAlign: 'center',
     color: Colors.light.onPrimarySoft,
-    marginTop: Spacing.one,
   },
 });

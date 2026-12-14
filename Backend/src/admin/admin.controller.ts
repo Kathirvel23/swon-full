@@ -1,6 +1,8 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query, Req } from '@nestjs/common';
 
 import { Roles, authOf, type AuthenticatedRequest } from '../common/guards.js';
+import { ZodBody } from '../common/zod.js';
+import { roleChangeDecisionSchema, type RoleChangeDecisionInput } from '@workbridge/contracts';
 import { AdminService, type SanctionInput } from './admin.service.js';
 
 /**
@@ -39,6 +41,56 @@ export class AdminController {
   @Roles('admin')
   async accounts(@Query('query') query?: string, @Query('status') status?: string, @Query('role') role?: string) {
     return { data: await this.admin.searchAccounts(query, status, role) };
+  }
+
+  /** Must stay above `accounts/:publicId` or the param route would swallow it. */
+  @Get('accounts/export')
+  @Roles('admin')
+  async exportAccounts(@Query('query') query?: string, @Query('status') status?: string, @Query('role') role?: string) {
+    return { data: await this.admin.exportAccountsCsv(query, status, role) };
+  }
+
+  @Post('accounts/bulk-delete')
+  @HttpCode(200)
+  @Roles('admin')
+  async bulkDelete(@Req() req: AuthenticatedRequest, @Body() body: { publicIds?: unknown }) {
+    return { data: await this.admin.bulkDeleteAccounts(this.caller(req), body?.publicIds) };
+  }
+
+  @Get('analytics/overview')
+  @Roles('admin')
+  async analytics(@Query('days') days?: string) {
+    return { data: await this.admin.analyticsOverview(days) };
+  }
+
+  @Get('trust/signals')
+  @Roles('admin')
+  async trustSignals() {
+    return { data: await this.admin.trustSignals() };
+  }
+
+  @Post('trust/dismiss')
+  @HttpCode(200)
+  @Roles('admin')
+  async dismissSignal(
+    @Req() req: AuthenticatedRequest,
+    @Body() body: { kind?: string; publicId?: string; note?: string },
+  ) {
+    return { data: await this.admin.dismissSignal(this.caller(req), { kind: body?.kind ?? '', publicId: body?.publicId ?? '', note: body?.note }) };
+  }
+
+  @Post('notifications/broadcast/preview')
+  @HttpCode(200)
+  @Roles('admin')
+  async broadcastPreview(@Body() body: { audience?: string; city?: string; role?: string }) {
+    return { data: await this.admin.broadcastPreview(body ?? {}) };
+  }
+
+  @Post('notifications/broadcast')
+  @HttpCode(200)
+  @Roles('admin')
+  async broadcast(@Req() req: AuthenticatedRequest, @Body() body: Record<string, unknown>) {
+    return { data: await this.admin.broadcast(this.caller(req), (body ?? {}) as never) };
   }
 
   @Get('accounts/:publicId')
@@ -184,6 +236,51 @@ export class AdminController {
     return { data: await this.admin.forceFailPayout(this.caller(req), publicId, body.reason ?? '') };
   }
 
+  @Post('payments/payouts/:publicId/reverse')
+  @HttpCode(200)
+  @Roles('admin')
+  async reversePayout(
+    @Req() req: AuthenticatedRequest,
+    @Param('publicId') publicId: string,
+    @Body() body: { reason?: string },
+  ) {
+    return { data: await this.admin.reversePayout(this.caller(req), publicId, body.reason ?? '') };
+  }
+
+  // ---- P0-3 / P0-4: queue visibility and the stop-only payout switch --------
+
+  @Get('payments/payout-jobs')
+  @Roles('admin')
+  async payoutJobs(@Query('status') status?: string, @Query('limit') limit?: string) {
+    return this.admin.payoutJobs(status, Number(limit) || undefined);
+  }
+
+  /** Emergency stop. Admin can pause payouts; resuming returns to the env gate. */
+  @Post('payments/payouts/pause')
+  @HttpCode(200)
+  @Roles('admin')
+  async pausePayouts(@Req() req: AuthenticatedRequest, @Body() body: { paused?: boolean; reason?: string }) {
+    return {
+      data: await this.admin.setPayoutPause(this.caller(req), body.paused === true, body.reason ?? ''),
+    };
+  }
+
+  /** Resolve an ambiguous provider outcome before any retry is allowed. */
+  @Post('payments/payouts/:publicId/reconcile')
+  @HttpCode(200)
+  @Roles('admin')
+  async reconcilePayout(@Req() req: AuthenticatedRequest, @Param('publicId') publicId: string) {
+    return { data: await this.admin.reconcilePayout(this.caller(req), publicId) };
+  }
+
+  /** P0-2: resolve an ambiguous refund; never issues a second refund. */
+  @Post('payments/orders/:publicId/refund/reconcile')
+  @HttpCode(200)
+  @Roles('admin')
+  async reconcileRefund(@Req() req: AuthenticatedRequest, @Param('publicId') publicId: string) {
+    return { data: await this.admin.reconcileRefundOrder(this.caller(req), publicId) };
+  }
+
   @Put('config/:key')
   @Roles('admin')
   async configSet(
@@ -192,5 +289,26 @@ export class AdminController {
     @Body() body: { value?: unknown },
   ) {
     return { data: await this.admin.configSet(this.caller(req), key, body.value) };
+  }
+
+  // -------------------------------------------- switch role (conversion)
+
+  /** Pending switch-role requests — the "why" is the payload to judge. */
+  @Get('role-changes')
+  @Roles('admin')
+  async roleChanges() {
+    return { data: await this.admin.roleChangeQueue() };
+  }
+
+  /** Approve (flips account.role) or reject, with an optional note. */
+  @Post('role-changes/:publicId/decide')
+  @HttpCode(200)
+  @Roles('admin')
+  async decideRoleChange(
+    @Req() req: AuthenticatedRequest,
+    @Param('publicId') publicId: string,
+    @ZodBody(roleChangeDecisionSchema) body: RoleChangeDecisionInput,
+  ) {
+    return { data: await this.admin.decideRoleChange(this.caller(req), publicId, body) };
   }
 }

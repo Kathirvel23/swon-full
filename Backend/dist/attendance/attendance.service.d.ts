@@ -2,18 +2,25 @@ import { OnModuleInit } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { DispatcherService } from '../notifications/dispatcher.service.js';
 import { PaymentsService } from '../payments/payments.service.js';
+import { ReferralsService } from '../referrals/referrals.service.js';
+import { BackfillService } from '../backfill/backfill.service.js';
 import type { AttendanceCheck, AttendanceTokenDto, CorrectAttendance } from '@workbridge/contracts';
 export declare class AttendanceService implements OnModuleInit {
     private readonly prisma;
     private readonly dispatcher;
     private readonly payments;
+    private readonly referrals;
+    private readonly backfill;
     private timer?;
-    constructor(prisma: PrismaService, dispatcher: DispatcherService, payments: PaymentsService);
+    constructor(prisma: PrismaService, dispatcher: DispatcherService, payments: PaymentsService, referrals: ReferralsService, backfill: BackfillService);
+    private readonly log;
     onModuleInit(): void;
     private sign;
     private verify;
     private tokenDto;
     private jobOwned;
+    private managedJobIds;
+    private jobForViewer;
     private windowOf;
     private recordFor;
     private dto;
@@ -40,6 +47,8 @@ export declare class AttendanceService implements OnModuleInit {
             checkOutAt: string | null;
             checkSource: "SCAN" | "EMPLOYER" | "CORRECTED" | null;
             durationMinutes: number | null;
+            hasProof: boolean;
+            proofCapturedAt: string | null;
             worker: {
                 publicId: string;
                 fullName: string;
@@ -64,6 +73,8 @@ export declare class AttendanceService implements OnModuleInit {
         checkOutAt: string | null;
         checkSource: "SCAN" | "EMPLOYER" | "CORRECTED" | null;
         durationMinutes: number | null;
+        hasProof: boolean;
+        proofCapturedAt: string | null;
         worker: {
             publicId: string;
             fullName: string;
@@ -94,6 +105,42 @@ export declare class AttendanceService implements OnModuleInit {
             earningStatus: string;
         }[];
     }>;
+    saveProof(accountId: bigint, recordId: string, file: {
+        mimetype: string;
+        size: number;
+        buffer: Buffer;
+    }, lat?: number, lng?: number): Promise<{
+        publicId: string;
+        status: string;
+        workDate: string;
+        checkInAt: string | null;
+        checkOutAt: string | null;
+        checkSource: "SCAN" | "EMPLOYER" | "CORRECTED" | null;
+        durationMinutes: number | null;
+        hasProof: boolean;
+        proofCapturedAt: string | null;
+        worker: {
+            publicId: string;
+            fullName: string;
+            photoUrl: null;
+        };
+        jobPublicId: string;
+        correctionReason: string | null;
+    }>;
+    proof(accountId: bigint, role: string, recordId: string): Promise<{
+        recordId: string;
+        worker: {
+            publicId: string;
+            fullName: string;
+        };
+        job: {
+            publicId: string;
+            title: string;
+        };
+        capturedAt: string | null;
+        distanceKm: number | null;
+        dataUrl: string;
+    }>;
     approve(accountId: bigint, recordIds: string[]): Promise<{
         approved: number;
     }>;
@@ -105,6 +152,8 @@ export declare class AttendanceService implements OnModuleInit {
         checkOutAt: string | null;
         checkSource: "SCAN" | "EMPLOYER" | "CORRECTED" | null;
         durationMinutes: number | null;
+        hasProof: boolean;
+        proofCapturedAt: string | null;
         worker: {
             publicId: string;
             fullName: string;

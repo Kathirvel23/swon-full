@@ -17,11 +17,11 @@ export const otpRequestOutputSchema = z.object({
      * Development only, when OTP_SIM=true: the raw 6-digit code, so dev builds
      * can complete login without a real SMS vendor. MUST be absent in production.
      */
-    devCode: z.string().regex(/^\d{6}$/).optional(),
+    devCode: z.string().regex(/^\d{4,8}$/).optional(),
 });
 export const otpVerifyInputSchema = z.object({
     challengeId: publicIdSchema,
-    code: z.string().regex(/^\d{6}$/, 'OTP is 6 digits'),
+    code: z.string().regex(/^\d{4,8}$/, 'OTP is 4 to 8 digits'),
 });
 /**
  * MSG91 OTP Widget (SecureOTPWidgetT6UF) — server-side verification.

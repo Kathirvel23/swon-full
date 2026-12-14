@@ -1,4 +1,6 @@
 import { Body, Controller, Get, Headers, Param, Post, Query, Req } from '@nestjs/common';
+import type { RawBodyRequest } from '@nestjs/common';
+import type { Request } from 'express';
 import {
   approveEarningsSchema,
   markPaidSchema,
@@ -120,8 +122,12 @@ export class PaymentsController {
   async webhook(
     @Param('provider') provider: string,
     @Headers() headers: Record<string, string | string[] | undefined>,
+    @Req() req: RawBodyRequest<Request>,
     @Body() body: unknown,
   ) {
-    return this.phase1.applyWebhookEvent(provider, headers, body);
+    // The signature covers the bytes on the wire: prefer the raw buffer and
+    // fall back to the parsed body only when a raw one is unavailable (tests).
+    const raw = req.rawBody ? req.rawBody.toString('utf8') : body;
+    return this.phase1.applyWebhookEvent(provider, headers, raw);
   }
 }

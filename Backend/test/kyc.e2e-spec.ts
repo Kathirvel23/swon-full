@@ -115,6 +115,21 @@ const PNG_1x1 = Buffer.from(
   'base64',
 );
 
+
+/** Ticket + PUT for one document type (the real upload path). */
+async function uploadDoc(token: string, docType: 'ID_FRONT' | 'ID_BACK' | 'SELFIE'): Promise<void> {
+  const ticket = await http()
+    .post('/api/v1/kyc/documents/upload-ticket')
+    .set('Authorization', `Bearer ${token}`)
+    .send({ docType })
+    .expect(201);
+  await http()
+    .put(new URL(ticket.body.data.uploadUrl).pathname)
+    .set('Authorization', `Bearer ${token}`)
+    .attach('file', JPE(), { filename: `${docType.toLowerCase()}.jpg`, contentType: 'image/jpeg' })
+    .expect(200);
+}
+
 beforeAll(async () => {
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
   app = moduleRef.createNestApplication();
@@ -290,6 +305,8 @@ describe('Wave 2 KYC lifecycle (e2e, real DB)', () => {
   });
 
   it('K1: submit → SUBMITTED + consent-checked; active submission blocks K0', async () => {
+    await uploadDoc(workerToken, 'ID_BACK');
+    await uploadDoc(workerToken, 'SELFIE');
     const res = await http()
       .post('/api/v1/kyc/submit')
       .set('Authorization', `Bearer ${workerToken}`)
@@ -419,6 +436,8 @@ describe('Wave 2 KYC lifecycle (e2e, real DB)', () => {
       .set('Authorization', `Bearer ${workerToken}`)
       .attach('file', JPE(), { filename: 'front.jpg', contentType: 'image/jpeg' })
       .expect(200);
+    await uploadDoc(workerToken, 'ID_BACK');
+    await uploadDoc(workerToken, 'SELFIE');
     await http().post('/api/v1/kyc/submit').set('Authorization', `Bearer ${workerToken}`).expect(201);
   });
 
@@ -522,5 +541,73 @@ describe('M3-core inbox & devices', () => {
     const worker = await prisma.account.findUnique({ where: { phone: K1 } });
     const count = await prisma.pushToken.count({ where: { accountId: worker!.id, token: payload.token } });
     expect(count).toBe(1); // upsert — no duplicates
+  });
+});
+
+describe('Aadhaar as an identity document (masked, last 4 only)', () => {
+  const PHONE = '+919000000077';
+  let token = '';
+
+  beforeAll(async () => {
+    await wipe([PHONE]);
+    token = await login(PHONE);
+    await onboardWorker(token);
+  });
+
+  it('rejects a full Aadhaar number — only the last 4 digits are accepted', async () => {
+    const res = await http()
+      .post('/api/v1/kyc')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ idType: 'AADHAAR', idNumber: '123456789012', consentAccepted: true, consentVersion: '2026-09-v1' });
+    expect(res.status).toBe(422);
+  });
+
+  it('accepts the last 4 digits and stores a masked number', async () => {
+    await http()
+      .post('/api/v1/kyc')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ idType: 'AADHAAR', idNumber: '1234', consentAccepted: true, consentVersion: '2026-09-v1' })
+      .expect(201);
+
+    // The worker-facing view exposes only the masked number.
+    const view = await http().get('/api/v1/kyc').set('Authorization', `Bearer ${token}`).expect(200);
+    const masked = String(view.body.data.submission.idNumberMasked);
+    expect(masked).toMatch(/1234/);
+    expect(masked).not.toBe('1234');
+
+    const row = await prisma.kycSubmission.findFirstOrThrow({
+      where: { account: { phone: PHONE } },
+      select: { idType: true, idNumberEnc: true },
+    });
+    expect(row.idType).toBe('AADHAAR');
+    // The stored ciphertext must not be the raw 12-digit number in plain bytes.
+    expect(Buffer.from(row.idNumberEnc).toString('utf8')).not.toBe('123456789012');
+  });
+  it('refuses to submit when the document rows exist but no file was uploaded', async () => {
+    // An upload ticket creates the row before the bytes arrive. That used to be
+    // enough to submit, which is how the admin queue ended up full of items with
+    // nothing to review.
+    await http()
+      .post('/api/v1/kyc/documents/upload-ticket')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ docType: 'ID_FRONT' })
+      .expect(201);
+
+    const res = await http().post('/api/v1/kyc/submit').set('Authorization', `Bearer ${token}`);
+    expect(res.status).toBe(422);
+    expect(res.body.error.code).toBe('DOCUMENT_REQUIRED');
+
+    const view = await http().get('/api/v1/kyc').set('Authorization', `Bearer ${token}`).expect(200);
+    const docs = view.body.data.submission.documents as { docType: string; uploaded?: boolean }[];
+    expect(docs.some((d) => d.docType === 'ID_FRONT')).toBe(true);
+    expect(docs.every((d) => d.uploaded === false)).toBe(true);
+  });
+
+  it('refuses a submission that is missing the back or the selfie', async () => {
+    const res = await http().post('/api/v1/kyc/submit').set('Authorization', `Bearer ${token}`);
+    expect(res.status).toBe(422);
+    expect(res.body.error.code).toBe('DOCUMENT_REQUIRED');
+    expect(String(res.body.error.message)).toContain('ID_BACK');
+    expect(String(res.body.error.message)).toContain('SELFIE');
   });
 });

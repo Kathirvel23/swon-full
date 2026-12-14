@@ -185,6 +185,7 @@ export default function ProfileScreen() {
   const [areaSearch, setAreaSearch] = useState('');
   const [areaOpen, setAreaOpen] = useState(false);
   const [workerSkills, setWorkerSkills] = useState<Set<string>>(new Set());
+  const [skillQuery, setSkillQuery] = useState('');
   const [workerWorkType, setWorkerWorkType] = useState<'DAILY' | 'CONTRACT' | null>(null);
   const [workTypeTouched, setWorkTypeTouched] = useState(false);
   const [workerCity, setWorkerCity] = useState<string | null>(null);
@@ -271,14 +272,17 @@ export default function ProfileScreen() {
   }, [catalog.data]);
 
   const workerSkillGroups = useMemo(() => {
+    const needle = skillQuery.trim().toLowerCase();
     const groups = new Map<string, typeof workerSkillOptions>();
-    workerSkillOptions.forEach((s) => {
-      const cat = s.categoryName ?? 'Other';
-      if (!groups.has(cat)) groups.set(cat, []);
-      groups.get(cat)!.push(s);
-    });
+    workerSkillOptions
+      .filter((s) => (needle ? s.name.toLowerCase().includes(needle) : true))
+      .forEach((s) => {
+        const cat = s.categoryName ?? 'Other';
+        if (!groups.has(cat)) groups.set(cat, []);
+        groups.get(cat)!.push(s);
+      });
     return groups;
-  }, [workerSkillOptions]);
+  }, [workerSkillOptions, skillQuery]);
 
   // react-hooks/incompatible-library: useForm().watch() can never be memoized
   // safely, so the bio field reads through useWatch (same value, same re-render).
@@ -302,6 +306,15 @@ export default function ProfileScreen() {
       <Text style={styles.sectionHint}>{t.auth.fieldOfWorkNote}</Text>
       {catalog.isLoading ? <View style={styles.loadingRow}><Text style={styles.muted}>{t.common.loading}</Text></View> : (
         <View style={styles.skillGroups}>
+          <TextInput
+            value={skillQuery}
+            onChangeText={setSkillQuery}
+            placeholder={t.common.search}
+            placeholderTextColor={Colors.light.textMuted}
+            style={styles.skillSearch}
+            returnKeyType="search"
+            accessibilityLabel={t.common.search}
+          />
           {Array.from(workerSkillGroups.entries()).map(([category, skills]) => (
             <View key={category} style={styles.skillGroup}>
               <Text style={styles.skillCategory}>{category}</Text>
@@ -312,6 +325,7 @@ export default function ProfileScreen() {
               </View>
             </View>
           ))}
+          {workerSkillGroups.size === 0 ? <Text style={styles.muted}>{t.auth.skillsNoMatch}</Text> : null}
         </View>
       )}
       <Text style={styles.fieldHint}>{workerSkills.size}/3 {t.auth.fieldOfWorkCount(workerSkills.size)}</Text>
@@ -658,7 +672,8 @@ const styles = StyleSheet.create({
   skillGroup: { gap: Spacing.one },
   skillCategory: { fontSize: 12, lineHeight: 16, fontFamily: Fonts.bodyExtra, color: Colors.light.textMuted, marginBottom: Spacing.one },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  skillChip: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: Radius.pill, borderWidth: 1 },
+  skillSearch: { minHeight: 44, borderWidth: 1, borderColor: Colors.light.border, borderRadius: Radius.pill, paddingHorizontal: Spacing.three, fontFamily: Fonts.body, fontSize: 14, color: Colors.light.text, backgroundColor: Colors.light.surface },
+  skillChip: { flexGrow: 1, flexBasis: '31%', alignItems: 'center', paddingVertical: 9, paddingHorizontal: 10, borderRadius: Radius.pill, borderWidth: 1 },
   skillChipSelected: { backgroundColor: Colors.light.primary, borderColor: Colors.light.primary },
   skillChipText: { fontSize: 13, lineHeight: 17, fontFamily: Fonts.bodyBold },
   workTypeRow: { flexDirection: 'row', gap: Spacing.three, marginTop: Spacing.one },

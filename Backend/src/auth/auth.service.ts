@@ -1,4 +1,6 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { createHash, timingSafeEqual } from 'node:crypto';
+
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { AccountSummary, SessionDto } from '@workbridge/contracts';
 
@@ -24,6 +26,7 @@ export interface RequestMeta {
  */
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger('AUTH');
   private readonly rateBuckets = new Map<string, number[]>(); // in-memory IP window (§23)
 
   constructor(
@@ -35,9 +38,67 @@ export class AuthService {
     private readonly config: ConfigService,
   ) {}
 
+  /** ADMIN_PHONES check shared by the recovery path. */
+  private isAdminPhone(phone: string): boolean {
+    return (this.config.get<string[]>('admin.phones') ?? []).includes(phone);
+  }
+
+  private recoveryCode(): string {
+    const code = (this.config.get<string>('admin.recoveryCode') ?? '').trim();
+    return code.length >= 16 ? code : '';
+  }
+
+  /** Constant-time compare; false unless a usable code is configured. */
+  private matchesRecoveryCode(code: string): boolean {
+    const expected = this.recoveryCode();
+    if (!expected) return false;
+    const a = createHash('sha256').update(code).digest();
+    const b = createHash('sha256').update(expected).digest();
+    return timingSafeEqual(a, b);
+  }
+
+  /**
+   * Console sign-in without SMS: nginx adds `x-console-secret` to /api/ calls
+   * that have already passed HTTP basic auth on admin.swon.in. The secret never
+   * reaches the browser, so a direct API call without it is rejected.
+   */
+  async consoleLogin(secret: string | null, meta: RequestMeta) {
+    const expected = (this.config.get<string>('admin.consoleSecret') ?? '').trim();
+    const provided = (secret ?? '').trim();
+    if (expected.length < 16 || provided.length === 0) {
+      throw new ApiError('UNAUTHENTICATED', 'Console password sign-in is not enabled on this server');
+    }
+    const a = createHash('sha256').update(provided).digest();
+    const b = createHash('sha256').update(expected).digest();
+    if (!timingSafeEqual(a, b)) {
+      throw new ApiError('UNAUTHENTICATED', 'Console sign-in is not allowed from this entry point');
+    }
+    const phone = (this.config.get<string[]>('admin.phones') ?? [])[0];
+    if (!phone) throw new ApiError('SERVICE_UNAVAILABLE', 'No admin phone is configured');
+    this.logger.warn(`Console password sign-in for ${maskPhone(phone)}`);
+    return this.completeLogin(phone, meta);
+  }
+
   async requestOtp(phone: string, meta: RequestMeta) {
     this.checkRate(meta.ip ?? 'unknown');
-    return this.otp.request(phone, (code) => this.sms.sendOtp(phone, code));
+    try {
+      return await this.otp.request(phone, (code) => this.sms.sendOtp(phone, code));
+    } catch (error) {
+      // Break-glass: with the SMS channel unavailable, an admin number still
+      // gets a challenge so the console can accept the recovery code. Every
+      // other number keeps the honest failure.
+      if (!this.isAdminPhone(phone) || !this.recoveryCode()) throw error;
+      const active = await this.otp.store.findActiveByPhone(phone, 'LOGIN');
+      if (!active) throw error;
+      this.logger.warn(
+        `SMS delivery unavailable for admin ${maskPhone(phone)} — recovery code path open`,
+      );
+      return {
+        challengeId: active.id,
+        cooldownSec: 0,
+        expiresSec: Math.max(0, Math.ceil((active.expiresAt.getTime() - Date.now()) / 1000)),
+      };
+    }
   }
 
   async verifyOtp(challengeId: string, code: string, meta: RequestMeta) {
@@ -46,6 +107,26 @@ export class AuthService {
     // challenge. Checked BEFORE the attempt consumes anything.
     const challenge = await this.otp.store.findById(challengeId);
     this.checkRate(`${meta.ip ?? 'unknown'}|${challenge?.phone ?? challengeId}`);
+
+    // Break-glass login for an admin number: the recovery code replaces the SMS
+    // code. Audited, one-shot (challenge consumed) and impossible unless
+    // ADMIN_RECOVERY_CODE is set.
+    if (challenge && this.isAdminPhone(challenge.phone) && this.matchesRecoveryCode(code)) {
+      await this.otp.store.update(challengeId, { consumedAt: new Date() }).catch(() => undefined);
+      await this.prisma.auditLog
+        .create({
+          data: {
+            actorRole: 'ADMIN',
+            action: 'ADMIN_RECOVERY_LOGIN',
+            entityType: 'ACCOUNT',
+            entityPublicId: challenge.phone,
+          },
+        })
+        .catch(() => undefined);
+      this.logger.warn(`Admin recovery login used for ${maskPhone(challenge.phone)}`);
+      return this.completeLogin(challenge.phone, meta);
+    }
+
     const { phone } = await this.otp.verify(challengeId, code);
     return this.completeLogin(phone, meta);
   }
@@ -113,6 +194,29 @@ export class AuthService {
         data: { lastLoginAt: new Date(), phoneVerifiedAt: account.phoneVerifiedAt ?? new Date(), ...grant },
       });
       account = { ...account, lastLoginAt: new Date(), ...grant };
+    }
+
+    // Venue managers: an invite is only a phone number. The first login on that
+    // number binds the account to its invites and gives it the employer role —
+    // a manager is an employer account with no organisation, scoped by
+    // job_manager. Nothing a user types can grant this; the invite must exist.
+    if (account.role == null) {
+      const tail = (phone ?? '').replace(/\D/g, '').slice(-10);
+      const invite = await this.prisma.jobManager.findFirst({
+        where: { phone: tail, revokedAt: null },
+        select: { id: true },
+      });
+      if (invite) {
+        await this.prisma.jobManager.updateMany({
+          where: { phone: tail, accountId: null },
+          data: { accountId: account.id },
+        });
+        await this.prisma.account.update({
+          where: { id: account.id },
+          data: { role: 'employer', status: 'ACTIVE' },
+        });
+        account = { ...account, role: 'employer', status: 'ACTIVE' as typeof account.status };
+      }
     }
 
     await this.prisma.auditLog.create({
@@ -228,18 +332,28 @@ export class AuthService {
     });
     if (!account) throw new ApiError('NOT_FOUND', 'Account not found');
 
-    let profileCompletePct = 0;
-    if (account.workerProfile) {
-      profileCompletePct = account.workerProfile.profileCompletePct;
-    } else if (account.employerProfile) {
-      profileCompletePct = computeEmployerCompletePct(account.employerProfile);
-    }
-
     const kyc = await this.prisma.kycSubmission.findFirst({
       where: { accountId: account.id },
       orderBy: { createdAt: 'desc' },
       select: { status: true },
     });
+
+    let profileCompletePct = 0;
+    if (account.workerProfile) {
+      profileCompletePct = account.workerProfile.profileCompletePct;
+    } else if (account.employerProfile) {
+      // The employer score only reaches 100 once MSME and KYC are verified, so
+      // both checks have to be read here rather than scored off typed fields.
+      const msme = await this.prisma.employerVerification.findFirst({
+        where: { employerProfileId: account.employerProfile.id, kind: 'MSME' },
+        select: { status: true },
+      });
+      profileCompletePct = computeEmployerCompletePct({
+        ...account.employerProfile,
+        kycStatus: kyc?.status ?? null,
+        msmeStatus: msme?.status ?? null,
+      });
+    }
 
     return {
       publicId: account.publicId,

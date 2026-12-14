@@ -37,23 +37,65 @@ model Account {
   sessions         Session[]
   pushTokens       PushToken[]
   kycSubmissions   KycSubmission[]
-  kycDecisions     KycSubmission[]  @relation("KycDecider")
-  notifications    Notification[]   @relation("NotificationRecipient")
-  sanctions        Sanction[]       @relation("SanctionTarget")
-  auditActor       AuditLog[]       @relation("AuditActor")
-  complaintSubmits Complaint[]      @relation("ComplaintSubmitter")
-  complaintResols  Complaint[]      @relation("ComplaintResolver")
+  kycDecisions     KycSubmission[]      @relation("KycDecider")
+  employerVerificationDecisions EmployerVerification[] @relation("EmployerVerificationDecider")
+  notifications    Notification[]       @relation("NotificationRecipient")
+  sanctions        Sanction[]           @relation("SanctionTarget")
+  auditActor       AuditLog[]           @relation("AuditActor")
+  complaintSubmits Complaint[]          @relation("ComplaintSubmitter")
+  complaintResols  Complaint[]          @relation("ComplaintResolver")
   complaintEvents  ComplaintEvent[]
-  ratingsGiven     Rating[]           @relation("RatingGiver")
-  ratingsReceived  Rating[]           @relation("RatingReceiver")
-  sanctionsIssued  Sanction[]         @relation("SanctionIssuer")
+  ratingsGiven     Rating[]             @relation("RatingGiver")
+  ratingsReceived  Rating[]             @relation("RatingReceiver")
+  sanctionsIssued  Sanction[]           @relation("SanctionIssuer")
   notificationPref NotificationPref?
   idemKeys         IdempotencyKey[]
   matchLogs        MatchLog[]
   payRecorded      PaymentTransaction[] @relation("PaymentRecorder")
+  roleChangeRequests  RoleChangeRequest[] @relation("RoleChangeRequester")
+  roleChangeDecisions RoleChangeRequest[] @relation("RoleChangeDecider")
+
+  // ---- referrals (v1 program)
+  referralCode        String? @unique @map("referral_code") @db.VarChar(12)
+  referredByAccountId BigInt? @map("referred_by_account_id")
+  referredBy          Account? @relation("ReferralChain", fields: [referredByAccountId], references: [id])
+  referredAccounts    Account[] @relation("ReferralChain")
+  referralRewardsGiven    ReferralReward[] @relation("ReferralReferrer")
+  referralRewardsReceived ReferralReward[] @relation("ReferralReferee")
+  managedJobs             JobManager[]
 
   @@index([role, status])
   @@map("account")
+}
+
+// ---------------------------------------------------------------------------
+// Switch role (conversion) — the user asks, support decides. One open request
+// per account; approving flips `account.role` and keeps the old profile row so
+// earnings, ratings and history stay intact.
+// ---------------------------------------------------------------------------
+
+model RoleChangeRequest {
+  id           BigInt    @id @default(autoincrement())
+  publicId     String    @unique @default(cuid()) @map("public_id")
+  accountId    BigInt    @map("account_id")
+  fromRole     String    @map("from_role") // CHECK: worker|employer
+  toRole       String    @map("to_role") // CHECK: worker|employer
+  reason       String    @db.VarChar(500)
+  /// What kind of work they want — worker targets only (CHECK: DAILY|CONTRACT)
+  workType     String?   @map("work_type") @db.VarChar(20)
+  status       String    @default("PENDING") // CHECK: PENDING|APPROVED|REJECTED|WITHDRAWN
+  decisionNote String?   @db.VarChar(300) @map("decision_note")
+  decidedById  BigInt?   @map("decided_by_id")
+  decidedAt    DateTime? @map("decided_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  account   Account  @relation("RoleChangeRequester", fields: [accountId], references: [id], onDelete: Cascade)
+  decidedBy Account? @relation("RoleChangeDecider", fields: [decidedById], references: [id])
+
+  @@index([status, createdAt])
+  @@index([accountId, status])
+  @@map("role_change_request")
 }
 
 model WorkerProfile {
@@ -61,6 +103,11 @@ model WorkerProfile {
   publicId            String   @unique @default(cuid()) @map("public_id")
   accountId           BigInt   @unique @map("account_id")
   fullName            String   @map("full_name")
+  /// Worker sign-up (single screen): adults only — 18+ enforced on the server.
+  /// NULL for every profile created before this field existed.
+  dateOfBirth         DateTime? @map("date_of_birth") @db.Date
+  /// Optional contact email — collected at sign-up, never verified.
+  email               String?  @db.VarChar(254)
   photoStorageKey     String?  @map("photo_storage_key")
   city                String?
   areaId              BigInt?  @map("area_id")
@@ -79,17 +126,17 @@ model WorkerProfile {
   createdAt           DateTime @default(now()) @map("created_at")
   updatedAt           DateTime @updatedAt @map("updated_at")
 
-  account         Account           @relation(fields: [accountId], references: [id])
-  area            Area?             @relation(fields: [areaId], references: [id])
-  skills          WorkerSkill[]
-  availability    AvailabilitySlot[]
-  applications    Application[]
-  offers          QuickMatchOffer[]
-  crewMemberships CrewMember[]
+  account          Account              @relation(fields: [accountId], references: [id])
+  area             Area?                @relation(fields: [areaId], references: [id])
+  skills           WorkerSkill[]
+  availability     AvailabilitySlot[]
+  applications     Application[]
+  offers           QuickMatchOffer[]
+  crewMemberships  CrewMember[]
   staffAssignments JobStaffAssignment[]
-  attendances     AttendanceRecord[]
-  earnings        Earning[]
-  payouts         Payout[]
+  attendances      AttendanceRecord[]
+  earnings         Earning[]
+  payouts          Payout[]
 
   @@index([areaId])
   @@map("worker_profile")
@@ -115,12 +162,42 @@ model EmployerProfile {
   createdAt          DateTime @default(now()) @map("created_at")
   updatedAt          DateTime @updatedAt @map("updated_at")
 
-  account Account @relation(fields: [accountId], references: [id])
-  area    Area    @relation(fields: [areaId], references: [id])
-  jobs    Job[]
+  account       Account                @relation(fields: [accountId], references: [id])
+  area          Area                   @relation(fields: [areaId], references: [id])
+  jobs          Job[]
+  verifications EmployerVerification[]
 
   @@index([city, areaId])
   @@map("employer_profile")
+}
+
+// ---------------------------------------------------------------------------
+// H3b — Hirer verification (MSME / Udyam; KYC reuses KycSubmission)
+// ---------------------------------------------------------------------------
+
+/// One row per (employer, check kind). Nothing here is auto-approved: an admin
+/// decides, exactly like the worker KYC queue. Publishing a job requires the
+/// KYC check (from kyc_submission) AND the MSME check to be VERIFIED.
+model EmployerVerification {
+  id                 BigInt    @id @default(autoincrement())
+  publicId           String    @unique @default(cuid()) @map("public_id")
+  employerProfileId  BigInt    @map("employer_profile_id")
+  kind               String    @default("MSME") @map("kind") // CHECK: MSME (GST reserved)
+  status             String    @default("NOT_STARTED") @map("status") // CHECK: NOT_STARTED|SUBMITTED|UNDER_REVIEW|VERIFIED|REJECTED
+  udyamNumber        String?   @map("udyam_number")
+  rejectionReason    String?   @map("rejection_reason")
+  submittedAt        DateTime? @map("submitted_at")
+  decidedAt          DateTime? @map("decided_at")
+  decidedByAccountId BigInt?   @map("decided_by_account_id")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  employerProfile EmployerProfile @relation(fields: [employerProfileId], references: [id])
+  decidedBy       Account?        @relation("EmployerVerificationDecider", fields: [decidedByAccountId], references: [id])
+
+  @@unique([employerProfileId, kind])
+  @@index([status, submittedAt])
+  @@map("employer_verification")
 }
 
 // ---------------------------------------------------------------------------
@@ -143,8 +220,8 @@ model KycSubmission {
   createdAt          DateTime  @default(now()) @map("created_at")
   updatedAt          DateTime  @updatedAt @map("updated_at")
 
-  account   Account        @relation(fields: [accountId], references: [id])
-  decidedBy Account?       @relation("KycDecider", fields: [decidedByAccountId], references: [id])
+  account   Account       @relation(fields: [accountId], references: [id])
+  decidedBy Account?      @relation("KycDecider", fields: [decidedByAccountId], references: [id])
   documents KycDocument[]
   consent   KycConsent?
 
@@ -163,7 +240,7 @@ model KycDocument {
   sizeBytes    Int      @map("size_bytes")
   createdAt    DateTime @default(now()) @map("created_at")
 
-  submission KycSubmission      @relation(fields: [submissionId], references: [id])
+  submission KycSubmission       @relation(fields: [submissionId], references: [id])
   accessLogs DocumentAccessLog[]
 
   @@index([submissionId])
@@ -179,6 +256,7 @@ model KycConsent {
   textSnapshot Json     @map("text_snapshot") // exact wording accepted (DPDP evidence)
 
   submission KycSubmission @relation(fields: [submissionId], references: [id])
+
   @@map("kyc_consent")
 }
 
@@ -256,20 +334,20 @@ model PushToken {
 // ---------------------------------------------------------------------------
 
 model Area {
-  id        BigInt  @id @default(autoincrement())
-  publicId  String  @unique @default(cuid()) @map("public_id")
+  id        BigInt   @id @default(autoincrement())
+  publicId  String   @unique @default(cuid()) @map("public_id")
   city      String
   name      String
-  nameTa    String? @map("name_ta")
+  nameTa    String?  @map("name_ta")
   lat       Decimal? @db.Decimal(10, 7)
   lng       Decimal? @db.Decimal(10, 7)
-  active    Boolean @default(true)
-  sortOrder Int     @default(0) @map("sort_order")
+  active    Boolean  @default(true)
+  sortOrder Int      @default(0) @map("sort_order")
 
-  workerProfiles  WorkerProfile[]
+  workerProfiles   WorkerProfile[]
   employerProfiles EmployerProfile[]
-  jobs            Job[]
-  availability    AvailabilitySlot[]
+  jobs             Job[]
+  availability     AvailabilitySlot[]
 
   @@unique([city, name])
   @@index([city])
@@ -277,14 +355,14 @@ model Area {
 }
 
 model JobCategory {
-  id         BigInt  @id @default(autoincrement())
-  publicId   String  @unique @default(cuid()) @map("public_id")
-  code       String  @unique
-  name       String
-  nameTa     String? @map("name_ta")
-  parentId   BigInt? @map("parent_id")
-  sortOrder  Int     @default(0) @map("sort_order")
-  active     Boolean @default(true)
+  id                   BigInt  @id @default(autoincrement())
+  publicId             String  @unique @default(cuid()) @map("public_id")
+  code                 String  @unique
+  name                 String
+  nameTa               String? @map("name_ta")
+  parentId             BigInt? @map("parent_id")
+  sortOrder            Int     @default(0) @map("sort_order")
+  active               Boolean @default(true)
   suggestedPayMinPaise BigInt? @map("suggested_pay_min_paise") // guidance only
 
   parent   JobCategory?  @relation("CategoryTree", fields: [parentId], references: [id])
@@ -306,9 +384,9 @@ model Skill {
   active     Boolean @default(true)
   sortOrder  Int     @default(0) @map("sort_order")
 
-  jobSkills      JobSkill[]
-  workerSkills   WorkerSkill[]
-  category       JobCategory? @relation(fields: [categoryId], references: [id])
+  jobSkills    JobSkill[]
+  workerSkills WorkerSkill[]
+  category     JobCategory?  @relation(fields: [categoryId], references: [id])
 
   @@map("skill")
 }
@@ -348,6 +426,7 @@ model Job {
   id                 BigInt    @id @default(autoincrement())
   publicId           String    @unique @default(cuid()) @map("public_id")
   employerProfileId  BigInt    @map("employer_profile_id")
+  managers           JobManager[]
   title              String    @db.VarChar(120)
   description        String    @db.Text
   categoryId         BigInt    @map("category_id")
@@ -378,20 +457,20 @@ model Job {
   createdAt          DateTime  @default(now()) @map("created_at")
   updatedAt          DateTime  @updatedAt @map("updated_at")
 
-  employer      EmployerProfile @relation(fields: [employerProfileId], references: [id])
-  category      JobCategory     @relation(fields: [categoryId], references: [id])
-  area          Area            @relation(fields: [areaId], references: [id])
-  workDays      JobWorkDay[]
-  skills        JobSkill[]
-  welfare       JobWelfare[]
-  applications  Application[]
-  offers        QuickMatchOffer[]
-  crew          CrewMember[]
-  staffAssignments JobStaffAssignment[]
-  attendances   AttendanceRecord[]
-  earnings      Earning[]
-  ratings       Rating[]
-  matchLogs     MatchLog[]
+  employer            EmployerProfile      @relation(fields: [employerProfileId], references: [id])
+  category            JobCategory          @relation(fields: [categoryId], references: [id])
+  area                Area                 @relation(fields: [areaId], references: [id])
+  workDays            JobWorkDay[]
+  skills              JobSkill[]
+  welfare             JobWelfare[]
+  applications        Application[]
+  offers              QuickMatchOffer[]
+  crew                CrewMember[]
+  staffAssignments    JobStaffAssignment[]
+  attendances         AttendanceRecord[]
+  earnings            Earning[]
+  ratings             Rating[]
+  matchLogs           MatchLog[]
   paymentTransactions PaymentTransaction[]
 
   // Discovery path (status, category, city, area, date) + my-jobs + sweep
@@ -402,12 +481,12 @@ model Job {
 }
 
 model JobWorkDay {
-  id         BigInt   @id @default(autoincrement())
-  jobId      BigInt   @map("job_id")
-  workDate   DateTime @map("work_date") @db.Date
-  startTime  DateTime @map("start_time") @db.Time(0)
-  endTime    DateTime @map("end_time") @db.Time(0)
-  headcount  Int?     @map("headcount") // per-day override
+  id        BigInt   @id @default(autoincrement())
+  jobId     BigInt   @map("job_id")
+  workDate  DateTime @map("work_date") @db.Date
+  startTime DateTime @map("start_time") @db.Time(0)
+  endTime   DateTime @map("end_time") @db.Time(0)
+  headcount Int?     @map("headcount") // per-day override
 
   job         Job                @relation(fields: [jobId], references: [id])
   attendances AttendanceRecord[]
@@ -429,13 +508,13 @@ model JobSkill {
 }
 
 model JobWelfare {
-  id             BigInt  @id @default(autoincrement())
-  jobId          BigInt  @map("job_id")
-  welfareItemId  BigInt  @map("welfare_item_id")
-  note           String? @db.VarChar(255)
+  id            BigInt  @id @default(autoincrement())
+  jobId         BigInt  @map("job_id")
+  welfareItemId BigInt  @map("welfare_item_id")
+  note          String? @db.VarChar(255)
 
-  job          Job          @relation(fields: [jobId], references: [id])
-  welfareItem  WelfareItem  @relation(fields: [welfareItemId], references: [id])
+  job         Job         @relation(fields: [jobId], references: [id])
+  welfareItem WelfareItem @relation(fields: [welfareItemId], references: [id])
 
   @@unique([jobId, welfareItemId])
   @@map("job_welfare")
@@ -446,23 +525,23 @@ model JobWelfare {
 // ---------------------------------------------------------------------------
 
 model Application {
-  id                 BigInt    @id @default(autoincrement())
-  publicId           String    @unique @default(cuid()) @map("public_id")
-  jobId              BigInt    @map("job_id")
-  workerProfileId    BigInt    @map("worker_profile_id")
-  status             String    @default("APPLIED") // CHECK: APPLIED|SHORTLISTED|WAITLISTED|HIRED|REJECTED|WITHDRAWN|CANCELLED|EXPIRED (§12.2)
-  source             String    @default("APPLY") @map("source") // CHECK: APPLY|QUICK_MATCH
-  quickMatchOfferId  BigInt?   @unique @map("quick_match_offer_id") // 1:1 — an offer yields at most one application
-  coverNote          String?   @map("cover_note") @db.VarChar(300)
-  decisionNote       String?   @map("decision_note") @db.VarChar(255)
-  decidedAt          DateTime? @map("decided_at")
-  createdAt          DateTime  @default(now()) @map("created_at")
-  updatedAt          DateTime  @updatedAt @map("updated_at")
+  id                BigInt    @id @default(autoincrement())
+  publicId          String    @unique @default(cuid()) @map("public_id")
+  jobId             BigInt    @map("job_id")
+  workerProfileId   BigInt    @map("worker_profile_id")
+  status            String    @default("APPLIED") // CHECK: APPLIED|SHORTLISTED|WAITLISTED|HIRED|REJECTED|WITHDRAWN|CANCELLED|EXPIRED (§12.2)
+  source            String    @default("APPLY") @map("source") // CHECK: APPLY|QUICK_MATCH
+  quickMatchOfferId BigInt?   @unique @map("quick_match_offer_id") // 1:1 — an offer yields at most one application
+  coverNote         String?   @map("cover_note") @db.VarChar(300)
+  decisionNote      String?   @map("decision_note") @db.VarChar(255)
+  decidedAt         DateTime? @map("decided_at")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
 
-  job           Job               @relation(fields: [jobId], references: [id])
-  workerProfile WorkerProfile     @relation(fields: [workerProfileId], references: [id])
+  job             Job              @relation(fields: [jobId], references: [id])
+  workerProfile   WorkerProfile    @relation(fields: [workerProfileId], references: [id])
   quickMatchOffer QuickMatchOffer? @relation(fields: [quickMatchOfferId], references: [id])
-  crewMember    CrewMember?
+  crewMember      CrewMember?
 
   @@unique([jobId, workerProfileId]) // one application per (job, worker)
   @@index([jobId, status]) // employer queue
@@ -471,20 +550,20 @@ model Application {
 }
 
 model QuickMatchOffer {
-  id                BigInt    @id @default(autoincrement())
-  publicId          String    @unique @default(cuid()) @map("public_id")
-  jobId             BigInt    @map("job_id")
-  workerProfileId   BigInt    @map("worker_profile_id")
-  status            String    @default("PENDING") // CHECK: PENDING|ACCEPTED|DECLINED|EXPIRED|CANCELLED
-  waveNo            Int       @default(1) @map("wave_no")
-  requiredHeadcount Int       @map("required_headcount")
-  respondBy         DateTime  @map("respond_by") // server-side expiry (default +30 min)
-  respondedAt       DateTime? @map("responded_at")
-  requirementSnapshot String? @map("requirement_snapshot") @db.VarChar(255)
-  windowStart       DateTime? @map("window_start")
-  windowEnd         DateTime? @map("window_end")
-  distanceBand      String    @default("same-city") @map("distance_band") @db.VarChar(32)
-  createdAt         DateTime  @default(now()) @map("created_at")
+  id                  BigInt    @id @default(autoincrement())
+  publicId            String    @unique @default(cuid()) @map("public_id")
+  jobId               BigInt    @map("job_id")
+  workerProfileId     BigInt    @map("worker_profile_id")
+  status              String    @default("PENDING") // CHECK: PENDING|ACCEPTED|DECLINED|EXPIRED|CANCELLED
+  waveNo              Int       @default(1) @map("wave_no")
+  requiredHeadcount   Int       @map("required_headcount")
+  respondBy           DateTime  @map("respond_by") // server-side expiry (default +30 min)
+  respondedAt         DateTime? @map("responded_at")
+  requirementSnapshot String?   @map("requirement_snapshot") @db.VarChar(255)
+  windowStart         DateTime? @map("window_start")
+  windowEnd           DateTime? @map("window_end")
+  distanceBand        String    @default("same-city") @map("distance_band") @db.VarChar(32)
+  createdAt           DateTime  @default(now()) @map("created_at")
 
   job           Job           @relation(fields: [jobId], references: [id])
   workerProfile WorkerProfile @relation(fields: [workerProfileId], references: [id])
@@ -500,21 +579,21 @@ model QuickMatchOffer {
 // ---------------------------------------------------------------------------
 
 model CrewMember {
-  id               BigInt    @id @default(autoincrement())
-  publicId         String    @unique @default(cuid()) @map("public_id")
-  jobId            BigInt    @map("job_id")
-  applicationId    BigInt    @unique @map("application_id") // 1:1 ⇔ application.status = 'HIRED'
-  workerProfileId  BigInt    @map("worker_profile_id")
-  status           String    @default("ACTIVE") // CHECK: ACTIVE|COMPLETED|RELEASED|NO_SHOW
-  releasedReason   String?   @map("released_reason") @db.VarChar(255)
-  hiredAt          DateTime  @default(now()) @map("hired_at")
-  releasedAt       DateTime? @map("released_at")
-  createdAt        DateTime  @default(now()) @map("created_at")
-  updatedAt        DateTime  @updatedAt @map("updated_at")
+  id              BigInt    @id @default(autoincrement())
+  publicId        String    @unique @default(cuid()) @map("public_id")
+  jobId           BigInt    @map("job_id")
+  applicationId   BigInt    @unique @map("application_id") // 1:1 ⇔ application.status = 'HIRED'
+  workerProfileId BigInt    @map("worker_profile_id")
+  status          String    @default("ACTIVE") // CHECK: ACTIVE|COMPLETED|RELEASED|NO_SHOW
+  releasedReason  String?   @map("released_reason") @db.VarChar(255)
+  hiredAt         DateTime  @default(now()) @map("hired_at")
+  releasedAt      DateTime? @map("released_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
 
-  job           Job               @relation(fields: [jobId], references: [id])
-  application   Application       @relation(fields: [applicationId], references: [id])
-  workerProfile WorkerProfile     @relation(fields: [workerProfileId], references: [id])
+  job           Job                @relation(fields: [jobId], references: [id])
+  application   Application        @relation(fields: [applicationId], references: [id])
+  workerProfile WorkerProfile      @relation(fields: [workerProfileId], references: [id])
   attendances   AttendanceRecord[]
 
   @@unique([jobId, workerProfileId]) // double-hire guard (tx row lock target)
@@ -526,17 +605,17 @@ model CrewMember {
 /// given ATTENDANCE_MANAGER for ONE job — and only that job. It is NOT a global
 /// role: the same person stays a normal worker everywhere else.
 model JobStaffAssignment {
-  id                  BigInt    @id @default(autoincrement())
-  publicId            String    @unique @default(cuid()) @map("public_id")
-  jobId               BigInt    @map("job_id")
-  workerProfileId     BigInt    @map("worker_profile_id")
-  role                String    @default("ATTENDANCE_MANAGER") // CHECK: ATTENDANCE_MANAGER
-  status              String    @default("ACTIVE") // CHECK: ACTIVE|REVOKED
-  assignedByAccountId BigInt?   @map("assigned_by_account_id")
+  id                  BigInt   @id @default(autoincrement())
+  publicId            String   @unique @default(cuid()) @map("public_id")
+  jobId               BigInt   @map("job_id")
+  workerProfileId     BigInt   @map("worker_profile_id")
+  role                String   @default("ATTENDANCE_MANAGER") // CHECK: ATTENDANCE_MANAGER
+  status              String   @default("ACTIVE") // CHECK: ACTIVE|REVOKED
+  assignedByAccountId BigInt?  @map("assigned_by_account_id")
   /// per-event override of the platform incentive % — NULL = use platform_config
-  incentivePct        Decimal?  @map("incentive_pct") @db.Decimal(5, 2)
-  createdAt           DateTime  @default(now()) @map("created_at")
-  updatedAt           DateTime  @updatedAt @map("updated_at")
+  incentivePct        Decimal? @map("incentive_pct") @db.Decimal(5, 2)
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
 
   job    Job           @relation(fields: [jobId], references: [id])
   worker WorkerProfile @relation(fields: [workerProfileId], references: [id])
@@ -548,29 +627,36 @@ model JobStaffAssignment {
 }
 
 model AttendanceRecord {
-  id                  BigInt    @id @default(autoincrement())
-  publicId            String    @unique @default(cuid()) @map("public_id")
-  jobId               BigInt    @map("job_id")
-  workDayId           BigInt    @map("work_day_id")
-  workerProfileId     BigInt    @map("worker_profile_id")
-  crewMemberId        BigInt    @map("crew_member_id")
-  status              String    @default("NOT_STARTED") // CHECK: NOT_STARTED|CHECKED_IN|CHECKED_OUT|APPROVED|NO_SHOW (§12.3)
-  checkInAt           DateTime? @map("check_in_at")
-  checkOutAt          DateTime? @map("check_out_at")
-  checkSource         String?   @map("check_source") // CHECK: SCAN|EMPLOYER|CORRECTED
-  checkTokenId        String?   @map("check_token_id") // replay guard
-  sourceLat           Decimal?  @map("source_lat") @db.Decimal(10, 7)
-  sourceLng           Decimal?  @map("source_lng") @db.Decimal(10, 7)
-  durationMinutes     Int?      @map("duration_minutes")
-  correctionReason    String?   @map("correction_reason") @db.VarChar(255)
-  correctedByAccountId BigInt?  @map("corrected_by_account_id")
-  createdAt           DateTime  @default(now()) @map("created_at")
-  updatedAt           DateTime  @updatedAt @map("updated_at")
+  id                   BigInt    @id @default(autoincrement())
+  publicId             String    @unique @default(cuid()) @map("public_id")
+  jobId                BigInt    @map("job_id")
+  workDayId            BigInt    @map("work_day_id")
+  workerProfileId      BigInt    @map("worker_profile_id")
+  crewMemberId         BigInt    @map("crew_member_id")
+  status               String    @default("NOT_STARTED") // CHECK: NOT_STARTED|CHECKED_IN|CHECKED_OUT|APPROVED|NO_SHOW (§12.3)
+  checkInAt            DateTime? @map("check_in_at")
+  checkOutAt           DateTime? @map("check_out_at")
+  checkSource          String?   @map("check_source") // CHECK: SCAN|EMPLOYER|CORRECTED
+  checkTokenId         String?   @map("check_token_id") // replay guard
+  sourceLat            Decimal?  @map("source_lat") @db.Decimal(10, 7)
+  sourceLng            Decimal?  @map("source_lng") @db.Decimal(10, 7)
+  durationMinutes      Int?      @map("duration_minutes")
+  /// Proof-of-work photo captured at check-out. Payment release (approve) is
+  /// refused while this is null unless ATTENDANCE_PROOF_REQUIRED=false.
+  proofStorageKey      String?   @map("proof_storage_key") @db.VarChar(120)
+  proofCapturedAt      DateTime? @map("proof_captured_at")
+  proofLat             Decimal?  @map("proof_lat") @db.Decimal(10, 7)
+  proofLng             Decimal?  @map("proof_lng") @db.Decimal(10, 7)
+  proofApprovedNote    String?   @map("proof_approved_note") @db.VarChar(255)
+  correctionReason     String?   @map("correction_reason") @db.VarChar(255)
+  correctedByAccountId BigInt?   @map("corrected_by_account_id")
+  createdAt            DateTime  @default(now()) @map("created_at")
+  updatedAt            DateTime  @updatedAt @map("updated_at")
 
-  job        Job         @relation(fields: [jobId], references: [id])
-  workDay    JobWorkDay  @relation(fields: [workDayId], references: [id])
+  job        Job           @relation(fields: [jobId], references: [id])
+  workDay    JobWorkDay    @relation(fields: [workDayId], references: [id])
   worker     WorkerProfile @relation(fields: [workerProfileId], references: [id])
-  crewMember CrewMember  @relation(fields: [crewMemberId], references: [id])
+  crewMember CrewMember    @relation(fields: [crewMemberId], references: [id])
 
   @@unique([jobId, workerProfileId, workDayId]) // one record per (job, worker, day)
   @@index([jobId, status])
@@ -579,33 +665,33 @@ model AttendanceRecord {
 }
 
 model Earning {
-  id                BigInt    @id @default(autoincrement())
-  publicId          String    @unique @default(cuid()) @map("public_id")
-  jobId             BigInt    @map("job_id")
-  workerProfileId   BigInt    @map("worker_profile_id")
-  status            String    @default("PENDING") // CHECK: PENDING|ELIGIBLE|APPROVED|PROCESSING|PAID|FAILED|ON_HOLD|CANCELLED (§12.4)
-  amountPaise       BigInt    @default(0) @map("amount_paise") // LOCKED at APPROVED
-  currency          String    @default("INR")
-  adjustmentPaise   BigInt    @default(0) @map("adjustment_paise") // signed, pre-PAID only
-  adjustmentReason  String?   @map("adjustment_reason") @db.VarChar(255)
-  holdComplaintId   BigInt?   @map("hold_complaint_id")
-  approvedAt        DateTime? @map("approved_at")
-  paidAt            DateTime? @map("paid_at")
+  id                      BigInt    @id @default(autoincrement())
+  publicId                String    @unique @default(cuid()) @map("public_id")
+  jobId                   BigInt    @map("job_id")
+  workerProfileId         BigInt    @map("worker_profile_id")
+  status                  String    @default("PENDING") // CHECK: PENDING|ELIGIBLE|APPROVED|PROCESSING|PAID|FAILED|ON_HOLD|CANCELLED (§12.4)
+  amountPaise             BigInt    @default(0) @map("amount_paise") // LOCKED at APPROVED
+  currency                String    @default("INR")
+  adjustmentPaise         BigInt    @default(0) @map("adjustment_paise") // signed, pre-PAID only
+  adjustmentReason        String?   @map("adjustment_reason") @db.VarChar(255)
+  holdComplaintId         BigInt?   @map("hold_complaint_id")
+  approvedAt              DateTime? @map("approved_at")
+  paidAt                  DateTime? @map("paid_at")
   // ---- Phase 1 commission snapshot (set once at finalization; never recomputed) ----
-  grossPaise        BigInt?   @map("gross_paise") // == amountPaise at pricing time
-  commissionRateBp  Int?      @map("commission_rate_bp") // basis points (500 = 5.00%)
-  commissionPaise   BigInt?   @map("commission_paise")
-  netPayablePaise   BigInt?   @map("net_payable_paise") // gross - commission
-  commissionPolicyVersion Int? @map("commission_policy_version")
-  pricedAt          DateTime? @map("priced_at")
-  createdAt         DateTime  @default(now()) @map("created_at")
-  updatedAt         DateTime  @updatedAt @map("updated_at")
+  grossPaise              BigInt?   @map("gross_paise") // == amountPaise at pricing time
+  commissionRateBp        Int?      @map("commission_rate_bp") // basis points (500 = 5.00%)
+  commissionPaise         BigInt?   @map("commission_paise")
+  netPayablePaise         BigInt?   @map("net_payable_paise") // gross - commission
+  commissionPolicyVersion Int?      @map("commission_policy_version")
+  pricedAt                DateTime? @map("priced_at")
+  createdAt               DateTime  @default(now()) @map("created_at")
+  updatedAt               DateTime  @updatedAt @map("updated_at")
 
-  job        Job               @relation(fields: [jobId], references: [id])
-  worker     WorkerProfile     @relation(fields: [workerProfileId], references: [id])
-  holdComplaint Complaint?     @relation(fields: [holdComplaintId], references: [id])
-  payments   PaymentEarning[]
-  payouts    Payout[]
+  job           Job              @relation(fields: [jobId], references: [id])
+  worker        WorkerProfile    @relation(fields: [workerProfileId], references: [id])
+  holdComplaint Complaint?       @relation(fields: [holdComplaintId], references: [id])
+  payments      PaymentEarning[]
+  payouts       Payout[]
 
   @@unique([jobId, workerProfileId]) // one earning per (job, worker)
   @@index([jobId, status])
@@ -614,32 +700,32 @@ model Earning {
 }
 
 model PaymentTransaction {
-  id                BigInt    @id @default(autoincrement())
-  publicId          String    @unique @default(cuid()) @map("public_id")
+  id                  BigInt    @id @default(autoincrement())
+  publicId            String    @unique @default(cuid()) @map("public_id")
   /// COLLECTION (Phase 1 employer charge) | MANUAL_SETTLEMENT (legacy offline record)
-  kind              String    @default("MANUAL_SETTLEMENT") @map("kind")
-  status            String    @default("PROCESSING") // CHECK: CREATED|PENDING|PROCESSING|PAID|FAILED|CANCELLED|EXPIRED|REFUNDED
-  jobId             BigInt?   @map("job_id")
-  amountPaise       BigInt    @map("amount_paise") // amount charged/settled (gross for COLLECTION)
-  grossPaise        BigInt    @default(0) @map("gross_paise") // snapshot: sum of worker wages
-  commissionPaise   BigInt    @default(0) @map("commission_paise") // platform commission snapshot
-  gatewayFeePaise   BigInt    @default(0) @map("gateway_fee_paise") // Phase 1: always 0
-  taxPaise          BigInt    @default(0) @map("tax_paise") // Phase 1: always 0 (GST/TDS later)
-  currency          String    @default("INR")
-  reference         String    @db.VarChar(64) // manual UTR / provider ref
-  provider          String?   @map("provider") // 'mock' in Phase 1
-  providerOrderId   String?   @unique @map("provider_order_id")
-  providerPaymentId String?   @map("provider_payment_id")
-  failureReason     String?   @map("failure_reason") @db.VarChar(255)
-  metadata          Json?     @map("metadata") // mock simulation hint + provider payload summary
-  evidenceStorageKey String?  @map("evidence_storage_key")
-  recordedByAccountId BigInt? @map("recorded_by_account_id")
-  paidAt            DateTime? @map("paid_at")
-  createdAt         DateTime  @default(now()) @map("created_at")
-  updatedAt         DateTime  @updatedAt @map("updated_at")
+  kind                String    @default("MANUAL_SETTLEMENT") @map("kind")
+  status              String    @default("PROCESSING") // CHECK: CREATED|PENDING|PROCESSING|PAID|FAILED|CANCELLED|EXPIRED|REFUNDED
+  jobId               BigInt?   @map("job_id")
+  amountPaise         BigInt    @map("amount_paise") // amount charged/settled (gross for COLLECTION)
+  grossPaise          BigInt    @default(0) @map("gross_paise") // snapshot: sum of worker wages
+  commissionPaise     BigInt    @default(0) @map("commission_paise") // platform commission snapshot
+  gatewayFeePaise     BigInt    @default(0) @map("gateway_fee_paise") // Phase 1: always 0
+  taxPaise            BigInt    @default(0) @map("tax_paise") // Phase 1: always 0 (GST/TDS later)
+  currency            String    @default("INR")
+  reference           String    @db.VarChar(64) // manual UTR / provider ref
+  provider            String?   @map("provider") // 'mock' in Phase 1
+  providerOrderId     String?   @unique @map("provider_order_id")
+  providerPaymentId   String?   @map("provider_payment_id")
+  failureReason       String?   @map("failure_reason") @db.VarChar(255)
+  metadata            Json?     @map("metadata") // mock simulation hint + provider payload summary
+  evidenceStorageKey  String?   @map("evidence_storage_key")
+  recordedByAccountId BigInt?   @map("recorded_by_account_id")
+  paidAt              DateTime? @map("paid_at")
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
 
-  recorder Account?           @relation("PaymentRecorder", fields: [recordedByAccountId], references: [id])
-  job      Job?               @relation(fields: [jobId], references: [id])
+  recorder Account?         @relation("PaymentRecorder", fields: [recordedByAccountId], references: [id])
+  job      Job?             @relation(fields: [jobId], references: [id])
   earnings PaymentEarning[]
   payouts  Payout[]
   refund   PaymentRefund?
@@ -650,16 +736,16 @@ model PaymentTransaction {
 }
 
 model PaymentEarning {
-  earningId           BigInt @map("earning_id")
-  paymentTransactionId BigInt @map("payment_transaction_id")
+  earningId            BigInt  @map("earning_id")
+  paymentTransactionId BigInt  @map("payment_transaction_id")
   /// Allocated amount: net payable to the worker for COLLECTION rows; the
   /// settled amount for legacy MANUAL_SETTLEMENT rows.
-  amountPaise         BigInt @map("amount_paise")
-  grossPaise          BigInt? @map("gross_paise")
-  commissionPaise     BigInt? @map("commission_paise")
-  netPaise            BigInt? @map("net_paise")
+  amountPaise          BigInt  @map("amount_paise")
+  grossPaise           BigInt? @map("gross_paise")
+  commissionPaise      BigInt? @map("commission_paise")
+  netPaise             BigInt? @map("net_paise")
 
-  earning Earning           @relation(fields: [earningId], references: [id])
+  earning Earning            @relation(fields: [earningId], references: [id])
   txn     PaymentTransaction @relation(fields: [paymentTransactionId], references: [id])
 
   @@id([earningId, paymentTransactionId]) // batch-capable (§13.4-1)
@@ -682,6 +768,14 @@ model Payout {
   providerTransferId String?   @unique @map("provider_transfer_id")
   recipientRef       String?   @map("recipient_ref") // opaque mock recipient (Phase 2: provider token)
   attempts           Int       @default(0)
+  /// P0-1: stable provider-side idempotency key (`po_<publicId>`), set once at
+  /// creation and reused by every retry so a timeout can never become a second
+  /// transfer. Backfilled for historical rows by the Phase 1 migration.
+  idempotencyKey     String    @unique @map("idempotency_key")
+  /// P0-1: a provider call ended ambiguously (submitted, outcome unknown). The
+  /// queue refuses to re-attempt until the provider status is reconciled.
+  reconcileRequired  Boolean   @default(false) @map("reconcile_required")
+  lastCheckedAt      DateTime? @map("last_checked_at")
   failureReason      String?   @map("failure_reason") @db.VarChar(255)
   initiatedAt        DateTime? @map("initiated_at")
   paidAt             DateTime? @map("paid_at")
@@ -692,6 +786,7 @@ model Payout {
   earning     Earning            @relation(fields: [earningId], references: [id])
   worker      WorkerProfile      @relation(fields: [workerProfileId], references: [id])
   attemptsLog PayoutAttempt[]
+  job         PayoutJob?
 
   @@unique([transactionId, earningId]) // one payout per allocation
   @@index([status, createdAt])
@@ -739,13 +834,281 @@ model PaymentRefund {
   reason               String    @db.VarChar(255)
   status               String    @default("SUCCEEDED") // PENDING|SUCCEEDED|FAILED
   providerRefundId     String?   @map("provider_refund_id")
+  /// P0-2: stable provider-side idempotency key (`rf_<transactionPublicId>`),
+  /// created BEFORE the provider call and reused by every retry.
+  idempotencyKey       String    @unique @map("idempotency_key")
+  /// P0-2: the provider call ended ambiguously — do not blindly refund again.
+  reconcileRequired    Boolean   @default(false) @map("reconcile_required")
+  attempts             Int       @default(0)
+  lastError            String?   @map("last_error") @db.VarChar(255)
   requestedByAccountId BigInt?   @map("requested_by_account_id")
   createdAt            DateTime  @default(now()) @map("created_at")
   processedAt          DateTime? @map("processed_at")
 
-  transaction PaymentTransaction @relation(fields: [transactionId], references: [id])
+  transaction PaymentTransaction     @relation(fields: [transactionId], references: [id])
+  attemptsLog PaymentRefundAttempt[]
 
   @@map("payment_refund")
+}
+
+/// P0-2: durable record of every refund attempt (mirrors payout_attempt).
+model PaymentRefundAttempt {
+  id           BigInt   @id @default(autoincrement())
+  refundId     BigInt   @map("refund_id")
+  attemptNo    Int      @map("attempt_no")
+  status       String // PROCESSING|SUCCEEDED|FAILED|AMBIGUOUS
+  providerRef  String?  @map("provider_ref")
+  errorCode    String?  @map("error_code") @db.VarChar(40)
+  errorMessage String?  @map("error_message") @db.VarChar(255)
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  refund PaymentRefund @relation(fields: [refundId], references: [id])
+
+  @@unique([refundId, attemptNo])
+  @@map("payment_refund_attempt")
+}
+
+/// P0-3: durable payout work queue — one row per payout, claimed with a
+/// conditional update so two workers can never execute the same payout.
+model PayoutJob {
+  id            BigInt    @id @default(autoincrement())
+  publicId      String    @unique @default(cuid()) @map("public_id")
+  payoutId      BigInt    @unique @map("payout_id")
+  status        String    @default("PENDING") // CHECK: PENDING|PROCESSING|DONE|DEAD
+  attempts      Int       @default(0)
+  nextAttemptAt DateTime  @default(now()) @map("next_attempt_at")
+  lastError     String?   @map("last_error") @db.VarChar(255)
+  lockedAt      DateTime? @map("locked_at")
+  lockedBy      String?   @map("locked_by") @db.VarChar(64)
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  payout Payout @relation(fields: [payoutId], references: [id])
+
+  @@index([status, nextAttemptAt]) // worker poll
+  @@map("payout_job")
+}
+
+// ---------------------------------------------------------------------------
+// Phase 2 — double-entry ledger, settlement reconciliation
+// ---------------------------------------------------------------------------
+
+/// One balanced accounting event. The totals are stored (and CHECKed) so an
+/// unbalanced group cannot exist in the database, not merely in application code.
+model LedgerEvent {
+  id                BigInt   @id @default(autoincrement())
+  publicId          String   @unique @default(cuid()) @map("public_id")
+  /// Idempotency key: one row per business event, e.g. COLLECTION_CONFIRMED:<txn>.
+  eventKey          String   @unique @map("event_key")
+  eventType         String   @map("event_type") @db.VarChar(40)
+  referenceType     String   @map("reference_type") @db.VarChar(20)
+  referencePublicId String   @map("reference_public_id") @db.VarChar(30)
+  currency          String   @default("INR") @db.VarChar(3)
+  debitPaise        BigInt   @map("debit_paise")
+  creditPaise       BigInt   @map("credit_paise")
+  entryCount        Int      @map("entry_count")
+  /// LIVE (posted by the running system) | BACKFILL (historical import)
+  source            String   @default("LIVE") @db.VarChar(10)
+  occurredAt        DateTime @map("occurred_at")
+  postedAt          DateTime @default(now()) @map("posted_at")
+  metadata          Json?
+
+  entries LedgerEntry[]
+
+  @@index([referenceType, referencePublicId])
+  @@index([eventType, occurredAt])
+  @@index([occurredAt])
+  @@map("ledger_event")
+}
+
+/// Append-only debit/credit line. UPDATE is blocked by a database trigger.
+model LedgerEntry {
+  id          BigInt   @id @default(autoincrement())
+  publicId    String   @unique @default(cuid()) @map("public_id")
+  eventId     BigInt   @map("event_id")
+  accountCode String   @map("account_code") @db.VarChar(30)
+  direction   String   @db.VarChar(6) // DEBIT|CREDIT
+  amountPaise BigInt   @map("amount_paise")
+  currency    String   @default("INR") @db.VarChar(3)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  event LedgerEvent @relation(fields: [eventId], references: [id])
+
+  @@index([eventId])
+  @@index([accountCode, createdAt])
+  @@map("ledger_entry")
+}
+
+/// Result of one integrity sweep.
+model LedgerIntegrityRun {
+  id                   BigInt   @id @default(autoincrement())
+  publicId             String   @unique @default(cuid()) @map("public_id")
+  status               String   @db.VarChar(10) // OK|ISSUES
+  fromAt               DateTime? @map("from_at")
+  toAt                 DateTime? @map("to_at")
+  eventsChecked        Int      @map("events_checked")
+  issueCount           Int      @map("issue_count")
+  report               Json
+  triggeredByAccountId BigInt?  @map("triggered_by_account_id")
+  /// Phase 3.1: who fired the sweep (MANUAL|CRON|API) and how long it took.
+  source               String   @default("MANUAL") @db.VarChar(20)
+  durationMs           Int?     @map("duration_ms")
+  createdAt            DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@map("ledger_integrity_run")
+}
+
+/// Phase 3: single-flight lock for operational jobs (no scheduler in-process).
+model OpsRunLock {
+  name     String   @id @db.VarChar(40)
+  lockedAt DateTime @map("locked_at")
+  holder   String?  @db.VarChar(80)
+
+  @@map("ops_run_lock")
+}
+
+/// Phase 3: operator alerts with dedupe + recovery, so a broken ledger pages once.
+model OpsAlert {
+  id          BigInt    @id @default(autoincrement())
+  publicId    String    @unique @default(cuid()) @map("public_id")
+  dedupeKey   String    @unique @map("dedupe_key") @db.VarChar(120)
+  code        String    @db.VarChar(40)
+  severity    String    @default("HIGH") @db.VarChar(10) // CRITICAL|HIGH|MEDIUM
+  status      String    @default("OPEN") @db.VarChar(10) // OPEN|RESOLVED
+  summary     String    @db.VarChar(255)
+  payload     Json?
+  occurrences Int       @default(1)
+  firstSeenAt DateTime  @default(now()) @map("first_seen_at")
+  lastSeenAt  DateTime  @default(now()) @map("last_seen_at")
+  notifiedAt  DateTime? @map("notified_at")
+  resolvedAt  DateTime? @map("resolved_at")
+
+  @@index([status, lastSeenAt])
+  @@map("ops_alert")
+}
+
+/// Phase 3: explicit adjustment workflow. Never a free-form ledger editor — the
+/// type fixes the debit/credit pair, and material amounts need a second admin.
+model FinancialAdjustment {
+  id                 BigInt    @id @default(autoincrement())
+  publicId           String    @unique @default(cuid()) @map("public_id")
+  type               String    @db.VarChar(40)
+  idempotencyKey     String    @unique @map("idempotency_key") @db.VarChar(80)
+  amountPaise        BigInt    @map("amount_paise")
+  currency           String    @default("INR") @db.VarChar(3)
+  debitAccount       String    @map("debit_account") @db.VarChar(30)
+  creditAccount      String    @map("credit_account") @db.VarChar(30)
+  referenceType      String    @map("reference_type") @db.VarChar(20)
+  referencePublicId  String    @map("reference_public_id") @db.VarChar(64)
+  reason             String    @db.VarChar(500)
+  /// PENDING_APPROVAL|APPROVED|POSTED|REJECTED|REVERSED
+  status             String    @default("PENDING_APPROVAL") @db.VarChar(20)
+  requiresApproval   Boolean   @default(true) @map("requires_approval")
+  requestedByAccountId BigInt  @map("requested_by_account_id")
+  approvedByAccountId  BigInt? @map("approved_by_account_id")
+  approvedAt         DateTime? @map("approved_at")
+  ledgerEventId      BigInt?   @map("ledger_event_id")
+  ledgerEventPublicId String?  @map("ledger_event_public_id") @db.VarChar(30)
+  reversalEventPublicId String? @map("reversal_event_public_id") @db.VarChar(30)
+  note               String?   @db.VarChar(500)
+  createdAt          DateTime  @default(now()) @map("created_at")
+  postedAt           DateTime? @map("posted_at")
+
+  @@index([status, createdAt])
+  @@map("financial_adjustment")
+}
+
+/// Phase 3: monthly close. Closing snapshots the period so later postings cannot
+/// silently change an already-reported month.
+model FinancialPeriod {
+  id          BigInt    @id @default(autoincrement())
+  publicId    String    @unique @default(cuid()) @map("public_id")
+  periodKey   String    @unique @map("period_key") @db.VarChar(10) // YYYY-MM (IST)
+  startAt     DateTime  @map("start_at")
+  endAt       DateTime  @map("end_at") // exclusive
+  status      String    @default("DRAFT") @db.VarChar(10) // DRAFT|REVIEWED|CLOSED
+  totals      Json?
+  exceptions  Json?
+  integrityStatus String? @map("integrity_status") @db.VarChar(10)
+  reviewedByAccountId BigInt? @map("reviewed_by_account_id")
+  reviewedAt  DateTime? @map("reviewed_at")
+  closedByAccountId BigInt? @map("closed_by_account_id")
+  closedAt    DateTime? @map("closed_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  @@map("financial_period")
+}
+
+/// One imported provider settlement statement.
+model ProviderSettlement {
+  id                   BigInt   @id @default(autoincrement())
+  publicId             String   @unique @default(cuid()) @map("public_id")
+  provider             String   @db.VarChar(30)
+  providerSettlementId String   @map("provider_settlement_id") @db.VarChar(64)
+  settlementDate       DateTime @map("settlement_date") @db.Date
+  utr                  String?  @db.VarChar(64)
+  currency             String   @default("INR") @db.VarChar(3)
+  grossPaise           BigInt   @default(0) @map("gross_paise")
+  feePaise             BigInt   @default(0) @map("fee_paise")
+  taxPaise             BigInt   @default(0) @map("tax_paise")
+  netPaise             BigInt   @default(0) @map("net_paise")
+  itemCount            Int      @default(0) @map("item_count")
+  /// SHA-256 of the imported file — re-importing the same statement is a no-op.
+  sourceFileHash       String   @map("source_file_hash") @db.VarChar(64)
+  sourceFileName       String?  @map("source_file_name") @db.VarChar(160)
+  status               String   @default("IMPORTED") @db.VarChar(12) // IMPORTED|RECONCILED
+  importedByAccountId  BigInt?  @map("imported_by_account_id")
+  importedAt           DateTime @default(now()) @map("imported_at")
+
+  items ProviderSettlementItem[]
+
+  @@unique([provider, providerSettlementId])
+  @@unique([provider, sourceFileHash])
+  @@index([settlementDate])
+  @@map("provider_settlement")
+}
+
+/// One provider transaction line inside a settlement, with its match result.
+model ProviderSettlementItem {
+  id                    BigInt    @id @default(autoincrement())
+  publicId              String    @unique @default(cuid()) @map("public_id")
+  batchId               BigInt    @map("provider_settlement_id")
+  providerTransactionId String    @map("provider_transaction_id") @db.VarChar(64)
+  grossPaise            BigInt    @map("gross_paise")
+  feePaise              BigInt    @default(0) @map("fee_paise")
+  taxPaise              BigInt    @default(0) @map("tax_paise")
+  netPaise              BigInt    @map("net_paise")
+  currency              String    @default("INR") @db.VarChar(3)
+  utr                   String?   @db.VarChar(64)
+  /// MATCHED|UNMATCHED_INTERNAL|AMOUNT_MISMATCH|FEE_MISMATCH|DUPLICATE_REFERENCE|NEEDS_REVIEW
+  status                String    @default("NEEDS_REVIEW") @db.VarChar(24)
+  matchedTransactionId  BigInt?   @map("matched_transaction_id")
+  matchedPublicId       String?   @map("matched_public_id") @db.VarChar(30)
+  discrepancyNote       String?   @map("discrepancy_note") @db.VarChar(255)
+  resolvedStatus        String?   @map("resolved_status") @db.VarChar(12) // ACCEPTED|ESCALATED
+  resolutionNote        String?   @map("resolution_note") @db.VarChar(500)
+  resolvedByAccountId   BigInt?   @map("resolved_by_account_id")
+  resolvedAt            DateTime? @map("resolved_at")
+  createdAt             DateTime  @default(now()) @map("created_at")
+
+  batch ProviderSettlement @relation(fields: [batchId], references: [id])
+
+  @@unique([batchId, providerTransactionId])
+  @@index([status])
+  @@index([providerTransactionId])
+  @@map("provider_settlement_item")
+}
+
+/// P0-4: per-day payout total, incremented under a row lock so concurrent
+/// payouts cannot overshoot the daily cap.
+model PayoutDayTotal {
+  day        String   @id @db.VarChar(10) // IST calendar day, YYYY-MM-DD
+  totalPaise BigInt   @default(0) @map("total_paise")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@map("payout_day_total")
 }
 
 // ---------------------------------------------------------------------------
@@ -753,18 +1116,18 @@ model PaymentRefund {
 // ---------------------------------------------------------------------------
 
 model Rating {
-  id        BigInt   @id @default(autoincrement())
-  publicId  String   @unique @default(cuid()) @map("public_id")
-  jobId     BigInt   @map("job_id")
-  raterAccountId BigInt @map("rater_account_id")
-  rateeAccountId BigInt @map("ratee_account_id")
-  raterRole String   @map("rater_role") // CHECK: WORKER|EMPLOYER
-  score     Int // CHECK: 1..5
-  tags      Json?
-  comment   String?  @db.VarChar(300)
-  createdAt DateTime @default(now()) @map("created_at")
+  id             BigInt   @id @default(autoincrement())
+  publicId       String   @unique @default(cuid()) @map("public_id")
+  jobId          BigInt   @map("job_id")
+  raterAccountId BigInt   @map("rater_account_id")
+  rateeAccountId BigInt   @map("ratee_account_id")
+  raterRole      String   @map("rater_role") // CHECK: WORKER|EMPLOYER
+  score          Int // CHECK: 1..5
+  tags           Json?
+  comment        String?  @db.VarChar(300)
+  createdAt      DateTime @default(now()) @map("created_at")
 
-  job  Job     @relation(fields: [jobId], references: [id])
+  job   Job     @relation(fields: [jobId], references: [id])
   rater Account @relation("RatingGiver", fields: [raterAccountId], references: [id])
   ratee Account @relation("RatingReceiver", fields: [rateeAccountId], references: [id])
 
@@ -774,16 +1137,16 @@ model Rating {
 }
 
 model Notification {
-  id                BigInt    @id @default(autoincrement())
-  publicId          String    @unique @default(cuid()) @map("public_id")
-  recipientAccountId BigInt   @map("recipient_account_id")
-  eventKey          String    @map("event_key") // catalog: packages/contracts events.ts
-  titleKey          String    @map("title_key") // i18n key — never pre-rendered text
-  bodyParams        Json?     @map("body_params") // templated params (no foreign PII)
-  contextType       String?   @map("context_type") // JOB|APPLICATION|EARNING|KYC|COMPLAINT|ACCOUNT
-  contextPublicId   String?   @map("context_public_id")
-  readAt            DateTime? @map("read_at")
-  createdAt         DateTime  @default(now()) @map("created_at")
+  id                 BigInt    @id @default(autoincrement())
+  publicId           String    @unique @default(cuid()) @map("public_id")
+  recipientAccountId BigInt    @map("recipient_account_id")
+  eventKey           String    @map("event_key") // catalog: packages/contracts events.ts
+  titleKey           String    @map("title_key") // i18n key — never pre-rendered text
+  bodyParams         Json?     @map("body_params") // templated params (no foreign PII)
+  contextType        String?   @map("context_type") // JOB|APPLICATION|EARNING|KYC|COMPLAINT|ACCOUNT
+  contextPublicId    String?   @map("context_public_id")
+  readAt             DateTime? @map("read_at")
+  createdAt          DateTime  @default(now()) @map("created_at")
 
   recipient Account @relation("NotificationRecipient", fields: [recipientAccountId], references: [id])
 
@@ -792,27 +1155,27 @@ model Notification {
 }
 
 model Complaint {
-  id                 BigInt    @id @default(autoincrement())
-  publicId           String    @unique @default(cuid()) @map("public_id")
-  submitterAccountId BigInt    @map("submitter_account_id")
-  type               String    @map("type") // CHECK: PAYMENT|SAFETY|HARASSMENT|NO_SHOW|FRAUD|OTHER
-  severity           String    @default("MEDIUM") // CHECK: LOW|MEDIUM|HIGH
-  status             String    @default("OPEN") // CHECK: OPEN|UNDER_REVIEW|WAITING_ON_PARTY|RESOLVED|DISMISSED|CLOSED_TIMEOUT (§12.7)
-  linkType           String?   @map("link_type") // CHECK: JOB|APPLICATION|EARNING|ATTENDANCE|ACCOUNT
-  linkPublicId       String?   @map("link_public_id")
-  narrative          String    @db.Text
-  resolutionNote     String?   @map("resolution_note") @db.Text
-  resolvedByAccountId BigInt? @map("resolved_by_account_id")
+  id                  BigInt    @id @default(autoincrement())
+  publicId            String    @unique @default(cuid()) @map("public_id")
+  submitterAccountId  BigInt    @map("submitter_account_id")
+  type                String    @map("type") // CHECK: PAYMENT|SAFETY|HARASSMENT|NO_SHOW|FRAUD|OTHER
+  severity            String    @default("MEDIUM") // CHECK: LOW|MEDIUM|HIGH
+  status              String    @default("OPEN") // CHECK: OPEN|UNDER_REVIEW|WAITING_ON_PARTY|RESOLVED|DISMISSED|CLOSED_TIMEOUT (§12.7)
+  linkType            String?   @map("link_type") // CHECK: JOB|APPLICATION|EARNING|ATTENDANCE|ACCOUNT
+  linkPublicId        String?   @map("link_public_id")
+  narrative           String    @db.Text
+  resolutionNote      String?   @map("resolution_note") @db.Text
+  resolvedByAccountId BigInt?   @map("resolved_by_account_id")
   resolvedAt          DateTime? @map("resolved_at")
   reopenedAt          DateTime? @map("reopened_at") // L7: reopen-once proof
   createdAt           DateTime  @default(now()) @map("created_at")
   updatedAt           DateTime  @updatedAt @map("updated_at")
 
-  submitter Account        @relation("ComplaintSubmitter", fields: [submitterAccountId], references: [id])
-  resolver  Account?       @relation("ComplaintResolver", fields: [resolvedByAccountId], references: [id])
-  events    ComplaintEvent[]
+  submitter    Account          @relation("ComplaintSubmitter", fields: [submitterAccountId], references: [id])
+  resolver     Account?         @relation("ComplaintResolver", fields: [resolvedByAccountId], references: [id])
+  events       ComplaintEvent[]
   heldEarnings Earning[]
-  sanctions Sanction[]
+  sanctions    Sanction[]
 
   @@index([status, severity]) // admin queue
   @@index([submitterAccountId, createdAt]) // "mine"
@@ -820,14 +1183,14 @@ model Complaint {
 }
 
 model ComplaintEvent {
-  id          BigInt   @unique @default(autoincrement())
-  publicId    String   @unique @default(cuid()) @map("public_id")
-  complaintId BigInt   @map("complaint_id")
-  actorId     BigInt   @map("actor_account_id")
-  kind        String // CHECK: NOTE|PARTY_REPLY|STATUS_CHANGE|EVIDENCE
-  body        String?  @db.Text
-  evidenceStorageKey String? @map("evidence_storage_key")
-  createdAt   DateTime @default(now()) @map("created_at")
+  id                 BigInt   @unique @default(autoincrement())
+  publicId           String   @unique @default(cuid()) @map("public_id")
+  complaintId        BigInt   @map("complaint_id")
+  actorId            BigInt   @map("actor_account_id")
+  kind               String // CHECK: NOTE|PARTY_REPLY|STATUS_CHANGE|EVIDENCE
+  body               String?  @db.Text
+  evidenceStorageKey String?  @map("evidence_storage_key")
+  createdAt          DateTime @default(now()) @map("created_at")
 
   complaint Complaint @relation(fields: [complaintId], references: [id])
   actor     Account   @relation(fields: [actorId], references: [id])
@@ -878,15 +1241,15 @@ model NotificationOutbox {
 }
 
 model NotificationDelivery {
-  id                BigInt   @id @default(autoincrement())
-  outboxId          BigInt   @map("outbox_id")
-  recipientAccountId BigInt  @map("recipient_account_id")
-  channel           String // CHECK: INAPP|PUSH|SMS|EMAIL (per §22 matrix)
-  status            String   @default("PENDING") // CHECK: PENDING|SENT|FAILED|SKIPPED
-  providerRef       String?  @map("provider_ref")
-  errorCode         String?  @map("error_code") @db.VarChar(40)
-  attemptedAt       DateTime? @map("attempted_at")
-  createdAt         DateTime @default(now()) @map("created_at")
+  id                 BigInt    @id @default(autoincrement())
+  outboxId           BigInt    @map("outbox_id")
+  recipientAccountId BigInt    @map("recipient_account_id")
+  channel            String // CHECK: INAPP|PUSH|SMS|EMAIL (per §22 matrix)
+  status             String    @default("PENDING") // CHECK: PENDING|SENT|FAILED|SKIPPED
+  providerRef        String?   @map("provider_ref")
+  errorCode          String?   @map("error_code") @db.VarChar(40)
+  attemptedAt        DateTime? @map("attempted_at")
+  createdAt          DateTime  @default(now()) @map("created_at")
 
   outbox NotificationOutbox @relation(fields: [outboxId], references: [id])
 
@@ -902,6 +1265,7 @@ model NotificationPref {
   updatedAt   DateTime @updatedAt @map("updated_at")
 
   account Account @relation(fields: [accountId], references: [id])
+
   @@map("notification_pref")
 }
 
@@ -941,19 +1305,19 @@ model AuditLog {
 }
 
 model Sanction {
-  id                 BigInt    @id @default(autoincrement())
-  accountId          BigInt    @map("account_id")
-  type               String    @map("type") // CHECK: WARN|SUSPEND|BAN|PAYMENT_HOLD
-  reason             String    @db.Text
-  linkedComplaintId  BigInt?   @map("linked_complaint_id")
-  issuedByAccountId  BigInt    @map("issued_by_account_id")
-  startsAt           DateTime  @default(now()) @map("starts_at")
-  endsAt             DateTime? @map("ends_at")
-  liftedAt           DateTime? @map("lifted_at")
-  createdAt          DateTime  @default(now()) @map("created_at")
+  id                BigInt    @id @default(autoincrement())
+  accountId         BigInt    @map("account_id")
+  type              String    @map("type") // CHECK: WARN|SUSPEND|BAN|PAYMENT_HOLD
+  reason            String    @db.Text
+  linkedComplaintId BigInt?   @map("linked_complaint_id")
+  issuedByAccountId BigInt    @map("issued_by_account_id")
+  startsAt          DateTime  @default(now()) @map("starts_at")
+  endsAt            DateTime? @map("ends_at")
+  liftedAt          DateTime? @map("lifted_at")
+  createdAt         DateTime  @default(now()) @map("created_at")
 
-  target   Account    @relation("SanctionTarget", fields: [accountId], references: [id])
-  issuer   Account    @relation("SanctionIssuer", fields: [issuedByAccountId], references: [id])
+  target    Account    @relation("SanctionTarget", fields: [accountId], references: [id])
+  issuer    Account    @relation("SanctionIssuer", fields: [issuedByAccountId], references: [id])
   complaint Complaint? @relation(fields: [linkedComplaintId], references: [id])
 
   @@index([accountId, liftedAt])
@@ -961,23 +1325,24 @@ model Sanction {
 }
 
 model PlatformConfig {
-  key       String   @id // e.g. MATCH_WEIGHTS, OTP_MAX_ATTEMPTS
-  valueJson Json     @map("value_json")
-  scope     String   @default("GLOBAL")
-  version   Int      @default(1)
-  updatedByAccountId BigInt? @map("updated_by_account_id")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  key                String   @id // e.g. MATCH_WEIGHTS, OTP_MAX_ATTEMPTS
+  valueJson          Json     @map("value_json")
+  scope              String   @default("GLOBAL")
+  version            Int      @default(1)
+  updatedByAccountId BigInt?  @map("updated_by_account_id")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
   @@map("platform_config")
 }
 
 model IdempotencyKey {
-  key         String   @id // "<Idempotency-Key>:<route>"
-  accountId   BigInt   @map("account_id")
-  requestHash String   @map("request_hash")
-  responseJson Json?   @map("response_json")
-  status      String   @default("IN_PROGRESS") // CHECK: IN_PROGRESS|DONE
-  createdAt   DateTime @default(now()) @map("created_at")
-  expiresAt   DateTime @map("expires_at")
+  key          String   @id // "<Idempotency-Key>:<route>"
+  accountId    BigInt   @map("account_id")
+  requestHash  String   @map("request_hash")
+  responseJson Json?    @map("response_json")
+  status       String   @default("IN_PROGRESS") // CHECK: IN_PROGRESS|DONE
+  createdAt    DateTime @default(now()) @map("created_at")
+  expiresAt    DateTime @map("expires_at")
 
   account Account @relation(fields: [accountId], references: [id])
 
@@ -986,17 +1351,68 @@ model IdempotencyKey {
 }
 
 model MatchLog {
-  id                BigInt    @id @default(autoincrement())
-  publicId          String    @unique @default(cuid()) @map("public_id")
-  jobId             BigInt    @map("job_id")
-  requestedByAccountId BigInt @map("requested_by_account_id")
-  candidatesJson    Json     @map("candidates_json") // top-N scores + reason codes (§16)
-  weightsVersion    Int      @map("weights_version")
-  createdAt         DateTime @default(now()) @map("created_at")
+  id                   BigInt   @id @default(autoincrement())
+  publicId             String   @unique @default(cuid()) @map("public_id")
+  jobId                BigInt   @map("job_id")
+  requestedByAccountId BigInt   @map("requested_by_account_id")
+  candidatesJson       Json     @map("candidates_json") // top-N scores + reason codes (§16)
+  weightsVersion       Int      @map("weights_version")
+  createdAt            DateTime @default(now()) @map("created_at")
 
   job       Job     @relation(fields: [jobId], references: [id])
   requester Account @relation(fields: [requestedByAccountId], references: [id])
 
   @@index([jobId, createdAt])
   @@map("match_log")
+}
+
+/// Referral program v1. SIGNUP is created PENDING at claim time and only turns
+/// EARNED when the invited worker completes a first approved shift (this kills
+/// fake-account farming); FIRST_GIG is created EARNED at that same moment. The
+/// monthly cap is enforced in code at grant time, never by the DB.
+model ReferralReward {
+  id                BigInt    @id @default(autoincrement())
+  publicId          String    @unique @default(cuid()) @map("public_id") @db.VarChar(30)
+  referrerAccountId BigInt    @map("referrer_account_id")
+  refereeAccountId  BigInt    @map("referee_account_id")
+  kind              String    @db.VarChar(16) // SIGNUP | FIRST_GIG
+  status            String    @default("PENDING") @db.VarChar(16) // PENDING|EARNED|PAID|REJECTED
+  amountPaise       Int       @default(0) @map("amount_paise")
+  approvedAt        DateTime? @map("approved_at")
+  paidAt            DateTime? @map("paid_at")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  referrer Account @relation("ReferralReferrer", fields: [referrerAccountId], references: [id])
+  referee  Account @relation("ReferralReferee", fields: [refereeAccountId], references: [id])
+
+  @@unique([refereeAccountId, kind])
+  @@index([referrerAccountId, status])
+  @@map("referral_reward")
+}
+
+/// A venue supervisor, scoped to the jobs they were invited to. They can open
+/// the roster and approve the day's attendance (which is what releases the pay)
+/// for those jobs only — no posting jobs, no other employer's data.
+/// Linked by phone at invite time; the account is attached at first OTP login,
+/// which is also where the `manager` role is granted.
+model JobManager {
+  id                 BigInt    @id @default(autoincrement())
+  publicId           String    @unique @default(cuid()) @map("public_id") @db.VarChar(30)
+  jobId              BigInt    @map("job_id")
+  accountId          BigInt?   @map("account_id")
+  phone              String    @db.VarChar(16)
+  name               String    @db.VarChar(120)
+  invitedByAccountId BigInt    @map("invited_by_account_id")
+  revokedAt          DateTime? @map("revoked_at")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  job     Job      @relation(fields: [jobId], references: [id])
+  account Account? @relation(fields: [accountId], references: [id])
+
+  @@unique([jobId, phone])
+  @@index([accountId])
+  @@index([phone])
+  @@map("job_manager")
 }

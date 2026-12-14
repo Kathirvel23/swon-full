@@ -55,6 +55,8 @@ export type WorkerProfileMinAggregateOutputType = {
   publicId: string | null
   accountId: bigint | null
   fullName: string | null
+  dateOfBirth: Date | null
+  email: string | null
   photoStorageKey: string | null
   city: string | null
   areaId: bigint | null
@@ -77,6 +79,8 @@ export type WorkerProfileMaxAggregateOutputType = {
   publicId: string | null
   accountId: bigint | null
   fullName: string | null
+  dateOfBirth: Date | null
+  email: string | null
   photoStorageKey: string | null
   city: string | null
   areaId: bigint | null
@@ -99,6 +103,8 @@ export type WorkerProfileCountAggregateOutputType = {
   publicId: number
   accountId: number
   fullName: number
+  dateOfBirth: number
+  email: number
   photoStorageKey: number
   city: number
   areaId: number
@@ -147,6 +153,8 @@ export type WorkerProfileMinAggregateInputType = {
   publicId?: true
   accountId?: true
   fullName?: true
+  dateOfBirth?: true
+  email?: true
   photoStorageKey?: true
   city?: true
   areaId?: true
@@ -169,6 +177,8 @@ export type WorkerProfileMaxAggregateInputType = {
   publicId?: true
   accountId?: true
   fullName?: true
+  dateOfBirth?: true
+  email?: true
   photoStorageKey?: true
   city?: true
   areaId?: true
@@ -191,6 +201,8 @@ export type WorkerProfileCountAggregateInputType = {
   publicId?: true
   accountId?: true
   fullName?: true
+  dateOfBirth?: true
+  email?: true
   photoStorageKey?: true
   city?: true
   areaId?: true
@@ -300,6 +312,8 @@ export type WorkerProfileGroupByOutputType = {
   publicId: string
   accountId: bigint
   fullName: string
+  dateOfBirth: Date | null
+  email: string | null
   photoStorageKey: string | null
   city: string | null
   areaId: bigint | null
@@ -345,6 +359,8 @@ export type WorkerProfileWhereInput = {
   publicId?: Prisma.StringFilter<"WorkerProfile"> | string
   accountId?: Prisma.BigIntFilter<"WorkerProfile"> | bigint | number
   fullName?: Prisma.StringFilter<"WorkerProfile"> | string
+  dateOfBirth?: Prisma.DateTimeNullableFilter<"WorkerProfile"> | Date | string | null
+  email?: Prisma.StringNullableFilter<"WorkerProfile"> | string | null
   photoStorageKey?: Prisma.StringNullableFilter<"WorkerProfile"> | string | null
   city?: Prisma.StringNullableFilter<"WorkerProfile"> | string | null
   areaId?: Prisma.BigIntNullableFilter<"WorkerProfile"> | bigint | number | null
@@ -378,6 +394,8 @@ export type WorkerProfileOrderByWithRelationInput = {
   publicId?: Prisma.SortOrder
   accountId?: Prisma.SortOrder
   fullName?: Prisma.SortOrder
+  dateOfBirth?: Prisma.SortOrderInput | Prisma.SortOrder
+  email?: Prisma.SortOrderInput | Prisma.SortOrder
   photoStorageKey?: Prisma.SortOrderInput | Prisma.SortOrder
   city?: Prisma.SortOrderInput | Prisma.SortOrder
   areaId?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -415,6 +433,8 @@ export type WorkerProfileWhereUniqueInput = Prisma.AtLeast<{
   OR?: Prisma.WorkerProfileWhereInput[]
   NOT?: Prisma.WorkerProfileWhereInput | Prisma.WorkerProfileWhereInput[]
   fullName?: Prisma.StringFilter<"WorkerProfile"> | string
+  dateOfBirth?: Prisma.DateTimeNullableFilter<"WorkerProfile"> | Date | string | null
+  email?: Prisma.StringNullableFilter<"WorkerProfile"> | string | null
   photoStorageKey?: Prisma.StringNullableFilter<"WorkerProfile"> | string | null
   city?: Prisma.StringNullableFilter<"WorkerProfile"> | string | null
   areaId?: Prisma.BigIntNullableFilter<"WorkerProfile"> | bigint | number | null
@@ -448,6 +468,8 @@ export type WorkerProfileOrderByWithAggregationInput = {
   publicId?: Prisma.SortOrder
   accountId?: Prisma.SortOrder
   fullName?: Prisma.SortOrder
+  dateOfBirth?: Prisma.SortOrderInput | Prisma.SortOrder
+  email?: Prisma.SortOrderInput | Prisma.SortOrder
   photoStorageKey?: Prisma.SortOrderInput | Prisma.SortOrder
   city?: Prisma.SortOrderInput | Prisma.SortOrder
   areaId?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -478,6 +500,8 @@ export type WorkerProfileScalarWhereWithAggregatesInput = {
   publicId?: Prisma.StringWithAggregatesFilter<"WorkerProfile"> | string
   accountId?: Prisma.BigIntWithAggregatesFilter<"WorkerProfile"> | bigint | number
   fullName?: Prisma.StringWithAggregatesFilter<"WorkerProfile"> | string
+  dateOfBirth?: Prisma.DateTimeNullableWithAggregatesFilter<"WorkerProfile"> | Date | string | null
+  email?: Prisma.StringNullableWithAggregatesFilter<"WorkerProfile"> | string | null
   photoStorageKey?: Prisma.StringNullableWithAggregatesFilter<"WorkerProfile"> | string | null
   city?: Prisma.StringNullableWithAggregatesFilter<"WorkerProfile"> | string | null
   areaId?: Prisma.BigIntNullableWithAggregatesFilter<"WorkerProfile"> | bigint | number | null
@@ -499,6 +523,8 @@ export type WorkerProfileCreateInput = {
   id?: bigint | number
   publicId?: string
   fullName: string
+  dateOfBirth?: Date | string | null
+  email?: string | null
   photoStorageKey?: string | null
   city?: string | null
   bio?: string | null
@@ -531,6 +557,8 @@ export type WorkerProfileUncheckedCreateInput = {
   publicId?: string
   accountId: bigint | number
   fullName: string
+  dateOfBirth?: Date | string | null
+  email?: string | null
   photoStorageKey?: string | null
   city?: string | null
   areaId?: bigint | number | null
@@ -561,6 +589,8 @@ export type WorkerProfileUpdateInput = {
   id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   publicId?: Prisma.StringFieldUpdateOperationsInput | string
   fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   photoStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -593,6 +623,8 @@ export type WorkerProfileUncheckedUpdateInput = {
   publicId?: Prisma.StringFieldUpdateOperationsInput | string
   accountId?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   photoStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   areaId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
@@ -624,6 +656,8 @@ export type WorkerProfileCreateManyInput = {
   publicId?: string
   accountId: bigint | number
   fullName: string
+  dateOfBirth?: Date | string | null
+  email?: string | null
   photoStorageKey?: string | null
   city?: string | null
   areaId?: bigint | number | null
@@ -645,6 +679,8 @@ export type WorkerProfileUpdateManyMutationInput = {
   id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   publicId?: Prisma.StringFieldUpdateOperationsInput | string
   fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   photoStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -666,6 +702,8 @@ export type WorkerProfileUncheckedUpdateManyInput = {
   publicId?: Prisma.StringFieldUpdateOperationsInput | string
   accountId?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   photoStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   areaId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
@@ -699,6 +737,8 @@ export type WorkerProfileCountOrderByAggregateInput = {
   publicId?: Prisma.SortOrder
   accountId?: Prisma.SortOrder
   fullName?: Prisma.SortOrder
+  dateOfBirth?: Prisma.SortOrder
+  email?: Prisma.SortOrder
   photoStorageKey?: Prisma.SortOrder
   city?: Prisma.SortOrder
   areaId?: Prisma.SortOrder
@@ -733,6 +773,8 @@ export type WorkerProfileMaxOrderByAggregateInput = {
   publicId?: Prisma.SortOrder
   accountId?: Prisma.SortOrder
   fullName?: Prisma.SortOrder
+  dateOfBirth?: Prisma.SortOrder
+  email?: Prisma.SortOrder
   photoStorageKey?: Prisma.SortOrder
   city?: Prisma.SortOrder
   areaId?: Prisma.SortOrder
@@ -755,6 +797,8 @@ export type WorkerProfileMinOrderByAggregateInput = {
   publicId?: Prisma.SortOrder
   accountId?: Prisma.SortOrder
   fullName?: Prisma.SortOrder
+  dateOfBirth?: Prisma.SortOrder
+  email?: Prisma.SortOrder
   photoStorageKey?: Prisma.SortOrder
   city?: Prisma.SortOrder
   areaId?: Prisma.SortOrder
@@ -849,14 +893,6 @@ export type IntFieldUpdateOperationsInput = {
   decrement?: number
   multiply?: number
   divide?: number
-}
-
-export type NullableBigIntFieldUpdateOperationsInput = {
-  set?: bigint | number | null
-  increment?: bigint | number
-  decrement?: bigint | number
-  multiply?: bigint | number
-  divide?: bigint | number
 }
 
 export type WorkerProfileCreateNestedManyWithoutAreaInput = {
@@ -1031,6 +1067,8 @@ export type WorkerProfileCreateWithoutAccountInput = {
   id?: bigint | number
   publicId?: string
   fullName: string
+  dateOfBirth?: Date | string | null
+  email?: string | null
   photoStorageKey?: string | null
   city?: string | null
   bio?: string | null
@@ -1061,6 +1099,8 @@ export type WorkerProfileUncheckedCreateWithoutAccountInput = {
   id?: bigint | number
   publicId?: string
   fullName: string
+  dateOfBirth?: Date | string | null
+  email?: string | null
   photoStorageKey?: string | null
   city?: string | null
   areaId?: bigint | number | null
@@ -1107,6 +1147,8 @@ export type WorkerProfileUpdateWithoutAccountInput = {
   id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   publicId?: Prisma.StringFieldUpdateOperationsInput | string
   fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   photoStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1137,6 +1179,8 @@ export type WorkerProfileUncheckedUpdateWithoutAccountInput = {
   id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   publicId?: Prisma.StringFieldUpdateOperationsInput | string
   fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   photoStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   areaId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
@@ -1167,6 +1211,8 @@ export type WorkerProfileCreateWithoutAreaInput = {
   id?: bigint | number
   publicId?: string
   fullName: string
+  dateOfBirth?: Date | string | null
+  email?: string | null
   photoStorageKey?: string | null
   city?: string | null
   bio?: string | null
@@ -1198,6 +1244,8 @@ export type WorkerProfileUncheckedCreateWithoutAreaInput = {
   publicId?: string
   accountId: bigint | number
   fullName: string
+  dateOfBirth?: Date | string | null
+  email?: string | null
   photoStorageKey?: string | null
   city?: string | null
   bio?: string | null
@@ -1257,6 +1305,8 @@ export type WorkerProfileScalarWhereInput = {
   publicId?: Prisma.StringFilter<"WorkerProfile"> | string
   accountId?: Prisma.BigIntFilter<"WorkerProfile"> | bigint | number
   fullName?: Prisma.StringFilter<"WorkerProfile"> | string
+  dateOfBirth?: Prisma.DateTimeNullableFilter<"WorkerProfile"> | Date | string | null
+  email?: Prisma.StringNullableFilter<"WorkerProfile"> | string | null
   photoStorageKey?: Prisma.StringNullableFilter<"WorkerProfile"> | string | null
   city?: Prisma.StringNullableFilter<"WorkerProfile"> | string | null
   areaId?: Prisma.BigIntNullableFilter<"WorkerProfile"> | bigint | number | null
@@ -1278,6 +1328,8 @@ export type WorkerProfileCreateWithoutSkillsInput = {
   id?: bigint | number
   publicId?: string
   fullName: string
+  dateOfBirth?: Date | string | null
+  email?: string | null
   photoStorageKey?: string | null
   city?: string | null
   bio?: string | null
@@ -1309,6 +1361,8 @@ export type WorkerProfileUncheckedCreateWithoutSkillsInput = {
   publicId?: string
   accountId: bigint | number
   fullName: string
+  dateOfBirth?: Date | string | null
+  email?: string | null
   photoStorageKey?: string | null
   city?: string | null
   areaId?: bigint | number | null
@@ -1354,6 +1408,8 @@ export type WorkerProfileUpdateWithoutSkillsInput = {
   id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   publicId?: Prisma.StringFieldUpdateOperationsInput | string
   fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   photoStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1385,6 +1441,8 @@ export type WorkerProfileUncheckedUpdateWithoutSkillsInput = {
   publicId?: Prisma.StringFieldUpdateOperationsInput | string
   accountId?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   photoStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   areaId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
@@ -1414,6 +1472,8 @@ export type WorkerProfileCreateWithoutApplicationsInput = {
   id?: bigint | number
   publicId?: string
   fullName: string
+  dateOfBirth?: Date | string | null
+  email?: string | null
   photoStorageKey?: string | null
   city?: string | null
   bio?: string | null
@@ -1445,6 +1505,8 @@ export type WorkerProfileUncheckedCreateWithoutApplicationsInput = {
   publicId?: string
   accountId: bigint | number
   fullName: string
+  dateOfBirth?: Date | string | null
+  email?: string | null
   photoStorageKey?: string | null
   city?: string | null
   areaId?: bigint | number | null
@@ -1490,6 +1552,8 @@ export type WorkerProfileUpdateWithoutApplicationsInput = {
   id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   publicId?: Prisma.StringFieldUpdateOperationsInput | string
   fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   photoStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1521,6 +1585,8 @@ export type WorkerProfileUncheckedUpdateWithoutApplicationsInput = {
   publicId?: Prisma.StringFieldUpdateOperationsInput | string
   accountId?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   photoStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   areaId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
@@ -1550,6 +1616,8 @@ export type WorkerProfileCreateWithoutOffersInput = {
   id?: bigint | number
   publicId?: string
   fullName: string
+  dateOfBirth?: Date | string | null
+  email?: string | null
   photoStorageKey?: string | null
   city?: string | null
   bio?: string | null
@@ -1581,6 +1649,8 @@ export type WorkerProfileUncheckedCreateWithoutOffersInput = {
   publicId?: string
   accountId: bigint | number
   fullName: string
+  dateOfBirth?: Date | string | null
+  email?: string | null
   photoStorageKey?: string | null
   city?: string | null
   areaId?: bigint | number | null
@@ -1626,6 +1696,8 @@ export type WorkerProfileUpdateWithoutOffersInput = {
   id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   publicId?: Prisma.StringFieldUpdateOperationsInput | string
   fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   photoStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1657,6 +1729,8 @@ export type WorkerProfileUncheckedUpdateWithoutOffersInput = {
   publicId?: Prisma.StringFieldUpdateOperationsInput | string
   accountId?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   photoStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   areaId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
@@ -1686,6 +1760,8 @@ export type WorkerProfileCreateWithoutCrewMembershipsInput = {
   id?: bigint | number
   publicId?: string
   fullName: string
+  dateOfBirth?: Date | string | null
+  email?: string | null
   photoStorageKey?: string | null
   city?: string | null
   bio?: string | null
@@ -1717,6 +1793,8 @@ export type WorkerProfileUncheckedCreateWithoutCrewMembershipsInput = {
   publicId?: string
   accountId: bigint | number
   fullName: string
+  dateOfBirth?: Date | string | null
+  email?: string | null
   photoStorageKey?: string | null
   city?: string | null
   areaId?: bigint | number | null
@@ -1762,6 +1840,8 @@ export type WorkerProfileUpdateWithoutCrewMembershipsInput = {
   id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   publicId?: Prisma.StringFieldUpdateOperationsInput | string
   fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   photoStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1793,6 +1873,8 @@ export type WorkerProfileUncheckedUpdateWithoutCrewMembershipsInput = {
   publicId?: Prisma.StringFieldUpdateOperationsInput | string
   accountId?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   photoStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   areaId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
@@ -1822,6 +1904,8 @@ export type WorkerProfileCreateWithoutStaffAssignmentsInput = {
   id?: bigint | number
   publicId?: string
   fullName: string
+  dateOfBirth?: Date | string | null
+  email?: string | null
   photoStorageKey?: string | null
   city?: string | null
   bio?: string | null
@@ -1853,6 +1937,8 @@ export type WorkerProfileUncheckedCreateWithoutStaffAssignmentsInput = {
   publicId?: string
   accountId: bigint | number
   fullName: string
+  dateOfBirth?: Date | string | null
+  email?: string | null
   photoStorageKey?: string | null
   city?: string | null
   areaId?: bigint | number | null
@@ -1898,6 +1984,8 @@ export type WorkerProfileUpdateWithoutStaffAssignmentsInput = {
   id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   publicId?: Prisma.StringFieldUpdateOperationsInput | string
   fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   photoStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1929,6 +2017,8 @@ export type WorkerProfileUncheckedUpdateWithoutStaffAssignmentsInput = {
   publicId?: Prisma.StringFieldUpdateOperationsInput | string
   accountId?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   photoStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   areaId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
@@ -1958,6 +2048,8 @@ export type WorkerProfileCreateWithoutAttendancesInput = {
   id?: bigint | number
   publicId?: string
   fullName: string
+  dateOfBirth?: Date | string | null
+  email?: string | null
   photoStorageKey?: string | null
   city?: string | null
   bio?: string | null
@@ -1989,6 +2081,8 @@ export type WorkerProfileUncheckedCreateWithoutAttendancesInput = {
   publicId?: string
   accountId: bigint | number
   fullName: string
+  dateOfBirth?: Date | string | null
+  email?: string | null
   photoStorageKey?: string | null
   city?: string | null
   areaId?: bigint | number | null
@@ -2034,6 +2128,8 @@ export type WorkerProfileUpdateWithoutAttendancesInput = {
   id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   publicId?: Prisma.StringFieldUpdateOperationsInput | string
   fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   photoStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2065,6 +2161,8 @@ export type WorkerProfileUncheckedUpdateWithoutAttendancesInput = {
   publicId?: Prisma.StringFieldUpdateOperationsInput | string
   accountId?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   photoStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   areaId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
@@ -2094,6 +2192,8 @@ export type WorkerProfileCreateWithoutEarningsInput = {
   id?: bigint | number
   publicId?: string
   fullName: string
+  dateOfBirth?: Date | string | null
+  email?: string | null
   photoStorageKey?: string | null
   city?: string | null
   bio?: string | null
@@ -2125,6 +2225,8 @@ export type WorkerProfileUncheckedCreateWithoutEarningsInput = {
   publicId?: string
   accountId: bigint | number
   fullName: string
+  dateOfBirth?: Date | string | null
+  email?: string | null
   photoStorageKey?: string | null
   city?: string | null
   areaId?: bigint | number | null
@@ -2170,6 +2272,8 @@ export type WorkerProfileUpdateWithoutEarningsInput = {
   id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   publicId?: Prisma.StringFieldUpdateOperationsInput | string
   fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   photoStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2201,6 +2305,8 @@ export type WorkerProfileUncheckedUpdateWithoutEarningsInput = {
   publicId?: Prisma.StringFieldUpdateOperationsInput | string
   accountId?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   photoStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   areaId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
@@ -2230,6 +2336,8 @@ export type WorkerProfileCreateWithoutPayoutsInput = {
   id?: bigint | number
   publicId?: string
   fullName: string
+  dateOfBirth?: Date | string | null
+  email?: string | null
   photoStorageKey?: string | null
   city?: string | null
   bio?: string | null
@@ -2261,6 +2369,8 @@ export type WorkerProfileUncheckedCreateWithoutPayoutsInput = {
   publicId?: string
   accountId: bigint | number
   fullName: string
+  dateOfBirth?: Date | string | null
+  email?: string | null
   photoStorageKey?: string | null
   city?: string | null
   areaId?: bigint | number | null
@@ -2306,6 +2416,8 @@ export type WorkerProfileUpdateWithoutPayoutsInput = {
   id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   publicId?: Prisma.StringFieldUpdateOperationsInput | string
   fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   photoStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2337,6 +2449,8 @@ export type WorkerProfileUncheckedUpdateWithoutPayoutsInput = {
   publicId?: Prisma.StringFieldUpdateOperationsInput | string
   accountId?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   photoStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   areaId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
@@ -2366,6 +2480,8 @@ export type WorkerProfileCreateWithoutAvailabilityInput = {
   id?: bigint | number
   publicId?: string
   fullName: string
+  dateOfBirth?: Date | string | null
+  email?: string | null
   photoStorageKey?: string | null
   city?: string | null
   bio?: string | null
@@ -2397,6 +2513,8 @@ export type WorkerProfileUncheckedCreateWithoutAvailabilityInput = {
   publicId?: string
   accountId: bigint | number
   fullName: string
+  dateOfBirth?: Date | string | null
+  email?: string | null
   photoStorageKey?: string | null
   city?: string | null
   areaId?: bigint | number | null
@@ -2442,6 +2560,8 @@ export type WorkerProfileUpdateWithoutAvailabilityInput = {
   id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   publicId?: Prisma.StringFieldUpdateOperationsInput | string
   fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   photoStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2473,6 +2593,8 @@ export type WorkerProfileUncheckedUpdateWithoutAvailabilityInput = {
   publicId?: Prisma.StringFieldUpdateOperationsInput | string
   accountId?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   photoStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   areaId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
@@ -2503,6 +2625,8 @@ export type WorkerProfileCreateManyAreaInput = {
   publicId?: string
   accountId: bigint | number
   fullName: string
+  dateOfBirth?: Date | string | null
+  email?: string | null
   photoStorageKey?: string | null
   city?: string | null
   bio?: string | null
@@ -2523,6 +2647,8 @@ export type WorkerProfileUpdateWithoutAreaInput = {
   id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   publicId?: Prisma.StringFieldUpdateOperationsInput | string
   fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   photoStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2554,6 +2680,8 @@ export type WorkerProfileUncheckedUpdateWithoutAreaInput = {
   publicId?: Prisma.StringFieldUpdateOperationsInput | string
   accountId?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   photoStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2584,6 +2712,8 @@ export type WorkerProfileUncheckedUpdateManyWithoutAreaInput = {
   publicId?: Prisma.StringFieldUpdateOperationsInput | string
   accountId?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  dateOfBirth?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   photoStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2708,6 +2838,8 @@ export type WorkerProfileSelect<ExtArgs extends runtime.Types.Extensions.Interna
   publicId?: boolean
   accountId?: boolean
   fullName?: boolean
+  dateOfBirth?: boolean
+  email?: boolean
   photoStorageKey?: boolean
   city?: boolean
   areaId?: boolean
@@ -2744,6 +2876,8 @@ export type WorkerProfileSelectScalar = {
   publicId?: boolean
   accountId?: boolean
   fullName?: boolean
+  dateOfBirth?: boolean
+  email?: boolean
   photoStorageKey?: boolean
   city?: boolean
   areaId?: boolean
@@ -2761,7 +2895,7 @@ export type WorkerProfileSelectScalar = {
   updatedAt?: boolean
 }
 
-export type WorkerProfileOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "publicId" | "accountId" | "fullName" | "photoStorageKey" | "city" | "areaId" | "bio" | "workType" | "experienceYears" | "openToWork" | "recipientRef" | "avgRatingMilli" | "ratingsCount" | "jobsDoneCount" | "attendanceRateMilli" | "profileCompletePct" | "createdAt" | "updatedAt", ExtArgs["result"]["workerProfile"]>
+export type WorkerProfileOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "publicId" | "accountId" | "fullName" | "dateOfBirth" | "email" | "photoStorageKey" | "city" | "areaId" | "bio" | "workType" | "experienceYears" | "openToWork" | "recipientRef" | "avgRatingMilli" | "ratingsCount" | "jobsDoneCount" | "attendanceRateMilli" | "profileCompletePct" | "createdAt" | "updatedAt", ExtArgs["result"]["workerProfile"]>
 export type WorkerProfileInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   account?: boolean | Prisma.AccountDefaultArgs<ExtArgs>
   area?: boolean | Prisma.WorkerProfile$areaArgs<ExtArgs>
@@ -2797,6 +2931,15 @@ export type $WorkerProfilePayload<ExtArgs extends runtime.Types.Extensions.Inter
     publicId: string
     accountId: bigint
     fullName: string
+    /**
+     * Worker sign-up (single screen): adults only — 18+ enforced on the server.
+     * NULL for every profile created before this field existed.
+     */
+    dateOfBirth: Date | null
+    /**
+     * Optional contact email — collected at sign-up, never verified.
+     */
+    email: string | null
     photoStorageKey: string | null
     city: string | null
     areaId: bigint | null
@@ -3200,6 +3343,8 @@ export interface WorkerProfileFieldRefs {
   readonly publicId: Prisma.FieldRef<"WorkerProfile", 'String'>
   readonly accountId: Prisma.FieldRef<"WorkerProfile", 'BigInt'>
   readonly fullName: Prisma.FieldRef<"WorkerProfile", 'String'>
+  readonly dateOfBirth: Prisma.FieldRef<"WorkerProfile", 'DateTime'>
+  readonly email: Prisma.FieldRef<"WorkerProfile", 'String'>
   readonly photoStorageKey: Prisma.FieldRef<"WorkerProfile", 'String'>
   readonly city: Prisma.FieldRef<"WorkerProfile", 'String'>
   readonly areaId: Prisma.FieldRef<"WorkerProfile", 'BigInt'>

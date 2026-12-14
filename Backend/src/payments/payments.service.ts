@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
 import { ApiError } from '../common/api-error.js';
+import { EVENT, eventKeys, manualSettlementLegs } from '../ledger/ledger-posting.js';
+import { LedgerService, type LedgerTx } from '../ledger/ledger.service.js';
 import { withIdempotency, type IdempotencyDelegate } from '../common/idempotency.js';
 import { DispatcherService } from '../notifications/dispatcher.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -59,6 +61,7 @@ export class PaymentsService {
     private readonly prisma: PrismaService,
     private readonly dispatcher: DispatcherService,
     private readonly config: ConfigService,
+    private readonly ledger: LedgerService,
   ) {}
 
   private idem(): IdempotencyDelegate {
@@ -109,6 +112,11 @@ export class PaymentsService {
       paidAt: Date | null;
       job: { publicId: string; title: string; startsOn: Date; endsOn: Date };
       worker?: { publicId: string; fullName: string; photoUrl?: string | null } | null;
+      // Money split — optional so fake rows in unit tests stay valid.
+      grossPaise?: bigint | null;
+      commissionPaise?: bigint | null;
+      netPayablePaise?: bigint | null;
+      commissionRateBp?: number | null;
     },
     minutes: number,
   ): EarningDto {
@@ -138,6 +146,12 @@ export class PaymentsService {
       approvedAt: e.approvedAt?.toISOString() ?? null,
       paidAt: e.paidAt?.toISOString() ?? null,
       holdReason: null, // holds arrive with complaints (W6)
+      // Money split — snapshotted at pricing. Rows that predate the split fall
+      // back to "no fee", which is what actually happened to them.
+      grossPaise: Number(e.grossPaise ?? e.amountPaise),
+      commissionPaise: Number(e.commissionPaise ?? 0n),
+      netPaise: Number(e.netPayablePaise ?? e.amountPaise),
+      commissionRateBp: e.commissionRateBp ?? 0,
     };
   }
 
@@ -350,6 +364,20 @@ export class PaymentsService {
           await db.earning.updateMany({
             where: { publicId: { in: ids } },
             data: { status: 'PAID', paidAt: now },
+          });
+
+          // Phase 2: an offline settlement earns the platform its commission and
+          // leaves it owing from the employer — no cash passed through SWON, so
+          // only the receivable moves. A zero commission posts nothing.
+          await this.ledger.postInTransaction(db as unknown as LedgerTx, {
+            eventKey: eventKeys.manualSettlement(payment.publicId),
+            eventType: EVENT.MANUAL_SETTLEMENT,
+            referenceType: 'PAYMENT',
+            referencePublicId: payment.publicId,
+            occurredAt: now,
+            currency: payment.currency,
+            metadata: { reference: body.reference, earnings: earnings.length },
+            legs: manualSettlementLegs({ commissionPaise: payment.commissionPaise }),
           });
           // P4 side effect: a worker's "jobs done" total ticks up once per
           // worker settled here (used by queue cards).

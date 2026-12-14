@@ -4,6 +4,9 @@ export class MockPaymentGateway {
     webhookSecret;
     checkoutBaseUrl;
     name = 'mock';
+    available = true;
+    settled = new Map();
+    refunds = new Map();
     constructor(webhookSecret, checkoutBaseUrl) {
         this.webhookSecret = webhookSecret;
         this.checkoutBaseUrl = checkoutBaseUrl;
@@ -17,7 +20,8 @@ export class MockPaymentGateway {
         };
     }
     signBody(body) {
-        return createHmac('sha256', this.webhookSecret).update(JSON.stringify(body)).digest('hex');
+        const raw = typeof body === 'string' ? body : JSON.stringify(body);
+        return createHmac('sha256', this.webhookSecret).update(raw).digest('hex');
     }
     verifyWebhook(headers, body) {
         const header = headers['x-payment-signature'] ?? headers['X-Payment-Signature'];
@@ -33,10 +37,11 @@ export class MockPaymentGateway {
         return this.parseEvent(body);
     }
     parseEvent(body) {
-        if (typeof body !== 'object' || body === null) {
+        const parsed = typeof body === 'string' ? JSON.parse(body) : body;
+        if (typeof parsed !== 'object' || parsed === null) {
             throw new ApiError('VALIDATION_FAILED', 'Webhook body must be an object');
         }
-        const b = body;
+        const b = parsed;
         const types = [
             'PAYMENT_PAID',
             'PAYMENT_FAILED',
@@ -77,9 +82,18 @@ export class MockPaymentGateway {
         };
     }
     async createPayout(input) {
+        const replay = this.settled.get(input.idempotencyKey);
+        if (replay)
+            return replay;
         const outcome = input.simulation ?? 'SUCCESS';
         if (outcome === 'FAILURE') {
-            return { status: 'FAILED', errorCode: 'MOCK_PAYOUT_FAILED', reason: 'Simulated payout failure' };
+            const failed = {
+                status: 'FAILED',
+                errorCode: 'MOCK_PAYOUT_FAILED',
+                reason: 'Simulated payout failure',
+            };
+            this.settled.set(input.idempotencyKey, failed);
+            return failed;
         }
         if (outcome === 'TIMEOUT') {
             return { status: 'PROCESSING', errorCode: 'MOCK_PAYOUT_TIMEOUT', reason: 'Simulated provider timeout' };
@@ -87,17 +101,29 @@ export class MockPaymentGateway {
         if (outcome === 'PENDING') {
             return { status: 'PROCESSING', errorCode: 'MOCK_PAYOUT_PENDING', reason: 'Simulated pending payout' };
         }
-        return {
+        const paid = {
             status: 'PAID',
             providerTransferId: `mock_tr_${randomUUID().replace(/-/g, '').slice(0, 20)}`,
         };
+        this.settled.set(input.idempotencyKey, paid);
+        return paid;
+    }
+    async lookupPayout(input) {
+        return this.settled.get(input.idempotencyKey) ?? null;
+    }
+    async lookupRefund(input) {
+        return this.refunds.get(input.idempotencyKey) ?? null;
     }
     async refund(input) {
-        void input;
-        return {
+        const replay = this.refunds.get(input.idempotencyKey);
+        if (replay)
+            return replay;
+        const result = {
             status: 'SUCCEEDED',
             providerRefundId: `mock_rf_${randomUUID().replace(/-/g, '').slice(0, 20)}`,
         };
+        this.refunds.set(input.idempotencyKey, result);
+        return result;
     }
     buildSimulatedEvent(order, outcome) {
         const map = {

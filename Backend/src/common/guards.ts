@@ -39,7 +39,14 @@ export class JwtAuthGuard implements CanActivate {
 
     const req = context.switchToHttp().getRequest<AuthenticatedRequest>();
     const header = req.headers.authorization ?? '';
-    const token = header.startsWith('Bearer ') ? header.slice(7) : '';
+    // The admin console is served behind HTTP basic auth, and Chromium rewrites
+    // the Authorization header with the cached basic credentials, so the console
+    // sends its bearer token in x-access-token as well. Accept either.
+    const alt = req.headers['x-access-token'];
+    const token =
+      header.startsWith('Bearer ')
+        ? header.slice(7)
+        : (Array.isArray(alt) ? alt[0] : alt)?.trim() ?? '';
     if (!token) throw new ApiError('UNAUTHENTICATED', 'Missing access token');
 
     const claims = await this.tokens.verifyAccessToken(token);

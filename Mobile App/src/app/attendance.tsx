@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 
@@ -12,10 +13,14 @@ import { errorMessage } from '@/api/client';
 import { attendanceApi } from '@/api/attendance';
 import { staffApi } from '@/api/staff';
 import { jobsApi } from '@/api/jobs';
+import { applicationsApi, type ApplicationCard } from '@/api/applications';
+import { notificationsApi } from '@/api/kyc';
 import { AttendanceQR } from '@/components/QR';
+import { BrandHeader } from '@/components/brandHeader';
 import { CountdownRing } from '@/components/feedback';
 import { useReducedMotion } from '@/components/motion';
 import { Button, Screen } from '@/components/screen';
+import { StatusChip } from '@/components/ui';
 import {
   Colors,
   Elevation,
@@ -23,11 +28,11 @@ import {
   Gradients,
   Radius,
   Spacing,
-  statusColors,
   TypeScale,
 } from '@/constants/theme';
 import { activeMessages as en, useT } from '@/i18n';
 import { showAlert } from '@/lib/alert';
+import { rupees } from '@/lib/format';
 
 /**
  * W5 (H8 worker side) — V3 "My Work": when a shift exists today the top block
@@ -41,15 +46,6 @@ import { showAlert } from '@/lib/alert';
  * from GET /attendance/today, and shift progress only appears when the
  * opportunity's real day window can be derived — never a fabricated timer.
  */
-
-/** Attendance status → the shared status colour map (presentation only). */
-const STATUS_TONE: Record<string, string> = {
-  NOT_STARTED: 'DRAFT',
-  CHECKED_IN: 'ACTIVE',
-  CHECKED_OUT: 'COMPLETED',
-  APPROVED: 'ELIGIBLE',
-  NO_SHOW: 'NO_SHOW',
-};
 
 /** V3 copy for the rotating check-in code and hero rows (no i18n keys yet). */
 
@@ -75,6 +71,23 @@ function hhmmss(totalSec: number): string {
   const m = Math.floor((s % 3600) / 60);
   const sec = s % 60;
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+}
+
+/** Proof-of-work photo: camera first (that is the point — a photo taken at the
+ *  venue now), library as the fallback when camera permission is refused or the
+ *  device has no camera. Returns null when the worker cancels. */
+async function captureProof(): Promise<{ uri: string; name: string; type: string } | null> {
+  const perm = await ImagePicker.requestCameraPermissionsAsync();
+  const picked = perm.granted
+    ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.5 })
+    : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.5 });
+  if (picked.canceled || !picked.assets?.[0]) return null;
+  const asset = picked.assets[0];
+  return {
+    uri: asset.uri,
+    name: asset.fileName ?? 'proof-of-work.jpg',
+    type: asset.mimeType ?? 'image/jpeg',
+  };
 }
 
 /** "2026-09-30" + "09:00[:00]" → a real Date in the device timezone. */
@@ -106,7 +119,7 @@ function ShiftRing({ percent, center }: { percent: number; center: ReactNode }) 
           cx={size / 2}
           cy={size / 2}
           r={r}
-          stroke={Colors.light.green}
+          stroke={Colors.light.accent}
           strokeWidth={stroke}
           fill="none"
           strokeDasharray={`${circumference} ${circumference}`}
@@ -138,6 +151,57 @@ function InfoRow({ label, value, tone }: { label: string; value: string; tone?: 
         {value}
       </Text>
     </View>
+  );
+}
+
+/** Application statuses grouped for the My Work filters — existing API values. */
+const UPCOMING_STATUSES: string[] = ['HIRED'];
+const APPLIED_STATUSES: string[] = ['APPLIED', 'SHORTLISTED', 'WAITLISTED'];
+const PAST_STATUSES: string[] = ['REJECTED', 'WITHDRAWN', 'RELEASED'];
+
+/**
+ * One work row (upcoming shift / application / past work). Presentation only:
+ * every line is a field the applications API already returns.
+ */
+function WorkRow({
+  app,
+  onPress,
+  showAppliedOn,
+}: {
+  app: ApplicationCard;
+  onPress: () => void;
+  showAppliedOn?: boolean;
+}) {
+  const appliedOn = app.appliedAt.slice(0, 10);
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${app.job.title}, ${app.job.employerName}`}
+      style={({ pressed }) => [styles.workRow, pressed && styles.pressed]}
+    >
+      <View style={styles.workThumb}>
+        <Ionicons name="briefcase" size={20} color={Colors.light.accentInk} />
+      </View>
+      <View style={styles.workBody}>
+        <Text numberOfLines={1} style={styles.workTitle}>
+          {app.job.title}
+        </Text>
+        <Text numberOfLines={1} style={styles.workOrg}>
+          {app.job.employerName}
+        </Text>
+        <View style={styles.workMetaRow}>
+          <Ionicons name="calendar-outline" size={12} color={Colors.light.textMuted} />
+          <Text numberOfLines={1} style={styles.workMeta}>
+            {showAppliedOn ? `${en.attendance.workApplied} · ${appliedOn}` : `${app.job.startsOn} · ${app.job.areaName}`}
+          </Text>
+        </View>
+      </View>
+      <View style={styles.workRight}>
+        <StatusChip status={app.status} size="sm" />
+        <Ionicons name="chevron-forward" size={16} color={Colors.light.textMuted} />
+      </View>
+    </Pressable>
   );
 }
 
@@ -195,18 +259,50 @@ export default function TodayScreen() {
     await queryClient.invalidateQueries({ queryKey: ['my-apps'] });
   };
 
-  const mark = (action: 'IN' | 'OUT') => {
+  const mark = async (action: 'IN' | 'OUT') => {
     const s = today.data;
     if (!s?.token || !s.job || marking) return; // busy — no second check-in/out
     setMarking(true);
-    void attendanceApi
-      .check({ payload: s.token.payload, action })
-      .then(refresh)
-      .catch((e: unknown) =>
-        showAlert(action === 'IN' ? en.attendance.checkIn : en.attendance.checkOut, errorMessage(e)),
-      )
-      .finally(() => setMarking(false));
+    try {
+      // Proof-of-work gate: a check-out must carry a photo of the finished work.
+      // The employer cannot approve the shift (and pay cannot be released)
+      // without it, so we never send OUT with no photo on file.
+      if (action === 'OUT' && !s.record?.hasProof) {
+        const recordId = s.record?.publicId;
+        if (!recordId) {
+          showAlert(en.attendance.proofTitle, en.attendance.proofNeeded);
+          return;
+        }
+        const photo = await captureProof();
+        if (!photo) return; // cancelled — stay checked in, nothing is lost
+        await attendanceApi.uploadProof(recordId, photo);
+      }
+      await attendanceApi.check({ payload: s.token.payload, action });
+      await refresh();
+    } catch (e: unknown) {
+      showAlert(action === 'IN' ? en.attendance.checkIn : en.attendance.checkOut, errorMessage(e));
+    } finally {
+      setMarking(false);
+    }
   };
+
+  /** My Work tracker — the worker's own applications from the existing endpoint. */
+  const apps = useQuery({
+    queryKey: ['my-apps'],
+    queryFn: () => applicationsApi.mine(),
+    retry: 1,
+  });
+  const unread = useQuery({
+    queryKey: ['notifications-unread'],
+    queryFn: notificationsApi.unreadCount,
+    retry: 0,
+    staleTime: 60_000,
+  });
+  const [workFilter, setWorkFilter] = useState<'ALL' | 'APPLIED' | 'UPCOMING' | 'PAST'>('ALL');
+  const appRows = apps.data ?? [];
+  const upcomingApps = appRows.filter((a) => UPCOMING_STATUSES.includes(a.status));
+  const appliedApps = appRows.filter((a) => APPLIED_STATUSES.includes(a.status));
+  const pastApps = appRows.filter((a) => PAST_STATUSES.includes(a.status));
 
   const status = state?.record?.status;
   const detail = shift.data ?? null;
@@ -227,7 +323,6 @@ export default function TodayScreen() {
     : 0;
   const ringPercent = token && token.expiresSec > 0 ? Math.min(100, (remainingSec / token.expiresSec) * 100) : 0;
 
-  const tone = statusColors(status ? (STATUS_TONE[status] ?? status) : 'DRAFT');
   const statusLabel = status ? (en.attendance.status[status] ?? status) : en.attendance.notStarted;
   const isLive = status === 'CHECKED_IN';
 
@@ -257,24 +352,22 @@ export default function TodayScreen() {
   const liveTagDot = isLive ? Colors.dark.success : Colors.light.amber;
   const hostName = detail?.employer.orgName ?? null;
   const payLabel = detail
-    ? `₹${Math.round(detail.payAmountPaise / 100).toLocaleString('en-IN')} ${detail.payType === 'HOUR' ? '/ hour' : detail.payType === 'DAY' ? '/ day' : 'total'}`
+    ? `${rupees(detail.payAmountPaise)} ${detail.payType === 'HOUR' ? '/ hour' : detail.payType === 'DAY' ? '/ day' : 'total'}`
     : null;
 
   return (
-    <Screen title={en.nav.worker.work} tab="work">
+    <Screen title={en.nav.worker.work} tab="work" hideHeader fullBleed>
+      <View style={styles.root}>
+        <BrandHeader
+          title={en.nav.worker.work}
+          subtitle={en.attendance.workSub}
+          unread={(unread.data?.unread ?? 0) > 0}
+          onPressBell={() => router.push('/inbox')}
+        />
+        <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
       {today.isError ? <Text style={styles.error}>{errorMessage(today.error)}</Text> : null}
 
-      {!state?.job ? (
-        <View style={styles.stateBox}>
-          <View style={styles.stateArt}>
-            <Ionicons name="calendar-outline" size={38} color={Colors.light.primary} />
-          </View>
-          <Text style={styles.stateTitle}>{en.nav.worker.work}</Text>
-          <Text style={styles.stateText}>
-            {today.isLoading ? en.common.loading : en.attendance.notOnShift}
-          </Text>
-        </View>
-      ) : (
+      {!state?.job ? null : (
         <>
           {/* ---- live-work hero (prototype w-work dark mode) ---- */}
           <LinearGradient
@@ -385,14 +478,7 @@ export default function TodayScreen() {
           {/* ---- status record ---- */}
           <View style={styles.card}>
             <View style={styles.cardHead}>
-              <View
-                accessibilityRole="text"
-                accessibilityLabel={`Status ${statusLabel}`}
-                style={[styles.pill, { backgroundColor: tone.bg, borderColor: tone.fg }]}
-              >
-                <View style={[styles.pillDot, { backgroundColor: tone.fg }]} />
-                <Text style={[styles.pillText, { color: tone.fg }]}>{statusLabel}</Text>
-              </View>
+              <StatusChip status={status ?? 'NOT_STARTED'} label={statusLabel} />
             </View>
 
             <View style={styles.statRow}>
@@ -450,25 +536,258 @@ export default function TodayScreen() {
         </View>
       ) : null}
 
-      <Button label={en.common.retry} variant="secondary" onPress={() => void today.refetch()} />
-      <Button label={en.common.back} variant="ghost" onPress={() => router.back()} />
+      {/* ---- work tracker: filters, upcoming work, applications, past work ---- */}
+      <View style={styles.filters}>
+        {(
+          [
+            ['ALL', en.attendance.workAll],
+            ['APPLIED', `${en.attendance.workApplied} (${appliedApps.length})`],
+            ['UPCOMING', `${en.attendance.workUpcoming} (${upcomingApps.length})`],
+            ['PAST', en.attendance.workPast],
+          ] as const
+        ).map(([key, label]) => {
+          const active = workFilter === key;
+          return (
+            <Pressable
+              key={key}
+              onPress={() => setWorkFilter(key)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+              style={[styles.chip, active && styles.chipOn]}
+            >
+              <Text numberOfLines={1} style={[styles.chipText, active && styles.chipTextOn]}>
+                {label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      {apps.isError ? (
+        <Text style={styles.error}>{errorMessage(apps.error)}</Text>
+      ) : null}
+
+      {workFilter === 'ALL' || workFilter === 'UPCOMING' ? (
+        <>
+          <View style={styles.sectionHead}>
+            <View style={styles.sectionIcon}>
+              <Ionicons name="calendar" size={15} color={Colors.light.accentInk} />
+            </View>
+            <View style={styles.sectionCopy}>
+              <Text style={styles.sectionTitle}>{en.attendance.upcomingWork}</Text>
+              <Text style={styles.sectionSub}>
+                {en.attendance.shiftsScheduled(upcomingApps.length + (state?.job ? 1 : 0))}
+              </Text>
+            </View>
+          </View>
+          {upcomingApps.map((a) => (
+            <WorkRow
+              key={a.publicId}
+              app={a}
+              onPress={() =>
+                router.push({ pathname: '/job/[publicId]', params: { publicId: a.job.publicId } })
+              }
+            />
+          ))}
+          {upcomingApps.length === 0 ? (
+            <View style={styles.emptyRow}>
+              <Ionicons name="calendar-outline" size={16} color={Colors.light.textMuted} />
+              <Text style={styles.emptyText}>{en.attendance.noUpcoming}</Text>
+            </View>
+          ) : null}
+        </>
+      ) : null}
+
+      {workFilter === 'ALL' || workFilter === 'APPLIED' ? (
+        <>
+          <View style={styles.sectionHead}>
+            <View style={styles.sectionIcon}>
+              <Ionicons name="document-text" size={15} color={Colors.light.accentInk} />
+            </View>
+            <View style={styles.sectionCopy}>
+              <Text style={styles.sectionTitle}>
+                {`${en.attendance.applications} (${appliedApps.length})`}
+              </Text>
+              <Text style={styles.sectionSub}>{en.attendance.applicationsSub}</Text>
+            </View>
+          </View>
+          {appliedApps.map((a) => (
+            <WorkRow
+              key={a.publicId}
+              app={a}
+              showAppliedOn
+              onPress={() =>
+                router.push({ pathname: '/job/[publicId]', params: { publicId: a.job.publicId } })
+              }
+            />
+          ))}
+          {appliedApps.length === 0 && !apps.isLoading ? (
+            <View style={styles.emptyRow}>
+              <Ionicons name="document-outline" size={16} color={Colors.light.textMuted} />
+              <Text style={styles.emptyText}>{en.attendance.noApplications}</Text>
+            </View>
+          ) : null}
+        </>
+      ) : null}
+
+      {workFilter === 'ALL' || workFilter === 'PAST' ? (
+        <>
+          <Pressable
+            onPress={() => router.push('/applications')}
+            accessibilityRole="button"
+            accessibilityLabel={en.attendance.pastWork}
+            style={({ pressed }) => [styles.pastRow, pressed && styles.pressed]}
+          >
+            <View style={styles.sectionIcon}>
+              <Ionicons name="checkmark-done" size={15} color={Colors.light.accentInk} />
+            </View>
+            <View style={styles.sectionCopy}>
+              <Text style={styles.pastTitle}>{en.attendance.pastWork}</Text>
+              <Text style={styles.pastSub}>{en.attendance.pastWorkSub}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={16} color={Colors.light.textMuted} />
+          </Pressable>
+          {pastApps.map((a) => (
+            <WorkRow
+              key={a.publicId}
+              app={a}
+              showAppliedOn
+              onPress={() =>
+                router.push({ pathname: '/job/[publicId]', params: { publicId: a.job.publicId } })
+              }
+            />
+          ))}
+        </>
+      ) : null}
+
+      {today.isError ? (
+        <Button label={en.common.retry} variant="secondary" onPress={() => void today.refetch()} />
+      ) : null}
+        </ScrollView>
+      </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  /* ---- My Work shell ---- */
+  root: { flex: 1, backgroundColor: Colors.light.background },
+  body: {
+    paddingHorizontal: Spacing.three,
+    paddingTop: Spacing.three,
+    paddingBottom: Spacing.six,
+    gap: Spacing.two,
+  },
+  pressed: { opacity: 0.85 },
+
+  /* ---- status filter chips ---- */
+  filters: {
+    flexDirection: 'row',
+    gap: Spacing.two,
+    marginBottom: Spacing.one,
+    flexWrap: 'wrap',
+  },
+  chip: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 9,
+    paddingHorizontal: 12,
+    borderRadius: Radius.pill,
+    backgroundColor: Colors.light.surface,
+    borderWidth: 1,
+    borderColor: Colors.light.border,
+  },
+  chipOn: { backgroundColor: Colors.light.accentSoft, borderColor: Colors.light.accent },
+  chipText: {
+    fontFamily: Fonts.bodySemi,
+    fontSize: 12,
+    color: Colors.light.textMuted,
+  },
+  chipTextOn: { color: Colors.light.primaryDeep, fontFamily: Fonts.bodyBold },
+
+  /* ---- section heads ---- */
+  sectionHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    marginTop: Spacing.two,
+  },
+  sectionIcon: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.light.accentTint,
+  },
+  sectionCopy: { flex: 1, minWidth: 0 },
+  sectionTitle: { fontFamily: Fonts.bodyBold, fontSize: 14.5, color: Colors.light.text },
+  sectionSub: { fontFamily: Fonts.body, fontSize: 11.5, color: Colors.light.textMuted },
+
+  /* ---- work rows ---- */
+  workRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.mid,
+    padding: Spacing.mid,
+    borderRadius: Radius.lg,
+    backgroundColor: Colors.light.surface,
+    borderWidth: 1,
+    borderColor: Colors.light.border,
+    ...Elevation.card,
+  },
+  workThumb: {
+    width: 52,
+    height: 52,
+    borderRadius: Radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.light.accentTint,
+  },
+  workBody: { flex: 1, minWidth: 0, gap: 1 },
+  workTitle: { fontFamily: Fonts.bodyBold, fontSize: 14, color: Colors.light.text },
+  workOrg: { fontFamily: Fonts.bodyMedium, fontSize: 11.5, color: Colors.light.textMuted },
+  workMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
+  workMeta: { ...TypeScale.caption, fontFamily: Fonts.bodyMedium, color: Colors.light.textMuted, flexShrink: 1 },
+  workRight: { alignItems: 'flex-end', gap: 6 },
+
+  /* ---- empty / past-work row ---- */
+  emptyRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    paddingVertical: Spacing.mid,
+    paddingHorizontal: Spacing.mid,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: Colors.light.border,
+    backgroundColor: Colors.light.surface,
+  },
+  emptyText: { ...TypeScale.caption, fontFamily: Fonts.bodyMedium, color: Colors.light.textMuted, flex: 1 },
+  pastRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    marginTop: Spacing.two,
+    padding: Spacing.mid,
+    borderRadius: Radius.lg,
+    backgroundColor: Colors.light.accentTint,
+    borderWidth: 1,
+    borderColor: Colors.light.accentSoft,
+  },
+  pastTitle: { fontFamily: Fonts.bodyBold, fontSize: 14, color: Colors.light.primaryDeep },
+  pastSub: { fontFamily: Fonts.body, fontSize: 11.5, color: Colors.light.accentInk },
+
   error: { ...TypeScale.body, color: Colors.light.danger },
 
   /* ---- empty / no-shift (prototype state-box on canvas) ---- */
   stateBox: {
-    alignItems: 'center',
-    gap: Spacing.two,
     backgroundColor: Colors.light.card,
     borderWidth: 1,
-    borderColor: Colors.light.line,
+    borderColor: Colors.light.border,
     borderRadius: Radius.lg,
-    paddingVertical: Spacing.five,
-    paddingHorizontal: Spacing.three,
+    overflow: 'hidden',
     ...Elevation.card,
   },
   stateArt: {
@@ -676,10 +995,10 @@ const styles = StyleSheet.create({
 
   /* ---- status record card ---- */
   card: {
-    gap: Spacing.two,
+    gap: Spacing.mid,
     backgroundColor: Colors.light.card,
     borderColor: Colors.light.border,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     borderRadius: Radius.lg,
     padding: Spacing.three,
     ...Elevation.card,

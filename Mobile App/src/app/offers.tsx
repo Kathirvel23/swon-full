@@ -10,8 +10,12 @@ import Svg, { Circle } from 'react-native-svg';
 import { AppError, errorMessage } from '@/api/client';
 import { matchingApi, type QuickMatchOffer } from '@/api/matching';
 import { useKycGate } from '@/components/kycGate';
+import { MoneyDisplay } from '@/components/marketplace';
+import { Skeleton, SkeletonLines } from '@/components/motion';
+import { EmptyState } from '@/components/patterns';
 import { Button } from '@/components/screen';
-import { Colors, Fonts, Gradients, Radius, Spacing, TypeScale } from '@/constants/theme';
+import { StatusChip } from '@/components/ui';
+import { Colors, Elevation, Fonts, Gradients, Spacing, TypeScale } from '@/constants/theme';
 import { activeMessages as en, useT } from '@/i18n';
 import { showAlert } from '@/lib/alert';
 
@@ -26,7 +30,7 @@ function mmss(totalMs: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
-/** Prototype .count-ring — 92px conic countdown (orange arc, faint track). */
+/** Prototype .count-ring — 92px countdown arc (mint progress, faint track). */
 function FlashRing({ percent, time }: { percent: number; time: string }) {
   useT();
   const size = 92;
@@ -42,7 +46,7 @@ function FlashRing({ percent, time }: { percent: number; time: string }) {
           cx={size / 2}
           cy={size / 2}
           r={r}
-          stroke="rgba(255, 255, 255, 0.14)"
+          stroke="rgba(255, 255, 255, 0.16)"
           strokeWidth={stroke}
           fill="none"
         />
@@ -50,7 +54,7 @@ function FlashRing({ percent, time }: { percent: number; time: string }) {
           cx={size / 2}
           cy={size / 2}
           r={r}
-          stroke={Colors.light.orange}
+          stroke={Colors.light.accent}
           strokeWidth={stroke}
           fill="none"
           strokeDasharray={`${circumference} ${circumference}`}
@@ -66,8 +70,8 @@ function FlashRing({ percent, time }: { percent: number; time: string }) {
   );
 }
 
-/** 64px thumb tile — the offer payload carries no photo, so the category
- *  glyph on the deep teal gradient stands in (never a wrong-industry photo). */
+/** 56px thumb tile — the offer payload carries no photo, so the category
+ *  glyph on the mint tile stands in (never a wrong-industry photo). */
 function thumbIcon(title: string): keyof typeof Ionicons.glyphMap {
   const n = title.toLowerCase();
   if (n.includes('deliver') || n.includes('rid')) return 'bicycle';
@@ -80,7 +84,7 @@ function thumbIcon(title: string): keyof typeof Ionicons.glyphMap {
 }
 
 /**
- * Worker Quick Match offers — V3 full-screen FlashMatch: deep gradient stage,
+ * Worker Quick Match offers — V3 full-screen FlashMatch: deep navy stage,
  * a countdown ring driven only by the offer's own `respondBy`/`windowStart`
  * timestamps, then big accept/decline actions. Accept = application created
  * instantly (source=QUICK_MATCH); the offer window is enforced server-side
@@ -174,37 +178,31 @@ export default function OffersScreen() {
   const card = (o: QuickMatchOffer) => {
     const pending = o.status === 'PENDING';
     const urgent = pending && o.expiringSoon;
-    const pay = Math.round(o.job.payAmountPaise / 100);
     return (
-      <View key={o.publicId} style={styles.flashCard}>
+      <View key={o.publicId} style={[styles.flashCard, urgent && styles.flashCardUrgent]}>
         <View style={styles.fcTop}>
-          <LinearGradient
-            colors={[...Gradients.teal]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.fcThumb}
-          >
-            <Ionicons name={thumbIcon(o.job.title)} size={28} color={Colors.light.yellow} />
-          </LinearGradient>
+          <View style={styles.fcThumb}>
+            <Ionicons name={thumbIcon(o.job.title)} size={24} color={Colors.light.accentInk} />
+          </View>
           <View style={styles.fcText}>
-            <Text style={styles.fcTitle}>{o.job.title}</Text>
-            <Text style={styles.fcMeta}>
+            <Text numberOfLines={2} style={styles.fcTitle}>
+              {o.job.title}
+            </Text>
+            <Text numberOfLines={1} style={styles.fcMeta}>
               {`${o.job.areaName ? `${o.job.areaName} · ` : ''}${o.job.city} · ${o.distanceBand}`}
             </Text>
-            <Text style={styles.fcMeta}>{o.requirementSnapshot}</Text>
+            <Text numberOfLines={2} style={styles.fcMeta}>
+              {o.requirementSnapshot}
+            </Text>
           </View>
         </View>
 
         <View style={styles.fcPay}>
-          <Text accessibilityLabel={`₹${pay}`} style={styles.pay}>
-            {`₹${pay.toLocaleString('en-IN')}`}
-            <Text style={styles.payUnit}>{` / ${o.job.payType.toLowerCase()}`}</Text>
-          </Text>
-          <View style={[styles.statusPill, !urgent && styles.statusPillMuted]}>
-            <Text style={[styles.statusPillText, urgent ? styles.statusPillTextOn : styles.statusPillTextMuted]}>
-              {statusLine(o)}
-            </Text>
-          </View>
+          <MoneyDisplay
+            amountPaise={o.job.payAmountPaise}
+            suffix={` / ${o.job.payType.toLowerCase()}`}
+          />
+          <StatusChip status={o.status} label={statusLine(o)} size="sm" />
         </View>
 
         {/* why you matched — reason-code chips (absent payload ⇒ nothing) */}
@@ -214,7 +212,7 @@ export default function OffersScreen() {
             <View style={styles.whyRow}>
               {o.reasonCodes.slice(0, 4).map((code) => (
                 <View key={code} style={styles.whyChip}>
-                  <Text style={styles.whyChipText}>{`✓ ${reasonLabel(code)}`}</Text>
+                  <Text numberOfLines={1} style={styles.whyChipText}>{`✓ ${reasonLabel(code)}`}</Text>
                 </View>
               ))}
             </View>
@@ -226,7 +224,7 @@ export default function OffersScreen() {
             <View style={styles.btnGrow}>
               <Button
                 label={en.quickmatch.accept}
-                variant="warm"
+                variant="primary"
                 size="lg"
                 onPress={() => respond.mutate({ id: o.publicId, response: 'ACCEPT' })}
                 disabled={respond.isPending}
@@ -235,7 +233,8 @@ export default function OffersScreen() {
             <View style={styles.btnFixed}>
               <Button
                 label="VIEW"
-                variant="onDark"
+                variant="outline"
+                size="lg"
                 onPress={() =>
                   router.push({ pathname: '/job/[publicId]', params: { publicId: o.job.publicId } })
                 }
@@ -246,7 +245,7 @@ export default function OffersScreen() {
         {pending ? (
           <Button
             label={en.quickmatch.decline}
-            variant="onDark"
+            variant="ghost"
             onPress={() => respond.mutate({ id: o.publicId, response: 'DECLINE' })}
             disabled={respond.isPending}
           />
@@ -266,8 +265,12 @@ export default function OffersScreen() {
       <SafeAreaView edges={['top']} style={styles.safe}>
         <View style={styles.headRow}>
           <View style={styles.kicker}>
-            <Ionicons name="flash" size={24} color={Colors.light.yellow} />
-            <Text style={styles.kickerText}>{en.quickmatch.title}</Text>
+            <View style={styles.kickerTile}>
+              <Ionicons name="flash" size={15} color={Colors.light.onAccent} />
+            </View>
+            <Text numberOfLines={1} style={styles.kickerText}>
+              {en.quickmatch.title}
+            </Text>
           </View>
           <Pressable
             accessibilityRole="button"
@@ -275,7 +278,7 @@ export default function OffersScreen() {
             onPress={() => router.back()}
             style={({ pressed }) => [styles.closeBtn, pressed && styles.pressed]}
           >
-            <Ionicons name="close" size={16} color={Colors.light.onPrimary} />
+            <Ionicons name="close" size={18} color={Colors.light.onPrimary} />
           </Pressable>
         </View>
 
@@ -294,6 +297,19 @@ export default function OffersScreen() {
 
           {offers.isError ? <Text style={styles.error}>{errorMessage(offers.error)}</Text> : null}
 
+          {/* first load: hold the card shape so the screen does not jump */}
+          {offers.isLoading ? (
+            <>
+              {[0, 1].map((i) => (
+                <View key={`offer-skel-${i}`} style={styles.flashCard}>
+                  <Skeleton width="60%" height={18} />
+                  <SkeletonLines lines={2} />
+                  <Skeleton width="40%" height={16} />
+                </View>
+              ))}
+            </>
+          ) : null}
+
           {showRing ? (
             <View style={styles.ringBlock}>
               <Text style={styles.ringCap}>{t.quickmatch.offersHeld}</Text>
@@ -305,16 +321,14 @@ export default function OffersScreen() {
           ) : null}
 
           {rows.length === 0 && !offers.isLoading ? (
-            <View style={styles.empty}>
-              <View style={styles.emptyArt}>
-                <Ionicons name="flash" size={40} color={Colors.light.yellow} />
-              </View>
-              <Text style={styles.emptyTitle}>{en.quickmatch.offersTitle}</Text>
-              <Text style={styles.emptyText}>{en.quickmatch.offersEmpty}</Text>
-              <View style={styles.emptyBtn}>
-                <Button label={en.common.back} variant="onDark" onPress={() => router.back()} />
-              </View>
-            </View>
+            <EmptyState
+              tone="onDark"
+              icon="flash-outline"
+              title={en.quickmatch.offersTitle}
+              message={en.quickmatch.offersEmpty}
+              actionLabel={en.common.back}
+              onAction={() => router.back()}
+            />
           ) : null}
 
           {pendingRows.map((o: QuickMatchOffer) => card(o))}
@@ -344,41 +358,49 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   pressed: {
-    opacity: 0.85,
+    opacity: 0.8,
   },
   headRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: Spacing.mid,
     paddingHorizontal: Spacing.three,
     paddingTop: Spacing.two,
-    paddingBottom: Spacing.two,
+    paddingBottom: Spacing.mid,
   },
   kicker: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
+    flexShrink: 1,
+    minWidth: 0,
   },
-  kickerText: {
-    fontSize: 20,
-    fontFamily: Fonts.display,
-    fontWeight: '800',
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
-    color: Colors.light.yellow,
-    textShadowColor: 'rgba(249, 115, 22, 0.6)',
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 18,
-  },
-  closeBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: Radius.btn,
+  kickerTile: {
+    width: 30,
+    height: 30,
+    borderRadius: 9,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.14)',
-    borderWidth: 1.5,
-    borderColor: 'rgba(255, 255, 255, 0.4)',
+    backgroundColor: Colors.light.accent,
+  },
+  kickerText: {
+    ...TypeScale.title,
+    fontSize: 16,
+    fontFamily: Fonts.bodyBold,
+    letterSpacing: -0.2,
+    color: Colors.light.onPrimary,
+    flexShrink: 1,
+  },
+  closeBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.light.onBrandSurface,
+    borderWidth: 1,
+    borderColor: Colors.light.onBrandBorder,
   },
 
   scrollFlex: {
@@ -386,34 +408,40 @@ const styles = StyleSheet.create({
   },
   scroll: {
     paddingHorizontal: Spacing.three,
-    paddingBottom: Spacing.six,
-    gap: Spacing.two,
+    paddingBottom: Spacing.five,
+    gap: Spacing.mid,
   },
   sub: {
-    fontSize: 26,
+    ...TypeScale.display,
+    fontSize: 24,
     lineHeight: 30,
     fontFamily: Fonts.display,
-    fontWeight: '800',
+    letterSpacing: -0.3,
     color: Colors.light.onPrimary,
   },
   subEm: {
-    color: Colors.light.orange,
+    ...TypeScale.bodySm,
+    fontFamily: Fonts.bodySemi,
+    color: Colors.light.accentSoft,
   },
   error: {
-    ...TypeScale.body,
-    color: Colors.light.yellow,
-    marginTop: Spacing.two,
+    ...TypeScale.bodySm,
+    fontFamily: Fonts.bodySemi,
+    color: Colors.light.onBrandPending,
   },
 
   ringBlock: {
     alignItems: 'center',
-    gap: Spacing.half,
-    marginTop: Spacing.mid,
+    gap: Spacing.one,
+    marginTop: Spacing.two,
   },
   ringCap: {
     ...TypeScale.caption,
-    fontWeight: '700',
-    color: 'rgba(255, 255, 255, 0.7)',
+    fontSize: 9,
+    letterSpacing: 1.1,
+    textTransform: 'uppercase',
+    fontFamily: Fonts.bodyBold,
+    color: Colors.light.onPrimarySoft,
     textAlign: 'center',
   },
   ringWrap: {
@@ -431,28 +459,37 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   ringTime: {
-    fontSize: 25,
+    fontSize: 24,
     fontFamily: Fonts.display,
-    fontWeight: '800',
     color: Colors.light.onPrimary,
     fontVariant: ['tabular-nums'],
   },
   ringSub: {
     ...TypeScale.caption,
-    fontWeight: '700',
-    color: 'rgba(255, 255, 255, 0.6)',
+    fontSize: 10.5,
+    fontFamily: Fonts.bodySemi,
+    color: Colors.light.onPrimarySoft,
     textAlign: 'center',
   },
 
-  /* ---- flash card (prototype .flash-card) ---- */
+  /* ---- flash card: a white surface on the navy stage ---- */
   flashCard: {
-    backgroundColor: 'rgba(255, 255, 255, 0.07)',
-    borderWidth: 1.5,
-    borderColor: 'rgba(255, 255, 255, 0.18)',
-    borderRadius: Radius.lg,
+    backgroundColor: Colors.light.card,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.14)',
+    borderRadius: 16,
     padding: 14,
     marginTop: Spacing.mid,
-    gap: Spacing.two,
+    gap: Spacing.mid,
+    ...Elevation.lift,
+    shadowOpacity: 0.22,
+    shadowOffset: { width: 0, height: 4 },
+    shadowRadius: 12,
+  },
+  /** Urgency is a 3px rule, not a loud fill. */
+  flashCardUrgent: {
+    borderLeftWidth: 3,
+    borderLeftColor: Colors.light.amber,
   },
   fcTop: {
     flexDirection: 'row',
@@ -460,12 +497,13 @@ const styles = StyleSheet.create({
     gap: Spacing.mid,
   },
   fcThumb: {
-    width: 64,
-    height: 64,
-    borderRadius: 14,
+    width: 44,
+    height: 44,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
-    overflow: 'hidden',
+    backgroundColor: Colors.light.accentTint,
+    flexShrink: 0,
   },
   fcText: {
     flex: 1,
@@ -473,99 +511,70 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   fcTitle: {
-    fontSize: 17,
-    fontFamily: Fonts.display,
-    fontWeight: '800',
-    color: Colors.light.onPrimary,
+    ...TypeScale.cardTitle,
+    fontSize: 13.5,
+    fontFamily: Fonts.bodySemi,
+    letterSpacing: -0.1,
+    color: Colors.light.text,
   },
   fcMeta: {
-    fontSize: 12.5,
-    lineHeight: 17,
-    fontWeight: '600',
-    color: 'rgba(255, 255, 255, 0.75)',
+    ...TypeScale.caption,
+    fontSize: 10.5,
+    lineHeight: 15,
+    fontFamily: Fonts.body,
+    color: Colors.light.textMuted,
+    fontVariant: ['tabular-nums'],
   },
   fcPay: {
     flexDirection: 'row',
-    alignItems: 'baseline',
+    alignItems: 'center',
     justifyContent: 'space-between',
     gap: Spacing.two,
-    marginTop: Spacing.one,
     flexWrap: 'wrap',
-  },
-  pay: {
-    fontSize: 24,
-    fontFamily: Fonts.display,
-    fontWeight: '800',
-    color: Colors.light.yellow,
-    fontVariant: ['tabular-nums'],
-  },
-  payUnit: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: 'rgba(255, 255, 255, 0.7)',
-  },
-  statusPill: {
-    backgroundColor: Colors.light.orange,
-    borderRadius: Radius.pill,
-    paddingVertical: 4,
-    paddingHorizontal: Spacing.two,
-  },
-  statusPillMuted: {
-    backgroundColor: 'rgba(255, 255, 255, 0.14)',
-  },
-  statusPillText: {
-    ...TypeScale.caption,
-    fontFamily: Fonts.bodyExtra,
-    textAlign: 'center',
-  },
-  statusPillTextOn: {
-    color: Colors.light.onPrimary,
-  },
-  statusPillTextMuted: {
-    color: 'rgba(255, 255, 255, 0.8)',
   },
 
   /* ---- why you matched (compact reason-code chips, max 4) ---- */
   whyBox: {
     gap: Spacing.one,
-    marginTop: Spacing.one,
   },
   whyTitle: {
-    fontSize: 12.5,
-    lineHeight: 17,
-    fontWeight: '700',
-    color: 'rgba(255, 255, 255, 0.85)',
+    ...TypeScale.caption,
+    fontFamily: Fonts.bodyBold,
+    color: Colors.light.textMuted,
   },
   whyRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: Spacing.one,
+    gap: Spacing.one + 2,
   },
   whyChip: {
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.28)',
-    backgroundColor: 'rgba(255, 255, 255, 0.10)',
-    borderRadius: Radius.pill,
-    paddingVertical: 2,
-    paddingHorizontal: Spacing.two,
+    borderColor: 'rgba(20,184,166,0.28)',
+    backgroundColor: Colors.light.accentTint,
+    borderRadius: 6,
+    paddingVertical: 3,
+    paddingHorizontal: 7,
+    maxWidth: '100%',
   },
   whyChipText: {
     ...TypeScale.caption,
-    fontWeight: '700',
-    color: 'rgba(255, 255, 255, 0.85)',
+    fontSize: 9,
+    letterSpacing: 0.7,
+    textTransform: 'uppercase',
+    fontFamily: Fonts.bodyBold,
+    color: Colors.light.accentInk,
   },
 
   btnRow: {
     flexDirection: 'row',
     alignItems: 'stretch',
     gap: Spacing.two,
-    marginTop: Spacing.one,
   },
   btnGrow: {
     flex: 1,
   },
   btnFixed: {
-    width: 96,
+    width: 104,
   },
   actions: {
     gap: Spacing.two,
@@ -573,47 +582,11 @@ const styles = StyleSheet.create({
   },
   contextNote: {
     ...TypeScale.caption,
-    fontWeight: '700',
-    color: 'rgba(255, 255, 255, 0.5)',
+    fontSize: 10.5,
+    lineHeight: 15,
+    fontFamily: Fonts.body,
+    color: Colors.light.onPrimarySoft,
     textAlign: 'center',
     marginTop: Spacing.mid,
-  },
-
-  /* ---- empty (prototype #flashEmpty state-box, on dark) ---- */
-  empty: {
-    alignItems: 'center',
-    gap: Spacing.two,
-    marginTop: Spacing.four,
-  },
-  emptyArt: {
-    width: 92,
-    height: 92,
-    borderRadius: 30,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
-    borderColor: 'rgba(255, 255, 255, 0.4)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: Spacing.one,
-  },
-  emptyTitle: {
-    ...TypeScale.titleSm,
-    fontFamily: Fonts.display,
-    fontWeight: '800',
-    color: Colors.light.onPrimary,
-    textAlign: 'center',
-  },
-  emptyText: {
-    ...TypeScale.bodySm,
-    color: 'rgba(255, 255, 255, 0.75)',
-    textAlign: 'center',
-    maxWidth: 260,
-    lineHeight: 21,
-  },
-  emptyBtn: {
-    alignSelf: 'center',
-    marginTop: Spacing.two,
-    minWidth: 180,
   },
 });

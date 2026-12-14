@@ -5,7 +5,12 @@ import { isoDateSchema, kycStatusSchema, pageQuerySchema, publicIdSchema } from 
  * Documents live in private storage: the API hands out presigned access and
  * logs every document view (§20 / document_access_log).
  */
-export const KYC_ID_TYPES = ['PAN', 'VOTER', 'DRIVING', 'PASSPORT']; // Aadhaar deferred (R2)
+/**
+ * AADHAAR is offered first — it is the document most workers actually carry.
+ * Only the LAST 4 DIGITS are collected and stored (`XXXX XXXX 1234`); the full
+ * Aadhaar number is never received, encrypted or hashed by this platform.
+ */
+export const KYC_ID_TYPES = ['AADHAAR', 'PAN', 'VOTER', 'DRIVING', 'PASSPORT'];
 export const kycIdTypeSchema = z.enum(KYC_ID_TYPES);
 export const kycSubmitInputSchema = z.object({
     idType: kycIdTypeSchema,

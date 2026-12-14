@@ -107,6 +107,8 @@ export declare const jobDtoSchema: z.ZodObject<{
     }, z.core.$strip>;
     addressLine: z.ZodString;
     coordinatesAvailable: z.ZodBoolean;
+    lat: z.ZodOptional<z.ZodNumber>;
+    lng: z.ZodOptional<z.ZodNumber>;
     startsOn: z.ZodString;
     endsOn: z.ZodString;
     dayStartTime: z.ZodString;
@@ -209,6 +211,8 @@ export declare const jobFeedItemSchema: z.ZodObject<{
     }, z.core.$strip>;
     addressLine: z.ZodString;
     coordinatesAvailable: z.ZodBoolean;
+    lat: z.ZodOptional<z.ZodNumber>;
+    lng: z.ZodOptional<z.ZodNumber>;
     startsOn: z.ZodString;
     endsOn: z.ZodString;
     dayStartTime: z.ZodString;
@@ -293,6 +297,8 @@ export declare const jobListSchema: z.ZodObject<{
         }, z.core.$strip>;
         addressLine: z.ZodString;
         coordinatesAvailable: z.ZodBoolean;
+        lat: z.ZodOptional<z.ZodNumber>;
+        lng: z.ZodOptional<z.ZodNumber>;
         startsOn: z.ZodString;
         endsOn: z.ZodString;
         dayStartTime: z.ZodString;

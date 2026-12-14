@@ -16,6 +16,9 @@ export function configureApp(app: INestApplication): void {
   const config = app.get(ConfigService);
 
   app.setGlobalPrefix(API_PREFIX);
+  // Behind nginx: without this every request looks like 127.0.0.1, so a global
+  // rate limit would throttle all users as one. One hop only (the local proxy).
+  app.getHttpAdapter().getInstance().set('trust proxy', 1);
   app.enableCors({
     origin: config.get<string[]>('corsOrigins') ?? [],
     exposedHeaders: ['x-request-id'],

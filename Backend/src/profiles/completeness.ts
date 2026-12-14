@@ -5,8 +5,12 @@
  *
  * Worker  (total 100): fullName 25 · photo 15 · area 15 · skills≥1 20 ·
  *                      availability≥1 15 · bio 5 · experience 5
- * Employer (total 100): orgName 20 · contactName 15 · city 15 · area 25 ·
- *                       address 15 · orgType 10   (PAN/GST optional → not scored)
+ * Employer (total 100): details 45 · MSME verified 25 · KYC verified 30.
+ *
+ * A hirer used to score 100 the moment they typed their names, which told the
+ * dashboard the account was finished while nothing had been proven. Details now
+ * cap at 45, and the last 55 points only move when the Udyam number (25) and the
+ * signer's KYC (30) come back VERIFIED.
  */
 
 export interface WorkerCompletenessInput {
@@ -38,15 +42,23 @@ export interface EmployerCompletenessInput {
   city: string | null | undefined;
   areaId: string | bigint | null | undefined;
   addressLine: string | null | undefined;
+  /** latest KYC submission status for the account (VERIFIED unlocks 30). */
+  kycStatus?: string | null;
+  /** MSME (Udyam) check status (VERIFIED unlocks 25). */
+  msmeStatus?: string | null;
 }
 
 export function computeEmployerCompletePct(i: EmployerCompletenessInput): number {
+  // --- typing your details: 45 in total (never 100 on its own) ---
   let pct = 0;
-  if (i.orgName && i.orgName.trim().length >= 2) pct += 20;
-  if (i.contactName && i.contactName.trim().length >= 2) pct += 15;
-  if (i.city && i.city.trim().length >= 2) pct += 15;
-  if (i.areaId) pct += 25;
-  if (i.addressLine && i.addressLine.trim().length >= 3) pct += 15;
-  if (i.orgType) pct += 10;
+  if (i.orgName && i.orgName.trim().length >= 2) pct += 12;
+  if (i.contactName && i.contactName.trim().length >= 2) pct += 8;
+  if (i.city && i.city.trim().length >= 2) pct += 8;
+  if (i.areaId) pct += 10;
+  if (i.addressLine && i.addressLine.trim().length >= 3) pct += 4;
+  if (i.orgType) pct += 3;
+  // --- proving them: MSME first, then the signer's KYC ---
+  if (i.msmeStatus === 'VERIFIED') pct += 25;
+  if (i.kycStatus === 'VERIFIED') pct += 30;
   return Math.min(100, pct);
 }

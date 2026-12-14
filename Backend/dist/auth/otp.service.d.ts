@@ -27,6 +27,7 @@ export interface OtpServiceOpts {
     cooldownSec: number;
     ttlSec: number;
     maxAttempts: number;
+    length?: number;
     sim: boolean;
     hashSecret: string;
 }

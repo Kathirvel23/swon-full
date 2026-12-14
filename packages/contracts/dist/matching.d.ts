@@ -19,6 +19,19 @@ export declare const matchCandidateSchema: z.ZodObject<{
         overlapMilli: z.ZodNumber;
     }, z.core.$strip>;
     reasonCodes: z.ZodArray<z.ZodString>;
+    worker: z.ZodOptional<z.ZodObject<{
+        publicId: z.ZodString;
+        fullName: z.ZodString;
+        photoUrl: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+        avgRatingMilli: z.ZodNumber;
+        ratingsCount: z.ZodNumber;
+        jobsDoneCount: z.ZodNumber;
+        experienceYears: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
+        skills: z.ZodArray<z.ZodObject<{
+            skillId: z.ZodString;
+            name: z.ZodString;
+        }, z.core.$strip>>;
+    }, z.core.$strip>>;
 }, z.core.$strip>;
 export type MatchCandidate = z.infer<typeof matchCandidateSchema>;
 export declare const matchResultSchema: z.ZodObject<{
@@ -39,6 +52,19 @@ export declare const matchResultSchema: z.ZodObject<{
             overlapMilli: z.ZodNumber;
         }, z.core.$strip>;
         reasonCodes: z.ZodArray<z.ZodString>;
+        worker: z.ZodOptional<z.ZodObject<{
+            publicId: z.ZodString;
+            fullName: z.ZodString;
+            photoUrl: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+            avgRatingMilli: z.ZodNumber;
+            ratingsCount: z.ZodNumber;
+            jobsDoneCount: z.ZodNumber;
+            experienceYears: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
+            skills: z.ZodArray<z.ZodObject<{
+                skillId: z.ZodString;
+                name: z.ZodString;
+            }, z.core.$strip>>;
+        }, z.core.$strip>>;
     }, z.core.$strip>>;
     ignoredCount: z.ZodNumber;
     takenMs: z.ZodNumber;

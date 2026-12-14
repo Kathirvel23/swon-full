@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SWON — Type & Font Comparison</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Manrope:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Outfit:wght@400;500;600;700&family=Quicksand:wght@400;500;600;700&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#0F1E3D; --navy-deep:#0A162D; --mint:#14B8A6; --mint-soft:#A7F3D0;
+    --mint-tint:#E8FBF5; --mint-ink:#0F766E; --canvas:#EDF1F6; --face:#fff;
+    --text:#101828; --muted:#667085; --rule:rgba(15,30,61,.08);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--canvas);color:var(--text);
+       font-family:Manrope,system-ui,sans-serif;padding:32px 20px 80px}
+  .wrap{max-width:1280px;margin:0 auto}
+  h1{font-size:26px;margin:0 0 6px;color:var(--navy)}
+  .sub{color:var(--muted);font-size:14px;margin:0 0 28px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:28px}
+  .col{background:#fff;border-radius:18px;padding:14px;border:1px solid var(--rule);
+       box-shadow:0 10px 26px -18px rgba(15,30,61,.35)}
+  .col h2{font-size:13px;letter-spacing:.09em;text-transform:uppercase;margin:2px 0 2px;color:var(--navy)}
+  .col .tag{font-size:11.5px;color:var(--muted);margin:0 0 12px}
+  .phone{background:var(--canvas);border-radius:16px;overflow:hidden;border:1px solid var(--rule)}
+
+  /* ---- dashboard chrome (structure shared by every variant) ---- */
+  .hero{background:linear-gradient(160deg,var(--navy) 0%,var(--navy-deep) 100%);
+        padding:16px 16px 30px;color:#fff;position:relative;
+        border-bottom-left-radius:24px;border-bottom-right-radius:24px}
+  .sheen{position:absolute;inset:0;border-bottom-left-radius:24px;border-bottom-right-radius:24px;
+         background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,0) 60%);pointer-events:none}
+  .brandrow{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+  .logo{font-weight:800;letter-spacing:.16em;font-size:17px}
+  .logo i{color:var(--mint);font-style:normal}
+  .bell{width:38px;height:38px;border-radius:11px;background:rgba(255,255,255,.16);
+        border:1px solid rgba(255,255,255,.28);display:grid;place-items:center;font-size:15px}
+  .idrow{display:flex;gap:12px;align-items:center}
+  .ava{width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.10);
+       border:1px solid rgba(255,255,255,.18);display:grid;place-items:center;font-weight:800}
+  .kicker{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.5)}
+  .name{font-size:16px;line-height:21px;font-weight:700;letter-spacing:-.2px;margin-top:2px}
+  .pill{margin-top:6px;display:inline-flex;gap:4px;align-items:center;font-size:9.5px;
+        letter-spacing:.08em;text-transform:uppercase;color:#B7F3E7;
+        background:rgba(20,184,166,.14);border:1px solid rgba(20,184,166,.35);
+        border-radius:6px;padding:2px 6px}
+  .rule{height:3px;background:var(--mint);margin:0 -16px -30px;border-radius:0 0 24px 24px}
+
+  .body{padding:0 16px 18px}
+  .search{margin-top:-22px;display:flex;gap:8px;position:relative;z-index:2}
+  .field{flex:1;min-height:46px;border-radius:13px;background:#F1F4F9;border:1px solid var(--rule);
+         display:flex;align-items:center;gap:8px;padding:0 13px;color:var(--muted);font-size:12.5px}
+  .fbtn{width:46px;height:46px;border-radius:12px;background:#fff;border:1px solid var(--rule);
+        display:grid;place-items:center;box-shadow:0 6px 14px -10px rgba(15,30,61,.5)}
+
+  .cats{display:flex;gap:10px;margin-top:16px}
+  .cat{flex:1;text-align:center}
+  .well{width:44px;height:44px;margin:0 auto 6px;border-radius:12px;background:var(--mint-tint);
+        border:1px solid rgba(20,184,166,.22);display:grid;place-items:center;font-size:17px}
+  .catlabel{font-size:10px;line-height:12.5px;font-weight:600;color:var(--muted)}
+
+  .card{background:#fff;border:1px solid var(--rule);border-radius:16px;padding:14px;margin-top:12px;
+        box-shadow:0 10px 24px -20px rgba(15,30,61,.55)}
+  .ringrow{display:flex;gap:12px;align-items:center}
+  .ring{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-size:11.5px;
+        font-weight:700;color:var(--navy);font-variant-numeric:tabular-nums;
+        background:conic-gradient(var(--mint) 0 78%, rgba(15,30,61,.07) 78% 100%)}
+  .ring span{width:38px;height:38px;border-radius:50%;background:#fff;display:grid;place-items:center}
+  .ctitle{font-size:13.5px;line-height:18px;font-weight:700;color:var(--navy)}
+  .ccopy{font-size:11.5px;line-height:16px;color:var(--muted);margin-top:2px}
+
+  .flash{background:#F1FBF8;border:1px solid rgba(20,184,166,.28);border-left:3px solid var(--mint);
+         border-radius:14px;padding:12px;margin-top:12px;display:flex;gap:10px;align-items:center}
+  .fwell{width:32px;height:32px;border-radius:9px;background:#fff;display:grid;place-items:center;font-size:14px}
+  .ftitle{font-size:13.5px;font-weight:700;color:var(--navy)}
+  .fcopy{font-size:11.5px;color:var(--mint-ink)}
+
+  .sect{display:flex;align-items:center;gap:10px;margin:20px 0 0}
+  .sect b{font-size:11.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--navy);font-weight:700}
+  .sect .ln{flex:1;height:1px;background:var(--rule)}
+  .sect a{font-size:11px;color:var(--mint-ink);text-decoration:none;font-weight:700}
+
+  .wallet{display:flex;align-items:center;gap:12px}
+  .wcol{flex:1}
+  .wk{font-size:9.5px;letter-spacing:.11em;text-transform:uppercase;color:var(--muted);font-weight:600}
+  .wv{font-size:19px;font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums;margin-top:2px}
+  .wc{font-size:10.5px;color:var(--muted);margin-top:2px}
+  .vdiv{width:1px;align-self:stretch;background:var(--rule)}
+  .wtile{width:38px;height:38px;border-radius:10px;background:var(--mint-tint);display:grid;place-items:center}
+
+  .row{display:flex;gap:11px;align-items:center;padding:13px;background:#fff;border:1px solid var(--rule);
+       border-radius:16px;margin-top:10px;box-shadow:0 8px 20px -20px rgba(15,30,61,.5)}
+  .thumb{width:50px;height:50px;border-radius:11px;background:var(--mint-tint);display:grid;place-items:center}
+  .rtitle{font-size:13.5px;font-weight:600;color:var(--text)}
+  .rmeta{font-size:10.5px;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums}
+  .rpay{text-align:right;font-size:14px;font-weight:700;color:var(--navy);font-variant-numeric:tabular-nums}
+  .rpay small{font-size:9.5px;color:var(--muted);font-weight:500}
+
+  /* ---- per-variant font stacks ---- */
+  [data-f="now"]      .stack{font-family:"Bricolage Grotesque",Manrope,sans-serif}
+  [data-f="inter"]    .stack{font-family:Inter,Manrope,sans-serif}
+  [data-f="jakarta"] .stack{font-family:"Plus Jakarta Sans",Manrope,sans-serif}
+  [data-f="dm"]       .stack{font-family:"DM Sans",Manrope,sans-serif}
+  [data-f="outfit"]   .stack{font-family:Outfit,Manrope,sans-serif}
+  [data-f="quicksand"] .stack{font-family:Quicksand,Manrope,sans-serif}
+  [data-f="poppins"]  .stack{font-family:Poppins,Manrope,sans-serif}
+
+  .phone.stack .kicker,.phone.stack .name,.phone.stack .ctitle,.phone.stack .ftitle,
+  .phone.stack .wv,.phone.stack .rtitle,.phone.stack .rpay,.phone.stack .logo{letter-spacing:inherit}
+
+  /* ---- size inventory table ---- */
+  .tbl{margin-top:40px;background:#fff;border-radius:18px;padding:20px;border:1px solid var(--rule)}
+  .tbl h3{margin:0 0 4px;font-size:16px;color:var(--navy)}
+  .tbl p{margin:0 0 16px;font-size:12.5px;color:var(--muted)}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--rule)}
+  th{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .bad{color:#B42318;font-weight:700}
+  .good{color:#15803D;font-weight:700}
+  .bar{display:inline-block;height:8px;border-radius:4px;background:var(--mint);vertical-align:middle}
+  .note{margin-top:18px;font-size:12px;color:var(--muted);line-height:1.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>SWON — Font &amp; type comparison</h1>
+  <p class="sub">The same dashboard, rendered five ways. Structure, colour and spacing are identical — only the typeface and type scale change. Scroll to the table for the measured size inventory.</p>
+
+  <div class="grid">
+
+    <!-- 1. CURRENT -->
+    <div class="col" data-f="now">
+      <h2>1 · Current</h2>
+      <p class="tag">Bricolage Grotesque 800 (headings) + Manrope (body)</p>
+      <div class="phone stack">
+        <div class="hero">
+          <div class="sheen"></div>
+          <div class="brandrow"><div class="logo">SW<i>O</i>N</div><div class="bell">🔔</div></div>
+          <div class="idrow">
+            <div class="ava">K</div>
+            <div>
+              <div class="kicker">Good morning,</div>
+              <div class="name">Hi, Karthik Subramani!</div>
+              <div class="pill">✓ Verified worker</div>
+            </div>
+          </div>
+          <div class="rule"></div>
+        </div>
+        <div class="body">
+          <div class="search">
+            <div class="field">🔍 Search work, skills or location</div>
+            <div class="fbtn">⚙️</div>
+          </div>
+          <div class="cats">
+            <div class="cat"><div class="well">🪖</div><div class="catlabel">Construction</div></div>
+            <div class="cat"><div class="well">📅</div><div class="catlabel">Events</div></div>
+            <div class="cat"><div class="well">🍽️</div><div class="catlabel">Catering</div></div>
+            <div class="cat"><div class="well">▦</div><div class="catlabel">All Work</div></div>
+          </div>
+          <div class="card">
+            <div class="ringrow">
+              <div class="ring"><span>78%</span></div>
+              <div><div class="ctitle">Complete your profile</div>
+                   <div class="ccopy">Add skills and documents to get more jobs.</div></div>
+            </div>
+          </div>
+          <div class="flash">
+            <div class="fwell">⚡</div>
+            <div><div class="ftitle">Your offers · 2</div><div class="fcopy">You have 2 new job offers.</div></div>
+          </div>
+          <div class="sect"><b>Wallet</b><span class="ln"></span><a>My earnings →</a></div>
+          <div class="card">
+            <div class="wallet">
+              <div class="wcol"><div class="wk">This week</div><div class="wv">₹1,800</div><div class="wc">Approved</div></div>
+              <div class="vdiv"></div>
+              <div class="wcol"><div class="wk">Paid so far</div><div class="wv">₹12,400</div><div class="wc">Waiting ₹2,200</div></div>
+              <div class="wtile">👛</div>
+            </div>
+          </div>
+          <div class="sect"><b>Recommended</b><span class="ln"></span><a>See all →</a></div>
+          <div class="row">
+            <div class="thumb">🪖</div>
+            <div style="flex:1"><div class="rtitle">Mason for 3-day site work</div><div class="rmeta">Gandhipuram · 2.4 km</div></div>
+            <div class="rpay">₹750<small>/day</small></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. INTER -->
+    <div class="col" data-f="inter">
+      <h2>2 · Inter</h2>
+      <p class="tag">The UI standard. Neutral, superb legibility, true tabular figures</p>
+      <div class="phone stack">
+        <div class="hero">
+          <div class="sheen"></div>
+          <div class="brandrow"><div class="logo">SW<i>O</i>N</div><div class="bell">🔔</div></div>
+          <div class="idrow">
+            <div class="ava">K</div>
+            <div>
+              <div class="kicker">Good morning,</div>
+              <div class="name">Hi, Karthik Subramani!</div>
+              <div class="pill">✓ Verified worker</div>
+            </div>
+          </div>
+          <div class="rule"></div>
+        </div>
+        <div class="body">
+          <div class="search">
+            <div class="field">🔍 Search work, skills or location</div>
+            <div class="fbtn">⚙️</div>
+          </div>
+          <div class="cats">
+            <div class="cat"><div class="well">🪖</div><div class="catlabel">Construction</div></div>
+            <div class="cat"><div class="well">📅</div><div class="catlabel">Events</div></div>
+            <div class="cat"><div class="well">🍽️</div><div class="catlabel">Catering</div></div>
+            <div class="cat"><div class="well">▦</div><div class="catlabel">All Work</div></div>
+          </div>
+          <div class="card">
+            <div class="ringrow">
+              <div class="ring"><span>78%</span></div>
+              <div><div class="ctitle">Complete your profile</div>
+                   <div class="ccopy">Add skills and documents to get more jobs.</div></div>
+            </div>
+          </div>
+          <div class="flash">
+            <div class="fwell">⚡</div>
+            <div><div class="ftitle">Your offers · 2</div><div class="fcopy">You have 2 new job offers.</div></div>
+          </div>
+          <div class="sect"><b>Wallet</b><span class="ln"></span><a>My earnings →</a></div>
+          <div class="card">
+            <div class="wallet">
+              <div class="wcol"><div class="wk">This week</div><div class="wv">₹1,800</div><div class="wc">Approved</div></div>
+              <div class="vdiv"></div>
+              <div class="wcol"><div class="wk">Paid so far</div><div class="wv">₹12,400</div><div class="wc">Waiting ₹2,200</div></div>
+              <div class="wtile">👛</div>
+            </div>
+          </div>
+          <div class="sect"><b>Recommended</b><span class="ln"></span><a>See all →</a></div>
+          <div class="row">
+            <div class="thumb">🪖</div>
+            <div style="flex:1"><div class="rtitle">Mason for 3-day site work</div><div class="rmeta">Gandhipuram · 2.4 km</div></div>
+            <div class="rpay">₹750<small>/day</small></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. PLUS JAKARTA -->
+    <div class="col" data-f="jakarta">
+      <h2>3 · Plus Jakarta Sans</h2>
+      <p class="tag">Friendly-professional. Popular in fintech &amp; marketplaces</p>
+      <div class="phone stack">
+        <div class="hero">
+          <div class="sheen"></div>
+          <div class="brandrow"><div class="logo">SW<i>O</i>N</div><div class="bell">🔔</div></div>
+          <div class="idrow">
+            <div class="ava">K</div>
+            <div>
+              <div class="kicker">Good morning,</div>
+              <div class="name">Hi, Karthik Subramani!</div>
+              <div class="pill">✓ Verified worker</div>
+            </div>
+          </div>
+          <div class="rule"></div>
+        </div>
+        <div class="body">
+          <div class="search">
+            <div class="field">🔍 Search work, skills or location</div>
+            <div class="fbtn">⚙️</div>
+          </div>
+          <div class="cats">
+            <div class="cat"><div class="well">🪖</div><div class="catlabel">Construction</div></div>
+            <div class="cat"><div class="well">📅</div><div class="catlabel">Events</div></div>
+            <div class="cat"><div class="well">🍽️</div><div class="catlabel">Catering</div></div>
+            <div class="cat"><div class="well">▦</div><div class="catlabel">All Work</div></div>
+          </div>
+          <div class="card">
+            <div class="ringrow">
+              <div class="ring"><span>78%</span></div>
+              <div><div class="ctitle">Complete your profile</div>
+                   <div class="ccopy">Add skills and documents to get more jobs.</div></div>
+            </div>
+          </div>
+          <div class="flash">
+            <div class="fwell">⚡</div>
+            <div><div class="ftitle">Your offers · 2</div><div class="fcopy">You have 2 new job offers.</div></div>
+          </div>
+          <div class="sect"><b>Wallet</b><span class="ln"></span><a>My earnings →</a></div>
+          <div class="card">
+            <div class="wallet">
+              <div class="wcol"><div class="wk">This week</div><div class="wv">₹1,800</div><div class="wc">Approved</div></div>
+              <div class="vdiv"></div>
+              <div class="wcol"><div class="wk">Paid so far</div><div class="wv">₹12,400</div><div class="wc">Waiting ₹2,200</div></div>
+              <div class="wtile">👛</div>
+            </div>
+          </div>
+          <div class="sect"><b>Recommended</b><span class="ln"></span><a>See all →</a></div>
+          <div class="row">
+            <div class="thumb">🪖</div>
+            <div style="flex:1"><div class="rtitle">Mason for 3-day site work</div><div class="rmeta">Gandhipuram · 2.4 km</div></div>
+            <div class="rpay">₹750<small>/day</small></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. DM SANS -->
+    <div class="col" data-f="dm">
+      <h2>4 · DM Sans</h2>
+      <p class="tag">Geometric and calm. Slightly rounder, softer than Inter</p>
+      <div class="phone stack">
+        <div class="hero">
+          <div class="sheen"></div>
+          <div class="brandrow"><div class="logo">SW<i>O</i>N</div><div class="bell">🔔</div></div>
+          <div class="idrow">
+            <div class="ava">K</div>
+            <div>
+              <div class="kicker">Good morning,</div>
+              <div class="name">Hi, Karthik Subramani!</div>
+              <div class="pill">✓ Verified worker</div>
+            </div>
+          </div>
+          <div class="rule"></div>
+        </div>
+        <div class="body">
+          <div class="search">
+            <div class="field">🔍 Search work, skills or location</div>
+            <div class="fbtn">⚙️</div>
+          </div>
+          <div class="cats">
+            <div class="cat"><div class="well">🪖</div><div class="catlabel">Construction</div></div>
+            <div class="cat"><div class="well">📅</div><div class="catlabel">Events</div></div>
+            <div class="cat"><div class="well">🍽️</div><div class="catlabel">Catering</div></div>
+            <div class="cat"><div class="well">▦</div><div class="catlabel">All Work</div></div>
+          </div>
+          <div class="card">
+            <div class="ringrow">
+              <div class="ring"><span>78%</span></div>
+              <div><div class="ctitle">Complete your profile</div>
+                   <div class="ccopy">Add skills and documents to get more jobs.</div></div>
+            </div>
+          </div>
+          <div class="flash">
+            <div class="fwell">⚡</div>
+            <div><div class="ftitle">Your offers · 2</div><div class="fcopy">You have 2 new job offers.</div></div>
+          </div>
+          <div class="sect"><b>Wallet</b><span class="ln"></span><a>My earnings →</a></div>
+          <div class="card">
+            <div class="wallet">
+              <div class="wcol"><div class="wk">This week</div><div class="wv">₹1,800</div><div class="wc">Approved</div></div>
+              <div class="vdiv"></div>
+              <div class="wcol"><div class="wk">Paid so far</div><div class="wv">₹12,400</div><div class="wc">Waiting ₹2,200</div></div>
+              <div class="wtile">👛</div>
+            </div>
+          </div>
+          <div class="sect"><b>Recommended</b><span class="ln"></span><a>See all →</a></div>
+          <div class="row">
+            <div class="thumb">🪖</div>
+            <div style="flex:1"><div class="rtitle">Mason for 3-day site work</div><div class="rmeta">Gandhipuram · 2.4 km</div></div>
+            <div class="rpay">₹750<small>/day</small></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. OUTFIT -->
+    <div class="col" data-f="outfit">
+      <h2>5 · Outfit</h2>
+      <p class="tag">Geometric display face. Strong numbers, less warm in body copy</p>
+      <div class="phone stack">
+        <div class="hero">
+          <div class="sheen"></div>
+          <div class="brandrow"><div class="logo">SW<i>O</i>N</div><div class="bell">🔔</div></div>
+          <div class="idrow">
+            <div class="ava">K</div>
+            <div>
+              <div class="kicker">Good morning,</div>
+              <div class="name">Hi, Karthik Subramani!</div>
+              <div class="pill">✓ Verified worker</div>
+            </div>
+          </div>
+          <div class="rule"></div>
+        </div>
+        <div class="body">
+          <div class="search">
+            <div class="field">🔍 Search work, skills or location</div>
+            <div class="fbtn">⚙️</div>
+          </div>
+          <div class="cats">
+            <div class="cat"><div class="well">🪖</div><div class="catlabel">Construction</div></div>
+            <div class="cat"><div class="well">📅</div><div class="catlabel">Events</div></div>
+            <div class="cat"><div class="well">🍽️</div><div class="catlabel">Catering</div></div>
+            <div class="cat"><div class="well">▦</div><div class="catlabel">All Work</div></div>
+          </div>
+          <div class="card">
+            <div class="ringrow">
+              <div class="ring"><span>78%</span></div>
+              <div><div class="ctitle">Complete your profile</div>
+                   <div class="ccopy">Add skills and documents to get more jobs.</div></div>
+            </div>
+          </div>
+          <div class="flash">
+            <div class="fwell">⚡</div>
+            <div><div class="ftitle">Your offers · 2</div><div class="fcopy">You have 2 new job offers.</div></div>
+          </div>
+          <div class="sect"><b>Wallet</b><span class="ln"></span><a>My earnings →</a></div>
+          <div class="card">
+            <div class="wallet">
+              <div class="wcol"><div class="wk">This week</div><div class="wv">₹1,800</div><div class="wc">Approved</div></div>
+              <div class="vdiv"></div>
+              <div class="wcol"><div class="wk">Paid so far</div><div class="wv">₹12,400</div><div class="wc">Waiting ₹2,200</div></div>
+              <div class="wtile">👛</div>
+            </div>
+          </div>
+          <div class="sect"><b>Recommended</b><span class="ln"></span><a>See all →</a></div>
+          <div class="row">
+            <div class="thumb">🪖</div>
+            <div style="flex:1"><div class="rtitle">Mason for 3-day site work</div><div class="rmeta">Gandhipuram · 2.4 km</div></div>
+            <div class="rpay">₹750<small>/day</small></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6. Quicksand — logo match -->
+    <div class="col" data-f="quicksand">
+      <h2>6 · Quicksand — logo match</h2>
+      <p class="tag">Rounded geometric, extra-bold. Closest match to the SWON wordmark lettering</p>
+      <div class="phone stack">
+        <div class="hero">
+          <div class="sheen"></div>
+          <div class="brandrow"><div class="logo">SW<i>O</i>N</div><div class="bell">🔔</div></div>
+          <div class="idrow">
+            <div class="ava">K</div>
+            <div>
+              <div class="kicker">Good morning,</div>
+              <div class="name">Hi, Karthik Subramani!</div>
+              <div class="pill">✓ Verified worker</div>
+            </div>
+          </div>
+          <div class="rule"></div>
+        </div>
+        <div class="body">
+          <div class="search">
+            <div class="field">🔍 Search work, skills or location</div>
+            <div class="fbtn">⚙️</div>
+          </div>
+          <div class="cats">
+            <div class="cat"><div class="well">🪖</div><div class="catlabel">Construction</div></div>
+            <div class="cat"><div class="well">📅</div><div class="catlabel">Events</div></div>
+            <div class="cat"><div class="well">🍽️</div><div class="catlabel">Catering</div></div>
+            <div class="cat"><div class="well">▦</div><div class="catlabel">All Work</div></div>
+          </div>
+          <div class="card">
+            <div class="ringrow">
+              <div class="ring"><span>78%</span></div>
+              <div><div class="ctitle">Complete your profile</div>
+                   <div class="ccopy">Add skills and documents to get more jobs.</div></div>
+            </div>
+          </div>
+          <div class="flash">
+            <div class="fwell">⚡</div>
+            <div><div class="ftitle">Your offers · 2</div><div class="fcopy">You have 2 new job offers.</div></div>
+          </div>
+          <div class="sect"><b>Wallet</b><span class="ln"></span><a>My earnings →</a></div>
+          <div class="card">
+            <div class="wallet">
+              <div class="wcol"><div class="wk">This week</div><div class="wv">₹1,800</div><div class="wc">Approved</div></div>
+              <div class="vdiv"></div>
+              <div class="wcol"><div class="wk">Paid so far</div><div class="wv">₹12,400</div><div class="wc">Waiting ₹2,200</div></div>
+              <div class="wtile">👛</div>
+            </div>
+          </div>
+          <div class="sect"><b>Recommended</b><span class="ln"></span><a>See all →</a></div>
+          <div class="row">
+            <div class="thumb">🪖</div>
+            <div style="flex:1"><div class="rtitle">Mason for 3-day site work</div><div class="rmeta">Gandhipuram · 2.4 km</div></div>
+            <div class="rpay">₹750<small>/day</small></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 7. Poppins — logo match alt -->
+    <div class="col" data-f="poppins">
+      <h2>7 · Poppins — logo match alt</h2>
+      <p class="tag">Geometric, less rounded terminals. The face named in your brand brief</p>
+      <div class="phone stack">
+        <div class="hero">
+          <div class="sheen"></div>
+          <div class="brandrow"><div class="logo">SW<i>O</i>N</div><div class="bell">🔔</div></div>
+          <div class="idrow">
+            <div class="ava">K</div>
+            <div>
+              <div class="kicker">Good morning,</div>
+              <div class="name">Hi, Karthik Subramani!</div>
+              <div class="pill">✓ Verified worker</div>
+            </div>
+          </div>
+          <div class="rule"></div>
+        </div>
+        <div class="body">
+          <div class="search">
+            <div class="field">🔍 Search work, skills or location</div>
+            <div class="fbtn">⚙️</div>
+          </div>
+          <div class="cats">
+            <div class="cat"><div class="well">🪖</div><div class="catlabel">Construction</div></div>
+            <div class="cat"><div class="well">📅</div><div class="catlabel">Events</div></div>
+            <div class="cat"><div class="well">🍽️</div><div class="catlabel">Catering</div></div>
+            <div class="cat"><div class="well">▦</div><div class="catlabel">All Work</div></div>
+          </div>
+          <div class="card">
+            <div class="ringrow">
+              <div class="ring"><span>78%</span></div>
+              <div><div class="ctitle">Complete your profile</div>
+                   <div class="ccopy">Add skills and documents to get more jobs.</div></div>
+            </div>
+          </div>
+          <div class="flash">
+            <div class="fwell">⚡</div>
+            <div><div class="ftitle">Your offers · 2</div><div class="fcopy">You have 2 new job offers.</div></div>
+          </div>
+          <div class="sect"><b>Wallet</b><span class="ln"></span><a>My earnings →</a></div>
+          <div class="card">
+            <div class="wallet">
+              <div class="wcol"><div class="wk">This week</div><div class="wv">₹1,800</div><div class="wc">Approved</div></div>
+              <div class="vdiv"></div>
+              <div class="wcol"><div class="wk">Paid so far</div><div class="wv">₹12,400</div><div class="wc">Waiting ₹2,200</div></div>
+              <div class="wtile">👛</div>
+            </div>
+          </div>
+          <div class="sect"><b>Recommended</b><span class="ln"></span><a>See all →</a></div>
+          <div class="row">
+            <div class="thumb">🪖</div>
+            <div style="flex:1"><div class="rtitle">Mason for 3-day site work</div><div class="rmeta">Gandhipuram · 2.4 km</div></div>
+            <div class="rpay">₹750<small>/day</small></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- SIZE INVENTORY -->
+  <div class="tbl">
+    <h3>What the app actually uses today</h3>
+    <p>Measured from source: <b>269 font-size declarations</b> across <b>33 distinct sizes</b>, against a 13-role type scale.</p>
+    <table>
+      <tr><th>Size</th><th>Declarations</th><th>Weight</th><th>Verdict</th></tr>
+      <tr><td>9.5px</td><td>8</td><td><span class="bar" style="width:16px"></span></td><td class="bad">Too small — unreadable outdoors</td></tr>
+      <tr><td>10.5px</td><td>15</td><td><span class="bar" style="width:30px"></span></td><td class="bad">Too small</td></tr>
+      <tr><td>11px</td><td>28</td><td><span class="bar" style="width:56px"></span></td><td>Borderline — fine for uppercase micro labels only</td></tr>
+      <tr><td>11.5px</td><td>32</td><td><span class="bar" style="width:64px"></span></td><td>Most used size in the app — should be 12</td></tr>
+      <tr><td>12 / 12.5px</td><td>31</td><td><span class="bar" style="width:62px"></span></td><td class="good">Keep as 12</td></tr>
+      <tr><td>13 / 13.5px</td><td>35</td><td><span class="bar" style="width:70px"></span></td><td>Merge into 13</td></tr>
+      <tr><td>14 / 14.5px</td><td>22</td><td><span class="bar" style="width:44px"></span></td><td class="good">Keep as 14</td></tr>
+      <tr><td>15 / 15.5px</td><td>24</td><td><span class="bar" style="width:48px"></span></td><td>Merge into 16</td></tr>
+      <tr><td>16 – 18px</td><td>31</td><td><span class="bar" style="width:62px"></span></td><td class="good">Body and card titles</td></tr>
+      <tr><td>19 – 25px</td><td>20</td><td><span class="bar" style="width:40px"></span></td><td>Collapse to 22 for screen titles</td></tr>
+      <tr><td>26 – 34px</td><td>8</td><td><span class="bar" style="width:16px"></span></td><td class="good">Money and hero figures</td></tr>
+    </table>
+
+    <h3 style="margin-top:28px">Proposed scale — 8 steps</h3>
+    <table>
+      <tr><th>Role</th><th>Size / line</th><th>Weight</th><th>Used for</th></tr>
+      <tr><td>Micro</td><td>10 / 13</td><td>700, +1.1, uppercase</td><td>Kickers only</td></tr>
+      <tr><td>Caption</td><td>12 / 16</td><td>500</td><td>Meta, dates, helper copy</td></tr>
+      <tr><td>Label</td><td>13 / 18</td><td>600</td><td>Chips, form labels</td></tr>
+      <tr><td>Body</td><td>14 / 20</td><td>400</td><td>Default paragraph</td></tr>
+      <tr><td>Body strong</td><td>16 / 22</td><td>600</td><td>Card titles, row titles</td></tr>
+      <tr><td>Section</td><td>18 / 24</td><td>700</td><td>Section headings</td></tr>
+      <tr><td>Screen title</td><td>22 / 28</td><td>700</td><td>Header titles</td></tr>
+      <tr><td>Figure</td><td>28 / 34</td><td>800, tabular</td><td>Money, big numbers</td></tr>
+    </table>
+
+    <p class="note">
+      <b>Script coverage:</b> none of these five faces include Devanagari or Tamil. Hindi and Tamil must keep rendering
+      through Noto Sans, which the app already loads — so the choice above only affects English. That is true for Inter,
+      Jakarta, DM Sans and Outfit equally.<br><br>
+      <b>On verification:</b> this page shows web rendering. Android applies its own font metrics, so line heights that
+      look right here can sit 1–2px differently on device. Judge the face here, judge the fit on your phone.
+    </p>
+  </div>
+</div>
+</body>
+</html>

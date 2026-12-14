@@ -1,0 +1,33 @@
+STAGE 3 of 5 — DATABASE STRUCTURE. Read-only. Do NOT create, alter, drop or import anything.
+Target: root@NEW_SERVER over SSH. Database: swon_production.
+Rule: run each command, paste its real output. If a command fails, write "unknown" — never guess.
+
+1. mysql --version 2>/dev/null || mariadb --version
+2. mysql -N -e "show databases"
+3. mysql -N -e "select count(*) from information_schema.tables where table_schema='swon_production'"
+4. cd /var/www/swon/Backend && npx prisma migrate status 2>&1 | tail -15
+5. mysql -N -e "select count(*) from swon_production._prisma_migrations"
+   Compare with the number of folders in prisma/migrations. State both numbers.
+6. mysql -N -e "select migration_name from swon_production._prisma_migrations order by 1" > /tmp/applied.txt
+   ls -d /var/www/swon/Backend/prisma/migrations/*/ | xargs -n1 basename | sort > /tmp/folders.txt
+   echo "applied but no folder:"; comm -23 /tmp/applied.txt /tmp/folders.txt | head -10
+   echo "folder but not applied:"; comm -13 /tmp/applied.txt /tmp/folders.txt | head -10
+7. Every model in prisma/schema.prisma needs a table. Print any model (or its @@map) with no table:
+   grep -E "^model " /var/www/swon/Backend/prisma/schema.prisma | awk '{print $2}' | sort > /tmp/models.txt
+   mysql -N -e "select table_name from information_schema.tables where table_schema='swon_production'" | sort > /tmp/tables.txt
+   echo "tables present:"; wc -l < /tmp/tables.txt ; echo "models in schema:"; wc -l < /tmp/models.txt
+   Manually note any model whose name (lowercased, snake_cased or its @@map) has no matching table.
+8. mysql -e "show triggers from swon_production" | head -10   (the ledger append-only trigger must exist)
+9. mysql -N -e "select 'views',count(*) from information_schema.views where table_schema='swon_production' union all select 'routines',count(*) from information_schema.routines where routine_schema='swon_production' union all select 'events',count(*) from information_schema.events where event_schema='swon_production'"
+10. App DB user works and has rights:
+    mysql -e "select user,host from mysql.user" | head -10
+    Do NOT print passwords. Just confirm the user from DATABASE_URL in .env exists as a grant.
+
+OUTPUT FORMAT
+ A table: CHECK | ACTUAL | PASS/FAIL, for:
+  db engine+version / swon_production exists / table count /
+  prisma migrate status "up to date" / _prisma_migrations count == migration folders /
+  no applied-migration without a folder / every model has a table /
+  ledger trigger exists / views+routines+events counts / app DB user+grants exist
+ Then: MISSING OR WRONG — one line each, naming the exact tables/migrations.
+ Then: one line — "STAGE 3: PASS" or "STAGE 3: PARTIAL — <what>".

@@ -15,5 +15,7 @@ export interface EmployerCompletenessInput {
     city: string | null | undefined;
     areaId: string | bigint | null | undefined;
     addressLine: string | null | undefined;
+    kycStatus?: string | null;
+    msmeStatus?: string | null;
 }
 export declare function computeEmployerCompletePct(i: EmployerCompletenessInput): number;

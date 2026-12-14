@@ -1,0 +1,101 @@
+{
+  "date": "2026-12-13",
+  "shift": {
+    "start": "20:00",
+    "end": "22:30"
+  },
+  "phones": {
+    "employer": "+919000019001",
+    "workers": [
+      "+919000019002",
+      "+919000019003",
+      "+919000019004",
+      "+919000019005",
+      "+919000019006"
+    ]
+  },
+  "employer": {
+    "org": "Sri Balaji Logistics",
+    "contact": "Mohan Raj",
+    "accountId": "cmxm1o7yu0000f0efq7nmpywg"
+  },
+  "workers": [
+    {
+      "name": "Ravi Kumar",
+      "phone": "+919000019002",
+      "accountId": "cmxm1o87f0005f0efqa6vkh4n"
+    },
+    {
+      "name": "Senthil Murugan",
+      "phone": "+919000019003",
+      "accountId": "cmxm1o8ec0009f0ef4eaitzap"
+    },
+    {
+      "name": "Priya Devi",
+      "phone": "+919000019004",
+      "accountId": "cmxm1o8js000df0efycvjeg9e"
+    },
+    {
+      "name": "Mani Raj",
+      "phone": "+919000019005",
+      "accountId": "cmxm1o8ov000hf0efwvut5ymi"
+    },
+    {
+      "name": "Karthik S",
+      "phone": "+919000019006",
+      "accountId": "cmxm1o8u0000lf0efukbkds9m"
+    }
+  ],
+  "job": {
+    "publicId": "cmxm1o8z3000pf0efplrz9th9",
+    "payPerDayPaise": 85000,
+    "headcount": 5,
+    "status": "FILLED",
+    "applicationCount": 5,
+    "hiredCount": 5,
+    "finalStatus": "COMPLETED",
+    "addressLine": "12, Goods Shed Road · Near bus stand",
+    "lat": 11.016844,
+    "lng": 76.955832
+  },
+  "attendance": [
+    {
+      "worker": "Ravi Kumar",
+      "recordId": "cmxm1o9pp0013f0efvovbnq46",
+      "status": "CHECKED_IN"
+    },
+    {
+      "worker": "Senthil Murugan",
+      "recordId": "cmxm1o9vl0018f0efypjxi93x",
+      "status": "CHECKED_IN"
+    },
+    {
+      "worker": "Priya Devi",
+      "recordId": "cmxm1oa0z001df0efr8nbl1cg",
+      "status": "CHECKED_IN"
+    },
+    {
+      "worker": "Mani Raj",
+      "recordId": "cmxm1oa6a001if0efbbvhxzp3",
+      "status": "CHECKED_IN"
+    },
+    {
+      "worker": "Karthik S",
+      "recordId": "cmxm1oabo001nf0efgjn7tit3",
+      "status": "NO_SHOW"
+    }
+  ],
+  "approved": 4,
+  "money": {
+    "eligibleWorkers": 4,
+    "cancelledNoShow": 1,
+    "netPayablePaise": 340000,
+    "grossTotalPaise": 340000,
+    "commissionPaise": 17000,
+    "reference": "NEFT-DEMO-20261213-01"
+  },
+  "ratings": {
+    "byEmployer": 4,
+    "byWorker": 1
+  }
+}

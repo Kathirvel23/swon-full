@@ -1,0 +1,30 @@
+SWON — find daily work near you, and get paid on time.
+
+SWON connects people looking for daily and short-term work with the shops, sites, events and businesses that need them, across Coimbatore and Tiruppur.
+
+FOR WORKERS
+- See real jobs near you on a map, with the pay shown before you apply.
+- Know what you get on site before you accept: working hours, food, drinking water, transport, safety gear.
+- Apply in two taps. Your profile and ID verification are reused for every job.
+- Mark your attendance with your employer, and see every approved earning in your own earnings page.
+- Rate the employer after the work, so good hosts stand out and bad ones do not.
+
+FOR EMPLOYERS
+- Post a job in under a minute: work, pay, place, hours, and the facilities you provide.
+- See who applied, check their skills and verification, and hire.
+- Track attendance day by day and approve the day's work in one tap.
+- Record the payment with a reference so the worker sees it as paid, and keep a clean history per job.
+
+WHY SWON
+- Verified identities: workers and employers both verify before they hire or get hired.
+- Real pay, shown up front. No "salary negotiable" guessing.
+- A trust score built from completed work, attendance and ratings.
+- Available in English, Hindi and Tamil.
+
+SWON is a marketplace: work agreements are between the worker and the employer. We do not charge workers to apply.
+
+Questions or a problem with a job? Use Report inside the app, or write to support@swon.in.
+
+Privacy: https://api.swon.in/legal/privacy-policy.html
+Delete your account: https://api.swon.in/legal/account-deletion.html
+Terms: https://api.swon.in/legal/terms-of-service.html

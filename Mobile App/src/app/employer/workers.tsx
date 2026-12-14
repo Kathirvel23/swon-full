@@ -7,20 +7,32 @@ import { applicationsApi, type CrewMember } from '@/api/applications';
 import { jobsApi } from '@/api/jobs';
 import { FormationAvatars } from '@/components/marketplace';
 import { Enter, Skeleton, SkeletonLines } from '@/components/motion';
+import { EmptyState, SoftSurface } from '@/components/patterns';
 import { Card, Screen } from '@/components/screen';
 import { StatusChip } from '@/components/ui';
-import { Colors, Elevation, Fonts, Gradients, Radius, Spacing, TypeScale } from '@/constants/theme';
+import {
+  Border,
+  Colors,
+  Fonts,
+  Gradients,
+  IconSize,
+  Radius,
+  Spacing,
+  Type,
+  TypeScale,
+} from '@/constants/theme';
 import { activeMessages as en, useT } from '@/i18n';
+import { formatDayLabel } from '@/lib/format';
 
 /**
- * Host "Workers" tab (§4 V3): everyone you have hired, aggregated across
- * your recent jobs via the existing crew roster endpoint (backend untouched).
- * Cards now follow the prototype `.w-card` of #e-queue — teal-gradient
- * initials avatar, display-face name, inline KYC indicator, canvas stat grid
- * and tint skill pills — the data flow and every query are untouched.
+ * Host "Workers" tab (Navy + Mint): everyone hired, aggregated across your
+ * recent jobs via the existing crew roster endpoint.
+ *
+ * One navy initials disc per row, a quiet two-column metric block and mint
+ * skill tags. Queries, aggregation and ordering are untouched.
  */
 
-/** Initials disc on the prototype's teal gradient (.w-card .avatar). */
+/** Initials disc on the navy brand field. */
 function GradientAvatar({ name }: { name: string }) {
   useT();
   const initials = name
@@ -43,33 +55,34 @@ function GradientAvatar({ name }: { name: string }) {
   );
 }
 
-/** Prototype inline `.kyc` — green bold check when verified, amber pending. */
+/** Inline KYC marker — verified ink, or the pending tone. */
 function KycIndicator({ verified }: { verified: boolean }) {
   useT();
   return (
-    <View
-      accessibilityLabel={verified ? 'KYC verified' : 'KYC pending'}
-      style={styles.kyc}
-    >
+    <View accessibilityLabel={verified ? 'KYC verified' : 'KYC pending'} style={styles.kyc}>
       <Ionicons
         name={verified ? 'checkmark-circle' : 'time-outline'}
-        size={13}
-        color={verified ? Colors.light.success : Colors.light.amber}
+        size={IconSize.sm}
+        color={verified ? Colors.light.success : Colors.light.warning}
       />
-      <Text style={[styles.kycText, { color: verified ? Colors.light.success : Colors.light.amber }]}>
+      <Text style={[styles.kycText, { color: verified ? Colors.light.success : Colors.light.warning }]}>
         {verified ? 'KYC' : 'KYC pending'}
       </Text>
     </View>
   );
 }
 
-/** Prototype `.wc-stat` — canvas box, bold value + muted label at 11.5. */
+/** Metric cell — value on top, quiet label beneath. */
 function StatBox({ value, label }: { value: string; label: string }) {
   useT();
   return (
     <View style={styles.stat}>
-      <Text style={styles.statValue}>{value}</Text>
-      <Text style={styles.statLabel}>{label}</Text>
+      <Text numberOfLines={1} style={styles.statValue}>
+        {value}
+      </Text>
+      <Text numberOfLines={1} style={styles.statLabel}>
+        {label}
+      </Text>
     </View>
   );
 }
@@ -95,16 +108,19 @@ export default function HostWorkersScreen() {
   const members = [...byWorker.values()];
 
   return (
-    <Screen title={en.shell.workersTitle} tab="workers">
-      <View style={styles.pageHead}>
-        <Text style={styles.pageTitle}>{en.shell.workersTitle}</Text>
-        <Text style={styles.pageSub}>{`${members.length} bonded`}</Text>
-      </View>
-
+    <Screen
+      title={en.shell.workersTitle}
+      tab="workers"
+      headerSub={
+        <Text numberOfLines={1} style={styles.headSub}>
+          {`${members.length} hired`}
+        </Text>
+      }
+    >
       {stillLoading && members.length === 0 ? (
         <>
           {[0, 1, 2].map((i) => (
-            <View key={`worker-skel-${i}`} style={styles.card}>
+            <SoftSurface key={`worker-skel-${i}`} padding={Spacing.three} style={styles.card}>
               <View style={styles.row}>
                 <Skeleton width={48} height={48} radius={Radius.pill} />
                 <View style={styles.rowMain}>
@@ -113,12 +129,15 @@ export default function HostWorkersScreen() {
                   <SkeletonLines lines={2} />
                 </View>
               </View>
-            </View>
+            </SoftSurface>
           ))}
         </>
       ) : null}
+
       {!stillLoading && members.length === 0 ? (
-        <Text style={styles.lede}>{en.shell.workersEmpty}</Text>
+        <SoftSurface>
+          <EmptyState icon="people-outline" title={en.shell.workersEmpty} />
+        </SoftSurface>
       ) : null}
 
       {members.length === 0 ? null : (
@@ -133,7 +152,7 @@ export default function HostWorkersScreen() {
           m.worker.ratingsCount > 0 ? (m.worker.avgRatingMilli / 1000).toFixed(1) : null;
         return (
           <Enter key={m.publicId} delay={Math.min(index, 6) * 60}>
-            <View style={styles.card}>
+            <SoftSurface padding={Spacing.three} style={styles.card}>
               <View style={styles.row}>
                 <GradientAvatar name={m.worker.fullName} />
                 <View style={styles.rowMain}>
@@ -142,16 +161,20 @@ export default function HostWorkersScreen() {
                       {m.worker.fullName}
                     </Text>
                     <KycIndicator verified={m.worker.kycBadge} />
+                  </View>
+                  <View style={styles.metaRow}>
+                    <Text numberOfLines={1} style={styles.meta}>
+                      {`${m.worker.ratingsCount} ratings · Hired ${formatDayLabel(
+                        m.hiredAt.slice(0, 10),
+                      )}`}
+                    </Text>
                     <View style={styles.rating}>
-                      <Ionicons name="star" size={12} color={Colors.light.amber} />
+                      <Ionicons name="star" size={IconSize.xs} color={Colors.light.amber} />
                       <Text style={styles.ratingText}>
                         {rating ?? (m.worker.ratingsCount > 0 ? '—' : 'New')}
                       </Text>
                     </View>
                   </View>
-                  <Text style={styles.meta}>
-                    {`${m.worker.ratingsCount} ratings · Hired ${m.hiredAt.slice(0, 10)}`}
-                  </Text>
 
                   <View style={styles.statGrid}>
                     <StatBox value={rating ?? '—'} label="rating" />
@@ -160,20 +183,21 @@ export default function HostWorkersScreen() {
                       value={m.worker.experienceYears != null ? `${m.worker.experienceYears} yrs` : '—'}
                       label="experience"
                     />
-                    <StatBox value={m.hiredAt.slice(0, 10)} label="hired" />
                   </View>
 
                   <View style={styles.skills}>
                     {m.worker.skills.slice(0, 6).map((sk) => (
                       <View key={sk.skillId} style={styles.skillPill}>
-                        <Text style={styles.skillPillText}>{sk.name}</Text>
+                        <Text numberOfLines={1} style={styles.skillPillText}>
+                          {sk.name}
+                        </Text>
                       </View>
                     ))}
                   </View>
                 </View>
                 <StatusChip status={m.status} size="sm" />
               </View>
-            </View>
+            </SoftSurface>
           </Enter>
         );
       })}
@@ -182,34 +206,19 @@ export default function HostWorkersScreen() {
 }
 
 const styles = StyleSheet.create({
-  pageHead: {
-    gap: 2,
-  },
-  pageTitle: {
-    ...TypeScale.title,
-    fontFamily: Fonts.display,
-    color: Colors.light.text,
-  },
-  pageSub: {
+  headSub: {
     ...TypeScale.caption,
-    color: Colors.light.textMuted,
-  },
-  lede: {
-    ...TypeScale.bodySm,
+    marginTop: Spacing.half,
+    fontFamily: Fonts.bodySemi,
     color: Colors.light.textMuted,
   },
   hint: {
     ...TypeScale.caption,
     color: Colors.light.textMuted,
   },
+  /** Layout only — SoftSurface supplies the face, edge, radius and shadow. */
   card: {
     gap: Spacing.two,
-    backgroundColor: Colors.light.card,
-    borderWidth: 1,
-    borderColor: Colors.light.line,
-    borderRadius: Radius.lg,
-    padding: 14, // prototype .w-card padding
-    ...Elevation.card,
   },
   row: {
     flexDirection: 'row',
@@ -218,18 +227,20 @@ const styles = StyleSheet.create({
   },
   rowMain: {
     flex: 1,
-    gap: Spacing.half,
+    minWidth: 0,
+    gap: Spacing.one,
   },
   avatar: {
     width: 48,
     height: 48,
-    borderRadius: 24,
+    borderRadius: Radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
   avatarText: {
-    fontFamily: Fonts.display,
-    fontSize: 16,
+    ...TypeScale.body,
+    fontFamily: Fonts.bodyBold,
     color: Colors.light.onPrimary,
   },
   nameRow: {
@@ -239,38 +250,42 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   name: {
-    fontFamily: Fonts.display,
-    fontSize: 16.5,
-    lineHeight: 21,
+    ...Type.cardTitle,
+    fontFamily: Fonts.bodyBold,
     color: Colors.light.text,
     flexShrink: 1,
   },
   kyc: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 3,
+    gap: Spacing.half,
   },
   kycText: {
     ...TypeScale.caption,
     fontFamily: Fonts.bodyExtra,
-    fontSize: 11.5,
+  },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.two,
+  },
+  meta: {
+    ...TypeScale.caption,
+    flexShrink: 1,
+    color: Colors.light.textMuted,
+    fontFamily: Fonts.bodySemi,
   },
   rating: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 3,
+    gap: Spacing.half,
+    flexShrink: 0,
   },
   ratingText: {
     ...TypeScale.caption,
     fontFamily: Fonts.bodyExtra,
-    fontSize: 11.5,
     color: Colors.light.text,
-  },
-  meta: {
-    ...TypeScale.caption,
-    fontSize: 12,
-    color: Colors.light.textMuted,
-    fontWeight: '600',
   },
   statGrid: {
     flexDirection: 'row',
@@ -279,43 +294,44 @@ const styles = StyleSheet.create({
     marginTop: Spacing.half,
   },
   stat: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 4,
-    backgroundColor: Colors.light.background, // prototype --canvas
-    borderWidth: 1,
-    borderColor: Colors.light.line,
+    flexGrow: 1,
+    flexBasis: '45%',
+    gap: 2,
+    backgroundColor: Colors.light.background,
+    borderWidth: Border.thin,
+    borderColor: Colors.light.border,
     borderRadius: Radius.sm,
-    paddingVertical: 6,
-    paddingHorizontal: 10,
+    paddingVertical: Spacing.two,
+    paddingHorizontal: Spacing.mid,
   },
   statValue: {
-    fontSize: 11.5,
+    ...TypeScale.label,
     fontFamily: Fonts.bodyExtra,
     color: Colors.light.text,
   },
   statLabel: {
-    fontSize: 11.5,
-    fontFamily: Fonts.bodySemi,
+    ...TypeScale.caption,
+    fontFamily: Fonts.bodyMedium,
     color: Colors.light.textMuted,
   },
   skills: {
     flexDirection: 'row',
-    gap: 6,
+    gap: Spacing.one,
     flexWrap: 'wrap',
     marginTop: Spacing.half,
   },
   skillPill: {
-    backgroundColor: Colors.light.tint,
-    borderWidth: 1,
-    borderColor: Colors.light.primaryLight,
+    backgroundColor: Colors.light.accentTint,
+    borderWidth: Border.thin,
+    borderColor: Colors.light.accentSoft,
     borderRadius: Radius.pill,
     paddingVertical: 3,
-    paddingHorizontal: 9,
+    paddingHorizontal: Spacing.two,
+    maxWidth: '100%',
   },
   skillPillText: {
-    fontSize: 11,
-    fontFamily: Fonts.bodyBold,
-    color: Colors.light.primaryDark,
+    ...TypeScale.caption,
+    fontFamily: Fonts.bodySemi,
+    color: Colors.light.accentInk,
   },
 });

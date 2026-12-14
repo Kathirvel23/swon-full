@@ -12,8 +12,10 @@ export declare const JsonNull: import("@prisma/client-runtime-utils").JsonNullCl
 export declare const AnyNull: import("@prisma/client-runtime-utils").AnyNullClass;
 export declare const ModelName: {
     readonly Account: "Account";
+    readonly RoleChangeRequest: "RoleChangeRequest";
     readonly WorkerProfile: "WorkerProfile";
     readonly EmployerProfile: "EmployerProfile";
+    readonly EmployerVerification: "EmployerVerification";
     readonly KycSubmission: "KycSubmission";
     readonly KycDocument: "KycDocument";
     readonly KycConsent: "KycConsent";
@@ -42,6 +44,18 @@ export declare const ModelName: {
     readonly PayoutAttempt: "PayoutAttempt";
     readonly PaymentWebhookEvent: "PaymentWebhookEvent";
     readonly PaymentRefund: "PaymentRefund";
+    readonly PaymentRefundAttempt: "PaymentRefundAttempt";
+    readonly PayoutJob: "PayoutJob";
+    readonly LedgerEvent: "LedgerEvent";
+    readonly LedgerEntry: "LedgerEntry";
+    readonly LedgerIntegrityRun: "LedgerIntegrityRun";
+    readonly OpsRunLock: "OpsRunLock";
+    readonly OpsAlert: "OpsAlert";
+    readonly FinancialAdjustment: "FinancialAdjustment";
+    readonly FinancialPeriod: "FinancialPeriod";
+    readonly ProviderSettlement: "ProviderSettlement";
+    readonly ProviderSettlementItem: "ProviderSettlementItem";
+    readonly PayoutDayTotal: "PayoutDayTotal";
     readonly Rating: "Rating";
     readonly Notification: "Notification";
     readonly Complaint: "Complaint";
@@ -56,6 +70,8 @@ export declare const ModelName: {
     readonly PlatformConfig: "PlatformConfig";
     readonly IdempotencyKey: "IdempotencyKey";
     readonly MatchLog: "MatchLog";
+    readonly ReferralReward: "ReferralReward";
+    readonly JobManager: "JobManager";
 };
 export type ModelName = (typeof ModelName)[keyof typeof ModelName];
 export declare const TransactionIsolationLevel: {
@@ -76,13 +92,33 @@ export declare const AccountScalarFieldEnum: {
     readonly closedAt: "closedAt";
     readonly createdAt: "createdAt";
     readonly updatedAt: "updatedAt";
+    readonly referralCode: "referralCode";
+    readonly referredByAccountId: "referredByAccountId";
 };
 export type AccountScalarFieldEnum = (typeof AccountScalarFieldEnum)[keyof typeof AccountScalarFieldEnum];
+export declare const RoleChangeRequestScalarFieldEnum: {
+    readonly id: "id";
+    readonly publicId: "publicId";
+    readonly accountId: "accountId";
+    readonly fromRole: "fromRole";
+    readonly toRole: "toRole";
+    readonly reason: "reason";
+    readonly workType: "workType";
+    readonly status: "status";
+    readonly decisionNote: "decisionNote";
+    readonly decidedById: "decidedById";
+    readonly decidedAt: "decidedAt";
+    readonly createdAt: "createdAt";
+    readonly updatedAt: "updatedAt";
+};
+export type RoleChangeRequestScalarFieldEnum = (typeof RoleChangeRequestScalarFieldEnum)[keyof typeof RoleChangeRequestScalarFieldEnum];
 export declare const WorkerProfileScalarFieldEnum: {
     readonly id: "id";
     readonly publicId: "publicId";
     readonly accountId: "accountId";
     readonly fullName: "fullName";
+    readonly dateOfBirth: "dateOfBirth";
+    readonly email: "email";
     readonly photoStorageKey: "photoStorageKey";
     readonly city: "city";
     readonly areaId: "areaId";
@@ -121,6 +157,21 @@ export declare const EmployerProfileScalarFieldEnum: {
     readonly updatedAt: "updatedAt";
 };
 export type EmployerProfileScalarFieldEnum = (typeof EmployerProfileScalarFieldEnum)[keyof typeof EmployerProfileScalarFieldEnum];
+export declare const EmployerVerificationScalarFieldEnum: {
+    readonly id: "id";
+    readonly publicId: "publicId";
+    readonly employerProfileId: "employerProfileId";
+    readonly kind: "kind";
+    readonly status: "status";
+    readonly udyamNumber: "udyamNumber";
+    readonly rejectionReason: "rejectionReason";
+    readonly submittedAt: "submittedAt";
+    readonly decidedAt: "decidedAt";
+    readonly decidedByAccountId: "decidedByAccountId";
+    readonly createdAt: "createdAt";
+    readonly updatedAt: "updatedAt";
+};
+export type EmployerVerificationScalarFieldEnum = (typeof EmployerVerificationScalarFieldEnum)[keyof typeof EmployerVerificationScalarFieldEnum];
 export declare const KycSubmissionScalarFieldEnum: {
     readonly id: "id";
     readonly publicId: "publicId";
@@ -388,6 +439,11 @@ export declare const AttendanceRecordScalarFieldEnum: {
     readonly sourceLat: "sourceLat";
     readonly sourceLng: "sourceLng";
     readonly durationMinutes: "durationMinutes";
+    readonly proofStorageKey: "proofStorageKey";
+    readonly proofCapturedAt: "proofCapturedAt";
+    readonly proofLat: "proofLat";
+    readonly proofLng: "proofLng";
+    readonly proofApprovedNote: "proofApprovedNote";
     readonly correctionReason: "correctionReason";
     readonly correctedByAccountId: "correctedByAccountId";
     readonly createdAt: "createdAt";
@@ -463,6 +519,9 @@ export declare const PayoutScalarFieldEnum: {
     readonly providerTransferId: "providerTransferId";
     readonly recipientRef: "recipientRef";
     readonly attempts: "attempts";
+    readonly idempotencyKey: "idempotencyKey";
+    readonly reconcileRequired: "reconcileRequired";
+    readonly lastCheckedAt: "lastCheckedAt";
     readonly failureReason: "failureReason";
     readonly initiatedAt: "initiatedAt";
     readonly paidAt: "paidAt";
@@ -501,11 +560,196 @@ export declare const PaymentRefundScalarFieldEnum: {
     readonly reason: "reason";
     readonly status: "status";
     readonly providerRefundId: "providerRefundId";
+    readonly idempotencyKey: "idempotencyKey";
+    readonly reconcileRequired: "reconcileRequired";
+    readonly attempts: "attempts";
+    readonly lastError: "lastError";
     readonly requestedByAccountId: "requestedByAccountId";
     readonly createdAt: "createdAt";
     readonly processedAt: "processedAt";
 };
 export type PaymentRefundScalarFieldEnum = (typeof PaymentRefundScalarFieldEnum)[keyof typeof PaymentRefundScalarFieldEnum];
+export declare const PaymentRefundAttemptScalarFieldEnum: {
+    readonly id: "id";
+    readonly refundId: "refundId";
+    readonly attemptNo: "attemptNo";
+    readonly status: "status";
+    readonly providerRef: "providerRef";
+    readonly errorCode: "errorCode";
+    readonly errorMessage: "errorMessage";
+    readonly createdAt: "createdAt";
+};
+export type PaymentRefundAttemptScalarFieldEnum = (typeof PaymentRefundAttemptScalarFieldEnum)[keyof typeof PaymentRefundAttemptScalarFieldEnum];
+export declare const PayoutJobScalarFieldEnum: {
+    readonly id: "id";
+    readonly publicId: "publicId";
+    readonly payoutId: "payoutId";
+    readonly status: "status";
+    readonly attempts: "attempts";
+    readonly nextAttemptAt: "nextAttemptAt";
+    readonly lastError: "lastError";
+    readonly lockedAt: "lockedAt";
+    readonly lockedBy: "lockedBy";
+    readonly createdAt: "createdAt";
+    readonly updatedAt: "updatedAt";
+};
+export type PayoutJobScalarFieldEnum = (typeof PayoutJobScalarFieldEnum)[keyof typeof PayoutJobScalarFieldEnum];
+export declare const LedgerEventScalarFieldEnum: {
+    readonly id: "id";
+    readonly publicId: "publicId";
+    readonly eventKey: "eventKey";
+    readonly eventType: "eventType";
+    readonly referenceType: "referenceType";
+    readonly referencePublicId: "referencePublicId";
+    readonly currency: "currency";
+    readonly debitPaise: "debitPaise";
+    readonly creditPaise: "creditPaise";
+    readonly entryCount: "entryCount";
+    readonly source: "source";
+    readonly occurredAt: "occurredAt";
+    readonly postedAt: "postedAt";
+    readonly metadata: "metadata";
+};
+export type LedgerEventScalarFieldEnum = (typeof LedgerEventScalarFieldEnum)[keyof typeof LedgerEventScalarFieldEnum];
+export declare const LedgerEntryScalarFieldEnum: {
+    readonly id: "id";
+    readonly publicId: "publicId";
+    readonly eventId: "eventId";
+    readonly accountCode: "accountCode";
+    readonly direction: "direction";
+    readonly amountPaise: "amountPaise";
+    readonly currency: "currency";
+    readonly createdAt: "createdAt";
+};
+export type LedgerEntryScalarFieldEnum = (typeof LedgerEntryScalarFieldEnum)[keyof typeof LedgerEntryScalarFieldEnum];
+export declare const LedgerIntegrityRunScalarFieldEnum: {
+    readonly id: "id";
+    readonly publicId: "publicId";
+    readonly status: "status";
+    readonly fromAt: "fromAt";
+    readonly toAt: "toAt";
+    readonly eventsChecked: "eventsChecked";
+    readonly issueCount: "issueCount";
+    readonly report: "report";
+    readonly triggeredByAccountId: "triggeredByAccountId";
+    readonly source: "source";
+    readonly durationMs: "durationMs";
+    readonly createdAt: "createdAt";
+};
+export type LedgerIntegrityRunScalarFieldEnum = (typeof LedgerIntegrityRunScalarFieldEnum)[keyof typeof LedgerIntegrityRunScalarFieldEnum];
+export declare const OpsRunLockScalarFieldEnum: {
+    readonly name: "name";
+    readonly lockedAt: "lockedAt";
+    readonly holder: "holder";
+};
+export type OpsRunLockScalarFieldEnum = (typeof OpsRunLockScalarFieldEnum)[keyof typeof OpsRunLockScalarFieldEnum];
+export declare const OpsAlertScalarFieldEnum: {
+    readonly id: "id";
+    readonly publicId: "publicId";
+    readonly dedupeKey: "dedupeKey";
+    readonly code: "code";
+    readonly severity: "severity";
+    readonly status: "status";
+    readonly summary: "summary";
+    readonly payload: "payload";
+    readonly occurrences: "occurrences";
+    readonly firstSeenAt: "firstSeenAt";
+    readonly lastSeenAt: "lastSeenAt";
+    readonly notifiedAt: "notifiedAt";
+    readonly resolvedAt: "resolvedAt";
+};
+export type OpsAlertScalarFieldEnum = (typeof OpsAlertScalarFieldEnum)[keyof typeof OpsAlertScalarFieldEnum];
+export declare const FinancialAdjustmentScalarFieldEnum: {
+    readonly id: "id";
+    readonly publicId: "publicId";
+    readonly type: "type";
+    readonly idempotencyKey: "idempotencyKey";
+    readonly amountPaise: "amountPaise";
+    readonly currency: "currency";
+    readonly debitAccount: "debitAccount";
+    readonly creditAccount: "creditAccount";
+    readonly referenceType: "referenceType";
+    readonly referencePublicId: "referencePublicId";
+    readonly reason: "reason";
+    readonly status: "status";
+    readonly requiresApproval: "requiresApproval";
+    readonly requestedByAccountId: "requestedByAccountId";
+    readonly approvedByAccountId: "approvedByAccountId";
+    readonly approvedAt: "approvedAt";
+    readonly ledgerEventId: "ledgerEventId";
+    readonly ledgerEventPublicId: "ledgerEventPublicId";
+    readonly reversalEventPublicId: "reversalEventPublicId";
+    readonly note: "note";
+    readonly createdAt: "createdAt";
+    readonly postedAt: "postedAt";
+};
+export type FinancialAdjustmentScalarFieldEnum = (typeof FinancialAdjustmentScalarFieldEnum)[keyof typeof FinancialAdjustmentScalarFieldEnum];
+export declare const FinancialPeriodScalarFieldEnum: {
+    readonly id: "id";
+    readonly publicId: "publicId";
+    readonly periodKey: "periodKey";
+    readonly startAt: "startAt";
+    readonly endAt: "endAt";
+    readonly status: "status";
+    readonly totals: "totals";
+    readonly exceptions: "exceptions";
+    readonly integrityStatus: "integrityStatus";
+    readonly reviewedByAccountId: "reviewedByAccountId";
+    readonly reviewedAt: "reviewedAt";
+    readonly closedByAccountId: "closedByAccountId";
+    readonly closedAt: "closedAt";
+    readonly createdAt: "createdAt";
+    readonly updatedAt: "updatedAt";
+};
+export type FinancialPeriodScalarFieldEnum = (typeof FinancialPeriodScalarFieldEnum)[keyof typeof FinancialPeriodScalarFieldEnum];
+export declare const ProviderSettlementScalarFieldEnum: {
+    readonly id: "id";
+    readonly publicId: "publicId";
+    readonly provider: "provider";
+    readonly providerSettlementId: "providerSettlementId";
+    readonly settlementDate: "settlementDate";
+    readonly utr: "utr";
+    readonly currency: "currency";
+    readonly grossPaise: "grossPaise";
+    readonly feePaise: "feePaise";
+    readonly taxPaise: "taxPaise";
+    readonly netPaise: "netPaise";
+    readonly itemCount: "itemCount";
+    readonly sourceFileHash: "sourceFileHash";
+    readonly sourceFileName: "sourceFileName";
+    readonly status: "status";
+    readonly importedByAccountId: "importedByAccountId";
+    readonly importedAt: "importedAt";
+};
+export type ProviderSettlementScalarFieldEnum = (typeof ProviderSettlementScalarFieldEnum)[keyof typeof ProviderSettlementScalarFieldEnum];
+export declare const ProviderSettlementItemScalarFieldEnum: {
+    readonly id: "id";
+    readonly publicId: "publicId";
+    readonly batchId: "batchId";
+    readonly providerTransactionId: "providerTransactionId";
+    readonly grossPaise: "grossPaise";
+    readonly feePaise: "feePaise";
+    readonly taxPaise: "taxPaise";
+    readonly netPaise: "netPaise";
+    readonly currency: "currency";
+    readonly utr: "utr";
+    readonly status: "status";
+    readonly matchedTransactionId: "matchedTransactionId";
+    readonly matchedPublicId: "matchedPublicId";
+    readonly discrepancyNote: "discrepancyNote";
+    readonly resolvedStatus: "resolvedStatus";
+    readonly resolutionNote: "resolutionNote";
+    readonly resolvedByAccountId: "resolvedByAccountId";
+    readonly resolvedAt: "resolvedAt";
+    readonly createdAt: "createdAt";
+};
+export type ProviderSettlementItemScalarFieldEnum = (typeof ProviderSettlementItemScalarFieldEnum)[keyof typeof ProviderSettlementItemScalarFieldEnum];
+export declare const PayoutDayTotalScalarFieldEnum: {
+    readonly day: "day";
+    readonly totalPaise: "totalPaise";
+    readonly updatedAt: "updatedAt";
+};
+export type PayoutDayTotalScalarFieldEnum = (typeof PayoutDayTotalScalarFieldEnum)[keyof typeof PayoutDayTotalScalarFieldEnum];
 export declare const RatingScalarFieldEnum: {
     readonly id: "id";
     readonly publicId: "publicId";
@@ -673,6 +917,33 @@ export declare const MatchLogScalarFieldEnum: {
     readonly createdAt: "createdAt";
 };
 export type MatchLogScalarFieldEnum = (typeof MatchLogScalarFieldEnum)[keyof typeof MatchLogScalarFieldEnum];
+export declare const ReferralRewardScalarFieldEnum: {
+    readonly id: "id";
+    readonly publicId: "publicId";
+    readonly referrerAccountId: "referrerAccountId";
+    readonly refereeAccountId: "refereeAccountId";
+    readonly kind: "kind";
+    readonly status: "status";
+    readonly amountPaise: "amountPaise";
+    readonly approvedAt: "approvedAt";
+    readonly paidAt: "paidAt";
+    readonly createdAt: "createdAt";
+    readonly updatedAt: "updatedAt";
+};
+export type ReferralRewardScalarFieldEnum = (typeof ReferralRewardScalarFieldEnum)[keyof typeof ReferralRewardScalarFieldEnum];
+export declare const JobManagerScalarFieldEnum: {
+    readonly id: "id";
+    readonly publicId: "publicId";
+    readonly jobId: "jobId";
+    readonly accountId: "accountId";
+    readonly phone: "phone";
+    readonly name: "name";
+    readonly invitedByAccountId: "invitedByAccountId";
+    readonly revokedAt: "revokedAt";
+    readonly createdAt: "createdAt";
+    readonly updatedAt: "updatedAt";
+};
+export type JobManagerScalarFieldEnum = (typeof JobManagerScalarFieldEnum)[keyof typeof JobManagerScalarFieldEnum];
 export declare const SortOrder: {
     readonly asc: "asc";
     readonly desc: "desc";
@@ -697,11 +968,23 @@ export declare const AccountOrderByRelevanceFieldEnum: {
     readonly phone: "phone";
     readonly role: "role";
     readonly status: "status";
+    readonly referralCode: "referralCode";
 };
 export type AccountOrderByRelevanceFieldEnum = (typeof AccountOrderByRelevanceFieldEnum)[keyof typeof AccountOrderByRelevanceFieldEnum];
+export declare const RoleChangeRequestOrderByRelevanceFieldEnum: {
+    readonly publicId: "publicId";
+    readonly fromRole: "fromRole";
+    readonly toRole: "toRole";
+    readonly reason: "reason";
+    readonly workType: "workType";
+    readonly status: "status";
+    readonly decisionNote: "decisionNote";
+};
+export type RoleChangeRequestOrderByRelevanceFieldEnum = (typeof RoleChangeRequestOrderByRelevanceFieldEnum)[keyof typeof RoleChangeRequestOrderByRelevanceFieldEnum];
 export declare const WorkerProfileOrderByRelevanceFieldEnum: {
     readonly publicId: "publicId";
     readonly fullName: "fullName";
+    readonly email: "email";
     readonly photoStorageKey: "photoStorageKey";
     readonly city: "city";
     readonly bio: "bio";
@@ -732,6 +1015,14 @@ export declare const EmployerProfileOrderByRelevanceFieldEnum: {
     readonly verificationStatus: "verificationStatus";
 };
 export type EmployerProfileOrderByRelevanceFieldEnum = (typeof EmployerProfileOrderByRelevanceFieldEnum)[keyof typeof EmployerProfileOrderByRelevanceFieldEnum];
+export declare const EmployerVerificationOrderByRelevanceFieldEnum: {
+    readonly publicId: "publicId";
+    readonly kind: "kind";
+    readonly status: "status";
+    readonly udyamNumber: "udyamNumber";
+    readonly rejectionReason: "rejectionReason";
+};
+export type EmployerVerificationOrderByRelevanceFieldEnum = (typeof EmployerVerificationOrderByRelevanceFieldEnum)[keyof typeof EmployerVerificationOrderByRelevanceFieldEnum];
 export declare const KycSubmissionOrderByRelevanceFieldEnum: {
     readonly publicId: "publicId";
     readonly status: "status";
@@ -856,6 +1147,8 @@ export declare const AttendanceRecordOrderByRelevanceFieldEnum: {
     readonly status: "status";
     readonly checkSource: "checkSource";
     readonly checkTokenId: "checkTokenId";
+    readonly proofStorageKey: "proofStorageKey";
+    readonly proofApprovedNote: "proofApprovedNote";
     readonly correctionReason: "correctionReason";
 };
 export type AttendanceRecordOrderByRelevanceFieldEnum = (typeof AttendanceRecordOrderByRelevanceFieldEnum)[keyof typeof AttendanceRecordOrderByRelevanceFieldEnum];
@@ -885,6 +1178,7 @@ export declare const PayoutOrderByRelevanceFieldEnum: {
     readonly provider: "provider";
     readonly providerTransferId: "providerTransferId";
     readonly recipientRef: "recipientRef";
+    readonly idempotencyKey: "idempotencyKey";
     readonly failureReason: "failureReason";
 };
 export type PayoutOrderByRelevanceFieldEnum = (typeof PayoutOrderByRelevanceFieldEnum)[keyof typeof PayoutOrderByRelevanceFieldEnum];
@@ -908,8 +1202,111 @@ export declare const PaymentRefundOrderByRelevanceFieldEnum: {
     readonly reason: "reason";
     readonly status: "status";
     readonly providerRefundId: "providerRefundId";
+    readonly idempotencyKey: "idempotencyKey";
+    readonly lastError: "lastError";
 };
 export type PaymentRefundOrderByRelevanceFieldEnum = (typeof PaymentRefundOrderByRelevanceFieldEnum)[keyof typeof PaymentRefundOrderByRelevanceFieldEnum];
+export declare const PaymentRefundAttemptOrderByRelevanceFieldEnum: {
+    readonly status: "status";
+    readonly providerRef: "providerRef";
+    readonly errorCode: "errorCode";
+    readonly errorMessage: "errorMessage";
+};
+export type PaymentRefundAttemptOrderByRelevanceFieldEnum = (typeof PaymentRefundAttemptOrderByRelevanceFieldEnum)[keyof typeof PaymentRefundAttemptOrderByRelevanceFieldEnum];
+export declare const PayoutJobOrderByRelevanceFieldEnum: {
+    readonly publicId: "publicId";
+    readonly status: "status";
+    readonly lastError: "lastError";
+    readonly lockedBy: "lockedBy";
+};
+export type PayoutJobOrderByRelevanceFieldEnum = (typeof PayoutJobOrderByRelevanceFieldEnum)[keyof typeof PayoutJobOrderByRelevanceFieldEnum];
+export declare const LedgerEventOrderByRelevanceFieldEnum: {
+    readonly publicId: "publicId";
+    readonly eventKey: "eventKey";
+    readonly eventType: "eventType";
+    readonly referenceType: "referenceType";
+    readonly referencePublicId: "referencePublicId";
+    readonly currency: "currency";
+    readonly source: "source";
+};
+export type LedgerEventOrderByRelevanceFieldEnum = (typeof LedgerEventOrderByRelevanceFieldEnum)[keyof typeof LedgerEventOrderByRelevanceFieldEnum];
+export declare const LedgerEntryOrderByRelevanceFieldEnum: {
+    readonly publicId: "publicId";
+    readonly accountCode: "accountCode";
+    readonly direction: "direction";
+    readonly currency: "currency";
+};
+export type LedgerEntryOrderByRelevanceFieldEnum = (typeof LedgerEntryOrderByRelevanceFieldEnum)[keyof typeof LedgerEntryOrderByRelevanceFieldEnum];
+export declare const LedgerIntegrityRunOrderByRelevanceFieldEnum: {
+    readonly publicId: "publicId";
+    readonly status: "status";
+    readonly source: "source";
+};
+export type LedgerIntegrityRunOrderByRelevanceFieldEnum = (typeof LedgerIntegrityRunOrderByRelevanceFieldEnum)[keyof typeof LedgerIntegrityRunOrderByRelevanceFieldEnum];
+export declare const OpsRunLockOrderByRelevanceFieldEnum: {
+    readonly name: "name";
+    readonly holder: "holder";
+};
+export type OpsRunLockOrderByRelevanceFieldEnum = (typeof OpsRunLockOrderByRelevanceFieldEnum)[keyof typeof OpsRunLockOrderByRelevanceFieldEnum];
+export declare const OpsAlertOrderByRelevanceFieldEnum: {
+    readonly publicId: "publicId";
+    readonly dedupeKey: "dedupeKey";
+    readonly code: "code";
+    readonly severity: "severity";
+    readonly status: "status";
+    readonly summary: "summary";
+};
+export type OpsAlertOrderByRelevanceFieldEnum = (typeof OpsAlertOrderByRelevanceFieldEnum)[keyof typeof OpsAlertOrderByRelevanceFieldEnum];
+export declare const FinancialAdjustmentOrderByRelevanceFieldEnum: {
+    readonly publicId: "publicId";
+    readonly type: "type";
+    readonly idempotencyKey: "idempotencyKey";
+    readonly currency: "currency";
+    readonly debitAccount: "debitAccount";
+    readonly creditAccount: "creditAccount";
+    readonly referenceType: "referenceType";
+    readonly referencePublicId: "referencePublicId";
+    readonly reason: "reason";
+    readonly status: "status";
+    readonly ledgerEventPublicId: "ledgerEventPublicId";
+    readonly reversalEventPublicId: "reversalEventPublicId";
+    readonly note: "note";
+};
+export type FinancialAdjustmentOrderByRelevanceFieldEnum = (typeof FinancialAdjustmentOrderByRelevanceFieldEnum)[keyof typeof FinancialAdjustmentOrderByRelevanceFieldEnum];
+export declare const FinancialPeriodOrderByRelevanceFieldEnum: {
+    readonly publicId: "publicId";
+    readonly periodKey: "periodKey";
+    readonly status: "status";
+    readonly integrityStatus: "integrityStatus";
+};
+export type FinancialPeriodOrderByRelevanceFieldEnum = (typeof FinancialPeriodOrderByRelevanceFieldEnum)[keyof typeof FinancialPeriodOrderByRelevanceFieldEnum];
+export declare const ProviderSettlementOrderByRelevanceFieldEnum: {
+    readonly publicId: "publicId";
+    readonly provider: "provider";
+    readonly providerSettlementId: "providerSettlementId";
+    readonly utr: "utr";
+    readonly currency: "currency";
+    readonly sourceFileHash: "sourceFileHash";
+    readonly sourceFileName: "sourceFileName";
+    readonly status: "status";
+};
+export type ProviderSettlementOrderByRelevanceFieldEnum = (typeof ProviderSettlementOrderByRelevanceFieldEnum)[keyof typeof ProviderSettlementOrderByRelevanceFieldEnum];
+export declare const ProviderSettlementItemOrderByRelevanceFieldEnum: {
+    readonly publicId: "publicId";
+    readonly providerTransactionId: "providerTransactionId";
+    readonly currency: "currency";
+    readonly utr: "utr";
+    readonly status: "status";
+    readonly matchedPublicId: "matchedPublicId";
+    readonly discrepancyNote: "discrepancyNote";
+    readonly resolvedStatus: "resolvedStatus";
+    readonly resolutionNote: "resolutionNote";
+};
+export type ProviderSettlementItemOrderByRelevanceFieldEnum = (typeof ProviderSettlementItemOrderByRelevanceFieldEnum)[keyof typeof ProviderSettlementItemOrderByRelevanceFieldEnum];
+export declare const PayoutDayTotalOrderByRelevanceFieldEnum: {
+    readonly day: "day";
+};
+export type PayoutDayTotalOrderByRelevanceFieldEnum = (typeof PayoutDayTotalOrderByRelevanceFieldEnum)[keyof typeof PayoutDayTotalOrderByRelevanceFieldEnum];
 export declare const RatingOrderByRelevanceFieldEnum: {
     readonly publicId: "publicId";
     readonly raterRole: "raterRole";
@@ -1001,3 +1398,15 @@ export declare const MatchLogOrderByRelevanceFieldEnum: {
     readonly publicId: "publicId";
 };
 export type MatchLogOrderByRelevanceFieldEnum = (typeof MatchLogOrderByRelevanceFieldEnum)[keyof typeof MatchLogOrderByRelevanceFieldEnum];
+export declare const ReferralRewardOrderByRelevanceFieldEnum: {
+    readonly publicId: "publicId";
+    readonly kind: "kind";
+    readonly status: "status";
+};
+export type ReferralRewardOrderByRelevanceFieldEnum = (typeof ReferralRewardOrderByRelevanceFieldEnum)[keyof typeof ReferralRewardOrderByRelevanceFieldEnum];
+export declare const JobManagerOrderByRelevanceFieldEnum: {
+    readonly publicId: "publicId";
+    readonly phone: "phone";
+    readonly name: "name";
+};
+export type JobManagerOrderByRelevanceFieldEnum = (typeof JobManagerOrderByRelevanceFieldEnum)[keyof typeof JobManagerOrderByRelevanceFieldEnum];

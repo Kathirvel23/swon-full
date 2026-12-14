@@ -32,7 +32,7 @@ export declare class ApplicationsController {
                 applicationId: string;
                 ok: boolean;
                 code?: string | undefined;
-                status?: "REJECTED" | "HIRED" | "CANCELLED" | "EXPIRED" | "APPLIED" | "SHORTLISTED" | "WAITLISTED" | "WITHDRAWN" | undefined;
+                status?: "REJECTED" | "HIRED" | "CANCELLED" | "EXPIRED" | "APPLIED" | "WITHDRAWN" | "SHORTLISTED" | "WAITLISTED" | undefined;
             }[];
             succeeded: number;
             failed: number;

@@ -6,33 +6,44 @@ import { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { errorMessage } from '@/api/client';
-import { paymentsApi, type EarningRow } from '@/api/attendance';
+import { pageRows, paymentsApi, type EarningRow } from '@/api/attendance';
 import { jobsApi, type JobCard } from '@/api/jobs';
-import { MoneyDisplay, SeatDots } from '@/components/marketplace';
+import { MoneyDisplay, PayLabel, SeatDots } from '@/components/marketplace';
 import { Timeline } from '@/components/feedback';
 import { Skeleton, SkeletonLines } from '@/components/motion';
+import { EmptyState, SectionHeading, SoftSurface } from '@/components/patterns';
 import { Button, Screen } from '@/components/screen';
 import { Avatar, StatusChip } from '@/components/ui';
-import { Colors, Elevation, Fonts, Gradients, Radius, Spacing, TypeScale, statusColors } from '@/constants/theme';
+import {
+  Border,
+  Colors,
+  Elevation,
+  Fonts,
+  Gradients,
+  IconSize,
+  Radius,
+  Spacing,
+  State,
+  Type,
+  TypeScale,
+} from '@/constants/theme';
 import { activeMessages as en, useT } from '@/i18n';
 import { showAlert } from '@/lib/alert';
+import { rupees } from '@/lib/format';
 
 /**
- * Host "Payments" tab (prototype #e-pay entry): the ready-to-approve money
- * hero (real ELIGIBLE rows summed over the host's staffed Opportunities),
- * worker rows with their approve CTA, the payment-to-record strip that
- * deep-links into the existing per-job payouts ledger, paid / hold state
- * chips, a Recent list and the payment-progress Timeline.
+ * Host "Payments" tab (Navy + Mint): the ready-to-approve money card, worker
+ * rows with their approve CTA, the payment-to-record card that deep-links into
+ * the per-job payouts ledger, hold/settled states, a recent list and the
+ * payment-progress timeline.
  *
- * V1 is RECORD-ONLY: approving and recording hit the same endpoints as
- * before (Idempotency-Key inside paymentsApi) — no gateway, no money moves.
+ * V1 is RECORD-ONLY: approving and recording hit the same endpoints as before
+ * (Idempotency-Key inside paymentsApi) — no gateway, no money moves.
  */
-
-const rupees = (paise: number): string => `₹${Math.round(paise / 100).toLocaleString('en-IN')}`;
 
 type JobEarning = { job: JobCard; earning: EarningRow };
 
-/** `.list-row` — 36px tinted tile + copy + status pill. */
+/** One ledger row: worker, amount + when, status chip. */
 function EarningRowLine({ item, onPress }: { item: JobEarning; onPress?: () => void }) {
   const { earning } = item;
   const name = earning.worker?.fullName ?? earning.job.title;
@@ -41,28 +52,9 @@ function EarningRowLine({ item, onPress }: { item: JobEarning; onPress?: () => v
     : earning.approvedAt
       ? `Approved ${new Date(earning.approvedAt).toLocaleDateString('en-IN')}`
       : earning.job.title;
-  const held = earning.status === 'ON_HOLD' || earning.status === 'FAILED';
   const body = (
     <>
-      <View
-        style={[
-          s.lrIcon,
-          {
-            backgroundColor: held
-              ? statusColors('ON_HOLD').bg
-              : earning.paidAt
-                ? statusColors('PAID').bg
-                : Colors.light.tint,
-          },
-        ]}
-      >
-        <Ionicons
-          name={held ? 'pause' : 'checkmark'}
-          size={18}
-          color={held ? statusColors('ON_HOLD').fg : Colors.light.success}
-        />
-      </View>
-      <Avatar name={name} size={38} />
+      <Avatar name={name} size={40} />
       <View style={s.lrMain}>
         <Text numberOfLines={1} style={s.lrTitle}>
           {`${rupees(earning.amountPaise + earning.adjustmentPaise)} · ${name}`}
@@ -111,7 +103,7 @@ export default function HostPaymentsScreen() {
   earningLists.forEach((q, i) => {
     const job = staffed[i];
     if (!job) return;
-    (q.data?.data ?? []).forEach((earning) => all.push({ job, earning }));
+    pageRows(q.data).forEach((earning) => all.push({ job, earning }));
   });
 
   const eligible = all.filter((r) => r.earning.status === 'ELIGIBLE');
@@ -191,34 +183,42 @@ export default function HostPaymentsScreen() {
       {loading ? (
         <>
           {[0, 1, 2].map((i) => (
-            <View key={`payment-skel-${i}`} style={s.card}>
+            <SoftSurface key={`payment-skel-${i}`} padding={Spacing.three} style={s.card}>
               <Skeleton width="70%" height={18} />
               <Skeleton width="45%" height={14} />
               <SkeletonLines lines={3} />
               <Skeleton width="100%" height={44} radius={Radius.md} />
-            </View>
+            </SoftSurface>
           ))}
         </>
       ) : null}
-      {!mine.isPending && jobs.length === 0 ? <Text style={s.lede}>{en.shell.paymentsEmpty}</Text> : null}
+      {!mine.isPending && jobs.length === 0 ? (
+        <EmptyState
+          icon="briefcase-outline"
+          title={en.shell.paymentsTitle}
+          message={en.shell.paymentsEmpty}
+          actionLabel={en.jobs.postJob}
+          onAction={() => router.push('/employer/post')}
+        />
+      ) : null}
 
       {/* ---- state A: ready to approve ---- */}
       {eligible.length > 0 && firstEligibleJob ? (
         <>
           <LinearGradient
-            colors={[Colors.light.tint, statusColors('PAID').bg]}
+            colors={[Colors.light.accentTint, Colors.light.card]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={s.readyCard}
           >
             <Text style={s.kickerGreen}>READY TO APPROVE</Text>
             <View style={s.heroRow}>
-              <MoneyDisplay amount={rupees(eligiblePaise)} size="lg" />
-              <View style={s.pillGreen}>
-                <Text style={s.pillGreenText}>{`${eligible.length} earnings`}</Text>
+              <MoneyDisplay amountPaise={eligiblePaise} size="lg" />
+              <View style={s.pillNeutral}>
+                <Text style={s.pillNeutralText}>{`${eligible.length} earnings`}</Text>
               </View>
             </View>
-            <Text style={s.heroNote}>
+            <Text numberOfLines={2} style={s.heroNote}>
               {jobTitles || en.payments.empty}
             </Text>
           </LinearGradient>
@@ -255,19 +255,17 @@ export default function HostPaymentsScreen() {
           >
             <Text style={s.kickerDark}>PAYMENT TO RECORD</Text>
             <View style={s.heroRow}>
-              <Text accessibilityLabel={rupees(approvedPaise)} style={s.amountYellow}>
+              <Text accessibilityLabel={rupees(approvedPaise)} style={s.amountOnDark}>
                 {rupees(approvedPaise)}
               </Text>
-              <View style={s.pillUrgent}>
-                <Text style={s.pillUrgentText}>{`${approved.length} earnings`}</Text>
+              <View style={s.pillMint}>
+                <Text style={s.pillMintText}>{`${approved.length} earnings`}</Text>
               </View>
             </View>
-            <Text style={s.recordNote}>
-              Approved · awaiting your record (paid outside SWON)
-            </Text>
+            <Text style={s.recordNote}>Approved · awaiting your record (paid outside SWON)</Text>
             <Button
               label={en.payments.markPaid}
-              variant="money"
+              variant="secondary"
               onPress={() => openLedger(firstApprovedJob.publicId)}
             />
           </LinearGradient>
@@ -288,20 +286,20 @@ export default function HostPaymentsScreen() {
       {settled ? (
         <View style={s.stateBox}>
           <View style={s.stateArt}>
-            <Ionicons name="checkmark" size={40} color={Colors.light.success} />
+            <Ionicons name="checkmark" size={IconSize.display} color={Colors.light.success} />
           </View>
           <Text style={s.stateTitle}>All settled ✓</Text>
           <Text style={s.stateDesc}>
             {`${paid.length} recorded · nothing waiting. Workers see "Paid" the moment you record.`}
           </Text>
-          <Button label={en.common.retry} variant="secondary" onPress={() => void invalidate()} />
+          <Button label={en.common.retry} variant="outline" onPress={() => void invalidate()} />
         </View>
       ) : null}
 
       {/* ---- hold state ---- */}
       {held.length > 0 ? (
         <View style={s.holdNote}>
-          <Ionicons name="pause-circle" size={18} color={statusColors('ON_HOLD').fg} />
+          <Ionicons name="pause-circle" size={IconSize.md} color={Colors.light.warningInk} />
           <Text style={s.holdText}>
             {`${held.length} earning(s) on hold — an admin review is blocking the record step.`}
           </Text>
@@ -310,57 +308,59 @@ export default function HostPaymentsScreen() {
 
       {/* ---- recent / paid ---- */}
       {recent.length > 0 ? (
-        <>
-          <Text accessibilityRole="header" style={s.sectionTitle}>
-            Recent
-          </Text>
+        <View style={s.block}>
+          <SectionHeading title="Recent" />
           <View style={s.list}>
             {recent.map((r) => (
               <EarningRowLine key={r.earning.publicId} item={r} />
             ))}
           </View>
-        </>
+        </View>
       ) : null}
 
       {!loading && all.length === 0 && jobs.length > 0 ? (
-        <Text style={s.lede}>{en.payments.empty}</Text>
+        <EmptyState
+          icon="cash-outline"
+          title={en.payments.emptyTitle}
+          message={en.payments.empty}
+        />
       ) : null}
 
       {/* ---- opportunities → the per-job payouts ledger ---- */}
-      <Text accessibilityRole="header" style={s.sectionTitle}>
-        {en.jobs.myJobs}
-      </Text>
-      {mine.isError ? <Text style={s.error}>{errorMessage(mine.error)}</Text> : null}
-      {jobs.map((j) => (
-        <View key={j.publicId} style={s.card}>
-          <View style={s.cardHead}>
-            <StatusChip status={j.status} size="sm" />
-            <Text numberOfLines={1} style={s.title}>
-              {j.title}
-            </Text>
-          </View>
-          <View style={s.cardRow}>
-            <SeatDots taken={j.hiredCount} total={j.headcountRequired} />
-            <MoneyDisplay amount={j.payLabel} size="sm" />
-          </View>
-          <Text style={s.meta}>{en.shell.seatsShort(j.hiredCount, j.headcountRequired)}</Text>
-          <Button
-            label={en.shell.paymentsCta}
-            variant={j.hiredCount > 0 ? 'money' : 'secondary'}
-            onPress={() => openLedger(j.publicId)}
-          />
-        </View>
-      ))}
+      <View style={s.block}>
+        <SectionHeading title={en.jobs.myJobs} />
+        {mine.isError ? <Text style={s.error}>{errorMessage(mine.error)}</Text> : null}
+        {jobs.map((j) => (
+          <SoftSurface key={j.publicId} padding={Spacing.three} style={s.card}>
+            <View style={s.cardHead}>
+              <StatusChip status={j.status} size="sm" />
+              <Text numberOfLines={1} style={s.title}>
+                {j.title}
+              </Text>
+            </View>
+            <View style={s.cardRow}>
+              <SeatDots taken={j.hiredCount} total={j.headcountRequired} />
+              <PayLabel label={j.payLabel} size="sm" />
+            </View>
+            <Text style={s.meta}>{en.shell.seatsShort(j.hiredCount, j.headcountRequired)}</Text>
+            <Button
+              label={en.shell.paymentsCta}
+              variant={j.hiredCount > 0 ? 'primary' : 'outline'}
+              onPress={() => openLedger(j.publicId)}
+            />
+          </SoftSurface>
+        ))}
+      </View>
 
-      {/* ---- payment progress (prototype .timeline) ---- */}
-      <Text accessibilityRole="header" style={s.sectionTitle}>
-        How payments work
-      </Text>
-      <View style={s.timelineCard}>
-        <Timeline items={timeline} />
-        <Text style={s.timelineNote}>
-          SWON tracks the record — money moves your usual way (no gateway in V1).
-        </Text>
+      {/* ---- payment progress ---- */}
+      <View style={s.block}>
+        <SectionHeading title="How payments work" />
+        <SoftSurface padding={Spacing.three} style={s.timelineCard}>
+          <Timeline items={timeline} />
+          <Text style={s.timelineNote}>
+            SWON tracks the record — money moves your usual way (no gateway in V1).
+          </Text>
+        </SoftSurface>
       </View>
     </Screen>
   );
@@ -368,34 +368,25 @@ export default function HostPaymentsScreen() {
 
 const s = StyleSheet.create({
   pressed: {
-    opacity: 0.85,
+    opacity: State.pressedOpacity,
   },
-  lede: {
-    ...TypeScale.bodySm,
-    color: Colors.light.textMuted,
+  block: {
+    gap: Spacing.mid,
   },
   error: {
-    ...TypeScale.bodySm,
+    ...Type.secondary,
     color: Colors.light.danger,
   },
   pageSub: {
-    ...TypeScale.bodySm,
+    ...Type.secondary,
     color: Colors.light.textMuted,
-    fontFamily: Fonts.bodySemi,
-  },
-  sectionTitle: {
-    ...TypeScale.titleSm,
-    fontSize: 17,
-    lineHeight: 22,
-    fontFamily: Fonts.display,
-    color: Colors.light.text,
   },
 
-  // --- state A: ready to approve (green money card) ---
+  // --- state A: ready to approve ---
   readyCard: {
     gap: Spacing.two,
-    borderWidth: 1,
-    borderColor: `${Colors.light.green}66`,
+    borderWidth: Border.thin,
+    borderColor: Colors.light.accentSoft,
     borderRadius: Radius.lg,
     padding: Spacing.three,
     ...Elevation.card,
@@ -413,19 +404,18 @@ const s = StyleSheet.create({
     gap: Spacing.two,
     flexWrap: 'wrap',
   },
-  pillGreen: {
-    borderWidth: 1,
-    borderColor: `${Colors.light.success}66`,
-    backgroundColor: statusColors('PAID').bg,
+  pillNeutral: {
+    backgroundColor: Colors.light.surface,
+    borderWidth: Border.thin,
+    borderColor: Colors.light.border,
     borderRadius: Radius.pill,
-    paddingVertical: 3,
+    paddingVertical: Spacing.one,
     paddingHorizontal: Spacing.two,
   },
-  pillGreenText: {
+  pillNeutralText: {
     ...TypeScale.caption,
-    fontSize: 11.5,
-    fontFamily: Fonts.bodyExtra,
-    color: Colors.light.success,
+    fontFamily: Fonts.bodyBold,
+    color: Colors.light.text,
   },
   heroNote: {
     ...TypeScale.caption,
@@ -433,7 +423,7 @@ const s = StyleSheet.create({
     color: Colors.light.textMuted,
   },
 
-  // --- state B: payment to record (deep gradient) ---
+  // --- state B: payment to record (navy card) ---
   recordCard: {
     gap: Spacing.mid,
     borderRadius: Radius.lg,
@@ -446,22 +436,23 @@ const s = StyleSheet.create({
     letterSpacing: 1.2,
     color: Colors.light.onPrimarySoft,
   },
-  amountYellow: {
+  amountOnDark: {
     ...TypeScale.heroAmount,
     fontFamily: Fonts.display,
-    color: Colors.light.yellow,
+    letterSpacing: -0.6,
+    color: Colors.light.onPrimary,
   },
-  pillUrgent: {
-    backgroundColor: Colors.light.orange,
+  /** mint fill carries navy ink (12.86:1) — never white on mint */
+  pillMint: {
+    backgroundColor: Colors.light.accentSoft,
     borderRadius: Radius.pill,
-    paddingVertical: 3,
+    paddingVertical: Spacing.one,
     paddingHorizontal: Spacing.two,
   },
-  pillUrgentText: {
+  pillMintText: {
     ...TypeScale.caption,
-    fontSize: 11.5,
-    fontFamily: Fonts.bodyExtra,
-    color: Colors.light.onPrimary,
+    fontFamily: Fonts.bodyBold,
+    color: Colors.light.onAccent,
   },
   recordNote: {
     ...TypeScale.caption,
@@ -469,20 +460,16 @@ const s = StyleSheet.create({
     color: Colors.light.onPrimarySoft,
   },
 
-  // --- aside note (prototype .card.aside-note) ---
+  // --- aside note ---
   asideNote: {
-    gap: Spacing.half,
     backgroundColor: Colors.light.background,
-    borderWidth: 1,
-    borderStyle: 'dashed',
+    borderWidth: Border.thin,
     borderColor: Colors.light.border,
     borderRadius: Radius.lg,
     padding: Spacing.mid,
   },
   asideText: {
-    ...TypeScale.bodySm,
-    fontWeight: '600',
-    lineHeight: 22,
+    ...Type.secondary,
     color: Colors.light.textMuted,
   },
 
@@ -493,32 +480,28 @@ const s = StyleSheet.create({
     paddingVertical: Spacing.five,
     paddingHorizontal: Spacing.three,
     backgroundColor: Colors.light.card,
-    borderWidth: 1,
-    borderColor: Colors.light.line,
+    borderWidth: Border.thin,
+    borderColor: Colors.light.border,
     borderRadius: Radius.lg,
     ...Elevation.card,
   },
   stateArt: {
-    width: 92,
-    height: 92,
-    borderRadius: Radius.xxl,
-    backgroundColor: statusColors('PAID').bg,
-    borderWidth: 1.5,
-    borderColor: `${Colors.light.success}66`,
+    width: 56,
+    height: 56,
+    borderRadius: Radius.pill,
+    backgroundColor: Colors.light.successSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
   stateTitle: {
-    ...TypeScale.titleSm,
-    fontFamily: Fonts.display,
+    ...Type.titleSm,
     color: Colors.light.text,
   },
   stateDesc: {
-    ...TypeScale.bodySm,
+    ...Type.secondary,
     color: Colors.light.textMuted,
     textAlign: 'center',
-    maxWidth: 250,
-    lineHeight: 21,
+    maxWidth: 260,
   },
 
   // --- hold state ---
@@ -526,40 +509,33 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
-    backgroundColor: statusColors('ON_HOLD').bg,
-    borderWidth: 1,
-    borderColor: `${statusColors('ON_HOLD').fg}66`,
+    backgroundColor: Colors.light.warningSoft,
+    borderWidth: Border.thin,
+    borderColor: Colors.light.warningSoft,
     borderRadius: Radius.md,
     padding: Spacing.mid,
   },
   holdText: {
-    ...TypeScale.bodySm,
+    ...Type.secondary,
     flex: 1,
     fontFamily: Fonts.bodySemi,
-    color: statusColors('ON_HOLD').fg,
+    color: Colors.light.warningInk,
   },
 
-  // --- list rows (.list-row) ---
+  // --- list rows ---
   list: {
-    gap: 9,
+    gap: Spacing.two,
   },
   listRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.mid,
     backgroundColor: Colors.light.card,
-    borderWidth: 1,
-    borderColor: Colors.light.line,
+    borderWidth: Border.thin,
+    borderColor: Colors.light.border,
     borderRadius: Radius.md,
-    padding: 13, // prototype .list-row padding
+    padding: Spacing.mid,
     ...Elevation.card,
-  },
-  lrIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   lrMain: {
     flex: 1,
@@ -567,14 +543,12 @@ const s = StyleSheet.create({
     gap: 2,
   },
   lrTitle: {
-    fontSize: 14.5,
-    lineHeight: 19,
+    ...TypeScale.bodySm,
     fontFamily: Fonts.bodyBold,
     color: Colors.light.text,
   },
   lrSub: {
-    fontSize: 12,
-    lineHeight: 16,
+    ...TypeScale.caption,
     fontFamily: Fonts.bodySemi,
     color: Colors.light.textMuted,
   },
@@ -582,12 +556,6 @@ const s = StyleSheet.create({
   // --- timeline ---
   timelineCard: {
     gap: Spacing.mid,
-    backgroundColor: Colors.light.card,
-    borderWidth: 1,
-    borderColor: Colors.light.line,
-    borderRadius: Radius.lg,
-    padding: Spacing.three,
-    ...Elevation.card,
   },
   timelineNote: {
     ...TypeScale.caption,
@@ -596,14 +564,9 @@ const s = StyleSheet.create({
   },
 
   // --- opportunity cards (existing ledger entry points) ---
+  /** Layout only — SoftSurface supplies the face, edge, radius and shadow. */
   card: {
     gap: Spacing.two,
-    backgroundColor: Colors.light.card,
-    borderWidth: 1,
-    borderColor: Colors.light.line,
-    borderRadius: Radius.lg,
-    padding: Spacing.three,
-    ...Elevation.card,
   },
   cardHead: {
     flexDirection: 'row',
@@ -611,7 +574,7 @@ const s = StyleSheet.create({
     gap: Spacing.two,
   },
   title: {
-    ...TypeScale.titleSm,
+    ...Type.cardTitle,
     fontFamily: Fonts.bodyBold,
     color: Colors.light.text,
     flex: 1,

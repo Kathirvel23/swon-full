@@ -10,6 +10,8 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ApiError } from '../common/api-error.js';
+import { EVENT, eventKeys, manualSettlementLegs } from '../ledger/ledger-posting.js';
+import { LedgerService } from '../ledger/ledger.service.js';
 import { withIdempotency } from '../common/idempotency.js';
 import { DispatcherService } from '../notifications/dispatcher.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -27,10 +29,12 @@ let PaymentsService = class PaymentsService {
     prisma;
     dispatcher;
     config;
-    constructor(prisma, dispatcher, config) {
+    ledger;
+    constructor(prisma, dispatcher, config, ledger) {
         this.prisma = prisma;
         this.dispatcher = dispatcher;
         this.config = config;
+        this.ledger = ledger;
     }
     idem() {
         return this.prisma.idempotencyKey;
@@ -91,6 +95,10 @@ let PaymentsService = class PaymentsService {
             approvedAt: e.approvedAt?.toISOString() ?? null,
             paidAt: e.paidAt?.toISOString() ?? null,
             holdReason: null,
+            grossPaise: Number(e.grossPaise ?? e.amountPaise),
+            commissionPaise: Number(e.commissionPaise ?? 0n),
+            netPaise: Number(e.netPayablePaise ?? e.amountPaise),
+            commissionRateBp: e.commissionRateBp ?? 0,
         };
     }
     async myEarnings(accountId, q) {
@@ -276,6 +284,16 @@ let PaymentsService = class PaymentsService {
                         where: { publicId: { in: ids } },
                         data: { status: 'PAID', paidAt: now },
                     });
+                    await this.ledger.postInTransaction(db, {
+                        eventKey: eventKeys.manualSettlement(payment.publicId),
+                        eventType: EVENT.MANUAL_SETTLEMENT,
+                        referenceType: 'PAYMENT',
+                        referencePublicId: payment.publicId,
+                        occurredAt: now,
+                        currency: payment.currency,
+                        metadata: { reference: body.reference, earnings: earnings.length },
+                        legs: manualSettlementLegs({ commissionPaise: payment.commissionPaise }),
+                    });
                     const workerIds = [...new Set(earnings.map((e) => e.worker.id))];
                     for (const workerId of workerIds) {
                         await db.workerProfile.update({
@@ -440,7 +458,8 @@ PaymentsService = __decorate([
     Injectable(),
     __metadata("design:paramtypes", [PrismaService,
         DispatcherService,
-        ConfigService])
+        ConfigService,
+        LedgerService])
 ], PaymentsService);
 export { PaymentsService };
 //# sourceMappingURL=payments.service.js.map

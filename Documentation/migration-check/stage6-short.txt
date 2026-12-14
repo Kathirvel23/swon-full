@@ -1,0 +1,29 @@
+STAGE 6 (SHORT) — FULL WIPE AND REBUILD FROM MIGRATIONS. Destructive, no backup: once this runs the
+old accounts, jobs, ledger history and KYC photos are gone permanently.
+
+1. Confirm the machine:  hostname ; hostname -I        (must be srv2108937 / 201.18.204.161)
+2. Confirm the code can rebuild it:
+     ls -d /var/www/swon/Backend/src/ledger /var/www/swon/Backend/src/payments
+     ls -d /var/www/swon/Backend/prisma/migrations/*/ | wc -l
+   If either import dir is missing, STOP and say so — do not wipe.
+3. Save the exact CREATE DATABASE line, then drop and recreate:
+     mysql -N -e "show create database swon_production" > /tmp/recreate.sql
+     mysql -e "drop database swon_production"
+     mysql < /tmp/recreate.sql
+4. Rebuild the schema from code:
+     cd /var/www/swon/Backend && npx prisma migrate deploy
+5. Clear old uploads (keep the folder):
+     find /var/www/swon/Backend/uploads -type f -delete
+6. Restart and verify:
+     systemctl restart swon-backend ; sleep 8 ; systemctl is-active swon-backend
+     curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:3000/api/v1/health
+     mysql -N -e "select count(*) from information_schema.tables where table_schema='swon_production'"
+     mysql -N -e "select count(*) from swon_production._prisma_migrations"
+     mysql -e "show triggers from swon_production"
+     mysql -N -e "select 'area',count(*) from swon_production.area union all select 'job_category',count(*) from swon_production.job_category union all select 'skill',count(*) from swon_production.skill union all select 'welfare_item',count(*) from swon_production.welfare_item union all select 'account',count(*) from swon_production.account union all select 'job',count(*) from swon_production.job"
+7. Report those numbers.
+
+EXPECTED: health 200 · tables ~57 · migrations = number of migration folders · trigger
+trg_ledger_entry_no_update · area 25 · job_category 24 · skill 37 · welfare_item 9 · account 0 · job 0.
+
+Do not print .env values. Do not touch /var/www/swon code, .env, nginx or certificates.

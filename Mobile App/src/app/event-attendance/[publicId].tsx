@@ -9,6 +9,7 @@ import { Button, Screen } from '@/components/screen';
 import { Avatar, Chip } from '@/components/ui';
 import { Colors, Elevation, Fonts, Radius, Spacing, TypeScale, statusColors } from '@/constants/theme';
 import { showAlert } from '@/lib/alert';
+import { formatDayLabel, rupees } from '@/lib/format';
 
 /**
  * Event Attendance Manager (owner brief 2026-10-05, §16/§18/§21).
@@ -45,11 +46,6 @@ const DAY_CHIPS = 7;
 
 const isoOf = (d: Date): string =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-
-const dayLabel = (iso: string): string =>
-  new Date(`${iso}T00:00:00`).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
-
-const rupees = (paise: number): string => `₹${Math.round(paise / 100).toLocaleString('en-IN')}`;
 
 const clock = (iso: string | null): string =>
   iso === null ? '—' : new Date(iso).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
@@ -189,7 +185,7 @@ export default function EventAttendanceScreen() {
             {dates.map((d, i) => (
               <Chip
                 key={d}
-                label={i === 0 ? 'Today' : dayLabel(d)}
+                label={i === 0 ? 'Today' : formatDayLabel(d)}
                 size="sm"
                 selected={i === dayIndex}
                 onPress={() => setDayIndex(i)}
@@ -280,12 +276,12 @@ const s = StyleSheet.create({
   dateRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
 
   card: {
-    gap: Spacing.two,
+    gap: Spacing.mid,
     backgroundColor: Colors.light.card,
-    borderWidth: 1,
-    borderColor: Colors.light.line,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: Colors.light.border,
     borderRadius: Radius.lg,
-    padding: 14,
+    padding: Spacing.three,
     ...Elevation.card,
   },
   cardAttention: {
@@ -293,41 +289,40 @@ const s = StyleSheet.create({
     borderColor: `${statusColors('NOT_STARTED').fg}66`,
   },
   feature: {
-    gap: Spacing.half,
+    gap: Spacing.one,
     backgroundColor: Colors.light.card,
     borderWidth: 1,
-    borderColor: Colors.light.primaryLight,
+    borderColor: Colors.light.accentSoft,
     borderRadius: Radius.lg,
     padding: Spacing.three,
     ...Elevation.card,
-    ...Elevation.lift,
   },
   top: { flexDirection: 'row', alignItems: 'center', gap: Spacing.mid },
   main: { flex: 1, minWidth: 0, gap: 2 },
-  name: { fontFamily: Fonts.display, fontSize: 16.5, lineHeight: 21, color: Colors.light.text },
-  sub: { fontSize: 12, lineHeight: 16, color: Colors.light.textMuted, fontFamily: Fonts.bodySemi },
+  name: { fontFamily: Fonts.display, fontSize: 16, lineHeight: 21, color: Colors.light.text },
+  sub: { fontSize: 12.5, lineHeight: 17, color: Colors.light.textMuted, fontFamily: Fonts.bodySemi },
   note: { ...TypeScale.caption, color: Colors.light.textMuted },
   locked: { ...TypeScale.caption, fontFamily: Fonts.bodySemi, color: Colors.light.textMuted },
   kicker: {
     ...TypeScale.caption,
     fontFamily: Fonts.bodyExtra,
-    letterSpacing: 1.2,
+    letterSpacing: 0.8,
     color: Colors.light.textMuted,
   },
-  place: { ...TypeScale.bodySm, fontWeight: '700', color: Colors.light.text },
-  count: { ...TypeScale.heroAmount, fontFamily: Fonts.display, color: Colors.light.primaryDark },
+  place: { ...TypeScale.label, fontFamily: Fonts.bodyBold, color: Colors.light.text },
+  count: { ...TypeScale.heroAmount, fontFamily: Fonts.display, color: Colors.light.primary },
   countSub: {
     fontFamily: Fonts.displaySemi,
     fontSize: 17,
     lineHeight: 24,
     color: Colors.light.textMuted,
   },
-  amount: { fontFamily: Fonts.display, fontSize: 30, lineHeight: 36, color: Colors.light.primaryDark },
+  amount: { fontFamily: Fonts.display, fontSize: 30, lineHeight: 36, color: Colors.light.primary },
   sectionTitle: {
     ...TypeScale.titleSm,
-    fontSize: 17,
-    lineHeight: 22,
-    fontFamily: Fonts.display,
+    fontSize: 18,
+    lineHeight: 24,
+    fontFamily: Fonts.bodyBold,
     color: Colors.light.text,
   },
   footNote: {
@@ -337,15 +332,15 @@ const s = StyleSheet.create({
     textAlign: 'center',
   },
   statRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 5 },
-  statLabel: { ...TypeScale.bodySm, color: Colors.light.textMuted },
-  statValue: { ...TypeScale.bodySm, fontFamily: Fonts.bodyBold, color: Colors.light.text },
-  actions: { flexDirection: 'row', gap: 9 },
+  statLabel: { ...TypeScale.label, color: Colors.light.textMuted },
+  statValue: { ...TypeScale.label, fontFamily: Fonts.bodyBold, color: Colors.light.text },
+  actions: { flexDirection: 'row', gap: Spacing.two },
   tag: {
     alignSelf: 'flex-start',
     borderWidth: 1,
     borderRadius: Radius.pill,
-    paddingVertical: 4,
-    paddingHorizontal: 10,
+    paddingVertical: 3,
+    paddingHorizontal: Spacing.two,
   },
-  tagText: { ...TypeScale.caption, fontSize: 11.5, lineHeight: 15, fontFamily: Fonts.bodyExtra, letterSpacing: 0.5 },
+  tagText: { ...TypeScale.caption, fontFamily: Fonts.bodyExtra, letterSpacing: 0.3 },
 });

@@ -4,8 +4,14 @@ import { z } from 'zod';
  * Documents live in private storage: the API hands out presigned access and
  * logs every document view (§20 / document_access_log).
  */
-export declare const KYC_ID_TYPES: readonly ["PAN", "VOTER", "DRIVING", "PASSPORT"];
+/**
+ * AADHAAR is offered first — it is the document most workers actually carry.
+ * Only the LAST 4 DIGITS are collected and stored (`XXXX XXXX 1234`); the full
+ * Aadhaar number is never received, encrypted or hashed by this platform.
+ */
+export declare const KYC_ID_TYPES: readonly ["AADHAAR", "PAN", "VOTER", "DRIVING", "PASSPORT"];
 export declare const kycIdTypeSchema: z.ZodEnum<{
+    AADHAAR: "AADHAAR";
     PAN: "PAN";
     VOTER: "VOTER";
     DRIVING: "DRIVING";
@@ -13,6 +19,7 @@ export declare const kycIdTypeSchema: z.ZodEnum<{
 }>;
 export declare const kycSubmitInputSchema: z.ZodObject<{
     idType: z.ZodEnum<{
+        AADHAAR: "AADHAAR";
         PAN: "PAN";
         VOTER: "VOTER";
         DRIVING: "DRIVING";
@@ -54,6 +61,7 @@ export declare const kycSubmissionDtoSchema: z.ZodObject<{
         VERIFIED: "VERIFIED";
     }>;
     idType: z.ZodEnum<{
+        AADHAAR: "AADHAAR";
         PAN: "PAN";
         VOTER: "VOTER";
         DRIVING: "DRIVING";
@@ -101,6 +109,7 @@ export declare const kycQueueItemSchema: z.ZodObject<{
             VERIFIED: "VERIFIED";
         }>;
         idType: z.ZodEnum<{
+            AADHAAR: "AADHAAR";
             PAN: "PAN";
             VOTER: "VOTER";
             DRIVING: "DRIVING";
@@ -160,6 +169,7 @@ export declare const kycActiveOutputSchema: z.ZodObject<{
             VERIFIED: "VERIFIED";
         }>;
         idType: z.ZodEnum<{
+            AADHAAR: "AADHAAR";
             PAN: "PAN";
             VOTER: "VOTER";
             DRIVING: "DRIVING";
@@ -209,6 +219,7 @@ export declare const kycDecisionOutputSchema: z.ZodObject<{
             VERIFIED: "VERIFIED";
         }>;
         idType: z.ZodEnum<{
+            AADHAAR: "AADHAAR";
             PAN: "PAN";
             VOTER: "VOTER";
             DRIVING: "DRIVING";

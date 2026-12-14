@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { forwardRef, useCallback, useImperativeHandle, useRef } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import MapView, {
@@ -8,7 +9,7 @@ import MapView, {
   type Region,
 } from 'react-native-maps';
 
-import { Colors, Elevation, Fonts, MapStyle, statusColors } from '@/constants/theme';
+import { Colors, Elevation, Fonts, MapStyle } from '@/constants/theme';
 import type { JobStatus } from '@/api/jobs';
 import { cameraToRegion, type MapCamera } from '@/lib/mapRegion';
 
@@ -29,16 +30,18 @@ export interface MapMarkerSpec {
   id: string;
   coordinate: LatLng;
   status: JobStatus;
-  /** headcount still open (0 = fully staffed) — drawn inside the pin */
+  /** headcount still open (0 = fully staffed) — spoken in the label */
   seatsLeft: number;
   /** spoken label — the pin text is intentionally minimal */
   label: string;
   /**
    * Pay shown inside the pin bubble (prototype `.pin` reads "₹700 · 6 seats").
-   * Rendered by the web map; the native pin keeps its seat-count chip, so this
-   * is optional there and nothing about the Android/iOS pin changes.
+   * Kept for contract parity with the web map; the native pin draws the
+   * briefcase mark instead, so nothing about the Android/iOS pin depends on it.
    */
   payLabel?: string;
+  /** jobs grouped at this point — renders a count bubble instead of a pin */
+  clusterCount?: number;
 }
 
 export interface OpportunityMapViewHandle {
@@ -64,22 +67,34 @@ interface Props {
   onUserLocationChange?: (coordinate: LatLng) => void;
 }
 
-/** status pair → pin styling, with the theme's neutral fallback for strays. */
-function pinStyleFor(status: JobStatus): { bg: string; fg: string } {
-  const c = statusColors(status, 'light');
-  return { bg: c.bg, fg: c.fg };
-}
-
+/**
+ * One job = a navy briefcase pin (client-approved reference); a group of jobs
+ * at the same area = a mint count bubble. Selection lifts the bubble and rings
+ * it in mint, so the tapped marker is unambiguous over a busy map.
+ */
 function Pin({ marker, selected }: { marker: MapMarkerSpec; selected: boolean }) {
-  const idle = pinStyleFor(marker.status);
-  const bg = selected ? Colors.light.primary : idle.bg;
-  const fg = selected ? Colors.light.onPrimary : idle.fg;
+  const cluster = (marker.clusterCount ?? 0) > 1;
+  if (cluster) {
+    return (
+      <View
+        style={[styles.clusterAnchor, selected && styles.clusterSelected]}
+        accessibilityLabel={marker.label}
+      >
+        <View style={styles.clusterBubble}>
+          <Text style={styles.clusterText} numberOfLines={1}>
+            {marker.clusterCount}
+          </Text>
+        </View>
+        <View style={styles.clusterTail} />
+      </View>
+    );
+  }
+  const bg = selected ? Colors.light.accent : Colors.light.primary;
+  const fg = selected ? Colors.light.primaryDeep : Colors.light.onPrimary;
   return (
     <View style={[styles.pinAnchor, selected && styles.pinSelected]} accessibilityLabel={marker.label}>
-      <View style={[styles.pinBubble, { backgroundColor: bg }]}>
-        <Text style={[styles.pinText, { color: fg }]} numberOfLines={1}>
-          {marker.seatsLeft > 0 ? String(marker.seatsLeft) : '0'}
-        </Text>
+      <View style={[styles.pinBubble, { backgroundColor: bg, borderColor: fg }]}>
+        <Ionicons name="briefcase" size={15} color={fg} />
       </View>
       <View style={[styles.pinTail, { borderTopColor: bg }]} />
     </View>
@@ -172,23 +187,16 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   pinSelected: {
-    borderWidth: 3,
-    borderColor: Colors.light.primary,
-    borderRadius: 24,
-    padding: 3,
-    marginBottom: -3,
-    backgroundColor: Colors.light.card,
-    ...Elevation.lift,
+    transform: [{ scale: 1.12 }],
   },
   pinBubble: {
-    minWidth: 30,
-    height: 30,
-    borderRadius: 15,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     borderWidth: 2.5,
-    borderColor: Colors.light.onPrimary,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 5,
+    ...Elevation.lift,
   },
   pinText: {
     fontFamily: Fonts.display,
@@ -203,6 +211,42 @@ const styles = StyleSheet.create({
     borderTopWidth: 7,
     borderLeftColor: 'transparent',
     borderRightColor: 'transparent',
+    marginTop: -1,
+  },
+  clusterAnchor: {
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+  },
+  clusterSelected: {
+    transform: [{ scale: 1.1 }],
+  },
+  clusterBubble: {
+    minWidth: 38,
+    height: 38,
+    borderRadius: 19,
+    paddingHorizontal: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.light.accentSoft,
+    borderWidth: 2.5,
+    borderColor: Colors.light.primary,
+    ...Elevation.lift,
+  },
+  clusterText: {
+    fontFamily: Fonts.display,
+    fontSize: 14,
+    fontWeight: '800',
+    color: Colors.light.primaryDeep,
+  },
+  clusterTail: {
+    width: 0,
+    height: 0,
+    borderLeftWidth: 6,
+    borderRightWidth: 6,
+    borderTopWidth: 8,
+    borderLeftColor: 'transparent',
+    borderRightColor: 'transparent',
+    borderTopColor: Colors.light.accentSoft,
     marginTop: -1,
   },
 });

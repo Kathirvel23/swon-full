@@ -384,6 +384,19 @@ export class ComplaintsService {
       await tx.complaintEvent.create({
         data: { complaintId: complaint.id, actorId: caller.accountId, kind: 'STATUS_CHANGE', body: update.note },
       });
+      // The Trust-desk copy tells admins every decision is audited; until now
+      // only complaint_event was written, so audit_log held no COMPLAINT_* rows.
+      await tx.auditLog.create({
+        data: {
+          actorAccountId: caller.accountId,
+          actorRole: 'ADMIN',
+          action: 'COMPLAINT_STATUS_CHANGED',
+          entityType: 'COMPLAINT',
+          entityPublicId: complaint.publicId,
+          beforeJson: { status: complaint.status } as never,
+          afterJson: { status: update.status, note: update.note } as never,
+        },
+      });
 
       // L4/L5 sanctions (RESOLVED only) — M6-C2 for SUSPEND/BAN.
       let sanctionedAccountId: bigint | null = null;

@@ -4,12 +4,15 @@ import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import {
+  Border,
   Colors,
+  Control,
   Elevation,
   Fonts,
+  IconSize,
   Radius,
   Spacing,
-  TypeScale,
+  Type,
 } from '@/constants/theme';
 
 type Option = { value: string; label: string };
@@ -43,7 +46,7 @@ export function Dropdown({
         <Text style={[styles.boxText, !value && styles.placeholder]} numberOfLines={1}>
           {selected ? selected.label : placeholder}
         </Text>
-        <Ionicons name="chevron-down" size={18} color={Colors.light.textMuted} />
+        <Ionicons name="chevron-down" size={IconSize.md} color={Colors.light.textMuted} />
       </Pressable>
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
@@ -67,7 +70,7 @@ export function Dropdown({
                   >
                     <Text style={[styles.rowText, active && styles.rowTextSelected]}>{o.label}</Text>
                     {active ? (
-                      <Ionicons name="checkmark" size={16} color={Colors.light.primary} />
+                      <Ionicons name="checkmark" size={IconSize.sm} color={Colors.light.primary} />
                     ) : null}
                   </Pressable>
                 );
@@ -141,7 +144,7 @@ export function DateField({
         <Text style={[styles.boxText, !value && styles.placeholder]} numberOfLines={1}>
           {value || placeholder}
         </Text>
-        <Ionicons name="calendar-outline" size={18} color={Colors.light.textMuted} />
+        <Ionicons name="calendar-outline" size={IconSize.md} color={Colors.light.textMuted} />
       </Pressable>
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
@@ -151,13 +154,13 @@ export function DateField({
             <Text style={styles.modalTitle}>{label}</Text>
             <View style={styles.calHeader}>
               <Pressable onPress={prev} style={styles.calNav} accessibilityLabel="Previous month">
-                <Ionicons name="chevron-back" size={20} color={Colors.light.text} />
+                <Ionicons name="chevron-back" size={IconSize.lg} color={Colors.light.text} />
               </Pressable>
               <Text style={styles.calMonth}>
                 {MONTHS[month]} {year}
               </Text>
               <Pressable onPress={next} style={styles.calNav} accessibilityLabel="Next month">
-                <Ionicons name="chevron-forward" size={20} color={Colors.light.text} />
+                <Ionicons name="chevron-forward" size={IconSize.lg} color={Colors.light.text} />
               </Pressable>
             </View>
             <View style={styles.calWeek}>
@@ -205,32 +208,32 @@ export function DateField({
 
 const styles = StyleSheet.create({
   field: {
-    gap: Spacing.half,
+    gap: Spacing.one,
   },
   fieldLabel: {
-    ...TypeScale.bodySm,
-    fontFamily: Fonts.bodySemi,
+    ...Type.label,
     color: Colors.light.text,
   },
   box: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    minHeight: 48,
-    borderWidth: 1.5,
-    borderColor: Colors.light.border,
+    minHeight: Control.md,
+    borderWidth: Border.control,
+    borderColor: Colors.light.borderStrong,
     borderRadius: Radius.md,
     paddingHorizontal: Spacing.mid,
     paddingVertical: Spacing.two,
-    backgroundColor: Colors.light.card,
+    backgroundColor: Colors.light.surface,
   },
+  /** A picked value reads as "set" via the navy edge, not a colour wash. */
   boxSelected: {
-    borderColor: Colors.light.primary,
+    borderColor: Colors.light.focus,
   },
   boxText: {
     flex: 1,
-    ...TypeScale.body,
-    fontFamily: Fonts.bodyBold,
+    ...Type.body,
+    fontFamily: Fonts.bodySemi,
     color: Colors.light.text,
   },
   placeholder: {
@@ -238,21 +241,23 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.body,
   },
   error: {
-    ...TypeScale.caption,
+    ...Type.caption,
     color: Colors.light.danger,
   },
   muted: {
-    ...TypeScale.bodySm,
+    ...Type.secondary,
     color: Colors.light.textMuted,
   },
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(11, 30, 28, 0.5)',
+    backgroundColor: Colors.light.scrim,
     justifyContent: 'center',
     padding: Spacing.four,
   },
   modal: {
-    backgroundColor: Colors.light.card,
+    backgroundColor: Colors.light.surface,
+    borderWidth: Border.thin,
+    borderColor: Colors.light.border,
     borderRadius: Radius.xl,
     padding: Spacing.three,
     gap: Spacing.two,
@@ -263,9 +268,8 @@ const styles = StyleSheet.create({
     maxHeight: '80%',
   },
   modalTitle: {
+    ...Type.titleSm,
     fontFamily: Fonts.display,
-    fontSize: 18,
-    lineHeight: 24,
     color: Colors.light.text,
   },
   list: {
@@ -275,22 +279,24 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 12,
+    paddingVertical: Spacing.mid,
     paddingHorizontal: Spacing.two,
     borderRadius: Radius.md,
+    minHeight: Control.md,
   },
+  /** Selected list row = the restrained mint wash. */
   rowSelected: {
-    backgroundColor: Colors.light.tint,
+    backgroundColor: Colors.light.accentTint,
   },
   rowText: {
-    ...TypeScale.body,
+    ...Type.body,
     fontFamily: Fonts.bodySemi,
     color: Colors.light.text,
     flexShrink: 1,
   },
   rowTextSelected: {
-    fontFamily: Fonts.bodyExtra,
-    color: Colors.light.primaryDark,
+    fontFamily: Fonts.bodyBold,
+    color: Colors.light.primary,
   },
   calHeader: {
     flexDirection: 'row',
@@ -301,8 +307,8 @@ const styles = StyleSheet.create({
     padding: Spacing.two,
   },
   calMonth: {
-    fontFamily: Fonts.bodyExtra,
-    fontSize: 15,
+    ...Type.titleSm,
+    fontFamily: Fonts.bodyBold,
     color: Colors.light.text,
   },
   calWeek: {
@@ -311,7 +317,7 @@ const styles = StyleSheet.create({
   calDow: {
     flex: 1,
     textAlign: 'center',
-    fontSize: 12,
+    ...Type.caption,
     fontFamily: Fonts.bodyBold,
     color: Colors.light.textMuted,
     paddingVertical: 4,
@@ -328,19 +334,19 @@ const styles = StyleSheet.create({
   },
   calToday: {
     borderRadius: Radius.pill,
-    backgroundColor: Colors.light.tint,
+    backgroundColor: Colors.light.accentTint,
   },
   calSelected: {
     borderRadius: Radius.pill,
     backgroundColor: Colors.light.primary,
   },
   calDay: {
+    ...Type.body,
     fontFamily: Fonts.bodyBold,
-    fontSize: 14,
     color: Colors.light.text,
   },
   calDayToday: {
-    color: Colors.light.primaryDark,
+    color: Colors.light.primary,
   },
   calDaySelected: {
     color: Colors.light.onPrimary,
@@ -351,7 +357,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
   },
   doneText: {
-    fontFamily: Fonts.bodyExtra,
+    ...Type.label,
+    fontFamily: Fonts.bodyBold,
     color: Colors.light.primary,
   },
 });

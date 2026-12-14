@@ -30,7 +30,12 @@ let ProfilesService = class ProfilesService {
                         area: { select: { publicId: true, name: true } },
                     },
                 },
-                employerProfile: { include: { area: { select: { publicId: true, name: true } } } },
+                employerProfile: {
+                    include: {
+                        area: { select: { publicId: true, name: true } },
+                        verifications: { where: { kind: 'MSME' }, select: { status: true }, take: 1 },
+                    },
+                },
                 notificationPref: true,
                 kycSubmissions: { orderBy: { createdAt: 'desc' }, take: 1, select: { status: true } },
             },
@@ -82,7 +87,11 @@ let ProfilesService = class ProfilesService {
                 avgRatingMilli: account.employerProfile.avgRatingMilli,
                 ratingsCount: account.employerProfile.ratingsCount,
                 jobsPostedCount: account.employerProfile.jobsPostedCount,
-                completenessPct: computeEmployerCompletePct(account.employerProfile),
+                completenessPct: computeEmployerCompletePct({
+                    ...account.employerProfile,
+                    kycStatus: account.kycSubmissions[0]?.status ?? null,
+                    msmeStatus: account.employerProfile.verifications[0]?.status ?? null,
+                }),
             }
             : null;
         return {
@@ -115,10 +124,14 @@ let ProfilesService = class ProfilesService {
         }
         if (input.role === 'worker') {
             const areaId = input.areaId ? await this.resolveAreaId(input.areaId) : null;
+            const dateOfBirth = input.dateOfBirth ? parseAdultDateOfBirth(input.dateOfBirth) : null;
+            const email = input.email && input.email.length > 0 ? input.email.toLowerCase() : null;
             const workerProfile = await this.prisma.workerProfile.create({
                 data: {
                     accountId: account.id,
                     fullName: input.fullName,
+                    dateOfBirth,
+                    email,
                     city: input.city ?? null,
                     areaId,
                     bio: input.bio ?? null,
@@ -406,16 +419,165 @@ let ProfilesService = class ProfilesService {
         }
         return { deleted: true, alreadyDeleted: false, removedFiles: removed };
     }
+    async requestRoleChange(accountId, input) {
+        const account = await this.prisma.account.findUnique({
+            where: { id: accountId },
+            select: {
+                id: true,
+                publicId: true,
+                role: true,
+                workerProfile: true,
+                employerProfile: true,
+            },
+        });
+        if (!account)
+            throw new ApiError('NOT_FOUND', 'Account not found');
+        const fromRole = account.role;
+        if (fromRole !== 'worker' && fromRole !== 'employer') {
+            throw new ApiError('STATE_INVALID', 'Choose your role first');
+        }
+        if (fromRole === input.toRole) {
+            throw new ApiError('STATE_INVALID', 'You already use SWON in that role');
+        }
+        if (input.toRole === 'employer' &&
+            !account.employerProfile &&
+            account.workerProfile?.areaId == null) {
+            throw new ApiError('STATE_INVALID', 'Add your area on your profile first, then switch');
+        }
+        if (input.toRole === 'worker' && !account.workerProfile && !account.employerProfile) {
+            throw new ApiError('STATE_INVALID', 'Complete your profile first, then switch');
+        }
+        const askedWorkType = input.toRole === 'worker' ? (input.workType ?? null) : null;
+        return this.prisma.$transaction(async (tx) => {
+            if (input.toRole === 'employer' && !account.employerProfile) {
+                const worker = account.workerProfile;
+                await tx.employerProfile.create({
+                    data: {
+                        accountId,
+                        orgName: worker.fullName,
+                        orgType: 'INDIVIDUAL',
+                        contactName: worker.fullName,
+                        city: worker.city ?? 'Coimbatore',
+                        areaId: worker.areaId,
+                        addressLine: worker.city ?? 'Not provided',
+                    },
+                });
+            }
+            if (input.toRole === 'worker') {
+                if (!account.workerProfile) {
+                    const org = account.employerProfile;
+                    await tx.workerProfile.create({
+                        data: {
+                            accountId,
+                            fullName: org?.contactName ?? 'SWON user',
+                            city: org?.city ?? null,
+                            areaId: org?.areaId ?? null,
+                            workType: askedWorkType,
+                        },
+                    });
+                }
+                else if (askedWorkType != null) {
+                    await tx.workerProfile.update({ where: { accountId }, data: { workType: askedWorkType } });
+                }
+            }
+            await tx.account.update({ where: { id: accountId }, data: { role: input.toRole } });
+            const open = await tx.roleChangeRequest.findFirst({
+                where: { accountId, status: 'PENDING' },
+                orderBy: { createdAt: 'desc' },
+            });
+            const data = {
+                fromRole,
+                toRole: input.toRole,
+                reason: input.reason,
+                workType: askedWorkType,
+                status: 'APPROVED',
+                decisionNote: 'Self-serve switch',
+                decidedAt: new Date(),
+            };
+            const row = open
+                ? await tx.roleChangeRequest.update({ where: { id: open.id }, data })
+                : await tx.roleChangeRequest.create({ data: { accountId, ...data } });
+            await tx.auditLog.create({
+                data: {
+                    actorAccountId: accountId,
+                    actorRole: fromRole.toUpperCase(),
+                    action: 'ROLE_CHANGE_SELF',
+                    entityType: 'ACCOUNT',
+                    entityPublicId: account.publicId,
+                    beforeJson: { role: fromRole },
+                    afterJson: { role: input.toRole, reason: input.reason },
+                },
+            });
+            return roleChangeDto(row);
+        });
+    }
+    async latestRoleChange(accountId) {
+        const row = await this.prisma.roleChangeRequest.findFirst({
+            where: { accountId },
+            orderBy: { createdAt: 'desc' },
+        });
+        return { request: row ? roleChangeDto(row) : null };
+    }
+    async withdrawRoleChange(accountId) {
+        const open = await this.prisma.roleChangeRequest.findFirst({
+            where: { accountId, status: 'PENDING' },
+            orderBy: { createdAt: 'desc' },
+        });
+        if (!open)
+            throw new ApiError('STATE_INVALID', 'There is no open request to withdraw');
+        const updated = await this.prisma.roleChangeRequest.update({
+            where: { id: open.id },
+            data: { status: 'WITHDRAWN', decidedAt: new Date() },
+        });
+        return roleChangeDto(updated);
+    }
 };
 ProfilesService = __decorate([
     Injectable(),
     __metadata("design:paramtypes", [PrismaService])
 ], ProfilesService);
 export { ProfilesService };
+function roleChangeDto(row) {
+    return {
+        publicId: row.publicId,
+        fromRole: row.fromRole,
+        toRole: row.toRole,
+        reason: row.reason,
+        status: row.status,
+        createdAt: row.createdAt.toISOString(),
+        decidedAt: row.decidedAt ? row.decidedAt.toISOString() : null,
+        decisionNote: row.decisionNote,
+        workType: row.workType === 'DAILY' || row.workType === 'CONTRACT' ? row.workType : null,
+    };
+}
 function mask(phone) {
     if (phone.length <= 6)
         return '***';
     return `${phone.slice(0, 3)}${'*'.repeat(phone.length - 7)}${phone.slice(-4)}`;
+}
+const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+const MIN_WORK_AGE_YEARS = 18;
+export function parseAdultDateOfBirth(value) {
+    const [y, m, d] = value.split('-').map((part) => Number.parseInt(part, 10));
+    const utc = new Date(Date.UTC(y, m - 1, d));
+    const impossible = Number.isNaN(utc.getTime()) ||
+        utc.getUTCFullYear() !== y ||
+        utc.getUTCMonth() !== m - 1 ||
+        utc.getUTCDate() !== d;
+    if (impossible) {
+        throw new ApiError('VALIDATION_FAILED', 'dateOfBirth is not a real date (use YYYY-MM-DD)');
+    }
+    const ist = new Date(Date.now() + IST_OFFSET_MS);
+    const todayY = ist.getUTCFullYear();
+    const todayM = ist.getUTCMonth() + 1;
+    const todayD = ist.getUTCDate();
+    let age = todayY - y;
+    if (todayM < m || (todayM === m && todayD < d))
+        age -= 1;
+    if (age < MIN_WORK_AGE_YEARS) {
+        throw new ApiError('VALIDATION_FAILED', `You must be ${MIN_WORK_AGE_YEARS} or older to work on SWON`);
+    }
+    return utc;
 }
 const EXT_BY_MIME = {
     'image/jpeg': 'jpg',

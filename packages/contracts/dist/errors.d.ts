@@ -57,6 +57,7 @@ export declare const ERROR_CODES: {
     readonly RATE_LIMITED: 429;
     readonly SMS_QUOTA_EXCEEDED: 429;
     readonly INTERNAL: 500;
+    readonly LEDGER_UNBALANCED: 500;
     readonly SERVICE_UNAVAILABLE: 503;
     readonly DEPENDENCY_FAILED: 503;
 };

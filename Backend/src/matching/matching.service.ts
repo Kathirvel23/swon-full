@@ -64,6 +64,7 @@ interface WorkerLite {
   id: bigint;
   publicId: string;
   accountId: bigint;
+  fullName?: string;
   city: string | null;
   openToWork: boolean;
   avgRatingMilli: number;
@@ -72,7 +73,7 @@ interface WorkerLite {
   attendanceRateMilli: number | null;
   experienceYears: number | null;
   area: { lat: unknown; lng: unknown; city: string } | null;
-  skills: Array<{ skillId: bigint }>;
+  skills: Array<{ skillId: bigint; skill?: { name: string } | null }>;
 }
 
 const decodeLimit = (v: unknown): number => {
@@ -237,6 +238,7 @@ export class MatchingService implements OnModuleInit, OnModuleDestroy {
         id: true,
         publicId: true,
         accountId: true,
+        fullName: true,
         city: true,
         openToWork: true,
         avgRatingMilli: true,
@@ -245,7 +247,7 @@ export class MatchingService implements OnModuleInit, OnModuleDestroy {
         attendanceRateMilli: true,
         experienceYears: true,
         area: { select: { lat: true, lng: true, city: true } },
-        skills: { select: { skillId: true } },
+        skills: { select: { skillId: true, skill: { select: { name: true } } } },
       },
       take: 500,
     })) as unknown as WorkerLite[];
@@ -271,6 +273,21 @@ export class MatchingService implements OnModuleInit, OnModuleDestroy {
         distanceBand: s.distanceBand,
         signals: s.signals,
         reasonCodes: s.reasonCodes,
+        // the employer list is the only caller that renders a person, so the
+        // display block is filled here and nowhere else
+        worker: {
+          publicId: wp.publicId,
+          fullName: wp.fullName ?? 'Worker',
+          photoUrl: null,
+          avgRatingMilli: wp.avgRatingMilli,
+          ratingsCount: wp.ratingsCount,
+          jobsDoneCount: wp.jobsDoneCount,
+          experienceYears: wp.experienceYears,
+          skills: wp.skills.map((sk) => ({
+            skillId: sk.skillId.toString(),
+            name: sk.skill?.name ?? 'Skill',
+          })),
+        },
       };
       return candidate;
     });

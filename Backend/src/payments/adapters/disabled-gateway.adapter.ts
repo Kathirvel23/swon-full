@@ -24,6 +24,11 @@ import type {
  */
 export class DisabledPaymentGateway implements PaymentGatewayPort {
   readonly name = 'disabled';
+  /**
+   * P0-3: the payout queue reads this to park work instead of retrying against
+   * a provider that is switched off — no attempt is consumed, nothing is lost.
+   */
+  readonly available = false;
 
   private off(operation: string): never {
     throw new ApiError(

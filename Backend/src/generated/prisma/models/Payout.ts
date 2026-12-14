@@ -56,6 +56,9 @@ export type PayoutMinAggregateOutputType = {
   providerTransferId: string | null
   recipientRef: string | null
   attempts: number | null
+  idempotencyKey: string | null
+  reconcileRequired: boolean | null
+  lastCheckedAt: Date | null
   failureReason: string | null
   initiatedAt: Date | null
   paidAt: Date | null
@@ -75,6 +78,9 @@ export type PayoutMaxAggregateOutputType = {
   providerTransferId: string | null
   recipientRef: string | null
   attempts: number | null
+  idempotencyKey: string | null
+  reconcileRequired: boolean | null
+  lastCheckedAt: Date | null
   failureReason: string | null
   initiatedAt: Date | null
   paidAt: Date | null
@@ -94,6 +100,9 @@ export type PayoutCountAggregateOutputType = {
   providerTransferId: number
   recipientRef: number
   attempts: number
+  idempotencyKey: number
+  reconcileRequired: number
+  lastCheckedAt: number
   failureReason: number
   initiatedAt: number
   paidAt: number
@@ -133,6 +142,9 @@ export type PayoutMinAggregateInputType = {
   providerTransferId?: true
   recipientRef?: true
   attempts?: true
+  idempotencyKey?: true
+  reconcileRequired?: true
+  lastCheckedAt?: true
   failureReason?: true
   initiatedAt?: true
   paidAt?: true
@@ -152,6 +164,9 @@ export type PayoutMaxAggregateInputType = {
   providerTransferId?: true
   recipientRef?: true
   attempts?: true
+  idempotencyKey?: true
+  reconcileRequired?: true
+  lastCheckedAt?: true
   failureReason?: true
   initiatedAt?: true
   paidAt?: true
@@ -171,6 +186,9 @@ export type PayoutCountAggregateInputType = {
   providerTransferId?: true
   recipientRef?: true
   attempts?: true
+  idempotencyKey?: true
+  reconcileRequired?: true
+  lastCheckedAt?: true
   failureReason?: true
   initiatedAt?: true
   paidAt?: true
@@ -277,6 +295,9 @@ export type PayoutGroupByOutputType = {
   providerTransferId: string | null
   recipientRef: string | null
   attempts: number
+  idempotencyKey: string
+  reconcileRequired: boolean
+  lastCheckedAt: Date | null
   failureReason: string | null
   initiatedAt: Date | null
   paidAt: Date | null
@@ -319,6 +340,9 @@ export type PayoutWhereInput = {
   providerTransferId?: Prisma.StringNullableFilter<"Payout"> | string | null
   recipientRef?: Prisma.StringNullableFilter<"Payout"> | string | null
   attempts?: Prisma.IntFilter<"Payout"> | number
+  idempotencyKey?: Prisma.StringFilter<"Payout"> | string
+  reconcileRequired?: Prisma.BoolFilter<"Payout"> | boolean
+  lastCheckedAt?: Prisma.DateTimeNullableFilter<"Payout"> | Date | string | null
   failureReason?: Prisma.StringNullableFilter<"Payout"> | string | null
   initiatedAt?: Prisma.DateTimeNullableFilter<"Payout"> | Date | string | null
   paidAt?: Prisma.DateTimeNullableFilter<"Payout"> | Date | string | null
@@ -328,6 +352,7 @@ export type PayoutWhereInput = {
   earning?: Prisma.XOR<Prisma.EarningScalarRelationFilter, Prisma.EarningWhereInput>
   worker?: Prisma.XOR<Prisma.WorkerProfileScalarRelationFilter, Prisma.WorkerProfileWhereInput>
   attemptsLog?: Prisma.PayoutAttemptListRelationFilter
+  job?: Prisma.XOR<Prisma.PayoutJobNullableScalarRelationFilter, Prisma.PayoutJobWhereInput> | null
 }
 
 export type PayoutOrderByWithRelationInput = {
@@ -342,6 +367,9 @@ export type PayoutOrderByWithRelationInput = {
   providerTransferId?: Prisma.SortOrderInput | Prisma.SortOrder
   recipientRef?: Prisma.SortOrderInput | Prisma.SortOrder
   attempts?: Prisma.SortOrder
+  idempotencyKey?: Prisma.SortOrder
+  reconcileRequired?: Prisma.SortOrder
+  lastCheckedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   failureReason?: Prisma.SortOrderInput | Prisma.SortOrder
   initiatedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   paidAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -351,6 +379,7 @@ export type PayoutOrderByWithRelationInput = {
   earning?: Prisma.EarningOrderByWithRelationInput
   worker?: Prisma.WorkerProfileOrderByWithRelationInput
   attemptsLog?: Prisma.PayoutAttemptOrderByRelationAggregateInput
+  job?: Prisma.PayoutJobOrderByWithRelationInput
   _relevance?: Prisma.PayoutOrderByRelevanceInput
 }
 
@@ -358,6 +387,7 @@ export type PayoutWhereUniqueInput = Prisma.AtLeast<{
   id?: bigint | number
   publicId?: string
   providerTransferId?: string
+  idempotencyKey?: string
   transactionId_earningId?: Prisma.PayoutTransactionIdEarningIdCompoundUniqueInput
   AND?: Prisma.PayoutWhereInput | Prisma.PayoutWhereInput[]
   OR?: Prisma.PayoutWhereInput[]
@@ -370,6 +400,8 @@ export type PayoutWhereUniqueInput = Prisma.AtLeast<{
   provider?: Prisma.StringNullableFilter<"Payout"> | string | null
   recipientRef?: Prisma.StringNullableFilter<"Payout"> | string | null
   attempts?: Prisma.IntFilter<"Payout"> | number
+  reconcileRequired?: Prisma.BoolFilter<"Payout"> | boolean
+  lastCheckedAt?: Prisma.DateTimeNullableFilter<"Payout"> | Date | string | null
   failureReason?: Prisma.StringNullableFilter<"Payout"> | string | null
   initiatedAt?: Prisma.DateTimeNullableFilter<"Payout"> | Date | string | null
   paidAt?: Prisma.DateTimeNullableFilter<"Payout"> | Date | string | null
@@ -379,7 +411,8 @@ export type PayoutWhereUniqueInput = Prisma.AtLeast<{
   earning?: Prisma.XOR<Prisma.EarningScalarRelationFilter, Prisma.EarningWhereInput>
   worker?: Prisma.XOR<Prisma.WorkerProfileScalarRelationFilter, Prisma.WorkerProfileWhereInput>
   attemptsLog?: Prisma.PayoutAttemptListRelationFilter
-}, "id" | "publicId" | "providerTransferId" | "transactionId_earningId">
+  job?: Prisma.XOR<Prisma.PayoutJobNullableScalarRelationFilter, Prisma.PayoutJobWhereInput> | null
+}, "id" | "publicId" | "providerTransferId" | "idempotencyKey" | "transactionId_earningId">
 
 export type PayoutOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
@@ -393,6 +426,9 @@ export type PayoutOrderByWithAggregationInput = {
   providerTransferId?: Prisma.SortOrderInput | Prisma.SortOrder
   recipientRef?: Prisma.SortOrderInput | Prisma.SortOrder
   attempts?: Prisma.SortOrder
+  idempotencyKey?: Prisma.SortOrder
+  reconcileRequired?: Prisma.SortOrder
+  lastCheckedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   failureReason?: Prisma.SortOrderInput | Prisma.SortOrder
   initiatedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   paidAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -420,6 +456,9 @@ export type PayoutScalarWhereWithAggregatesInput = {
   providerTransferId?: Prisma.StringNullableWithAggregatesFilter<"Payout"> | string | null
   recipientRef?: Prisma.StringNullableWithAggregatesFilter<"Payout"> | string | null
   attempts?: Prisma.IntWithAggregatesFilter<"Payout"> | number
+  idempotencyKey?: Prisma.StringWithAggregatesFilter<"Payout"> | string
+  reconcileRequired?: Prisma.BoolWithAggregatesFilter<"Payout"> | boolean
+  lastCheckedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Payout"> | Date | string | null
   failureReason?: Prisma.StringNullableWithAggregatesFilter<"Payout"> | string | null
   initiatedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Payout"> | Date | string | null
   paidAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Payout"> | Date | string | null
@@ -436,6 +475,9 @@ export type PayoutCreateInput = {
   providerTransferId?: string | null
   recipientRef?: string | null
   attempts?: number
+  idempotencyKey: string
+  reconcileRequired?: boolean
+  lastCheckedAt?: Date | string | null
   failureReason?: string | null
   initiatedAt?: Date | string | null
   paidAt?: Date | string | null
@@ -445,6 +487,7 @@ export type PayoutCreateInput = {
   earning: Prisma.EarningCreateNestedOneWithoutPayoutsInput
   worker: Prisma.WorkerProfileCreateNestedOneWithoutPayoutsInput
   attemptsLog?: Prisma.PayoutAttemptCreateNestedManyWithoutPayoutInput
+  job?: Prisma.PayoutJobCreateNestedOneWithoutPayoutInput
 }
 
 export type PayoutUncheckedCreateInput = {
@@ -459,12 +502,16 @@ export type PayoutUncheckedCreateInput = {
   providerTransferId?: string | null
   recipientRef?: string | null
   attempts?: number
+  idempotencyKey: string
+  reconcileRequired?: boolean
+  lastCheckedAt?: Date | string | null
   failureReason?: string | null
   initiatedAt?: Date | string | null
   paidAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   attemptsLog?: Prisma.PayoutAttemptUncheckedCreateNestedManyWithoutPayoutInput
+  job?: Prisma.PayoutJobUncheckedCreateNestedOneWithoutPayoutInput
 }
 
 export type PayoutUpdateInput = {
@@ -476,6 +523,9 @@ export type PayoutUpdateInput = {
   providerTransferId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   recipientRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  reconcileRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   initiatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -485,6 +535,7 @@ export type PayoutUpdateInput = {
   earning?: Prisma.EarningUpdateOneRequiredWithoutPayoutsNestedInput
   worker?: Prisma.WorkerProfileUpdateOneRequiredWithoutPayoutsNestedInput
   attemptsLog?: Prisma.PayoutAttemptUpdateManyWithoutPayoutNestedInput
+  job?: Prisma.PayoutJobUpdateOneWithoutPayoutNestedInput
 }
 
 export type PayoutUncheckedUpdateInput = {
@@ -499,12 +550,16 @@ export type PayoutUncheckedUpdateInput = {
   providerTransferId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   recipientRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  reconcileRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   initiatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   attemptsLog?: Prisma.PayoutAttemptUncheckedUpdateManyWithoutPayoutNestedInput
+  job?: Prisma.PayoutJobUncheckedUpdateOneWithoutPayoutNestedInput
 }
 
 export type PayoutCreateManyInput = {
@@ -519,6 +574,9 @@ export type PayoutCreateManyInput = {
   providerTransferId?: string | null
   recipientRef?: string | null
   attempts?: number
+  idempotencyKey: string
+  reconcileRequired?: boolean
+  lastCheckedAt?: Date | string | null
   failureReason?: string | null
   initiatedAt?: Date | string | null
   paidAt?: Date | string | null
@@ -535,6 +593,9 @@ export type PayoutUpdateManyMutationInput = {
   providerTransferId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   recipientRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  reconcileRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   initiatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -554,6 +615,9 @@ export type PayoutUncheckedUpdateManyInput = {
   providerTransferId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   recipientRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  reconcileRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   initiatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -594,6 +658,9 @@ export type PayoutCountOrderByAggregateInput = {
   providerTransferId?: Prisma.SortOrder
   recipientRef?: Prisma.SortOrder
   attempts?: Prisma.SortOrder
+  idempotencyKey?: Prisma.SortOrder
+  reconcileRequired?: Prisma.SortOrder
+  lastCheckedAt?: Prisma.SortOrder
   failureReason?: Prisma.SortOrder
   initiatedAt?: Prisma.SortOrder
   paidAt?: Prisma.SortOrder
@@ -622,6 +689,9 @@ export type PayoutMaxOrderByAggregateInput = {
   providerTransferId?: Prisma.SortOrder
   recipientRef?: Prisma.SortOrder
   attempts?: Prisma.SortOrder
+  idempotencyKey?: Prisma.SortOrder
+  reconcileRequired?: Prisma.SortOrder
+  lastCheckedAt?: Prisma.SortOrder
   failureReason?: Prisma.SortOrder
   initiatedAt?: Prisma.SortOrder
   paidAt?: Prisma.SortOrder
@@ -641,6 +711,9 @@ export type PayoutMinOrderByAggregateInput = {
   providerTransferId?: Prisma.SortOrder
   recipientRef?: Prisma.SortOrder
   attempts?: Prisma.SortOrder
+  idempotencyKey?: Prisma.SortOrder
+  reconcileRequired?: Prisma.SortOrder
+  lastCheckedAt?: Prisma.SortOrder
   failureReason?: Prisma.SortOrder
   initiatedAt?: Prisma.SortOrder
   paidAt?: Prisma.SortOrder
@@ -802,6 +875,20 @@ export type PayoutUpdateOneRequiredWithoutAttemptsLogNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.PayoutUpdateToOneWithWhereWithoutAttemptsLogInput, Prisma.PayoutUpdateWithoutAttemptsLogInput>, Prisma.PayoutUncheckedUpdateWithoutAttemptsLogInput>
 }
 
+export type PayoutCreateNestedOneWithoutJobInput = {
+  create?: Prisma.XOR<Prisma.PayoutCreateWithoutJobInput, Prisma.PayoutUncheckedCreateWithoutJobInput>
+  connectOrCreate?: Prisma.PayoutCreateOrConnectWithoutJobInput
+  connect?: Prisma.PayoutWhereUniqueInput
+}
+
+export type PayoutUpdateOneRequiredWithoutJobNestedInput = {
+  create?: Prisma.XOR<Prisma.PayoutCreateWithoutJobInput, Prisma.PayoutUncheckedCreateWithoutJobInput>
+  connectOrCreate?: Prisma.PayoutCreateOrConnectWithoutJobInput
+  upsert?: Prisma.PayoutUpsertWithoutJobInput
+  connect?: Prisma.PayoutWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.PayoutUpdateToOneWithWhereWithoutJobInput, Prisma.PayoutUpdateWithoutJobInput>, Prisma.PayoutUncheckedUpdateWithoutJobInput>
+}
+
 export type PayoutCreateWithoutWorkerInput = {
   id?: bigint | number
   publicId?: string
@@ -811,6 +898,9 @@ export type PayoutCreateWithoutWorkerInput = {
   providerTransferId?: string | null
   recipientRef?: string | null
   attempts?: number
+  idempotencyKey: string
+  reconcileRequired?: boolean
+  lastCheckedAt?: Date | string | null
   failureReason?: string | null
   initiatedAt?: Date | string | null
   paidAt?: Date | string | null
@@ -819,6 +909,7 @@ export type PayoutCreateWithoutWorkerInput = {
   transaction: Prisma.PaymentTransactionCreateNestedOneWithoutPayoutsInput
   earning: Prisma.EarningCreateNestedOneWithoutPayoutsInput
   attemptsLog?: Prisma.PayoutAttemptCreateNestedManyWithoutPayoutInput
+  job?: Prisma.PayoutJobCreateNestedOneWithoutPayoutInput
 }
 
 export type PayoutUncheckedCreateWithoutWorkerInput = {
@@ -832,12 +923,16 @@ export type PayoutUncheckedCreateWithoutWorkerInput = {
   providerTransferId?: string | null
   recipientRef?: string | null
   attempts?: number
+  idempotencyKey: string
+  reconcileRequired?: boolean
+  lastCheckedAt?: Date | string | null
   failureReason?: string | null
   initiatedAt?: Date | string | null
   paidAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   attemptsLog?: Prisma.PayoutAttemptUncheckedCreateNestedManyWithoutPayoutInput
+  job?: Prisma.PayoutJobUncheckedCreateNestedOneWithoutPayoutInput
 }
 
 export type PayoutCreateOrConnectWithoutWorkerInput = {
@@ -881,6 +976,9 @@ export type PayoutScalarWhereInput = {
   providerTransferId?: Prisma.StringNullableFilter<"Payout"> | string | null
   recipientRef?: Prisma.StringNullableFilter<"Payout"> | string | null
   attempts?: Prisma.IntFilter<"Payout"> | number
+  idempotencyKey?: Prisma.StringFilter<"Payout"> | string
+  reconcileRequired?: Prisma.BoolFilter<"Payout"> | boolean
+  lastCheckedAt?: Prisma.DateTimeNullableFilter<"Payout"> | Date | string | null
   failureReason?: Prisma.StringNullableFilter<"Payout"> | string | null
   initiatedAt?: Prisma.DateTimeNullableFilter<"Payout"> | Date | string | null
   paidAt?: Prisma.DateTimeNullableFilter<"Payout"> | Date | string | null
@@ -897,6 +995,9 @@ export type PayoutCreateWithoutEarningInput = {
   providerTransferId?: string | null
   recipientRef?: string | null
   attempts?: number
+  idempotencyKey: string
+  reconcileRequired?: boolean
+  lastCheckedAt?: Date | string | null
   failureReason?: string | null
   initiatedAt?: Date | string | null
   paidAt?: Date | string | null
@@ -905,6 +1006,7 @@ export type PayoutCreateWithoutEarningInput = {
   transaction: Prisma.PaymentTransactionCreateNestedOneWithoutPayoutsInput
   worker: Prisma.WorkerProfileCreateNestedOneWithoutPayoutsInput
   attemptsLog?: Prisma.PayoutAttemptCreateNestedManyWithoutPayoutInput
+  job?: Prisma.PayoutJobCreateNestedOneWithoutPayoutInput
 }
 
 export type PayoutUncheckedCreateWithoutEarningInput = {
@@ -918,12 +1020,16 @@ export type PayoutUncheckedCreateWithoutEarningInput = {
   providerTransferId?: string | null
   recipientRef?: string | null
   attempts?: number
+  idempotencyKey: string
+  reconcileRequired?: boolean
+  lastCheckedAt?: Date | string | null
   failureReason?: string | null
   initiatedAt?: Date | string | null
   paidAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   attemptsLog?: Prisma.PayoutAttemptUncheckedCreateNestedManyWithoutPayoutInput
+  job?: Prisma.PayoutJobUncheckedCreateNestedOneWithoutPayoutInput
 }
 
 export type PayoutCreateOrConnectWithoutEarningInput = {
@@ -961,6 +1067,9 @@ export type PayoutCreateWithoutTransactionInput = {
   providerTransferId?: string | null
   recipientRef?: string | null
   attempts?: number
+  idempotencyKey: string
+  reconcileRequired?: boolean
+  lastCheckedAt?: Date | string | null
   failureReason?: string | null
   initiatedAt?: Date | string | null
   paidAt?: Date | string | null
@@ -969,6 +1078,7 @@ export type PayoutCreateWithoutTransactionInput = {
   earning: Prisma.EarningCreateNestedOneWithoutPayoutsInput
   worker: Prisma.WorkerProfileCreateNestedOneWithoutPayoutsInput
   attemptsLog?: Prisma.PayoutAttemptCreateNestedManyWithoutPayoutInput
+  job?: Prisma.PayoutJobCreateNestedOneWithoutPayoutInput
 }
 
 export type PayoutUncheckedCreateWithoutTransactionInput = {
@@ -982,12 +1092,16 @@ export type PayoutUncheckedCreateWithoutTransactionInput = {
   providerTransferId?: string | null
   recipientRef?: string | null
   attempts?: number
+  idempotencyKey: string
+  reconcileRequired?: boolean
+  lastCheckedAt?: Date | string | null
   failureReason?: string | null
   initiatedAt?: Date | string | null
   paidAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   attemptsLog?: Prisma.PayoutAttemptUncheckedCreateNestedManyWithoutPayoutInput
+  job?: Prisma.PayoutJobUncheckedCreateNestedOneWithoutPayoutInput
 }
 
 export type PayoutCreateOrConnectWithoutTransactionInput = {
@@ -1025,6 +1139,9 @@ export type PayoutCreateWithoutAttemptsLogInput = {
   providerTransferId?: string | null
   recipientRef?: string | null
   attempts?: number
+  idempotencyKey: string
+  reconcileRequired?: boolean
+  lastCheckedAt?: Date | string | null
   failureReason?: string | null
   initiatedAt?: Date | string | null
   paidAt?: Date | string | null
@@ -1033,6 +1150,7 @@ export type PayoutCreateWithoutAttemptsLogInput = {
   transaction: Prisma.PaymentTransactionCreateNestedOneWithoutPayoutsInput
   earning: Prisma.EarningCreateNestedOneWithoutPayoutsInput
   worker: Prisma.WorkerProfileCreateNestedOneWithoutPayoutsInput
+  job?: Prisma.PayoutJobCreateNestedOneWithoutPayoutInput
 }
 
 export type PayoutUncheckedCreateWithoutAttemptsLogInput = {
@@ -1047,11 +1165,15 @@ export type PayoutUncheckedCreateWithoutAttemptsLogInput = {
   providerTransferId?: string | null
   recipientRef?: string | null
   attempts?: number
+  idempotencyKey: string
+  reconcileRequired?: boolean
+  lastCheckedAt?: Date | string | null
   failureReason?: string | null
   initiatedAt?: Date | string | null
   paidAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  job?: Prisma.PayoutJobUncheckedCreateNestedOneWithoutPayoutInput
 }
 
 export type PayoutCreateOrConnectWithoutAttemptsLogInput = {
@@ -1079,6 +1201,9 @@ export type PayoutUpdateWithoutAttemptsLogInput = {
   providerTransferId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   recipientRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  reconcileRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   initiatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1087,6 +1212,7 @@ export type PayoutUpdateWithoutAttemptsLogInput = {
   transaction?: Prisma.PaymentTransactionUpdateOneRequiredWithoutPayoutsNestedInput
   earning?: Prisma.EarningUpdateOneRequiredWithoutPayoutsNestedInput
   worker?: Prisma.WorkerProfileUpdateOneRequiredWithoutPayoutsNestedInput
+  job?: Prisma.PayoutJobUpdateOneWithoutPayoutNestedInput
 }
 
 export type PayoutUncheckedUpdateWithoutAttemptsLogInput = {
@@ -1101,11 +1227,123 @@ export type PayoutUncheckedUpdateWithoutAttemptsLogInput = {
   providerTransferId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   recipientRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  reconcileRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   initiatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  job?: Prisma.PayoutJobUncheckedUpdateOneWithoutPayoutNestedInput
+}
+
+export type PayoutCreateWithoutJobInput = {
+  id?: bigint | number
+  publicId?: string
+  amountPaise: bigint | number
+  status?: string
+  provider?: string | null
+  providerTransferId?: string | null
+  recipientRef?: string | null
+  attempts?: number
+  idempotencyKey: string
+  reconcileRequired?: boolean
+  lastCheckedAt?: Date | string | null
+  failureReason?: string | null
+  initiatedAt?: Date | string | null
+  paidAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  transaction: Prisma.PaymentTransactionCreateNestedOneWithoutPayoutsInput
+  earning: Prisma.EarningCreateNestedOneWithoutPayoutsInput
+  worker: Prisma.WorkerProfileCreateNestedOneWithoutPayoutsInput
+  attemptsLog?: Prisma.PayoutAttemptCreateNestedManyWithoutPayoutInput
+}
+
+export type PayoutUncheckedCreateWithoutJobInput = {
+  id?: bigint | number
+  publicId?: string
+  transactionId: bigint | number
+  earningId: bigint | number
+  workerProfileId: bigint | number
+  amountPaise: bigint | number
+  status?: string
+  provider?: string | null
+  providerTransferId?: string | null
+  recipientRef?: string | null
+  attempts?: number
+  idempotencyKey: string
+  reconcileRequired?: boolean
+  lastCheckedAt?: Date | string | null
+  failureReason?: string | null
+  initiatedAt?: Date | string | null
+  paidAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  attemptsLog?: Prisma.PayoutAttemptUncheckedCreateNestedManyWithoutPayoutInput
+}
+
+export type PayoutCreateOrConnectWithoutJobInput = {
+  where: Prisma.PayoutWhereUniqueInput
+  create: Prisma.XOR<Prisma.PayoutCreateWithoutJobInput, Prisma.PayoutUncheckedCreateWithoutJobInput>
+}
+
+export type PayoutUpsertWithoutJobInput = {
+  update: Prisma.XOR<Prisma.PayoutUpdateWithoutJobInput, Prisma.PayoutUncheckedUpdateWithoutJobInput>
+  create: Prisma.XOR<Prisma.PayoutCreateWithoutJobInput, Prisma.PayoutUncheckedCreateWithoutJobInput>
+  where?: Prisma.PayoutWhereInput
+}
+
+export type PayoutUpdateToOneWithWhereWithoutJobInput = {
+  where?: Prisma.PayoutWhereInput
+  data: Prisma.XOR<Prisma.PayoutUpdateWithoutJobInput, Prisma.PayoutUncheckedUpdateWithoutJobInput>
+}
+
+export type PayoutUpdateWithoutJobInput = {
+  id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  publicId?: Prisma.StringFieldUpdateOperationsInput | string
+  amountPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  providerTransferId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  recipientRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  attempts?: Prisma.IntFieldUpdateOperationsInput | number
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  reconcileRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  initiatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  transaction?: Prisma.PaymentTransactionUpdateOneRequiredWithoutPayoutsNestedInput
+  earning?: Prisma.EarningUpdateOneRequiredWithoutPayoutsNestedInput
+  worker?: Prisma.WorkerProfileUpdateOneRequiredWithoutPayoutsNestedInput
+  attemptsLog?: Prisma.PayoutAttemptUpdateManyWithoutPayoutNestedInput
+}
+
+export type PayoutUncheckedUpdateWithoutJobInput = {
+  id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  publicId?: Prisma.StringFieldUpdateOperationsInput | string
+  transactionId?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  earningId?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  workerProfileId?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  amountPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  provider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  providerTransferId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  recipientRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  attempts?: Prisma.IntFieldUpdateOperationsInput | number
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  reconcileRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  initiatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  attemptsLog?: Prisma.PayoutAttemptUncheckedUpdateManyWithoutPayoutNestedInput
 }
 
 export type PayoutCreateManyWorkerInput = {
@@ -1119,6 +1357,9 @@ export type PayoutCreateManyWorkerInput = {
   providerTransferId?: string | null
   recipientRef?: string | null
   attempts?: number
+  idempotencyKey: string
+  reconcileRequired?: boolean
+  lastCheckedAt?: Date | string | null
   failureReason?: string | null
   initiatedAt?: Date | string | null
   paidAt?: Date | string | null
@@ -1135,6 +1376,9 @@ export type PayoutUpdateWithoutWorkerInput = {
   providerTransferId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   recipientRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  reconcileRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   initiatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1143,6 +1387,7 @@ export type PayoutUpdateWithoutWorkerInput = {
   transaction?: Prisma.PaymentTransactionUpdateOneRequiredWithoutPayoutsNestedInput
   earning?: Prisma.EarningUpdateOneRequiredWithoutPayoutsNestedInput
   attemptsLog?: Prisma.PayoutAttemptUpdateManyWithoutPayoutNestedInput
+  job?: Prisma.PayoutJobUpdateOneWithoutPayoutNestedInput
 }
 
 export type PayoutUncheckedUpdateWithoutWorkerInput = {
@@ -1156,12 +1401,16 @@ export type PayoutUncheckedUpdateWithoutWorkerInput = {
   providerTransferId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   recipientRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  reconcileRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   initiatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   attemptsLog?: Prisma.PayoutAttemptUncheckedUpdateManyWithoutPayoutNestedInput
+  job?: Prisma.PayoutJobUncheckedUpdateOneWithoutPayoutNestedInput
 }
 
 export type PayoutUncheckedUpdateManyWithoutWorkerInput = {
@@ -1175,6 +1424,9 @@ export type PayoutUncheckedUpdateManyWithoutWorkerInput = {
   providerTransferId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   recipientRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  reconcileRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   initiatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1193,6 +1445,9 @@ export type PayoutCreateManyEarningInput = {
   providerTransferId?: string | null
   recipientRef?: string | null
   attempts?: number
+  idempotencyKey: string
+  reconcileRequired?: boolean
+  lastCheckedAt?: Date | string | null
   failureReason?: string | null
   initiatedAt?: Date | string | null
   paidAt?: Date | string | null
@@ -1209,6 +1464,9 @@ export type PayoutUpdateWithoutEarningInput = {
   providerTransferId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   recipientRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  reconcileRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   initiatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1217,6 +1475,7 @@ export type PayoutUpdateWithoutEarningInput = {
   transaction?: Prisma.PaymentTransactionUpdateOneRequiredWithoutPayoutsNestedInput
   worker?: Prisma.WorkerProfileUpdateOneRequiredWithoutPayoutsNestedInput
   attemptsLog?: Prisma.PayoutAttemptUpdateManyWithoutPayoutNestedInput
+  job?: Prisma.PayoutJobUpdateOneWithoutPayoutNestedInput
 }
 
 export type PayoutUncheckedUpdateWithoutEarningInput = {
@@ -1230,12 +1489,16 @@ export type PayoutUncheckedUpdateWithoutEarningInput = {
   providerTransferId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   recipientRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  reconcileRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   initiatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   attemptsLog?: Prisma.PayoutAttemptUncheckedUpdateManyWithoutPayoutNestedInput
+  job?: Prisma.PayoutJobUncheckedUpdateOneWithoutPayoutNestedInput
 }
 
 export type PayoutUncheckedUpdateManyWithoutEarningInput = {
@@ -1249,6 +1512,9 @@ export type PayoutUncheckedUpdateManyWithoutEarningInput = {
   providerTransferId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   recipientRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  reconcileRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   initiatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1267,6 +1533,9 @@ export type PayoutCreateManyTransactionInput = {
   providerTransferId?: string | null
   recipientRef?: string | null
   attempts?: number
+  idempotencyKey: string
+  reconcileRequired?: boolean
+  lastCheckedAt?: Date | string | null
   failureReason?: string | null
   initiatedAt?: Date | string | null
   paidAt?: Date | string | null
@@ -1283,6 +1552,9 @@ export type PayoutUpdateWithoutTransactionInput = {
   providerTransferId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   recipientRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  reconcileRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   initiatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1291,6 +1563,7 @@ export type PayoutUpdateWithoutTransactionInput = {
   earning?: Prisma.EarningUpdateOneRequiredWithoutPayoutsNestedInput
   worker?: Prisma.WorkerProfileUpdateOneRequiredWithoutPayoutsNestedInput
   attemptsLog?: Prisma.PayoutAttemptUpdateManyWithoutPayoutNestedInput
+  job?: Prisma.PayoutJobUpdateOneWithoutPayoutNestedInput
 }
 
 export type PayoutUncheckedUpdateWithoutTransactionInput = {
@@ -1304,12 +1577,16 @@ export type PayoutUncheckedUpdateWithoutTransactionInput = {
   providerTransferId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   recipientRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  reconcileRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   initiatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   attemptsLog?: Prisma.PayoutAttemptUncheckedUpdateManyWithoutPayoutNestedInput
+  job?: Prisma.PayoutJobUncheckedUpdateOneWithoutPayoutNestedInput
 }
 
 export type PayoutUncheckedUpdateManyWithoutTransactionInput = {
@@ -1323,6 +1600,9 @@ export type PayoutUncheckedUpdateManyWithoutTransactionInput = {
   providerTransferId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   recipientRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   attempts?: Prisma.IntFieldUpdateOperationsInput | number
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  reconcileRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   failureReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   initiatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1373,6 +1653,9 @@ export type PayoutSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   providerTransferId?: boolean
   recipientRef?: boolean
   attempts?: boolean
+  idempotencyKey?: boolean
+  reconcileRequired?: boolean
+  lastCheckedAt?: boolean
   failureReason?: boolean
   initiatedAt?: boolean
   paidAt?: boolean
@@ -1382,6 +1665,7 @@ export type PayoutSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   earning?: boolean | Prisma.EarningDefaultArgs<ExtArgs>
   worker?: boolean | Prisma.WorkerProfileDefaultArgs<ExtArgs>
   attemptsLog?: boolean | Prisma.Payout$attemptsLogArgs<ExtArgs>
+  job?: boolean | Prisma.Payout$jobArgs<ExtArgs>
   _count?: boolean | Prisma.PayoutCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["payout"]>
 
@@ -1399,6 +1683,9 @@ export type PayoutSelectScalar = {
   providerTransferId?: boolean
   recipientRef?: boolean
   attempts?: boolean
+  idempotencyKey?: boolean
+  reconcileRequired?: boolean
+  lastCheckedAt?: boolean
   failureReason?: boolean
   initiatedAt?: boolean
   paidAt?: boolean
@@ -1406,12 +1693,13 @@ export type PayoutSelectScalar = {
   updatedAt?: boolean
 }
 
-export type PayoutOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "publicId" | "transactionId" | "earningId" | "workerProfileId" | "amountPaise" | "status" | "provider" | "providerTransferId" | "recipientRef" | "attempts" | "failureReason" | "initiatedAt" | "paidAt" | "createdAt" | "updatedAt", ExtArgs["result"]["payout"]>
+export type PayoutOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "publicId" | "transactionId" | "earningId" | "workerProfileId" | "amountPaise" | "status" | "provider" | "providerTransferId" | "recipientRef" | "attempts" | "idempotencyKey" | "reconcileRequired" | "lastCheckedAt" | "failureReason" | "initiatedAt" | "paidAt" | "createdAt" | "updatedAt", ExtArgs["result"]["payout"]>
 export type PayoutInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   transaction?: boolean | Prisma.PaymentTransactionDefaultArgs<ExtArgs>
   earning?: boolean | Prisma.EarningDefaultArgs<ExtArgs>
   worker?: boolean | Prisma.WorkerProfileDefaultArgs<ExtArgs>
   attemptsLog?: boolean | Prisma.Payout$attemptsLogArgs<ExtArgs>
+  job?: boolean | Prisma.Payout$jobArgs<ExtArgs>
   _count?: boolean | Prisma.PayoutCountOutputTypeDefaultArgs<ExtArgs>
 }
 
@@ -1422,6 +1710,7 @@ export type $PayoutPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     earning: Prisma.$EarningPayload<ExtArgs>
     worker: Prisma.$WorkerProfilePayload<ExtArgs>
     attemptsLog: Prisma.$PayoutAttemptPayload<ExtArgs>[]
+    job: Prisma.$PayoutJobPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: bigint
@@ -1435,6 +1724,18 @@ export type $PayoutPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     providerTransferId: string | null
     recipientRef: string | null
     attempts: number
+    /**
+     * P0-1: stable provider-side idempotency key (`po_<publicId>`), set once at
+     * creation and reused by every retry so a timeout can never become a second
+     * transfer. Backfilled for historical rows by the Phase 1 migration.
+     */
+    idempotencyKey: string
+    /**
+     * P0-1: a provider call ended ambiguously (submitted, outcome unknown). The
+     * queue refuses to re-attempt until the provider status is reconciled.
+     */
+    reconcileRequired: boolean
+    lastCheckedAt: Date | null
     failureReason: string | null
     initiatedAt: Date | null
     paidAt: Date | null
@@ -1784,6 +2085,7 @@ export interface Prisma__PayoutClient<T, Null = never, ExtArgs extends runtime.T
   earning<T extends Prisma.EarningDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.EarningDefaultArgs<ExtArgs>>): Prisma.Prisma__EarningClient<runtime.Types.Result.GetResult<Prisma.$EarningPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   worker<T extends Prisma.WorkerProfileDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.WorkerProfileDefaultArgs<ExtArgs>>): Prisma.Prisma__WorkerProfileClient<runtime.Types.Result.GetResult<Prisma.$WorkerProfilePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   attemptsLog<T extends Prisma.Payout$attemptsLogArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Payout$attemptsLogArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PayoutAttemptPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  job<T extends Prisma.Payout$jobArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Payout$jobArgs<ExtArgs>>): Prisma.Prisma__PayoutJobClient<runtime.Types.Result.GetResult<Prisma.$PayoutJobPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1824,6 +2126,9 @@ export interface PayoutFieldRefs {
   readonly providerTransferId: Prisma.FieldRef<"Payout", 'String'>
   readonly recipientRef: Prisma.FieldRef<"Payout", 'String'>
   readonly attempts: Prisma.FieldRef<"Payout", 'Int'>
+  readonly idempotencyKey: Prisma.FieldRef<"Payout", 'String'>
+  readonly reconcileRequired: Prisma.FieldRef<"Payout", 'Boolean'>
+  readonly lastCheckedAt: Prisma.FieldRef<"Payout", 'DateTime'>
   readonly failureReason: Prisma.FieldRef<"Payout", 'String'>
   readonly initiatedAt: Prisma.FieldRef<"Payout", 'DateTime'>
   readonly paidAt: Prisma.FieldRef<"Payout", 'DateTime'>
@@ -2198,6 +2503,25 @@ export type Payout$attemptsLogArgs<ExtArgs extends runtime.Types.Extensions.Inte
   take?: number
   skip?: number
   distinct?: Prisma.PayoutAttemptScalarFieldEnum | Prisma.PayoutAttemptScalarFieldEnum[]
+}
+
+/**
+ * Payout.job
+ */
+export type Payout$jobArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PayoutJob
+   */
+  select?: Prisma.PayoutJobSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PayoutJob
+   */
+  omit?: Prisma.PayoutJobOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PayoutJobInclude<ExtArgs> | null
+  where?: Prisma.PayoutJobWhereInput
 }
 
 /**

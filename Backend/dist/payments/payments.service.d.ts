@@ -1,4 +1,5 @@
 import { ConfigService } from '@nestjs/config';
+import { LedgerService } from '../ledger/ledger.service.js';
 import { DispatcherService } from '../notifications/dispatcher.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { ApproveEarnings, MarkPaid, PaymentTransactionDto } from '@workbridge/contracts';
@@ -6,7 +7,8 @@ export declare class PaymentsService {
     private readonly prisma;
     private readonly dispatcher;
     private readonly config;
-    constructor(prisma: PrismaService, dispatcher: DispatcherService, config: ConfigService);
+    private readonly ledger;
+    constructor(prisma: PrismaService, dispatcher: DispatcherService, config: ConfigService, ledger: LedgerService);
     private idem;
     private currentPolicy;
     private jobLite;
@@ -19,7 +21,7 @@ export declare class PaymentsService {
     }): Promise<{
         data: {
             publicId: string;
-            status: "PENDING" | "CANCELLED" | "PAID" | "FAILED" | "PROCESSING" | "ELIGIBLE" | "APPROVED" | "ON_HOLD";
+            status: "FAILED" | "PENDING" | "APPROVED" | "PAID" | "CANCELLED" | "PROCESSING" | "ELIGIBLE" | "ON_HOLD";
             amountPaise: number;
             adjustmentPaise: number;
             currency: "INR";
@@ -39,6 +41,10 @@ export declare class PaymentsService {
             approvedAt?: string | null | undefined;
             paidAt?: string | null | undefined;
             holdReason?: string | null | undefined;
+            grossPaise?: number | null | undefined;
+            commissionPaise?: number | null | undefined;
+            netPaise?: number | null | undefined;
+            commissionRateBp?: number | null | undefined;
         }[];
         meta: {
             nextCursor: string | null;
@@ -52,7 +58,7 @@ export declare class PaymentsService {
     }): Promise<{
         data: {
             publicId: string;
-            status: "PENDING" | "CANCELLED" | "PAID" | "FAILED" | "PROCESSING" | "ELIGIBLE" | "APPROVED" | "ON_HOLD";
+            status: "FAILED" | "PENDING" | "APPROVED" | "PAID" | "CANCELLED" | "PROCESSING" | "ELIGIBLE" | "ON_HOLD";
             amountPaise: number;
             adjustmentPaise: number;
             currency: "INR";
@@ -72,6 +78,10 @@ export declare class PaymentsService {
             approvedAt?: string | null | undefined;
             paidAt?: string | null | undefined;
             holdReason?: string | null | undefined;
+            grossPaise?: number | null | undefined;
+            commissionPaise?: number | null | undefined;
+            netPaise?: number | null | undefined;
+            commissionRateBp?: number | null | undefined;
         }[];
         meta: {
             nextCursor: string | null;

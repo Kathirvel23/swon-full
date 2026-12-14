@@ -14,7 +14,7 @@ export class OtpService {
             const remaining = Math.ceil((active.cooldownUntil.getTime() - now.getTime()) / 1000);
             throw new ApiError('OTP_COOLDOWN', `Wait ${remaining}s before requesting another code`);
         }
-        const code = randomOtp();
+        const code = randomOtp(this.opts.length ?? 6);
         const challenge = await this.store.create({
             id: `otp_${cryptoRandomSuffix()}`,
             phone,

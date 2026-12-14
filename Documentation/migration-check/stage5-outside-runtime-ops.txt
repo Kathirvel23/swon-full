@@ -1,0 +1,52 @@
+STAGE 5 of 5 — OUTSIDE-IN, RUNTIME, OPS AND BACKUPS. Read-only. Do NOT restart, renew, deploy or change firewall.
+Target: root@NEW_SERVER over SSH, plus checks from any machine that is NOT the server.
+Rule: run each command, paste its real output. If a command fails, write "unknown" — never guess.
+
+A. DNS AND HTTPS — run from a machine OUTSIDE the server
+1. For each of api.swon.in, admin.swon.in, www.swon.in, swon.in: print the resolved IPv4 and
+   the HTTPS status code:
+     nslookup <name> -> IPv4
+     curl -s -o /dev/null -w "%{http_code}\n" https://<name>/
+   Say which of the four does NOT point at the new server's IP.
+2. http to https: curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" http://api.swon.in/api/v1/health
+3. TLS: openssl s_client -connect api.swon.in:443 -servername api.swon.in | openssl x509 -noout -subject -issuer -dates -ext subjectAltName
+
+B. CERTIFICATE RENEWAL — on the server
+4. certbot certificates 2>/dev/null | grep -E "Certificate Name|Domains|Expiry" | head -12
+5. certbot renew --dry-run 2>&1 | tail -5    (renew only in dry-run; change nothing)
+6. systemctl list-timers | grep -iE "certbot|snap.certbot" | head -3
+
+C. RUNTIME PROBES — from outside where possible
+7. curl -s https://api.swon.in/api/v1/health
+8. A route that only the current backend serves, with NO token — expected 401 (route exists), not 404, not 502:
+     curl -s -o /dev/null -w "%{http_code}\n" https://api.swon.in/api/v1/jobs/mine/summary
+   (if that route differs, use any authenticated route; state which)
+9. 5xx sweep on the server:
+     journalctl -u swon-backend --since "24 hours ago" --no-pager | grep -cE " (5[0-9][0-9]) "
+     grep -cE " (502|504) " /var/log/nginx/error.log 2>/dev/null
+   Print the counts and one example line of each.
+
+D. OPS AND BACKUPS — on the server
+10. crontab -l 2>/dev/null | grep -v "^#" | head -10 ; ls /etc/cron.d 2>/dev/null
+11. systemctl list-timers --no-pager | head -8
+12. Newest database dump: ls -lt /root/*.sql /root/*.sql.gz /var/backups/*.sql* 2>/dev/null | head -3
+    Then PROVE it restores (this is the only write allowed, into a throwaway schema):
+      mysql -e "create database if not exists swon_restore_check"
+      mysql swon_restore_check < <newest dump>          (use zcat for .gz)
+      mysql -N -e "select count(*) from information_schema.tables where table_schema='swon_restore_check'"
+      mysql -N -e "select count(*) from swon_restore_check._prisma_migrations"
+      mysql -e "drop database swon_restore_check"
+    Compare both counts with swon_production. If there is NO dump on disk, say so — that is a FAIL.
+13. Firewall: ufw status verbose 2>/dev/null | head -8 ; iptables -S 2>/dev/null | head -8
+    Ports 22/80/443 allowed, 3306 NOT open to the world.
+
+OUTPUT FORMAT
+ A table: CHECK | ACTUAL | PASS/FAIL, for:
+  api name -> new IP / admin+www+apex resolve correctly / https 200 on api /
+  http redirects 301 / cert SAN covers api+admin+swon+www / cert expiry > 30 days /
+  certbot dry-run OK / renewal timer enabled / health 200 db up /
+  protected route = 401 not 404 / 5xx count in logs / cron+timer backup jobs present /
+  newest dump exists + restores with matching table count / firewall 22-80-443 only
+ Then: MISSING OR WRONG — one line each.
+ Then: one line — "STAGE 5: PASS" or "STAGE 5: PARTIAL — <what>".
+ Drop the throwaway schema if you created it; leave every other thing untouched.

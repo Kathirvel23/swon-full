@@ -39,6 +39,8 @@ export interface OtpServiceOpts {
   cooldownSec: number;
   ttlSec: number;
   maxAttempts: number;
+  /** Digits in the generated code — must match the MSG91 template (4 or 6). */
+  length?: number;
   sim: boolean;
   hashSecret: string;
 }
@@ -60,7 +62,7 @@ export class OtpService {
       throw new ApiError('OTP_COOLDOWN', `Wait ${remaining}s before requesting another code`);
     }
 
-    const code = randomOtp();
+    const code = randomOtp(this.opts.length ?? 6);
     const challenge = await this.store.create({
       id: `otp_${cryptoRandomSuffix()}`,
       phone,

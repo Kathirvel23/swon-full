@@ -24,6 +24,16 @@ import type {
  */
 export class MockPaymentGateway implements PaymentGatewayPort {
   readonly name = 'mock';
+  readonly available = true;
+
+  /**
+   * P0-1 simulation of provider-side idempotency: a key that already produced a
+   * definitive outcome returns that same outcome instead of a second transfer.
+   * A TIMEOUT is deliberately NOT recorded — that is the ambiguous case a real
+   * provider leaves you in, and the queue must handle it without a retry.
+   */
+  private readonly settled = new Map<string, PayoutResult>();
+  private readonly refunds = new Map<string, RefundResult>();
 
   constructor(
     private readonly webhookSecret: string,
@@ -40,7 +50,10 @@ export class MockPaymentGateway implements PaymentGatewayPort {
   }
 
   signBody(body: unknown): string {
-    return createHmac('sha256', this.webhookSecret).update(JSON.stringify(body)).digest('hex');
+    // The controller now hands over the raw webhook text (signature covers the
+    // bytes on the wire); sign that verbatim so mock and real adapters agree.
+    const raw = typeof body === 'string' ? body : JSON.stringify(body);
+    return createHmac('sha256', this.webhookSecret).update(raw).digest('hex');
   }
 
   verifyWebhook(
@@ -61,10 +74,11 @@ export class MockPaymentGateway implements PaymentGatewayPort {
   }
 
   private parseEvent(body: unknown): PaymentEvent {
-    if (typeof body !== 'object' || body === null) {
+    const parsed = typeof body === 'string' ? (JSON.parse(body) as unknown) : body;
+    if (typeof parsed !== 'object' || parsed === null) {
       throw new ApiError('VALIDATION_FAILED', 'Webhook body must be an object');
     }
-    const b = body as Record<string, unknown>;
+    const b = parsed as Record<string, unknown>;
     const types: PaymentEventType[] = [
       'PAYMENT_PAID',
       'PAYMENT_FAILED',
@@ -106,28 +120,54 @@ export class MockPaymentGateway implements PaymentGatewayPort {
   }
 
   async createPayout(input: CreatePayoutInput): Promise<PayoutResult> {
+    const replay = this.settled.get(input.idempotencyKey);
+    if (replay) return replay; // same key ⇒ same transfer, never a second one
+
     const outcome = input.simulation ?? 'SUCCESS';
     if (outcome === 'FAILURE') {
-      return { status: 'FAILED', errorCode: 'MOCK_PAYOUT_FAILED', reason: 'Simulated payout failure' };
+      const failed: PayoutResult = {
+        status: 'FAILED',
+        errorCode: 'MOCK_PAYOUT_FAILED',
+        reason: 'Simulated payout failure',
+      };
+      this.settled.set(input.idempotencyKey, failed);
+      return failed;
     }
     if (outcome === 'TIMEOUT') {
+      // Ambiguous: money may or may not have moved. Never cached.
       return { status: 'PROCESSING', errorCode: 'MOCK_PAYOUT_TIMEOUT', reason: 'Simulated provider timeout' };
     }
     if (outcome === 'PENDING') {
       return { status: 'PROCESSING', errorCode: 'MOCK_PAYOUT_PENDING', reason: 'Simulated pending payout' };
     }
-    return {
+    const paid: PayoutResult = {
       status: 'PAID',
       providerTransferId: `mock_tr_${randomUUID().replace(/-/g, '').slice(0, 20)}`,
     };
+    this.settled.set(input.idempotencyKey, paid);
+    return paid;
+  }
+
+  /** P0-1: an ambiguous outcome can be reconciled before any retry. */
+  async lookupPayout(input: { idempotencyKey: string }): Promise<PayoutResult | null> {
+    return this.settled.get(input.idempotencyKey) ?? null;
+  }
+
+  /** P0-2: resolve an ambiguous refund before any retry is allowed. */
+  async lookupRefund(input: { idempotencyKey: string }): Promise<RefundResult | null> {
+    return this.refunds.get(input.idempotencyKey) ?? null;
   }
 
   async refund(input: RefundInput): Promise<RefundResult> {
-    void input;
-    return {
+    // P0-2: same idempotency key ⇒ the same refund, never a second one.
+    const replay = this.refunds.get(input.idempotencyKey);
+    if (replay) return replay;
+    const result: RefundResult = {
       status: 'SUCCEEDED',
       providerRefundId: `mock_rf_${randomUUID().replace(/-/g, '').slice(0, 20)}`,
     };
+    this.refunds.set(input.idempotencyKey, result);
+    return result;
   }
 
   buildSimulatedEvent(

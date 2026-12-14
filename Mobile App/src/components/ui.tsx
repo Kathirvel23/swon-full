@@ -1,9 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import type { TextInputProps } from 'react-native';
+import type { StyleProp, TextInputProps, ViewStyle } from 'react-native';
+import { interpolateColor, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { Colors, Fonts, Radius, Spacing, Touch, statusColors, TypeScale } from '@/constants/theme';
+import { PressableScale } from '@/components/motion';
+import { Colors, Border, Control, Fonts, IconSize, Motion, Radius, SoftLine, Spacing, Touch, Type, TypeScale, statusColors } from '@/constants/theme';
 
 /**
  * Design-system components (UI_UX_DESIGN.md §3), added batch by batch:
@@ -21,7 +23,7 @@ import { Colors, Fonts, Radius, Spacing, Touch, statusColors, TypeScale } from '
  * `STATUS_LABELS` is presentation-only branding (SWON vocabulary): the API
  * status values never change, only how they read on screen.
  */
-const STATUS_LABELS: Record<string, string> = { HIRING: 'Bond' };
+const STATUS_LABELS: Record<string, string> = { HIRING: 'Hiring' };
 
 /** Prototype `.status` pills frame themselves with a pastel of the text
  *  colour (#15803D→#86EFAC style) — derive it, never hardcode per status. */
@@ -38,17 +40,21 @@ function pastelBorder(hex: string): string {
 
 export function StatusChip({
   status,
+  label,
   size = 'md',
 }: {
+  /** the API/DB status value — the only thing that decides the colour */
   status: string;
+  /** already-translated display text; falls back to the status's own label */
+  label?: string;
   size?: 'sm' | 'md';
 }) {
   const { fg, bg } = statusColors(status);
-  const label = STATUS_LABELS[status] ?? status;
+  const shown = label ?? STATUS_LABELS[status] ?? status;
   return (
     <View
       accessibilityRole="text"
-      accessibilityLabel={`Status ${label}`}
+      accessibilityLabel={`Status ${shown}`}
       style={[
         styles.chip,
         size === 'sm' && styles.chipSm,
@@ -56,7 +62,7 @@ export function StatusChip({
       ]}
     >
       <Text style={[styles.chipText, size === 'sm' && styles.chipTextSm, { color: fg }]}>
-        {label}
+        {shown}
       </Text>
     </View>
   );
@@ -90,54 +96,57 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
-    backgroundColor: Colors.light.card,
-    borderWidth: 1,
-    borderColor: Colors.light.border,
+    backgroundColor: Colors.light.surface,
+    borderWidth: Border.control,
+    borderColor: Colors.light.borderStrong,
     borderRadius: Radius.pill,
     paddingHorizontal: Spacing.three,
-    minHeight: Touch.min,
+    minHeight: Control.md,
   },
+  /** Colour only — the border WIDTH never changes, so the field cannot shift. */
   searchFocus: {
-    borderColor: Colors.light.primary,
-    borderWidth: 2,
+    borderColor: Colors.light.focus,
   },
   searchInput: {
     flex: 1,
-    ...TypeScale.body,
-    fontFamily: Fonts.body ?? undefined,
+    ...Type.body,
     color: Colors.light.text,
     paddingVertical: Spacing.two,
   },
   filterChip: {
     alignSelf: 'flex-start',
-    backgroundColor: Colors.light.card,
+    backgroundColor: Colors.light.surface,
     borderWidth: 1,
-    borderColor: Colors.light.border,
+    borderColor: SoftLine.rule,
     borderRadius: Radius.pill,
-    paddingVertical: Spacing.one,
-    paddingHorizontal: Spacing.two,
-    minHeight: 36,
+    paddingVertical: 7,
+    paddingHorizontal: Spacing.mid,
+    minHeight: 34,
     justifyContent: 'center',
   },
   filterChipSm: {
     minHeight: 30,
     paddingVertical: 2,
-    paddingHorizontal: Spacing.one,
+    paddingHorizontal: Spacing.two,
   },
+  /** Selected = restrained mint fill with a navy edge and navy label. */
   filterChipSel: {
-    backgroundColor: Colors.light.primary,
-    borderColor: Colors.light.primary,
+    backgroundColor: Colors.light.accentSoft,
+    borderColor: 'rgba(20,184,166,0.45)',
   },
   filterChipLabel: {
-    ...TypeScale.bodySm,
-    color: Colors.light.text,
+    ...Type.label,
+    fontSize: 11.5,
     fontFamily: Fonts.bodySemi,
+    color: Colors.light.textMuted,
   },
   filterChipLabelSm: {
     ...TypeScale.caption,
+    fontFamily: Fonts.bodySemi,
   },
   filterChipLabelSel: {
-    color: Colors.light.onPrimary,
+    color: Colors.light.accentInk,
+    fontFamily: Fonts.bodyBold,
   },
   cat: {
     width: 74,
@@ -179,9 +188,9 @@ const styles = StyleSheet.create({
     width: Touch.min,
     height: Touch.min,
     borderRadius: Touch.min / 2,
-    backgroundColor: Colors.light.card,
-    borderWidth: 1,
-    borderColor: Colors.light.border,
+    backgroundColor: Colors.light.surface,
+    borderWidth: Border.control,
+    borderColor: Colors.light.borderStrong,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -201,38 +210,45 @@ const styles = StyleSheet.create({
     borderColor: Colors.light.card,
   },
   field: {
-    gap: Spacing.half,
+    gap: Spacing.one,
   },
   fieldLabel: {
-    ...TypeScale.bodySm,
-    fontFamily: Fonts.bodySemi,
+    ...Type.label,
     color: Colors.light.text,
   },
   fieldBox: {
-    backgroundColor: Colors.light.card,
-    borderWidth: 1,
-    borderColor: Colors.light.border,
-    borderRadius: 12,
+    backgroundColor: Colors.light.surface,
+    borderWidth: Border.control,
+    borderColor: Colors.light.borderStrong,
+    borderRadius: Radius.md,
     paddingHorizontal: Spacing.three,
-    minHeight: 52,
+    minHeight: Control.md,
     justifyContent: 'center',
   },
   fieldBoxFocus: {
     // Recolor only — elevation/shadows/borderWidth in the focused style move
     // the native TextInput on New Architecture and drop focus (see profile).
-    borderColor: Colors.light.primary,
+    borderColor: Colors.light.focus,
   },
   fieldBoxError: {
     borderColor: Colors.light.danger,
   },
+  fieldBoxDisabled: {
+    backgroundColor: Colors.light.disabledBg,
+    borderColor: Colors.light.disabledBg,
+  },
   fieldInput: {
-    ...TypeScale.body,
+    ...Type.body,
     color: Colors.light.text,
-    paddingVertical: 12,
+    paddingVertical: Spacing.mid,
   },
   fieldError: {
-    ...TypeScale.caption,
+    ...Type.caption,
     color: Colors.light.danger,
+  },
+  fieldHint: {
+    ...Type.caption,
+    color: Colors.light.textMuted,
   },
   avatar: {
     alignItems: 'center',
@@ -264,8 +280,8 @@ export function SearchBar({
     <View collapsable={false} style={[styles.search, focused && styles.searchFocus]}>
       <Ionicons
         name="search"
-        size={20}
-        color={Colors.light.primary} // prototype .searchbar .s-ic = --primary (teal, always)
+        size={IconSize.lg}
+        color={Colors.light.primary} // navy — mint is 2.49:1 on white, too weak for an icon
       />
       <TextInput
         accessibilityLabel="Search"
@@ -295,25 +311,45 @@ export function Chip({
   onPress?: () => void;
   size?: 'sm' | 'md';
 }) {
-  const box = [styles.filterChip, size === 'sm' && styles.filterChipSm, selected && styles.filterChipSel];
+  // One animated value drives the fill and the border so active/inactive reads
+  // as a transition instead of a hard swap.
+  const progress = useSharedValue(selected === true ? 1 : 0);
+  useEffect(() => {
+    progress.value = withTiming(selected === true ? 1 : 0, { duration: Motion.small });
+  }, [progress, selected]);
+  const selectionStyle = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(
+      progress.value,
+      [0, 1],
+      [Colors.light.surface, Colors.light.accentSoft],
+    ),
+    borderColor: interpolateColor(
+      progress.value,
+      [0, 1],
+      [SoftLine.rule, 'rgba(20,184,166,0.45)'],
+    ),
+  })) as unknown as StyleProp<ViewStyle>;
+  const base = [styles.filterChip, size === 'sm' && styles.filterChipSm];
   const text = [styles.filterChipLabel, size === 'sm' && styles.filterChipLabelSm, selected && styles.filterChipLabelSel];
   if (!onPress) {
     return (
-      <View style={box} accessibilityRole="text">
+      <View style={[base, selected && styles.filterChipSel]} accessibilityRole="text">
         <Text style={text}>{label}</Text>
       </View>
     );
   }
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityState={{ selected: selected === true }}
       accessibilityLabel={label}
       onPress={onPress}
-      style={({ pressed }) => [box, pressed && styles.pressed]}
+      scale={0.96}
+      pressedStyle={styles.pressed}
+      style={[base, selectionStyle]}
     >
       <Text style={text}>{label}</Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -334,8 +370,8 @@ export function CategoryShortcut({
   const c = Colors.light[tone];
   const body = (
     <>
-      <View style={[styles.catTile, { backgroundColor: `${c}24` }]}>
-        <Ionicons name={icon} size={26} color={c} />
+      <View style={[styles.catTile, { backgroundColor: Colors.light.accentTint }]}>
+        <Ionicons name={icon} size={IconSize.hero} color={c} />
         {count != null ? (
           <View style={styles.catBadge}>
             <Text style={styles.catBadgeText}>{count}</Text>
@@ -414,12 +450,14 @@ export function IconButton({
   );
 }
 
-/** Design §3 TextField — label above, 48dp box, focus ring, inline error. */
+/** Design §3 TextField — label above, 48dp box, navy focus, inline error or hint. */
 export function TextField({
   label,
   error,
+  hint,
+  disabled,
   ...input
-}: { label?: string; error?: string } & TextInputProps) {
+}: { label?: string; error?: string; hint?: string; disabled?: boolean } & TextInputProps) {
   const [focused, setFocused] = useState(false);
   return (
     <View collapsable={false} style={styles.field}>
@@ -430,6 +468,7 @@ export function TextField({
           styles.fieldBox,
           focused && styles.fieldBoxFocus,
           error != null && styles.fieldBoxError,
+          disabled === true && styles.fieldBoxDisabled,
         ]}
       >
         <TextInput
@@ -437,6 +476,7 @@ export function TextField({
           placeholderTextColor={Colors.light.textMuted}
           autoCapitalize="none"
           {...input}
+          editable={disabled === true ? false : input.editable}
           onFocus={(e) => {
             setFocused(true);
             input.onFocus?.(e);
@@ -448,7 +488,11 @@ export function TextField({
           style={styles.fieldInput}
         />
       </View>
-      {error != null ? <Text style={styles.fieldError}>{error}</Text> : null}
+      {error != null ? (
+        <Text style={styles.fieldError}>{error}</Text>
+      ) : hint != null ? (
+        <Text style={styles.fieldHint}>{hint}</Text>
+      ) : null}
     </View>
   );
 }
@@ -470,8 +514,8 @@ export function Avatar({
     .map((w) => w.charAt(0))
     .join('')
     .toUpperCase();
-  const bg = tone ? `${Colors.light[tone]}24` : Colors.light.tint;
-  const fg = tone ? Colors.light[tone] : Colors.light.primaryDark;
+  const bg = tone ? `${Colors.light[tone]}24` : Colors.light.accentTint;
+  const fg = tone ? Colors.light[tone] : Colors.light.primary;
   return (
     <View
       accessibilityLabel={name}

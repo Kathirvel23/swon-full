@@ -1,7 +1,6 @@
-'use no memo'; // React Compiler is incompatible with react-hook-form v7 Controller (drops keystrokes in controlled inputs) â€” opt this file out.
+'use no memo'; // React Compiler is incompatible with react-hook-form v7 Controller (drops keystrokes in controlled inputs) — opt this file out.
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';import {
@@ -20,41 +19,45 @@ import { z } from 'zod';
 
 import { errorMessage } from '@/api/client';
 import { authApi } from '@/api/auth';
+import { DevCredits } from '@/components/DevCredits';
 import { Enter } from '@/components/motion';
 import { Button } from '@/components/screen';
 import { isMsg91Configured } from '@/config/env';
-import {
-  Colors,
-  Elevation,
-  Fonts,
-  MaxContentWidth,
-  Radius,
-  Spacing,
-  TypeScale,
-} from '@/constants/theme';
+import { Colors, Elevation, Fonts, Radius, Spacing } from '@/constants/theme';
 import { useT } from '@/i18n';
 import { establishSession, routeAfterLogin } from '@/lib/authFlow';
 import { sendOtpViaMsg91 } from '@/lib/msg91';
 
 /**
- * H1 â€” real sign-in (Â§15): phone â†’ POST /auth/otp/request â†’ OTP screen.
+ * H1 — real sign-in (§15): phone → POST /auth/otp/request → OTP screen.
  * Phone regex = Indian mobile (6-9 start, 10 digits). The challengeId (not the
  * phone) travels to the next screen; devCode rides along only in DEV builds
  * where the backend simulates SMS.
  *
- * Presentation (V6): calm two-zone layout â€” a soft photo band up top, then the
- * wordmark, one headline, and a single focused card. The form logic, schema,
- * RHF controller, MSG91/simulated hand-off, session and routing are unchanged.
+ * Presentation (brand pass, 2026-11-03): client-approved lockup + worker hero,
+ * navy headline, three benefit highlights, one focused card holding the form.
+ * The form logic, schema, RHF controller, MSG91/simulated hand-off, session and
+ * routing are unchanged — only surfaces moved.
  *
- * Keyboard: the card is at the bottom, so focus scrolls it above the keyboard
- * (Android adjustResize + explicit scrollToEnd). A Done key submits.
+ * Keyboard: the card sits low, so focus scrolls it above the keyboard (Android
+ * adjustResize + explicit scrollToEnd). A Done key submits.
  */
 
 type LoginFormValues = { phone: string };
 
-const LOGIN_BG = require('../../../assets/images/Login_BG.jpeg');
-const WORDMARK = require('../../../assets/brand/swon-wordmark.png');
-const WORD_ASPECT = 323 / 1119;
+/** Client-supplied brand artwork (see Documentation/UI-FINAL-RELEASE-REPORT.md). */
+const LOGO = require('../../../assets/assets/brand/swon-primary-logo.png');
+const WORKER = require('../../../assets/assets/brand/swon-login-worker.png');
+const LOGO_ASPECT = 724 / 2172; // supplied file is 2172 × 724
+
+/** Approved identity: Mint Light #D1FAE5 is the hero stage fill. */
+const MINT_LIGHT = '#D1FAE5';
+
+const BENEFITS = [
+  { key: 'flexible', icon: 'time-outline' as const },
+  { key: 'quick', icon: 'flash-outline' as const },
+  { key: 'secure', icon: 'shield-checkmark-outline' as const },
+];
 
 /** Keep only an Indian 10-digit mobile; tolerate pasted +91 / spaces / dashes. */
 function normalizePhone(raw: string): string {
@@ -63,12 +66,7 @@ function normalizePhone(raw: string): string {
   return national.slice(0, 10);
 }
 
-function withAlpha(hex: string, alpha: number): string {
-  const rgb = parseInt(hex.replace('#', ''), 16);
-  return `rgba(${(rgb >> 16) & 255}, ${(rgb >> 8) & 255}, ${rgb & 255}, ${alpha})`;
-}
-
-/** Compact input: +91 prefix, 58dp target, teal focus ring, inline error. */
+/** Phone input: +91 prefix, 56dp target, navy focus ring, inline error. */
 function PhoneField({
   label,
   error,
@@ -79,8 +77,22 @@ function PhoneField({
   const [focused, setFocused] = useState(false);
   return (
     <View style={styles.field}>
-      <View style={[styles.fieldBox, focused && styles.fieldBoxFocus, error != null && styles.fieldBoxError]}>
-        {prefix ? <Text style={styles.prefix}>{prefix}</Text> : null}
+      <Text style={styles.fieldLabel} maxFontSizeMultiplier={1.3}>
+        {label}
+      </Text>
+      <View
+        style={[
+          styles.fieldBox,
+          focused && styles.fieldBoxFocus,
+          error != null && styles.fieldBoxError,
+        ]}
+      >
+        {prefix ? (
+          <View style={styles.prefixBox}>
+            <Text style={styles.prefix}>{prefix}</Text>
+          </View>
+        ) : null}
+        {prefix ? <View style={styles.fieldDivider} /> : null}
         <TextInput
           accessibilityLabel={label}
           accessibilityHint={hint}
@@ -172,19 +184,6 @@ export default function LoginScreen() {
 
   return (
     <View style={styles.root}>
-      {/* Supplied artwork: photo on top, pale mint lower half for the copy/card. */}
-      <Image source={LOGIN_BG} contentFit="cover" alt="" style={StyleSheet.absoluteFill} />
-      <LinearGradient
-        pointerEvents="none"
-        colors={[
-          withAlpha(Colors.light.background, 0),
-          withAlpha(Colors.light.background, 0),
-          Colors.light.background,
-        ]}
-        locations={[0, 0.28, 0.52]}
-        style={StyleSheet.absoluteFill}
-      />
-
       <SafeAreaView edges={['top', 'bottom']} style={styles.flex}>
         <KeyboardAvoidingView
           style={styles.flex}
@@ -200,16 +199,20 @@ export default function LoginScreen() {
             showsVerticalScrollIndicator={false}
           >
             <View style={styles.inner}>
+              {/* ---- brand lockup (supplied primary logo, light surface) ---- */}
               <Image
-                source={WORDMARK}
+                source={LOGO}
                 contentFit="contain"
-                style={styles.wordmark}
+                style={styles.logo}
                 alt={t.common.appName}
               />
 
-              {/* Push the headline into the artwork's pale mint zone. */}
-              <View style={styles.heroGap} />
+              {/* ---- worker hero ---- */}
+              <View style={styles.heroPanel}>
+                <Image source={WORKER} contentFit="contain" style={styles.heroImage} alt="" />
+              </View>
 
+              {/* ---- headline ---- */}
               <Enter duration={320}>
                 <View style={styles.hero}>
                   <Text style={styles.headline} maxFontSizeMultiplier={1.2} accessibilityRole="header">
@@ -230,7 +233,21 @@ export default function LoginScreen() {
                 </View>
               </Enter>
 
+              {/* ---- three platform benefits (visual highlights only) ---- */}
+              <View style={styles.benefits}>
+                {BENEFITS.map((benefit, index) => (
+                  <View key={benefit.key} style={styles.benefit}>
+                    <View style={styles.benefitTile}>
+                      <Ionicons name={benefit.icon} size={18} color={Colors.light.accentInk} />
+                    </View>
+                    <Text style={styles.benefitLabel} maxFontSizeMultiplier={1.2}>
+                      {t.auth.loginBenefits[index]}
+                    </Text>
+                  </View>
+                ))}
+              </View>
 
+              {/* ---- the form ---- */}
               <View style={styles.card}>
                 <View style={styles.cardHead}>
                   <Text style={styles.cardTitle} maxFontSizeMultiplier={1.2} accessibilityRole="header">
@@ -284,7 +301,7 @@ export default function LoginScreen() {
                 <Button
                   variant="primary"
                   size="lg"
-                  label={sending ? t.auth.sending : `${t.auth.sendCode} â†’`}
+                  label={sending ? t.auth.sending : t.auth.sendCode}
                   loading={sending}
                   disabled={sending}
                   onPress={handleSubmit(onSubmit)}
@@ -293,6 +310,8 @@ export default function LoginScreen() {
                 <Text style={styles.legal} maxFontSizeMultiplier={1.4}>
                   {t.auth.legal}
                 </Text>
+
+                <DevCredits />
               </View>
             </View>
           </ScrollView>
@@ -303,99 +322,158 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: Colors.light.background },
+  root: { flex: 1, backgroundColor: '#F8FAFC' },
   flex: { flex: 1 },
   scroll: {
     flexGrow: 1,
-    paddingHorizontal: Spacing.four,
-    paddingBottom: Spacing.four,
+    paddingHorizontal: 20,
+    paddingTop: Spacing.two,
+    paddingBottom: Spacing.three,
   },
   inner: {
     width: '100%',
-    maxWidth: MaxContentWidth,
+    maxWidth: 440,
     alignSelf: 'center',
     flexGrow: 1,
   },
-  wordmark: {
-    width: 104,
-    height: Math.round(104 * WORD_ASPECT),
-    marginTop: Spacing.three,
-    marginBottom: 0,
+
+  // brand
+  logo: {
+    width: 138,
+    height: Math.round(138 * LOGO_ASPECT),
+    marginTop: Spacing.two,
+    marginBottom: Spacing.three,
   },
-  hero: { gap: 2 },
+
+  // hero — supplied worker portrait on the approved Mint Light stage
+  heroPanel: {
+    height: 200,
+    borderRadius: 28,
+    backgroundColor: MINT_LIGHT,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+  },
+  heroImage: {
+    width: '100%',
+    height: 192,
+  },
+
+  // headline
+  hero: { marginTop: Spacing.three, gap: 1 },
   headline: {
     fontFamily: Fonts.display,
-    fontSize: 28,
-    lineHeight: 34,
-    letterSpacing: -0.4,
-    color: Colors.light.primaryDeep,
-    textShadowColor: 'rgba(246,243,236,0.92)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 12,
+    fontSize: 31,
+    lineHeight: 37,
+    letterSpacing: -0.6,
+    color: Colors.light.primary,
   },
-  headlineAccent: { color: Colors.light.primary },
+  headlineAccent: { color: Colors.light.accentInk },
   subline: {
     fontFamily: Fonts.body,
     fontSize: 14.5,
     lineHeight: 21,
-    color: Colors.light.textSecondary,
+    color: Colors.light.textMuted,
     marginTop: Spacing.two,
-    textShadowColor: 'rgba(246,243,236,0.92)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 10,
-    maxWidth: 320,
+    maxWidth: 330,
   },
-  heroGap: { flexGrow: 1, minHeight: 120 },
+
+  // benefits
+  benefits: {
+    flexDirection: 'row',
+    gap: Spacing.two,
+    marginTop: Spacing.three,
+  },
+  benefit: { flex: 1, alignItems: 'center' },
+  benefitTile: {
+    width: 38,
+    height: 38,
+    borderRadius: Radius.md,
+    backgroundColor: Colors.light.accentTint,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 6,
+  },
+  benefitLabel: {
+    fontFamily: Fonts.bodySemi,
+    fontSize: 11.5,
+    lineHeight: 15,
+    color: Colors.light.primary,
+    textAlign: 'center',
+  },
+
+  // form card
   card: {
-    marginTop: Spacing.four,
+    marginTop: Spacing.three,
     gap: Spacing.three,
     backgroundColor: Colors.light.card,
     borderRadius: Radius.xl,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: Colors.light.border,
     padding: Spacing.four,
     ...Elevation.card,
   },
-  cardHead: { gap: 4 },
+  cardHead: { gap: 3 },
   cardTitle: {
-    fontFamily: Fonts.display,
-    fontSize: 21,
-    lineHeight: 26,
+    fontFamily: Fonts.bodySemi,
+    fontSize: 17,
+    lineHeight: 23,
     color: Colors.light.text,
   },
   lead: {
-    ...TypeScale.bodySm,
     fontFamily: Fonts.body,
+    fontSize: 12.5,
+    lineHeight: 18,
     color: Colors.light.textMuted,
   },
   field: { gap: 6 },
+  fieldLabel: {
+    fontFamily: Fonts.bodySemi,
+    fontSize: 12.5,
+    lineHeight: 16,
+    color: Colors.light.text,
+  },
   fieldBox: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
-    minHeight: 58,
+    minHeight: 56,
     borderWidth: 1.5,
-    borderColor: Colors.light.border,
+    borderColor: Colors.light.borderStrong,
     borderRadius: Radius.btn,
-    paddingHorizontal: Spacing.three,
-    backgroundColor: Colors.light.background,
+    paddingHorizontal: Spacing.mid,
+    backgroundColor: Colors.light.surface,
   },
   fieldBoxFocus: {
     borderColor: Colors.light.primary,
-    backgroundColor: Colors.light.card,
+    backgroundColor: Colors.light.surface,
   },
   fieldBoxError: {
     borderColor: Colors.light.danger,
     backgroundColor: Colors.light.dangerSoft,
   },
+  prefixBox: {
+    paddingHorizontal: Spacing.two,
+    paddingVertical: 5,
+    borderRadius: Radius.sm,
+    backgroundColor: Colors.light.neutralSoft,
+  },
   prefix: {
-    fontSize: 17,
-    lineHeight: 22,
-    fontFamily: Fonts.bodyExtra,
-    color: Colors.light.textMuted,
+    fontSize: 15,
+    lineHeight: 19,
+    fontFamily: Fonts.bodySemi,
+    color: Colors.light.primary,
+  },
+  fieldDivider: {
+    width: 1,
+    height: 22,
+    backgroundColor: Colors.light.border,
   },
   fieldInput: {
     flex: 1,
-    ...TypeScale.titleSm,
-    fontFamily: Fonts.bodyExtra,
+    fontSize: 17,
+    lineHeight: 22,
+    fontFamily: Fonts.bodySemi,
     color: Colors.light.text,
     paddingVertical: 0,
   },
@@ -412,11 +490,10 @@ const styles = StyleSheet.create({
     color: Colors.light.danger,
   },
   legal: {
-    fontSize: 12,
+    fontSize: 11.5,
     lineHeight: 17,
     textAlign: 'center',
     fontFamily: Fonts.body,
     color: Colors.light.textMuted,
   },
 });
-

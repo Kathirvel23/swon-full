@@ -7,6 +7,8 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { AppError, errorMessage, refreshSession } from '@/api/client';
 import { authApi, type MeDto } from '@/api/auth';
+import { isRolePickerArmed } from '@/lib/authFlow';
+import { managerApi } from '@/api/manager';
 import { Button, Screen } from '@/components/screen';
 import { Colors, Elevation, Fonts, Radius, Spacing, TypeScale } from '@/constants/theme';
 import { activeMessages as en, useT } from '@/i18n';
@@ -71,6 +73,15 @@ export default function Index() {
     retry: 0,
   });
 
+  // A supervisor is an employer account with no organisation: before sending
+  // anyone to the employer dashboard, ask whether they are really a venue desk.
+  const mineQ = useQuery({
+    queryKey: ['manager', 'jobs'],
+    queryFn: managerApi.myJobs,
+    enabled: session.hydrated && me.isSuccess && me.data.account.role === 'employer',
+    retry: 0,
+  });
+
   useEffect(() => {
     if (!session.hydrated) return;
     if (!session.accessToken) {
@@ -84,9 +95,19 @@ export default function Index() {
         role: account.role,
         status: account.status,
       });
-      if (!account.role) router.replace('/role');
-      else if (account.role === 'worker') router.replace('/worker');
-      else if (account.role === 'employer') router.replace('/employer');
+      if (!account.role) {
+        // Picker only right after an OTP verify in THIS app run. A cold start
+        // that finds a role-less account is a dead signup attempt: drop the
+        // token and start again at the number screen.
+        if (isRolePickerArmed()) router.replace('/role');
+        else {
+          void session.clearSession().then(() => router.replace('/login'));
+        }
+      } else if (account.role === 'worker') router.replace('/worker');
+      else if (account.role === 'employer') {
+        if (!mineQ.isSuccess) return; // wait — they may be a venue supervisor
+        router.replace((mineQ.data?.managers.length ?? 0) > 0 ? '/manager' : '/employer');
+      }
       else router.replace('/dev'); // admin console lives in the Admin app
     } else if (me.isError) {
       const status = me.error instanceof AppError ? me.error.status : undefined;
@@ -96,7 +117,7 @@ export default function Index() {
       // transient/network failures fall through to the retry UI below
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session.hydrated, session.accessToken, me.isSuccess, me.isError]);
+  }, [session.hydrated, session.accessToken, me.isSuccess, me.isError, mineQ.isSuccess, mineQ.data]);
 
   if (!session.hydrated || (session.accessToken && me.isPending)) {
     return (

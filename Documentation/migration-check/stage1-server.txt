@@ -1,0 +1,24 @@
+STAGE 1 of 5 — SERVER, SERVICES, BOOT, HOST. Read-only. Change nothing.
+Target: root@NEW_SERVER over SSH (confirm hostname + IP you are logged into).
+Rule: run each command, paste its real output. If a command fails, write "unknown" — never guess.
+
+1. hostname; hostname -I; cat /etc/os-release | head -2; uptime
+2. timedatectl   (expect Asia/Kolkata and "System clock synchronized: yes")
+3. systemctl status swon-backend --no-pager | head -12
+4. systemctl status nginx --no-pager | head -6
+5. systemctl status mysql --no-pager | head -6    (or mariadb, whichever exists)
+6. systemctl cat swon-backend | grep -E "ExecStart|WorkingDirectory|EnvironmentFile|User=|Restart"
+7. systemctl is-enabled swon-backend nginx mysql 2>&1   (mariadb if that is the engine)
+8. systemctl --failed --no-pager
+9. ss -ltnp | grep -E ":3000|:80 |:443|:3306"
+10. df -h / ; free -h
+11. node -v ; nginx -v 2>&1 ; mysql --version 2>/dev/null || mariadb --version
+
+OUTPUT FORMAT
+ A table: CHECK | ACTUAL | PASS/FAIL, for these 8 points:
+  backend active / backend enabled / nginx active / mysql active /
+  unit points at /var/www/swon/Backend/dist/main.js / listening on 3000 /
+  timezone+clock / disk free > 15% / swap present
+ Then: MISSING OR WRONG — one line each, only real problems.
+ Then: one line — "STAGE 1: PASS" or "STAGE 1: PARTIAL — <what>".
+ Do not print any password, key or token from EnvironmentFile paths.

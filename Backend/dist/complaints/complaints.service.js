@@ -314,6 +314,17 @@ let ComplaintsService = class ComplaintsService {
             await tx.complaintEvent.create({
                 data: { complaintId: complaint.id, actorId: caller.accountId, kind: 'STATUS_CHANGE', body: update.note },
             });
+            await tx.auditLog.create({
+                data: {
+                    actorAccountId: caller.accountId,
+                    actorRole: 'ADMIN',
+                    action: 'COMPLAINT_STATUS_CHANGED',
+                    entityType: 'COMPLAINT',
+                    entityPublicId: complaint.publicId,
+                    beforeJson: { status: complaint.status },
+                    afterJson: { status: update.status, note: update.note },
+                },
+            });
             let sanctionedAccountId = null;
             if (update.status === 'RESOLVED' && update.sanction) {
                 const target = await tx.account.findUnique({

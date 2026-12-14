@@ -204,7 +204,7 @@ export default function DesignKitScreen() {
           host="Anbu Events"
           location="Race Course, Coimbatore"
           time="Tue–Wed · 9:00 AM"
-          payAmount={850}
+          payAmountPaise={85000}
           matchPercent={92}
           seatsTaken={2}
           seatsTotal={4}
@@ -221,7 +221,7 @@ export default function DesignKitScreen() {
           host="SVK Logistics"
           location="Poonamallee"
           time="Tonight · 10 PM"
-          payAmount={1200}
+          payAmountPaise={120000}
           onPress={() => {}}
         />
         <View style={styles.wrap}>
@@ -233,7 +233,7 @@ export default function DesignKitScreen() {
             <SeatDots taken={3} total={6} />
           </View>
         </View>
-        <MoneyDisplay amount={8450} suffix="this week" size="lg" />
+        <MoneyDisplay amountPaise={845000} suffix="this week" size="lg" />
         <AttentionBanner tone="amber" icon="time" message="Your shift starts in 45 minutes" actionLabel="Check in" onAction={() => {}} />
         <AttentionBanner tone="coral" icon="alert-circle" message="3 seats still open — the host closes in 2 hours" />
       </Card>
@@ -277,7 +277,7 @@ export default function DesignKitScreen() {
       <Card title={en.designKit.navCard}>
         <Text style={styles.sub}>Worker — Home active</Text>
         <TabBar role="worker" active="home" preview />
-        <Text style={styles.sub}>Host — Opportunities active</Text>
+        <Text style={styles.sub}>Employer — jobs active</Text>
         <TabBar role="host" active="opportunities" preview />
       </Card>
 

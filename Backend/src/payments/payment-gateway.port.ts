@@ -25,6 +25,8 @@ export interface CreateCollectionInput {
   amountPaise: bigint;
   currency: 'INR';
   description: string;
+  /** Stable provider-side dedupe key — the same value is reused on retry. */
+  idempotencyKey: string;
   simulation?: SimulationHint;
 }
 
@@ -61,6 +63,12 @@ export interface CreatePayoutInput {
   currency: 'INR';
   recipientRef: string;
   description: string;
+  /**
+   * P0-1: stable provider-side idempotency key (`po_<payoutPublicId>`).
+   * Persisted before the call and reused on every retry — a timeout must never
+   * become a second transfer.
+   */
+  idempotencyKey: string;
   simulation?: PayoutSimulation;
 }
 
@@ -77,6 +85,8 @@ export interface RefundInput {
   amountPaise: bigint;
   currency: 'INR';
   reason: string;
+  /** P0-2: stable provider-side idempotency key (`rf_<transactionPublicId>`). */
+  idempotencyKey: string;
 }
 
 export interface RefundResult {
@@ -87,12 +97,32 @@ export interface RefundResult {
 
 export interface PaymentGatewayPort {
   readonly name: string;
+  /**
+   * False when this adapter cannot move money at all (the production
+   * `disabled` placeholder). The payout queue uses this to park work instead of
+   * burning retry attempts against a provider that is switched off.
+   */
+  readonly available: boolean;
   /** Create a provider order for an employer collection. */
   createCollection(input: CreateCollectionInput): Promise<CreateCollectionResult>;
   /** Verify + parse a provider callback. MUST throw on an invalid signature. */
   verifyWebhook(headers: Record<string, string | string[] | undefined>, body: unknown): PaymentEvent;
   /** Initiate (or retry) a worker payout. */
   createPayout(input: CreatePayoutInput): Promise<PayoutResult>;
+  /**
+   * P0-1 (optional capability): ask the provider what happened to a payout we
+   * submitted under `idempotencyKey`. Returns null when the provider has no
+   * record — which lets a safe retry proceed. Adapters that cannot answer this
+   * must leave it undefined; the queue then refuses to auto-retry an ambiguous
+   * outcome and hands it to an admin instead.
+   */
+  lookupPayout?(input: { idempotencyKey: string; payoutPublicId: string }): Promise<PayoutResult | null>;
+  /**
+   * P0-2 (optional capability): ask the provider what happened to a refund whose
+   * answer was lost. Returns null when the provider has no record. Adapters that
+   * cannot answer leave this undefined; the admin then resolves it manually.
+   */
+  lookupRefund?(input: { idempotencyKey: string; orderPublicId: string }): Promise<RefundResult | null>;
   /** Full refund of a confirmed collection. */
   refund(input: RefundInput): Promise<RefundResult>;
   /** Mock/test helper: produce a signed event for the trusted apply path. */

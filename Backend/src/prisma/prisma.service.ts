@@ -23,6 +23,13 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
         user: decodeURIComponent(u.username),
         password: u.password ? decodeURIComponent(u.password) : undefined,
         database: u.pathname.replace(/^\//, ''),
+        // MySQL 8.4 + caching_sha2_password over plaintext: the client must be
+        // allowed to fetch the server's RSA public key, otherwise the handshake
+        // fails with SQLState 08S01 ("RSA public key is not available client
+        // side"), every query pool-times-out, and the API returns 502.
+        // The URL's query string is ignored by this adapter, so it cannot come
+        // from DATABASE_URL.
+        allowPublicKeyRetrieval: true,
       }),
     });
   }

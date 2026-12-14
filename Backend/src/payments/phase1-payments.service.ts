@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type {
@@ -29,9 +31,19 @@ import {
 import {
   PAYMENT_GATEWAY,
   type PaymentGatewayPort,
-  type PayoutSimulation,
+  type RefundResult,
   type SimulationHint,
 } from './payment-gateway.port.js';
+import {
+  EVENT,
+  collectionConfirmedLegs,
+  eventKeys,
+  payoutReversedLegs,
+  refundSucceededLegs,
+} from '../ledger/ledger-posting.js';
+import { LedgerService, type LedgerTx } from '../ledger/ledger.service.js';
+import { PayoutQueueService, type PayoutJobTx } from './payout-queue.service.js';
+import { payoutIdempotencyKey, refundIdempotencyKey } from './payout-policy.js';
 
 interface EarningLite {
   id: bigint;
@@ -64,6 +76,8 @@ export class Phase1PaymentsService {
     private readonly dispatcher: DispatcherService,
     @Inject(PAYMENT_GATEWAY) private readonly gateway: PaymentGatewayPort,
     private readonly config: ConfigService,
+    private readonly payoutQueue: PayoutQueueService,
+    private readonly ledger: LedgerService,
   ) {}
 
   private idem(): IdempotencyDelegate {
@@ -268,6 +282,8 @@ export class Phase1PaymentsService {
           amountPaise: created.order.amountPaise,
           currency: 'INR',
           description: `SWON job ${created.job.publicId} — ${created.job.title}`,
+          // Stable per order: a retried request must not open a second order.
+          idempotencyKey: `co_${created.order.publicId}`,
           simulation: (created.order.metadata as { simulation?: SimulationHint } | null)?.simulation,
         });
 
@@ -453,16 +469,25 @@ export class Phase1PaymentsService {
               },
             },
           });
+          const payoutIds: bigint[] = [];
           for (const pe of allocations) {
             await tx.earning.updateMany({
               where: { id: pe.earningId, status: 'APPROVED' },
               data: { status: 'PROCESSING' },
             });
-            await tx.payout.upsert({
+            // P0-1: the id and its provider key are generated together, so the
+            // key is durable in the same INSERT — there is no window in which a
+            // payout exists without a stable key for its transfer.
+            // 25 chars keeps the id within every VARCHAR(30) column that stores
+            // a CUID-shaped public id.
+            const payoutPublicId = randomUUID().replace(/-/g, '').slice(0, 25);
+            const created = await tx.payout.upsert({
               where: {
                 transactionId_earningId: { transactionId: order.id, earningId: pe.earningId },
               },
               create: {
+                publicId: payoutPublicId,
+                idempotencyKey: payoutIdempotencyKey(payoutPublicId),
                 transactionId: order.id,
                 earningId: pe.earningId,
                 workerProfileId: pe.earning.workerProfileId,
@@ -473,21 +498,31 @@ export class Phase1PaymentsService {
                   pe.earning.worker.recipientRef ?? `mock:${pe.earning.worker.publicId}`,
               },
               update: {},
+              select: { id: true },
             });
+            payoutIds.push(created.id);
           }
+
+          // Phase 2: the books move with the money, in this same transaction.
+          await this.ledger.postInTransaction(tx as unknown as LedgerTx, {
+            eventKey: eventKeys.collectionConfirmed(order.publicId),
+            eventType: EVENT.COLLECTION_CONFIRMED,
+            referenceType: 'PAYMENT',
+            referencePublicId: order.publicId,
+            occurredAt: order.paidAt ?? new Date(),
+            currency: order.currency,
+            metadata: { jobId: order.jobId ? String(order.jobId) : null, payouts: payoutIds.length },
+            legs: collectionConfirmedLegs({
+              grossPaise: order.amountPaise,
+              commissionPaise: order.commissionPaise,
+            }),
+          });
+
+          // P0-3: durable work item in the SAME transaction. Nothing is executed
+          // here — the webhook returns as soon as the event and its work are safe.
+          await this.payoutQueue.enqueueInTransaction(tx as unknown as PayoutJobTx, payoutIds);
         }
       });
-
-      if (target === 'PAID') {
-        const sim = this.simulationFrom(order.metadata)?.payout ?? 'SUCCESS';
-        if (sim !== 'PENDING') {
-          const payouts = await this.prisma.payout.findMany({
-            where: { transactionId: order.id, status: 'PENDING' },
-            select: { id: true },
-          });
-          for (const p of payouts) await this.processPayout(p.id, sim);
-        }
-      }
 
       await this.prisma.paymentWebhookEvent.update({
         where: { id: eventRow.id },
@@ -507,129 +542,6 @@ export class Phase1PaymentsService {
         .catch(() => undefined);
       throw e;
     }
-  }
-
-  // ---------------------------------------------------------------- payouts
-  async processPayout(payoutId: bigint, simulation: PayoutSimulation = 'SUCCESS'): Promise<void> {
-    const payout = await this.prisma.payout.findUnique({
-      where: { id: payoutId },
-      include: { earning: { select: { publicId: true } } },
-    });
-    if (!payout) return;
-    if (payout.status === 'PAID' || payout.status === 'REVERSED') return;
-    assertPayoutTransition(payout.status, 'PROCESSING');
-
-    const attemptNo = payout.attempts + 1;
-    await this.prisma.payout.update({
-      where: { id: payout.id },
-      data: { status: 'PROCESSING', attempts: attemptNo, initiatedAt: new Date(), provider: this.gateway.name },
-    });
-    await this.prisma.payoutAttempt.create({
-      data: { payoutId: payout.id, attemptNo, status: 'PROCESSING' },
-    });
-
-    const result = await this.gateway.createPayout({
-      payoutPublicId: payout.publicId,
-      amountPaise: payout.amountPaise,
-      currency: 'INR',
-      recipientRef: payout.recipientRef ?? `mock:${payout.workerProfileId}`,
-      description: `SWON payout ${payout.publicId}`,
-      simulation,
-    });
-
-    if (result.status === 'PAID') {
-      const paidAt = new Date();
-      await this.prisma.$transaction([
-        this.prisma.payout.update({
-          where: { id: payout.id },
-          data: {
-            status: 'PAID',
-            providerTransferId: result.providerTransferId ?? null,
-            paidAt,
-            failureReason: null,
-          },
-        }),
-        this.prisma.payoutAttempt.update({
-          where: { payoutId_attemptNo: { payoutId: payout.id, attemptNo } },
-          data: { status: 'PAID', providerRef: result.providerTransferId ?? null },
-        }),
-        this.prisma.earning.updateMany({
-          where: { id: payout.earningId, status: { in: ['PROCESSING', 'APPROVED'] } },
-          data: { status: 'PAID', paidAt },
-        }),
-      ]);
-      await this.audit('PAYOUT_PAID', payout.publicId, {
-        amountPaise: payout.amountPaise.toString(),
-        providerTransferId: result.providerTransferId ?? null,
-      });
-      await this.notifyWorkerPayout(payout.workerProfileId, payout.publicId, 'PAID');
-      return;
-    }
-
-    if (result.status === 'FAILED') {
-      await this.prisma.$transaction([
-        this.prisma.payout.update({
-          where: { id: payout.id },
-          data: { status: 'FAILED', failureReason: (result.reason ?? 'Provider declined').slice(0, 255) },
-        }),
-        this.prisma.payoutAttempt.update({
-          where: { payoutId_attemptNo: { payoutId: payout.id, attemptNo } },
-          data: {
-            status: 'FAILED',
-            errorCode: result.errorCode ?? null,
-            errorMessage: (result.reason ?? null)?.slice(0, 255) ?? null,
-          },
-        }),
-      ]);
-      await this.audit('PAYOUT_FAILED', payout.publicId, { reason: result.reason ?? null });
-      await this.notifyWorkerPayout(payout.workerProfileId, payout.publicId, 'FAILED');
-      return;
-    }
-
-    // PROCESSING (timeout / pending): stays retryable, never claims success.
-    await this.prisma.payout.update({
-      where: { id: payout.id },
-      data: {
-        status: 'PROCESSING',
-        failureReason: (result.reason ?? 'Awaiting provider confirmation').slice(0, 255),
-      },
-    });
-    await this.prisma.payoutAttempt.update({
-      where: { payoutId_attemptNo: { payoutId: payout.id, attemptNo } },
-      data: {
-        status: 'PROCESSING',
-        errorCode: result.errorCode ?? null,
-        errorMessage: (result.reason ?? null)?.slice(0, 255) ?? null,
-      },
-    });
-    await this.audit('PAYOUT_PROCESSING', payout.publicId, { reason: result.reason ?? null });
-  }
-
-  private async notifyWorkerPayout(workerProfileId: bigint, payoutPublicId: string, state: 'PAID' | 'FAILED') {
-    const worker = await this.prisma.workerProfile.findUnique({
-      where: { id: workerProfileId },
-      select: { accountId: true },
-    });
-    if (!worker) return;
-    await this.dispatcher.enqueue({
-      eventKey: 'PAYMENT_RECORDED',
-      recipientAccountIds: [worker.accountId],
-      contextType: 'EARNING',
-      contextPublicId: payoutPublicId,
-      args: { state },
-    });
-  }
-
-  private async audit(action: string, entityPublicId: string, after: Record<string, unknown>) {
-    await this.prisma.auditLog.create({
-      data: {
-        actorRole: 'SYSTEM',
-        action,
-        entityType: 'PAYOUT',
-        entityPublicId,
-        afterJson: after as never,
-      },
-    });
   }
 
   // ------------------------------------------------------------ worker view
@@ -661,50 +573,246 @@ export class Phase1PaymentsService {
   }
 
   // ----------------------------------------------------------------- refund
-  /** Admin-only full refund. Q3=A: REFUSED if any payout is already PAID. */
+  /**
+   * Admin-only FULL refund (partial refunds stay out of scope for this phase).
+   *
+   * P0-2 ordering: the refund intent is written to the database BEFORE the
+   * provider is called, so a crash can never leave money refunded and
+   * unrecorded. The same idempotency key is reused on every retry, and an
+   * ambiguous outcome sets `reconcileRequired` rather than inviting a second
+   * refund.
+   */
   async refundCollection(adminId: bigint, orderPublicId: string, reason: string): Promise<PaymentOrderDto> {
     const order = await this.prisma.paymentTransaction.findUnique({
       where: { publicId: orderPublicId },
       include: {
         job: { select: { publicId: true, title: true } },
-        earnings: { include: { earning: { select: { id: true, publicId: true, status: true } } } },
+        earnings: {
+          include: {
+            earning: {
+              select: {
+                id: true,
+                publicId: true,
+                status: true,
+                worker: { select: { publicId: true } },
+              },
+            },
+          },
+        },
         payouts: { select: { id: true, status: true } },
         refund: true,
       },
     });
     if (!order || order.kind !== 'COLLECTION') throw new ApiError('NOT_FOUND', 'Payment order not found');
-    if (order.refund) throw new ApiError('STATE_INVALID', 'This payment has already been refunded');
+
+    // The response must report the real allocations, not zeros.
+    const allocations = () =>
+      order.earnings.map((pe) => ({
+        earningPublicId: pe.earning.publicId,
+        workerPublicId: pe.earning.worker.publicId,
+        workerName: '',
+        grossPaise: Number(pe.grossPaise ?? pe.amountPaise),
+        commissionPaise: Number(pe.commissionPaise ?? 0n),
+        netPaise: Number(pe.netPaise ?? pe.amountPaise),
+      }));
+
+    const respond = async (): Promise<PaymentOrderDto> => {
+      const refreshed = await this.prisma.paymentTransaction.findUniqueOrThrow({ where: { id: order.id } });
+      return this.toOrderDto(refreshed, order.job, allocations(), null);
+    };
+
+    // Already refunded → idempotent success, no provider call.
+    if (order.status === 'REFUNDED' && order.refund?.status === 'SUCCEEDED') return respond();
+
     assertRefundEligible(order.status, order.payouts.map((p) => p.status));
 
-    const providerRefund = await this.gateway.refund({
-      orderPublicId: order.publicId,
-      providerPaymentId: order.providerPaymentId ?? '',
-      amountPaise: order.amountPaise,
-      currency: 'INR',
-      reason,
-    });
-    if (providerRefund.status !== 'SUCCEEDED') {
-      throw new ApiError('SERVICE_UNAVAILABLE', 'Refund was not accepted by the provider');
+    const existing = order.refund;
+    // Never fire a second refund while the first outcome is unknown.
+    if (existing && existing.reconcileRequired) {
+      throw new ApiError(
+        'STATE_INVALID',
+        'A previous refund attempt has an unknown outcome — reconcile it with the provider before retrying',
+      );
     }
 
+    const baseKey = refundIdempotencyKey(order.publicId);
+    // A definitive provider failure is re-attempted under a NEW key (the provider
+    // replays its cached refusal for a key it already answered). An ambiguous
+    // outcome keeps its key forever, so a duplicate refund is impossible.
+    const rotated = existing && existing.status === 'FAILED';
+    const key = existing ? (rotated ? `${baseKey}_a${existing.attempts + 1}` : existing.idempotencyKey) : baseKey;
+
+    let refundId: bigint;
+    let attemptNo: number;
+
+    if (existing) {
+      // CAS: exactly one caller may open the next attempt on this refund row.
+      const claimed = await this.prisma.paymentRefund.updateMany({
+        where: { id: existing.id, attempts: existing.attempts, reconcileRequired: false },
+        data: { attempts: { increment: 1 }, reconcileRequired: true, lastError: null, idempotencyKey: key },
+      });
+      if (claimed.count !== 1) {
+        throw new ApiError(
+          'STATE_INVALID',
+          'A refund attempt for this collection is already in progress — reconcile it before retrying',
+        );
+      }
+      refundId = existing.id;
+      attemptNo = existing.attempts + 1;
+    } else {
+      // Durable-first: the intent exists before any provider call. The unique
+      // transaction id makes a concurrent duplicate a no-op rather than a
+      // second refund.
+      try {
+        const created = await this.prisma.paymentRefund.create({
+          data: {
+            transactionId: order.id,
+            amountPaise: order.amountPaise,
+            reason,
+            status: 'PENDING',
+            idempotencyKey: key,
+            attempts: 1,
+            reconcileRequired: true,
+            requestedByAccountId: adminId,
+          },
+          select: { id: true },
+        });
+        refundId = created.id;
+        attemptNo = 1;
+      } catch (e) {
+        if ((e as { code?: string }).code === 'P2002') {
+          throw new ApiError(
+            'STATE_INVALID',
+            'A refund for this collection is already in progress — reconcile it before retrying',
+          );
+        }
+        throw e;
+      }
+    }
+
+    await this.prisma.paymentRefundAttempt.create({
+      data: { refundId, attemptNo, status: 'PROCESSING' },
+    });
+
+    let providerRefund: RefundResult;
+    try {
+      providerRefund = await this.gateway.refund({
+        orderPublicId: order.publicId,
+        providerPaymentId: order.providerPaymentId ?? '',
+        amountPaise: order.amountPaise,
+        currency: 'INR',
+        reason,
+        idempotencyKey: key,
+      });
+    } catch (e) {
+      const message = (e as Error).message.slice(0, 255);
+      await this.prisma.paymentRefundAttempt.update({
+        where: { refundId_attemptNo: { refundId, attemptNo } },
+        data: { status: 'AMBIGUOUS', errorMessage: message },
+      });
+      await this.prisma.paymentRefund.update({
+        where: { id: refundId },
+        data: { status: 'PENDING', reconcileRequired: true, lastError: message },
+      });
+      throw new ApiError('SERVICE_UNAVAILABLE', 'Refund outcome is unknown — reconcile before retrying');
+    }
+
+    if (providerRefund.status !== 'SUCCEEDED') {
+      const message = (providerRefund.reason ?? 'Refund was not accepted by the provider').slice(0, 255);
+      await this.prisma.paymentRefundAttempt.update({
+        where: { refundId_attemptNo: { refundId, attemptNo } },
+        data: { status: 'FAILED', errorMessage: message },
+      });
+      await this.prisma.paymentRefund.update({
+        where: { id: refundId },
+        data: { status: 'FAILED', reconcileRequired: false, lastError: message },
+      });
+      throw new ApiError('SERVICE_UNAVAILABLE', message);
+    }
+
+    await this.applyRefundSuccess({
+      order,
+      refundId,
+      attemptNo,
+      providerRefundId: providerRefund.providerRefundId ?? null,
+      adminId,
+      reason,
+      key,
+      action: 'PAYMENT_REFUNDED',
+    });
+
+    return respond();
+  }
+
+  /**
+   * The single place a refund is applied. Used by the normal path and by
+   * reconciliation, so a refund that the provider confirms late lands in exactly
+   * the same final state.
+   */
+  private async applyRefundSuccess(input: {
+    order: {
+      id: bigint;
+      publicId: string;
+      amountPaise: bigint;
+      commissionPaise: bigint;
+      currency: string;
+      payouts: Array<{ id: bigint; status: string }>;
+      earnings: Array<{ earning: { id: bigint; status: string } }>;
+    };
+    refundId: bigint;
+    attemptNo: number;
+    providerRefundId: string | null;
+    adminId: bigint;
+    reason: string;
+    key: string;
+    action: 'PAYMENT_REFUNDED' | 'PAYMENT_REFUND_RECONCILED';
+  }): Promise<void> {
+    const { order } = input;
     await this.prisma.$transaction(async (tx) => {
-      await tx.paymentTransaction.update({ where: { id: order.id }, data: { status: 'REFUNDED' } });
-      await tx.paymentRefund.create({
+      await tx.paymentRefund.update({
+        where: { id: input.refundId },
         data: {
-          transactionId: order.id,
-          amountPaise: order.amountPaise,
-          reason,
           status: 'SUCCEEDED',
-          providerRefundId: providerRefund.providerRefundId ?? null,
-          requestedByAccountId: adminId,
+          providerRefundId: input.providerRefundId,
+          reconcileRequired: false,
           processedAt: new Date(),
+          lastError: null,
         },
       });
+      if (input.attemptNo >= 1) {
+        await tx.paymentRefundAttempt.updateMany({
+          where: { refundId: input.refundId, attemptNo: input.attemptNo },
+          data: { status: 'SUCCEEDED', providerRef: input.providerRefundId },
+        });
+      }
+      await tx.paymentTransaction.update({ where: { id: order.id }, data: { status: 'REFUNDED' } });
+
+      // Phase 2: unwinding the collection is an accounting event of its own, in
+      // the same transaction as the status change.
+      await this.ledger.postInTransaction(tx as unknown as LedgerTx, {
+        eventKey: eventKeys.refundSucceeded(order.publicId),
+        eventType: EVENT.REFUND_SUCCEEDED,
+        referenceType: 'PAYMENT',
+        referencePublicId: order.publicId,
+        occurredAt: new Date(),
+        currency: order.currency,
+        metadata: { refundId: input.refundId.toString(), attemptNo: input.attemptNo },
+        legs: refundSucceededLegs({
+          grossPaise: order.amountPaise,
+          commissionPaise: order.commissionPaise,
+        }),
+      });
+
       for (const p of order.payouts) {
         if (p.status !== 'PAID') {
           await tx.payout.update({ where: { id: p.id }, data: { status: 'REVERSED' } });
         }
       }
+      // P0-3: nothing must remain queued against a refunded collection.
+      await tx.payoutJob.updateMany({
+        where: { payout: { transactionId: order.id } },
+        data: { status: 'DEAD', lastError: 'Collection refunded' },
+      });
       for (const pe of order.earnings) {
         if (pe.earning.status === 'PROCESSING' || pe.earning.status === 'APPROVED') {
           assertRefundReversal(pe.earning.status);
@@ -716,48 +824,198 @@ export class Phase1PaymentsService {
       }
       await tx.auditLog.create({
         data: {
-          actorAccountId: adminId,
+          actorAccountId: input.adminId,
           actorRole: 'ADMIN',
-          action: 'PAYMENT_REFUNDED',
+          action: input.action,
           entityType: 'PAYMENT',
           entityPublicId: order.publicId,
-          afterJson: { reason, amountPaise: order.amountPaise.toString() } as never,
+          afterJson: {
+            reason: input.reason,
+            amountPaise: order.amountPaise.toString(),
+            idempotencyKey: input.key,
+            attemptNo: input.attemptNo,
+          } as never,
         },
       });
     });
+  }
 
-    const refreshed = await this.prisma.paymentTransaction.findUniqueOrThrow({ where: { id: order.id } });
-    const allocations = order.earnings.map((pe) => ({
-      earningPublicId: pe.earning.publicId,
-      workerPublicId: '',
-      workerName: '',
-      grossPaise: 0,
-      commissionPaise: 0,
-      netPaise: 0,
-    }));
-    return this.toOrderDto(refreshed, order.job, allocations, null);
+  /**
+   * P0-2 resolution path: an ambiguous refund is resolved by asking the provider
+   * what actually happened. Never issues a second refund.
+   */
+  async reconcileRefund(
+    adminId: bigint,
+    orderPublicId: string,
+  ): Promise<'REFUNDED' | 'RETRYABLE' | 'UNSUPPORTED' | 'STILL_UNKNOWN'> {
+    const order = await this.prisma.paymentTransaction.findUnique({
+      where: { publicId: orderPublicId },
+      include: {
+        job: { select: { publicId: true, title: true } },
+        earnings: { include: { earning: { select: { id: true, publicId: true, status: true } } } },
+        payouts: { select: { id: true, status: true } },
+        refund: true,
+      },
+    });
+    if (!order || order.kind !== 'COLLECTION') throw new ApiError('NOT_FOUND', 'Payment order not found');
+    const refund = order.refund;
+    if (!refund) return 'STILL_UNKNOWN';
+    if (refund.status === 'SUCCEEDED' || order.status === 'REFUNDED') return 'REFUNDED';
+    if (typeof this.gateway.lookupRefund !== 'function') return 'UNSUPPORTED';
+
+    const found = await this.gateway.lookupRefund({
+      idempotencyKey: refund.idempotencyKey,
+      orderPublicId: order.publicId,
+    });
+
+    if (!found) {
+      // Provider has no record ⇒ nothing was refunded. Clearing the flag makes a
+      // fresh (key-rotated) attempt possible.
+      await this.prisma.paymentRefund.update({
+        where: { id: refund.id },
+        data: { status: 'FAILED', reconcileRequired: false, lastError: 'Provider has no record of this refund' },
+      });
+      await this.prisma.paymentRefundAttempt.updateMany({
+        where: { refundId: refund.id, attemptNo: refund.attempts },
+        data: { status: 'FAILED', errorMessage: 'Provider has no record of this refund' },
+      });
+      return 'RETRYABLE';
+    }
+
+    if (found.status === 'SUCCEEDED') {
+      await this.applyRefundSuccess({
+        order,
+        refundId: refund.id,
+        attemptNo: refund.attempts,
+        providerRefundId: found.providerRefundId ?? null,
+        adminId,
+        reason: refund.reason,
+        key: refund.idempotencyKey,
+        action: 'PAYMENT_REFUND_RECONCILED',
+      });
+      return 'REFUNDED';
+    }
+
+    if (found.status === 'FAILED') {
+      await this.prisma.paymentRefund.update({
+        where: { id: refund.id },
+        data: { status: 'FAILED', reconcileRequired: false, lastError: found.reason ?? null },
+      });
+      return 'RETRYABLE';
+    }
+
+    return 'STILL_UNKNOWN';
   }
 
   // ---------------------------------------------------------- admin actions
+  /**
+   * P0-1/P0-3: an admin retry never talks to the provider from the request
+   * thread. An ambiguous payout is reconciled first; only a payout the provider
+   * has no record of is put back in the queue.
+   */
   async retryPayout(adminId: bigint, payoutPublicId: string): Promise<void> {
     const payout = await this.prisma.payout.findUnique({ where: { publicId: payoutPublicId } });
     if (!payout) throw new ApiError('NOT_FOUND', 'Payout not found');
     if (payout.status === 'PAID' || payout.status === 'REVERSED') {
       throw new ApiError('STATE_INVALID', `A ${payout.status} payout cannot be retried`);
     }
-    await this.processPayout(payout.id, 'SUCCESS');
+
+    if (payout.reconcileRequired) {
+      const outcome = await this.payoutQueue.reconcile(payoutPublicId);
+      if (outcome === 'PAID') {
+        await this.prisma.auditLog.create({
+          data: {
+            actorAccountId: adminId,
+            actorRole: 'ADMIN',
+            action: 'PAYOUT_RECONCILED_PAID',
+            entityType: 'PAYOUT',
+            entityPublicId: payoutPublicId,
+          },
+        });
+        return;
+      }
+      if (outcome === 'STILL_UNKNOWN' || outcome === 'UNSUPPORTED') {
+        throw new ApiError(
+          'STATE_INVALID',
+          'A previous attempt has an unknown outcome — reconcile it with the provider before retrying',
+        );
+      }
+    }
+
+    await this.payoutQueue.enqueuePayout(payout.id);
+    const reset = await this.payoutQueue.requeue(payout.id);
+    if (!reset) {
+      const job = await this.prisma.payoutJob.findUnique({
+        where: { payoutId: payout.id },
+        select: { status: true },
+      });
+      if (job?.status === 'PROCESSING') {
+        throw new ApiError(
+          'STATE_INVALID',
+          'A transfer for this payout is currently in progress — wait for it to finish',
+        );
+      }
+    }
     await this.prisma.auditLog.create({
       data: {
         actorAccountId: adminId,
         actorRole: 'ADMIN',
-        action: 'PAYOUT_RETRIED',
+        action: 'PAYOUT_QUEUED',
         entityType: 'PAYOUT',
         entityPublicId: payoutPublicId,
+        afterJson: { previousStatus: payout.status } as never,
       },
     });
   }
 
   /** Q5=A: an admin may mark a stuck payout FAILED (never PAID). */
+  /**
+   * A transfer the provider later returned (wrong beneficiary, bank return).
+   * Only reachable from PAID, and every step is recorded: the payable comes back,
+   * the payout is REVERSED, and the ledger gets an explicit reversing event.
+   */
+  async reversePayout(adminId: bigint, payoutPublicId: string, reason: string): Promise<void> {
+    const clean = (reason ?? '').trim();
+    if (clean.length < 5) throw new ApiError('VALIDATION_FAILED', 'A reversal reason is required');
+    const payout = await this.prisma.payout.findUnique({ where: { publicId: payoutPublicId } });
+    if (!payout) throw new ApiError('NOT_FOUND', 'Payout not found');
+    if (payout.status !== 'PAID') {
+      throw new ApiError('STATE_INVALID', 'Only a PAID payout can be reversed');
+    }
+    assertPayoutTransition(payout.status, 'REVERSED');
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.payout.update({
+        where: { id: payout.id },
+        data: { status: 'REVERSED', failureReason: clean.slice(0, 255) },
+      });
+      await tx.earning.updateMany({
+        where: { id: payout.earningId, status: 'PAID' },
+        data: { status: 'APPROVED', paidAt: null },
+      });
+      await this.ledger.postInTransaction(tx as unknown as LedgerTx, {
+        eventKey: eventKeys.payoutReversed(payoutPublicId),
+        eventType: EVENT.PAYOUT_REVERSED,
+        referenceType: 'PAYOUT',
+        referencePublicId: payoutPublicId,
+        occurredAt: new Date(),
+        metadata: { reason: clean, providerTransferId: payout.providerTransferId },
+        legs: payoutReversedLegs({ netPaise: payout.amountPaise }),
+      });
+      await tx.auditLog.create({
+        data: {
+          actorAccountId: adminId,
+          actorRole: 'ADMIN',
+          action: 'PAYOUT_REVERSED',
+          entityType: 'PAYOUT',
+          entityPublicId: payoutPublicId,
+          beforeJson: { status: 'PAID' } as never,
+          afterJson: { status: 'REVERSED', reason: clean } as never,
+        },
+      });
+    });
+  }
+
   async failPayout(adminId: bigint, payoutPublicId: string, reason: string): Promise<void> {
     const payout = await this.prisma.payout.findUnique({ where: { publicId: payoutPublicId } });
     if (!payout) throw new ApiError('NOT_FOUND', 'Payout not found');
@@ -767,7 +1025,17 @@ export class Phase1PaymentsService {
     assertPayoutTransition(payout.status, 'FAILED');
     await this.prisma.payout.update({
       where: { id: payout.id },
-      data: { status: 'FAILED', failureReason: reason.slice(0, 255) },
+      data: {
+        status: 'FAILED',
+        failureReason: reason.slice(0, 255),
+        // An admin asserting failure is taking responsibility for "no money
+        // moved", so the ambiguity flag is cleared and the queued work closed.
+        reconcileRequired: false,
+      },
+    });
+    await this.prisma.payoutJob.updateMany({
+      where: { payoutId: payout.id, status: { in: ['PENDING', 'PROCESSING'] } },
+      data: { status: 'DEAD', lastError: `Marked FAILED by admin: ${reason}`.slice(0, 255) },
     });
     await this.prisma.auditLog.create({
       data: {

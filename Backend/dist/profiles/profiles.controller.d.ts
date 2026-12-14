@@ -1,5 +1,5 @@
 import { type AuthenticatedRequest } from '../common/guards.js';
-import type { DeleteAccountInput } from '@workbridge/contracts';
+import type { DeleteAccountInput, RoleChangeInput } from '@workbridge/contracts';
 import { ProfilesService } from './profiles.service.js';
 export declare class ProfilesController {
     private readonly profiles;
@@ -266,5 +266,16 @@ export declare class ProfilesController {
             alreadyDeleted: boolean;
             removedFiles: number;
         };
+    }>;
+    requestRoleChange(body: RoleChangeInput, req: AuthenticatedRequest): Promise<{
+        data: import("@workbridge/contracts").RoleChangeRequestDto;
+    }>;
+    latestRoleChange(req: AuthenticatedRequest): Promise<{
+        data: {
+            request: import("@workbridge/contracts").RoleChangeRequestDto | null;
+        };
+    }>;
+    withdrawRoleChange(req: AuthenticatedRequest): Promise<{
+        data: import("@workbridge/contracts").RoleChangeRequestDto;
     }>;
 }

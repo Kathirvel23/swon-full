@@ -13,6 +13,7 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 import { Controller, Get, NotFoundException, Param, Res } from '@nestjs/common';
 import { readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
+import { Public } from '../common/guards.js';
 const PHOTO_KEY_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.[a-z0-9]{2,5}$/;
 let FilesController = class FilesController {
     async serve(key, res) {
@@ -34,6 +35,7 @@ let FilesController = class FilesController {
     }
 };
 __decorate([
+    Public(),
     Get(':key'),
     __param(0, Param('key')),
     __param(1, Res()),

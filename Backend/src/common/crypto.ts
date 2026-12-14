@@ -13,8 +13,11 @@ export const safeEqualHex = (a: string, b: string): boolean => {
   return ba.length === bb.length && timingSafeEqual(ba, bb);
 };
 
-/** Cryptographically random 6-digit OTP. */
-export const randomOtp = (): string => String(randomInt(0, 1_000_000)).padStart(6, '0');
+/** Cryptographically random OTP of the configured length (MSG91 plans may be 4-digit). */
+export const randomOtp = (length = 6): string => {
+  const digits = Math.min(8, Math.max(4, Math.trunc(length) || 6));
+  return String(randomInt(0, 10 ** digits)).padStart(digits, '0');
+};
 
 /** Cryptographically random opaque token (refresh), URL-safe. */
 export const randomToken = (): string => {

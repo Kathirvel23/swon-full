@@ -47,6 +47,9 @@ export const jobDtoSchema = z.object({
     area: z.object({ publicId: publicIdSchema, name: z.string() }),
     addressLine: z.string(), // shared only post-hire for workers (§18 note)
     coordinatesAvailable: z.boolean(),
+    /** Exact pin — present only when the address is (post-hire / owner). */
+    lat: z.number().optional(),
+    lng: z.number().optional(),
     startsOn: isoDateSchema,
     endsOn: isoDateSchema,
     dayStartTime: localTimeSchema,

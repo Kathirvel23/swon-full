@@ -1,8 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps, ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import type { StyleProp, ViewStyle } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { Colors, Elevation, Fonts, Radius, Spacing, Touch, TypeScale } from '@/constants/theme';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Colors, Border, Elevation, Fonts, IconSize, Motion, MotionEasing, Radius, SoftCanvas, SoftRadius, Spacing, Touch, Type, TypeScale } from '@/constants/theme';
 
 /**
  * Shared layout primitives required by UI_PLANNING.md §6 (Phase 1) that did not
@@ -17,38 +21,105 @@ import { Colors, Elevation, Fonts, Radius, Spacing, Touch, TypeScale } from '@/c
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
+/**
+ * SoftSurface (Tier 1 soft UI).
+ *
+ * React Native allows one shadow per view and Android only has `elevation`, so the
+ * reference's paired shadow is reproduced as: one soft navy shadow (iOS/Android),
+ * a 1px white top edge that reads as the "light", and a white-to-#F6F9FC face.
+ * Presentational only: it renders children and forwards a style, so adopting it
+ * cannot change behaviour.
+ */
+export function SoftSurface({
+  raised = true,
+  pressed = false,
+  radius = SoftRadius.card,
+  padding,
+  style,
+  children,
+}: {
+  raised?: boolean;
+  pressed?: boolean;
+  radius?: number;
+  padding?: number;
+  style?: StyleProp<ViewStyle>;
+  children?: ReactNode;
+}) {
+  return (
+    <View
+      style={[
+        styles.softFace,
+        { borderRadius: radius },
+        raised && !pressed ? styles.softRaised : null,
+        pressed ? styles.softPressed : null,
+        padding != null ? { padding } : null,
+        style,
+      ]}
+    >
+      <LinearGradient
+        colors={[SoftCanvas.face, SoftCanvas.faceAlt]}
+        start={{ x: 0.2, y: 0 }}
+        end={{ x: 0.8, y: 1 }}
+        pointerEvents="none"
+        style={[StyleSheet.absoluteFill, { borderRadius: radius }]}
+      />
+      {children}
+    </View>
+  );
+}
+
+
 export type Tone = 'primary' | 'success' | 'warning' | 'danger' | 'muted';
 
 function toneColor(tone: Tone): { fg: string; soft: string } {
   switch (tone) {
     case 'success':
-      return { fg: Colors.light.success, soft: Colors.light.tint };
+      return { fg: Colors.light.success, soft: Colors.light.successSoft };
     case 'warning':
-      return { fg: Colors.light.warning, soft: Colors.light.warningSoft ?? Colors.light.tint };
+      return { fg: Colors.light.warning, soft: Colors.light.warningSoft };
     case 'danger':
-      return { fg: Colors.light.danger, soft: Colors.light.dangerSoft ?? Colors.light.tint };
+      return { fg: Colors.light.danger, soft: Colors.light.dangerSoft };
     case 'muted':
-      return { fg: Colors.light.textMuted, soft: Colors.light.tint };
+      return { fg: Colors.light.textMuted, soft: Colors.light.neutralSoft };
     default:
-      return { fg: Colors.light.primaryDark, soft: Colors.light.tint };
+      // "primary" tone is the mint accent: soft mint tile, navy ink.
+      return { fg: Colors.light.primary, soft: Colors.light.accentTint };
   }
 }
 
-/** Section title inside a screen; optional trailing action (e.g. "See all"). */
+/**
+ * Section title inside a screen; optional trailing action (e.g. "See all") and
+ * optional leading glyph.
+ *
+ * The single section-heading implementation. It absorbed three private copies
+ * (worker home, host home, host profile's icon-titled `BlockTitle`), which is why
+ * the `icon` slot exists — it keeps the profile rows' pictogram without a second
+ * component. Type comes from `Type.section`, so every screen's headings agree.
+ */
 export function SectionHeading({
   title,
   actionLabel,
   onAction,
+  icon,
 }: {
   title: string;
   actionLabel?: string;
   onAction?: () => void;
+  /** small leading glyph, tinted — used by the grouped profile/settings blocks */
+  icon?: IoniconName;
 }) {
   return (
     <View style={styles.sectionHead}>
-      <Text style={styles.sectionTitle} accessibilityRole="header">
-        {title}
-      </Text>
+      <View style={styles.sectionLead}>
+        {icon != null ? (
+          <View style={styles.sectionIcon}>
+            <Ionicons name={icon} size={IconSize.sm} color={Colors.light.primary} />
+          </View>
+        ) : null}
+        <Text style={styles.sectionTitle} accessibilityRole="header">
+          {title}
+        </Text>
+      </View>
       {actionLabel != null && onAction != null ? (
         <Pressable
           accessibilityRole="button"
@@ -133,6 +204,10 @@ export function ActionRow({
 /**
  * Purposeful empty state: icon, one-line explanation and the relevant action.
  * Data must still come from the screen (never a hardcoded empty array).
+ *
+ * `tone="onDark"` is for screens whose surface is a brand gradient (the offers
+ * feed) — it keeps the same anatomy on a navy field instead of forcing a white
+ * card onto it.
  */
 export function EmptyState({
   icon = 'sparkles-outline',
@@ -140,30 +215,46 @@ export function EmptyState({
   message,
   actionLabel,
   onAction,
+  tone = 'light',
 }: {
   icon?: IoniconName;
   title: string;
   message?: string;
   actionLabel?: string;
   onAction?: () => void;
+  tone?: 'light' | 'onDark';
 }) {
+  const dark = tone === 'onDark';
   return (
     <View style={styles.empty}>
-      <View style={styles.emptyIcon}>
-        <Ionicons name={icon} size={26} color={Colors.light.primaryDark} />
+      <View style={[styles.emptyIcon, dark && styles.emptyIconDark]}>
+        <Ionicons
+          name={icon}
+          size={IconSize.hero}
+          color={dark ? Colors.light.onPrimary : Colors.light.primary}
+        />
       </View>
-      <Text style={styles.emptyTitle} accessibilityRole="header">
+      <Text
+        style={[styles.emptyTitle, dark && styles.emptyTitleDark]}
+        accessibilityRole="header"
+      >
         {title}
       </Text>
-      {message != null ? <Text style={styles.emptyMessage}>{message}</Text> : null}
+      {message != null ? (
+        <Text style={[styles.emptyMessage, dark && styles.emptyMessageDark]}>{message}</Text>
+      ) : null}
       {actionLabel != null && onAction != null ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={actionLabel}
           onPress={onAction}
-          style={({ pressed }) => [styles.emptyCta, pressed && styles.pressed]}
+          style={({ pressed }) => [
+            styles.emptyCta,
+            dark && styles.emptyCtaDark,
+            pressed && styles.pressed,
+          ]}
         >
-          <Text style={styles.emptyCtaText}>{actionLabel}</Text>
+          <Text style={[styles.emptyCtaText, dark && styles.emptyCtaTextDark]}>{actionLabel}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -182,26 +273,63 @@ export function SegmentedTabs<K extends string>({
   value: K;
   onChange: (key: K) => void;
 }) {
+  // The active pill is one moving surface, not a background swapped per
+  // segment: it slides and resizes to the selected tab so the change reads as
+  // movement instead of a repaint.
+  const [layouts, setLayouts] = useState<Record<string, { x: number; w: number }>>({});
+  const x = useSharedValue(0);
+  const width = useSharedValue(0);
+
+  useEffect(() => {
+    const next = layouts[value];
+    if (!next) return;
+    if (width.value === 0) {
+      // first measurement: paint in place, never animate in from 0
+      x.value = next.x;
+      width.value = next.w;
+      return;
+    }
+    const config = { duration: Motion.base, easing: Easing.bezier(...MotionEasing.standard) };
+    x.value = withTiming(next.x, config);
+    width.value = withTiming(next.w, config);
+  }, [layouts, value, width, x]);
+
+  const indicator = useAnimatedStyle(() => ({
+    width: width.value,
+    transform: [{ translateX: x.value }],
+  }));
+
   return (
     <View style={styles.segments} accessibilityRole="tablist">
-      {tabs.map((tab) => {
-        const active = tab.key === value;
-        return (
-          <Pressable
-            key={tab.key}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: active }}
-            accessibilityLabel={tab.label}
-            onPress={() => onChange(tab.key)}
-            style={[styles.segment, active && styles.segmentOn]}
-          >
-            <Text style={[styles.segmentText, active && styles.segmentTextOn]} numberOfLines={1}>
-              {tab.label}
-              {tab.count != null ? ` · ${tab.count}` : ''}
-            </Text>
-          </Pressable>
-        );
-      })}
+      <View style={styles.segmentTrack}>
+        <Animated.View style={[styles.segmentIndicator, indicator]} pointerEvents="none" />
+        {tabs.map((tab) => {
+          const active = tab.key === value;
+          return (
+            <Pressable
+              key={tab.key}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}
+              accessibilityLabel={tab.label}
+              onPress={() => onChange(tab.key)}
+              onLayout={(event) => {
+                const { x: left, width: w } = event.nativeEvent.layout;
+                setLayouts((current) =>
+                  current[tab.key]?.x === left && current[tab.key]?.w === w
+                    ? current
+                    : { ...current, [tab.key]: { x: left, w } },
+                );
+              }}
+              style={styles.segment}
+            >
+              <Text style={[styles.segmentText, active && styles.segmentTextOn]} numberOfLines={1}>
+                {tab.label}
+                {tab.count != null ? ` · ${tab.count}` : ''}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
@@ -221,6 +349,8 @@ export function ProgressBar({
 }) {
   const pct = Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0));
   const { fg } = toneColor(tone);
+  // Progress is the one place mint earns its keep: a mint fill on the neutral track.
+  const fill = tone === 'primary' ? Colors.light.accent : fg;
   const shown = `${Math.round(pct * 100)}%`;
   return (
     <View
@@ -237,7 +367,7 @@ export function ProgressBar({
         <Text style={styles.progressValue}>{caption ?? shown}</Text>
       </View>
       <View style={styles.progressTrack}>
-        <View style={[styles.progressFill, { width: `${pct * 100}%`, backgroundColor: fg }]} />
+        <View style={[styles.progressFill, { width: `${pct * 100}%`, backgroundColor: fill }]} />
       </View>
     </View>
   );
@@ -280,16 +410,30 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: Spacing.two,
   },
+  /** icon + title stay together so a long Tamil title wraps inside the lead */
+  sectionLead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    flexShrink: 1,
+  },
+  sectionIcon: {
+    width: 26,
+    height: 26,
+    borderRadius: Radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.light.accentTint,
+  },
   sectionTitle: {
-    ...TypeScale.body,
-    fontFamily: Fonts.bodyExtra ?? undefined,
+    ...Type.section,
     color: Colors.light.text,
     flexShrink: 1,
   },
   sectionAction: { minHeight: 44, justifyContent: 'center' },
   sectionActionText: {
-    ...TypeScale.bodySm,
-    fontFamily: Fonts.bodyExtra ?? undefined,
+    ...Type.label,
+    fontFamily: Fonts.bodyBold,
     color: Colors.light.primary,
   },
 
@@ -331,62 +475,89 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: Radius.pill,
-    backgroundColor: Colors.light.tint,
+    backgroundColor: Colors.light.accentTint,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: Spacing.one,
   },
   emptyTitle: {
-    ...TypeScale.body,
-    fontFamily: Fonts.bodyExtra ?? undefined,
+    ...Type.cardTitle,
+    fontFamily: Fonts.bodyBold,
     color: Colors.light.text,
     textAlign: 'center',
   },
   emptyMessage: {
-    ...TypeScale.bodySm,
-    fontFamily: Fonts.bodySemi ?? undefined,
+    ...Type.secondary,
     color: Colors.light.textMuted,
     textAlign: 'center',
+  },
+  /** on a brand gradient surface */
+  emptyIconDark: {
+    backgroundColor: Colors.light.onBrandSurface,
+  },
+  emptyTitleDark: {
+    color: Colors.light.onPrimary,
+  },
+  emptyMessageDark: {
+    color: Colors.light.onPrimarySoft,
+  },
+  emptyCtaDark: {
+    backgroundColor: 'transparent',
+    borderWidth: Border.control,
+    borderColor: Colors.light.onBrandBorder,
+    shadowOpacity: 0,
+    elevation: 0,
+  },
+  emptyCtaTextDark: {
+    color: Colors.light.onPrimary,
   },
   emptyCta: {
     marginTop: Spacing.two,
     minHeight: Touch.min,
     justifyContent: 'center',
     paddingHorizontal: Spacing.four,
-    borderRadius: Radius.pill,
+    borderRadius: Radius.btn,
     backgroundColor: Colors.light.primary,
     ...Elevation.btn,
   },
   emptyCtaText: {
-    ...TypeScale.body,
-    fontFamily: Fonts.bodyExtra ?? undefined,
-    color: Colors.light.card,
+    ...Type.button,
+    color: Colors.light.onPrimary,
   },
 
   segments: {
-    flexDirection: 'row',
-    backgroundColor: Colors.light.backgroundElement ?? Colors.light.card,
-    borderWidth: 1,
+    backgroundColor: Colors.light.neutralSoft,
+    borderWidth: Border.thin,
     borderColor: Colors.light.border,
     borderRadius: Radius.pill,
     padding: 3,
+  },
+  /** children measure against this row, so the moving pill can be positioned */
+  segmentTrack: {
+    flexDirection: 'row',
     gap: 3,
+  },
+  segmentIndicator: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: 0,
+    borderRadius: Radius.pill,
+    backgroundColor: Colors.light.primary,
   },
   segment: {
     flex: 1,
-    minHeight: 38,
+    minHeight: 40,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: Radius.pill,
     paddingHorizontal: Spacing.two,
   },
-  segmentOn: { backgroundColor: Colors.light.primary },
   segmentText: {
-    ...TypeScale.bodySm,
-    fontFamily: Fonts.bodySemi ?? undefined,
+    ...Type.label,
     color: Colors.light.text,
   },
-  segmentTextOn: { fontFamily: Fonts.bodyExtra ?? undefined, color: Colors.light.card },
+  segmentTextOn: { fontFamily: Fonts.bodyBold, color: Colors.light.onPrimary },
 
   progressWrap: { gap: Spacing.half },
   progressHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
@@ -404,7 +575,7 @@ const styles = StyleSheet.create({
   progressTrack: {
     height: 8,
     borderRadius: Radius.pill,
-    backgroundColor: Colors.light.line,
+    backgroundColor: Colors.light.border,
     overflow: 'hidden',
   },
   progressFill: { height: 8, borderRadius: Radius.pill },
@@ -413,20 +584,38 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 96,
     borderRadius: Radius.lg,
+    borderWidth: Border.thin,
+    borderColor: Colors.light.border,
     padding: Spacing.two,
     gap: 2,
   },
   metricLabel: {
-    ...TypeScale.caption,
-    fontFamily: Fonts.bodySemi ?? undefined,
+    ...Type.caption,
     color: Colors.light.textMuted,
     textTransform: 'uppercase',
     letterSpacing: 0.4,
   },
-  metricValue: { ...TypeScale.body, fontFamily: Fonts.bodyExtra ?? undefined },
+  metricValue: { ...Type.cardTitle, fontFamily: Fonts.bodyBold },
   metricHint: {
-    ...TypeScale.caption,
-    fontFamily: Fonts.bodySemi ?? undefined,
+    ...Type.caption,
     color: Colors.light.textMuted,
   },
+  softFace: {
+    backgroundColor: SoftCanvas.face,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: Colors.light.border,
+  },
+  softRaised: {
+    shadowColor: '#101828',
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
+  },
+  softPressed: {
+    backgroundColor: '#EFF3F8',
+    borderTopColor: 'rgba(15,30,61,0.10)',
+  },
+
 });

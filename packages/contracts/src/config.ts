@@ -56,6 +56,9 @@ export const catalogOutputSchema = z.object({
       city: z.string(),
       name: z.string(),
       nameTa: z.string().nullish(),
+      // Approximate centroid — lets the app snap a GPS fix to the nearest area.
+      lat: z.number().nullish(),
+      lng: z.number().nullish(),
     }),
   ),
   skills: z.array(

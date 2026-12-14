@@ -456,3 +456,98 @@ describe('money walls (M4)', () => {
       .expect(403);
   });
 });
+
+/**
+ * Proof-of-work photo gate: money cannot be released (approve) for a shift with
+ * no verified photo. This is the launch promise — "photo approves the pay" — so
+ * it is asserted end to end, not just in the domain layer.
+ */
+describe('proof-of-work photo gates payment release', () => {
+  // 1×1 transparent PNG — enough to prove the binary path end to end.
+  const PNG = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+    'base64',
+  );
+  let recordId = '';
+
+  beforeAll(async () => {
+    const acct = await prisma.account.findFirstOrThrow({ where: { phone: PHONES.worker } });
+    const rec = await prisma.attendanceRecord.findFirstOrThrow({
+      where: { job: { publicId: jobPublicId }, worker: { accountId: acct.id } },
+    });
+    recordId = rec.publicId;
+    // A finished shift with no photo — exactly the state the gate must block.
+    await prisma.attendanceRecord.update({
+      where: { id: rec.id },
+      data: { status: 'CHECKED_OUT', proofStorageKey: null, proofCapturedAt: null, proofLat: null, proofLng: null },
+    });
+  });
+
+  it('approving a shift with no proof photo is refused and leaves the record untouched', async () => {
+    const res = await http()
+      .post('/api/v1/attendance/approve')
+      .set('Authorization', `Bearer ${empToken}`)
+      .send({ recordIds: [recordId] })
+      .expect(409);
+    expect(res.body.error.code).toBe('STATE_INVALID');
+    const still = await prisma.attendanceRecord.findUniqueOrThrow({ where: { publicId: recordId } });
+    expect(still.status).toBe('CHECKED_OUT');
+    expect(still.proofStorageKey).toBeNull();
+  });
+
+  it('a different worker cannot attach a photo to that record (404)', async () => {
+    await http()
+      .post(`/api/v1/attendance/${recordId}/proof`)
+      .set('Authorization', `Bearer ${strangerToken}`)
+      .attach('file', PNG, { filename: 'proof.png', contentType: 'image/png' })
+      .expect(404);
+  });
+
+  it('worker uploads the photo → employer views it → approve succeeds', async () => {
+    const up = await http()
+      .post(`/api/v1/attendance/${recordId}/proof`)
+      .set('Authorization', `Bearer ${workerToken}`)
+      .attach('file', PNG, { filename: 'proof.png', contentType: 'image/png' })
+      .expect(201);
+    expect(up.body.data.hasProof).toBe(true);
+    expect(up.body.data.proofCapturedAt).toBeTruthy();
+
+    const view = await http()
+      .get(`/api/v1/attendance/${recordId}/proof`)
+      .set('Authorization', `Bearer ${empToken}`)
+      .expect(200);
+    expect(String(view.body.data.dataUrl)).toMatch(/^data:image\/png;base64,/);
+    expect(view.body.data.worker.fullName).toBeTruthy();
+
+    const ok = await http()
+      .post('/api/v1/attendance/approve')
+      .set('Authorization', `Bearer ${empToken}`)
+      .send({ recordIds: [recordId] })
+      .expect(201);
+    expect(ok.body.data.approved).toBe(1);
+
+    const approved = await prisma.attendanceRecord.findUniqueOrThrow({ where: { publicId: recordId } });
+    expect(approved.status).toBe('APPROVED');
+    expect(approved.proofStorageKey).toBeTruthy();
+  });
+
+  it('the photo is scoped: an unrelated worker cannot read it (404)', async () => {
+    await http()
+      .get(`/api/v1/attendance/${recordId}/proof`)
+      .set('Authorization', `Bearer ${strangerToken}`)
+      .expect(404);
+  });
+
+  it('uploads are validated: a non-image file is rejected (400)', async () => {
+    const acct = await prisma.account.findFirstOrThrow({ where: { phone: PHONES.worker } });
+    const rec = await prisma.attendanceRecord.findFirstOrThrow({
+      where: { job: { publicId: jobPublicId }, worker: { accountId: acct.id } },
+    });
+    await prisma.attendanceRecord.update({ where: { id: rec.id }, data: { status: 'CHECKED_OUT' } });
+    await http()
+      .post(`/api/v1/attendance/${recordId}/proof`)
+      .set('Authorization', `Bearer ${workerToken}`)
+      .attach('file', Buffer.from('not an image'), { filename: 'notes.txt', contentType: 'text/plain' })
+      .expect(400);
+  });
+});

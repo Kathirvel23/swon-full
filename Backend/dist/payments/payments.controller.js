@@ -61,8 +61,9 @@ let PaymentsController = class PaymentsController {
     async payouts(req, status) {
         return { data: await this.phase1.myPayouts(authOf(req).accountIdBig, status) };
     }
-    async webhook(provider, headers, body) {
-        return this.phase1.applyWebhookEvent(provider, headers, body);
+    async webhook(provider, headers, req, body) {
+        const raw = req.rawBody ? req.rawBody.toString('utf8') : body;
+        return this.phase1.applyWebhookEvent(provider, headers, raw);
     }
 };
 __decorate([
@@ -155,9 +156,10 @@ __decorate([
     Post('payments/webhook/:provider'),
     __param(0, Param('provider')),
     __param(1, Headers()),
-    __param(2, Body()),
+    __param(2, Req()),
+    __param(3, Body()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String, Object, Object]),
+    __metadata("design:paramtypes", [String, Object, Object, Object]),
     __metadata("design:returntype", Promise)
 ], PaymentsController.prototype, "webhook", null);
 PaymentsController = __decorate([

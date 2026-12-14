@@ -24,6 +24,7 @@ let PrismaService = class PrismaService extends PrismaClient {
                 user: decodeURIComponent(u.username),
                 password: u.password ? decodeURIComponent(u.password) : undefined,
                 database: u.pathname.replace(/^\//, ''),
+                allowPublicKeyRetrieval: true,
             }),
         });
     }

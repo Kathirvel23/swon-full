@@ -35,6 +35,9 @@ export class CatalogController {
           city: a.city,
           name: a.name,
           nameTa: a.nameTa,
+          // Prisma Decimal → number: the app measures distance from these.
+          lat: a.lat === null ? null : Number(a.lat),
+          lng: a.lng === null ? null : Number(a.lng),
         })),
         skills: skills.map((s) => ({
           publicId: s.publicId,

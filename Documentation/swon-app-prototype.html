@@ -1,0 +1,1359 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SWON — clickable app prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Noto+Sans+Tamil:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+/* ─────────────────────────────────────────────────────────────
+   SWON prototype — same tokens as the app (src/constants/theme.ts)
+   One file, one hash router. No build step. Virtual data only.
+   ───────────────────────────────────────────────────────────── */
+:root{
+  --ink:#10201E; --ink-2:#4F5F5C; --canvas:#F6F3EC; --card:#FFFFFF;
+  --line:#ECE7DB; --border:#E4DDD0; --tint:#E6F5F1;
+  --teal:#0F766E; --teal-dark:#115E59; --deep:#0B4540;
+  --success:#15803D; --warn:#B45309; --danger:#B91C1C; --info:#1D4ED8;
+  --orange:#C2762B; --sage:#B9D4B5; --lav:#6D5FA3; --yellow:#FDE047;
+  --r-sm:8px; --r-md:12px; --r-btn:14px; --r-lg:18px; --r-xl:24px; --r-xxl:30px;
+  --shadow-card:0 1px 3px rgba(16,32,30,.10);
+  --shadow-pop:0 18px 40px -16px rgba(16,59,43,.40);
+  --sans:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{
+  margin:0; font-family:var(--sans); color:var(--ink);
+  background:
+    radial-gradient(1200px 600px at 15% -10%, #E7EFE9 0%, transparent 60%),
+    radial-gradient(900px 500px at 110% 10%, #F2E7D6 0%, transparent 55%),
+    #EDE9DF;
+  display:flex; align-items:center; justify-content:center; padding:28px 16px;
+}
+@media (max-height:920px){ .phone{ zoom:.86 } }
+@media (max-height:800px){ .phone{ zoom:.74 } }
+@media (max-width:460px){ body{ padding:0 } .phone{ border-radius:0; box-shadow:none; width:100vw; height:100vh } }
+/* device frame */
+.phone{
+  position:relative;
+  flex:0 0 auto; width:390px; height:844px; background:var(--canvas);
+  border-radius:46px; box-shadow:0 40px 80px -30px rgba(11,69,64,.55),0 0 0 11px #10201E,0 0 0 13px #24312F;
+  overflow:hidden; display:flex; flex-direction:column;
+}
+.notch{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:112px;height:26px;background:#10201E;border-radius:0 0 16px 16px;z-index:60}
+.statusbar{height:44px;flex:0 0 44px;display:flex;align-items:center;justify-content:space-between;padding:0 22px 0 26px;font-size:12.5px;font-weight:700;letter-spacing:.02em;z-index:55}
+.statusbar .right{display:flex;gap:5px;align-items:center;opacity:.9}
+.app{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;scroll-behavior:smooth;position:relative}
+.app::-webkit-scrollbar{width:0}
+.screen{min-height:100%;animation:fade .22s ease-out}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* type */
+h1,h2,h3,h4{margin:0;letter-spacing:-.2px;font-weight:800}
+.h-hero{font-size:26px;line-height:1.2}
+.h-title{font-size:22px;line-height:1.25}
+.h-sub{font-size:16px;font-weight:700}
+.cap{font-size:12px;line-height:16px;color:var(--ink-2)}
+.body-sm{font-size:14px;line-height:20px}
+.muted{color:var(--ink-2)}
+.center{text-align:center}
+
+/* layout */
+.pad{padding:16px}
+.pad-x{padding-left:16px;padding-right:16px}
+.stack>*+*{margin-top:12px}
+.stack-lg>*+*{margin-top:20px}
+.rowline{display:flex;align-items:center;gap:10px}
+.between{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.grow{flex:1}
+
+/* surfaces */
+.card{background:var(--card);border-radius:var(--r-lg);box-shadow:var(--shadow-card);border:1px solid var(--line);padding:16px}
+.card.tight{padding:12px}
+.card.flat{box-shadow:none}
+.hair{height:1px;background:var(--line);margin:12px 0}
+
+/* hero bands */
+.hero{position:relative;overflow:hidden;color:#fff;border-radius:0 0 var(--r-xl) var(--r-xl);
+  background:linear-gradient(140deg,#0F766E 0%,#0B4540 78%);padding:20px 16px 26px}
+.hero:after{content:"";position:absolute;inset:-40% -30% auto auto;width:320px;height:320px;border-radius:50%;
+  background:radial-gradient(circle at 30% 30%, rgba(194,118,43,.45), transparent 62%)}
+.hero.dark{background:linear-gradient(150deg,#0B4540,#10201E)}
+.hero .kicker{font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.72;font-weight:700}
+.hero .who{font-size:22px;font-weight:800;letter-spacing:-.3px;margin-top:2px}
+.hero .sub{font-size:13px;color:rgba(255,255,255,.82);margin-top:2px}
+.glass{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);backdrop-filter:blur(6px)}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;
+  border:0;border-radius:var(--r-btn);font:700 15px/1 var(--sans);padding:0 18px;cursor:pointer;
+  background:var(--teal);color:#fff;box-shadow:0 8px 18px -8px rgba(23,77,56,.42);transition:transform .12s ease,filter .12s}
+.btn:active{transform:scale(.985)}
+.btn.block{width:100%}
+.btn.ghost{background:#fff;color:var(--teal);border:1.5px solid var(--teal);box-shadow:none}
+.btn.soft{background:var(--tint);color:var(--deep);box-shadow:none}
+.btn.dark{background:var(--deep)}
+.btn.danger{background:var(--danger)}
+.btn.sm{min-height:38px;font-size:13.5px;padding:0 13px;border-radius:11px}
+.btn[disabled]{background:#C9CFC7;color:#fff;box-shadow:none;cursor:not-allowed}
+
+/* chips + badges */
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;
+  padding:4px 9px;border-radius:999px;background:#F1EEE4;color:var(--ink-2);white-space:nowrap}
+.chip.OPEN,.chip.ELIGIBLE,.chip.APPLIED{background:var(--tint);color:var(--teal)}
+.chip.HIRING,.chip.PENDING,.chip.ON_HOLD,.chip.NOT_STARTED{background:#FDF1E3;color:var(--warn)}
+.chip.CANCELLED,.chip.FAILED,.chip.REJECTED{background:#FDE8E8;color:var(--danger)}
+.chip.HIRED,.chip.PAID,.chip.APPROVED,.chip.CHECKED_IN{background:#E6F4EA;color:var(--success)}
+.chip.COMPLETED,.chip.CHECKED_OUT,.chip.PROCESSING{background:#E3EDFD;color:var(--info)}
+.chip.FILLED{background:#CCFBF1;color:var(--deep)}
+.verified{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;
+  padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.18);color:#EAFBF4;margin-top:4px}
+.verified.pending{background:rgba(247,185,0,.22);color:#FFE9A8}
+
+/* avatars */
+.avatar{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:15px;
+  background:var(--tint);color:var(--deep);flex:0 0 auto}
+.avatar.onDark{background:rgba(255,255,255,.18);color:#fff}
+.avatar.lg{width:58px;height:58px;font-size:19px}
+
+/* money */
+.money{font-variant-numeric:tabular-nums;font-weight:800;letter-spacing:-.6px}
+.money.hero{font-size:34px;line-height:40px}
+.money.big{font-size:26px}
+.money.sm{font-size:16px}
+.money.green{color:var(--success)}
+
+/* list rows */
+.row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.row:last-child{border-bottom:0}
+.row .chev{color:#B9C2BC;font-size:18px}
+
+/* horizontal rail */
+.rail{display:flex;gap:12px;overflow-x:auto;padding:2px 16px 6px;scroll-snap-type:x mandatory;
+  -webkit-mask-image:linear-gradient(to right,#000 94%,transparent 100%);
+          mask-image:linear-gradient(to right,#000 94%,transparent 100%)}
+.rail::-webkit-scrollbar{height:0}
+.rail>*{scroll-snap-align:start;flex:0 0 auto}
+
+/* job card */
+.jobcard{width:232px;background:#fff;border-radius:var(--r-lg);border:1px solid var(--line);
+  box-shadow:var(--shadow-card);overflow:hidden;cursor:pointer}
+.jobcard .top{height:76px;background:linear-gradient(135deg,#E6F5F1,#CCFBF1);display:flex;align-items:flex-end;padding:10px}
+.jobcard .body{padding:11px 12px 13px}
+.jobcard .pay{font-size:19px;font-weight:800;letter-spacing:-.4px}
+
+/* search */
+.searchbar{display:flex;align-items:center;gap:10px;background:#fff;border-radius:var(--r-btn);
+  border:1px solid var(--line);box-shadow:0 10px 22px -16px rgba(16,32,30,.5);padding:12px 14px;font-size:14.5px;color:var(--ink-2);cursor:pointer}
+
+/* tab bar */
+.tabbar{flex:0 0 auto;display:flex;background:rgba(255,255,255,.96);border-top:1px solid var(--line);
+  box-shadow:0 -8px 20px -14px rgba(16,32,30,.35);padding:7px 6px 12px;z-index:40}
+.tabbar button{flex:1;background:none;border:0;display:grid;justify-items:center;gap:3px;
+  font:700 10.5px/1 var(--sans);color:#8A958F;padding:6px 0;cursor:pointer}
+.tabbar button.on{color:var(--teal)}
+.tabbar .ic{font-size:18px;line-height:1}
+
+/* misc components */
+.otpboxes{position:relative;display:flex;gap:9px;justify-content:center;margin:18px 0 6px}
+.otpbox{width:46px;height:54px;border-radius:14px;border:1.5px solid var(--border);background:var(--canvas);
+  display:grid;place-items:center;font:800 22px/1 var(--sans);color:var(--ink)}
+.otpbox.filled{border-color:var(--teal);background:var(--tint)}
+.otpbox.focus{border-color:var(--teal);background:#fff;box-shadow:0 0 0 3px rgba(15,118,110,.12)}
+.otpbox.err{border-color:var(--danger);background:#FDE8E8}
+.otp-real{position:absolute;inset:0;opacity:.02;border:0;width:100%;height:100%;font-size:16px;
+  letter-spacing:2em;text-align:center;caret-color:transparent;color:transparent;background:transparent}
+
+.qr{width:196px;height:196px;margin:0 auto;border-radius:var(--r-lg);background:#fff;padding:10px;
+  display:grid;grid-template:repeat(21,1fr)/repeat(21,1fr);gap:1px}
+.qr i{background:#10201E;border-radius:1px;opacity:0}
+.qr i.on{opacity:1}
+
+.bars{display:flex;align-items:flex-end;gap:8px;height:64px}
+.bars .b{flex:1;background:var(--tint);border-radius:6px 6px 3px 3px;min-height:6px}
+.bars .b.peak{background:var(--teal)}
+
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:var(--r-xl) var(--r-xl) 0 0;
+  box-shadow:var(--shadow-pop);padding:14px 16px 18px;z-index:45}
+.grabber{width:40px;height:4px;border-radius:99px;background:#DCD6C8;margin:0 auto 12px}
+
+.toast{position:absolute;left:16px;right:16px;bottom:86px;background:#10201E;color:#fff;padding:12px 14px;
+  border-radius:14px;font-size:13px;z-index:70;opacity:0;transform:translateY(8px);transition:.22s;pointer-events:none}
+.toast.on{opacity:1;transform:none}
+
+.devhint{background:#F3E8D8;color:#7A4F12;border-radius:12px;padding:9px 11px;font-size:12px;font-weight:700}
+
+/* splash */
+#splash{position:absolute;inset:0;z-index:100;background:#0B4540;display:grid;place-items:center;transition:opacity .5s ease}
+#splash.gone{opacity:0;pointer-events:none}
+.lockup{display:flex;align-items:center;gap:2px;transform-origin:center}
+.lockup .lt{font:800 44px/1 var(--sans);color:#fff;letter-spacing:-1px;display:inline-block}
+/* the O is the brand device: it zooms past the viewer and settles into its slot */
+.lockup .o{position:relative;display:inline-block;width:34px;height:34px;margin:0 3px;vertical-align:middle}
+.lockup .o b{position:absolute;inset:0;border:6px solid #7FE3C9;border-radius:50%;
+  border-right-color:transparent;border-top-color:transparent;will-change:transform;
+  animation:zoomO 1.3s cubic-bezier(.2,.7,.2,1) forwards}
+@keyframes zoomO{
+  0%{transform:scale(.28) rotate(0);opacity:.6}
+  8%{transform:scale(.7) rotate(60deg);opacity:1}
+  42%{transform:scale(3.2) rotate(230deg)}
+  63%{transform:scale(1.85) rotate(288deg)}
+  88%{transform:scale(1) rotate(346deg);opacity:1}
+  100%{transform:scale(1) rotate(360deg);opacity:0}
+}
+/* and the finished O: a clean ring, so the wordmark reads SWON and not "SW N" */
+/* the ring is always drawn, so the lockup reads SWON from the first frame;
+   the spinning arc (b) travels over it and disappears when it lands */
+.lockup .o i{position:absolute;inset:0;border:6px solid #7FE3C9;border-radius:50%;opacity:1}
+/* the outer letters are uncovered from the middle of the row, not faded */
+.lockup .lt-s,.lockup .lt-w{clip-path:inset(0 100% 0 0);animation:uncoverL .74s cubic-bezier(.2,.7,.2,1) .9s forwards}
+.lockup .lt-n{clip-path:inset(0 0 0 100%);animation:uncoverR .74s cubic-bezier(.2,.7,.2,1) 1.35s forwards}
+@keyframes uncoverL{to{clip-path:inset(0 0 0 0)}}
+@keyframes uncoverR{to{clip-path:inset(0 0 0 0)}}
+/* 2% settle when the O lands */
+.lockup{animation:settle .3s ease 2.08s both}
+@keyframes settle{0%{transform:scale(1)}45%{transform:scale(1.02)}100%{transform:scale(1)}}
+.splash-tag{color:#CFEFE9;font-size:13px;font-weight:600;letter-spacing:.02em;margin-top:14px;opacity:0;animation:tag .7s ease 1.5s forwards}
+@keyframes tag{to{opacity:1}}
+.splash-hint{position:absolute;bottom:26px;left:0;right:0;text-align:center;color:rgba(255,255,255,.5);font-size:11.5px;font-weight:600}
+
+/* style-guide swatches */
+.sw{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.sw div{border-radius:12px;padding:10px;font-size:11px;font-weight:700;border:1px solid rgba(0,0,0,.06);min-height:64px;
+  display:flex;flex-direction:column;justify-content:flex-end}
+.mapmock{position:relative;height:190px;border-radius:var(--r-lg);overflow:hidden;
+  background:linear-gradient(180deg,#F4F1E6,#EFEAD9)}
+.mapmock:before{content:"";position:absolute;inset:0;
+  background-image:linear-gradient(90deg,#fff 2px,transparent 2px),linear-gradient(#fff 2px,transparent 2px);
+  background-size:52px 52px;opacity:.85}
+.pin{position:absolute;width:26px;height:26px;border-radius:50% 50% 50% 6px;transform:rotate(-45deg);
+  background:var(--teal);border:2.5px solid #fff;box-shadow:0 4px 10px rgba(11,69,64,.35)}
+.pin.vip{background:var(--orange)}
+.skel{background:linear-gradient(90deg,#EDE8DC,#F6F3EC,#EDE8DC);background-size:200% 100%;
+  animation:sh 1.4s ease-in-out infinite;border-radius:10px}
+@keyframes sh{to{background-position:-200% 0}}
+.pill{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:#F1EEE4;color:var(--ink-2)}
+.sectionhead{display:flex;align-items:baseline;justify-content:space-between;margin:20px 0 10px}
+.sectionhead h3{font-size:17px}
+.sectionhead a{font-size:12.5px;font-weight:700;color:var(--teal);text-decoration:none;cursor:pointer}
+.note{font-size:11.5px;color:var(--ink-2);line-height:1.45}
+</style>
+</head>
+<body>
+<div class="phone" id="phone">
+  <div class="notch"></div>
+  <div class="statusbar"><span id="clock">9:41</span><span class="right">▮▮▮ ⌁ 92%</span></div>
+  <div class="app" id="app"><div class="screen" id="screen"></div></div>
+  <div class="tabbar" id="tabbar" style="display:none"></div>
+  <div class="toast" id="toast"></div>
+
+  <div id="splash">
+    <div style="text-align:center">
+      <div class="lockup"><span class="lt lt-s">S</span><span class="lt lt-w">W</span><span class="o"><b></b><i></i></span><span class="lt lt-n">N</span></div>
+      <div class="splash-tag">Find work. Build trust. Get paid.</div>
+    </div>
+    <div class="splash-hint">tap to continue</div>
+  </div>
+</div>
+
+<script>
+/* ───────────────────────── virtual data ───────────────────────── */
+const money = (p) => '₹' + Math.round(p / 100).toLocaleString('en-IN');
+const chip = (s) => `<span class="chip ${s}">${s.replace(/_/g,' ').toLowerCase()}</span>`;
+const ic = (n) => `<span style="font-size:18px">${n}</span>`;
+
+const DB = {
+  worker: { name:'Murugan S', initial:'M', phone:'+91 98765 43210', verified:true, rating:'4.8', jobsDone:37,
+            city:'Coimbatore', area:'Gandhipuram' },
+  hirer: { name:'Sri Balaji Logistics', person:'Karthik R', initial:'S', verified:true, city:'Coimbatore',
+           area:'Peelamedu', trust:86 },
+  week: { earned: 425000, waiting: 240000, paid: 185000,
+          days:[{d:'M',v:750},{d:'T',v:0},{d:'W',v:900},{d:'T',v:800},{d:'F',v:950},{d:'S',v:0},{d:'S',v:0}] },
+  jobs: [
+    { id:'j1', title:'Loading & unloading — warehouse', cat:'Loader / Unloader', pay:75000, unit:'day',
+      city:'Coimbatore', area:'Peelamedu', km:2.4, start:'Tomorrow, 8:00 AM', seats:4, filled:1,
+      status:'OPEN', photo:'#CCFBF1' },
+    { id:'j2', title:'Mason helper for 5-day site work', cat:'Construction', pay:95000, unit:'day',
+      city:'Coimbatore', area:'Singanallur', km:5.1, start:'Mon, 7:30 AM', seats:3, filled:0,
+      status:'OPEN', photo:'#E6F5F1' },
+    { id:'j3', title:'Event waiter — wedding reception', cat:'Hospitality', pay:15000, unit:'hour',
+      city:'Tiruppur', area:'Avinashi Road', km:11.2, start:'Sat, 5:00 PM', seats:8, filled:5,
+      status:'OPEN', photo:'#FDF1E3' },
+    { id:'j4', title:'Warehouse packing, night shift', cat:'Warehouse', pay:80000, unit:'day',
+      city:'Coimbatore', area:'Kurichi', km:7.8, start:'Today, 9:00 PM', seats:2, filled:1,
+      status:'HIRING', photo:'#E3EDFD' },
+  ],
+  earnings: [
+    { job:'Loading & unloading — warehouse', day:'Today', gross:75000, commission:7500, net:67500, status:'APPROVED' },
+    { job:'Event waiter — wedding reception', day:'Wed', gross:150000, commission:15000, net:135000, status:'PAID' },
+    { job:'Warehouse packing, night shift', day:'Tue', gross:80000, commission:8000, net:72000, status:'ON_HOLD' },
+    { job:'Mason helper — 2 days', day:'Mon', gross:190000, commission:19000, net:171000, status:'APPROVED' },
+  ],
+  applications: [
+    { job:'Mason helper for 5-day site work', status:'SHORTLISTED', when:'Applied 2 days ago' },
+    { job:'Event waiter — wedding reception', status:'HIRED', when:'Applied 4 days ago' },
+    { job:'Loading & unloading — warehouse', status:'APPLIED', when:'Applied today' },
+    { job:'Painter — apartment repaint', status:'WITHDRAWN', when:'Applied 1 week ago' },
+  ],
+  offers: [
+    { job:'Loading & unloading — warehouse', pay:75000, why:['Within 2.4 km','Matches your skill','Starts tomorrow'] },
+    { job:'Event waiter — wedding reception', pay:15000, unit:'hour', why:['Good pay for the hours','8 seats open'] },
+  ],
+  payouts: [
+    { job:'Event waiter — wedding reception', net:135000, when:'Paid 12 Oct', status:'PAID' },
+    { job:'Mason helper — 2 days', net:171000, when:'Paid 05 Oct', status:'PAID' },
+  ],
+  queue: [
+    { name:'Murugan S', initial:'M', km:2.4, rating:'4.8', jobs:37, status:'APPLIED', skills:'Loader, Packer' },
+    { name:'Selvam K', initial:'S', km:3.1, rating:'4.6', jobs:21, status:'APPLIED', skills:'Loader' },
+    { name:'Anitha R', initial:'A', km:4.7, rating:'4.9', jobs:52, status:'SHORTLISTED', skills:'Packer, Sorter' },
+    { name:'Ravi M', initial:'R', km:6.0, rating:'4.3', jobs:9, status:'APPLIED', skills:'Helper' },
+  ],
+  crew: [
+    { name:'Murugan S', initial:'M', status:'CHECKED_IN', km:2.4, rating:'4.8' },
+    { name:'Anitha R', initial:'A', status:'CHECKED_OUT', km:4.7, rating:'4.9' },
+    { name:'Selvam K', initial:'S', status:'NOT_STARTED', km:3.1, rating:'4.6' },
+  ],
+  hirerJobs: [
+    { id:'j1', title:'Loading & unloading — warehouse', status:'OPEN', seats:4, filled:1, pay:75000, applicants:4 },
+    { id:'j4', title:'Warehouse packing, night shift', status:'HIRING', seats:2, filled:1, pay:80000, applicants:6 },
+    { id:'j9', title:'Site helper — 5 days', status:'FILLED', seats:3, filled:3, pay:95000, applicants:9 },
+    { id:'j8', title:'Painter — apartment repaint', status:'COMPLETED', seats:2, filled:2, pay:90000, applicants:7 },
+  ],
+  payments: {
+    ready: [
+      { name:'Murugan S', initial:'M', job:'Loading & unloading', gross:75000, commission:7500, net:67500, status:'APPROVED' },
+      { name:'Selvam K', initial:'S', job:'Warehouse packing', gross:80000, commission:8000, net:72000, status:'APPROVED' },
+    ],
+    record: [
+      { name:'Anitha R', initial:'A', job:'Site helper — day 3', gross:95000, commission:9500, net:85500, status:'PROCESSING' },
+    ],
+    settled: [
+      { name:'Ravi M', initial:'R', job:'Warehouse packing', gross:80000, commission:8000, net:72000, status:'PAID' },
+      { name:'Murugan S', initial:'M', job:'Event waiter', gross:150000, commission:15000, net:135000, status:'PAID' },
+    ],
+  },
+  inbox: [
+    { t:'You were hired for Loading & unloading', s:'Sri Balaji Logistics · 2h ago', unread:true },
+    { t:'₹675 has been approved', s:'It will be paid on Friday · 5h ago', unread:true },
+    { t:'New job 2.4 km away', s:'Loading & unloading · yesterday', unread:false },
+    { t:'Your KYC is verified', s:'You can apply to any job · 2 days ago', unread:false },
+  ],
+  notificationsNote:'Notifications arrive here. No actions, no settings — a list.',
+};
+
+/* ───────────────────────── chrome ───────────────────────── */
+const TABS = {
+  worker:[['home','/worker','⌂','Home'],['explore','/jobs','◎','Explore'],['work','/attendance','▤','Work'],
+          ['earnings','/earnings','₹','Earnings'],['profile','/worker/profile','☺','Profile']],
+  hirer:[['home','/employer','⌂','Home'],['jobs','/employer/jobs','☰','Jobs'],['workers','/employer/workers','☷','Workers'],
+         ['payments','/employer/payments','▭','Payments'],['profile','/employer/profile','☺','Profile']],
+};
+const AUTH = ['/login','/otp','/role','/verify'];
+
+function renderTabs(role, active){
+  const bar = document.getElementById('tabbar');
+  if(!role){ bar.style.display='none'; return; }
+  bar.style.display = 'flex';
+  bar.innerHTML = TABS[role].map(([k,href,icon,label]) =>
+    `<button data-go="${href}" class="${active===k?'on':''}"><span class="ic">${icon}</span>${label}</button>`).join('');
+}
+
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('on');
+  clearTimeout(t._t); t._t = setTimeout(()=>t.classList.remove('on'), 2200);
+}
+
+/* shared bits */
+const sectionHead = (title, action, href='') =>
+  `<div class="sectionhead"><h3>${title}</h3>${action?`<a data-go="${href}" href="#">${action}</a>`:''}</div>`;
+
+const jobCard = (j) => `
+  <div class="jobcard" data-go="/job?id=${j.id}">
+    <div class="top" style="background:linear-gradient(135deg,${j.photo},#fff)">
+      <span class="chip OPEN">${j.seats-j.filled} seats left</span>
+    </div>
+    <div class="body">
+      <div class="cap" style="font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--teal)">${j.cat}</div>
+      <div style="font-weight:800;font-size:14.5px;line-height:1.3;margin:4px 0 6px">${j.title}</div>
+      <div class="rowline" style="justify-content:space-between">
+        <div class="pay">${money(j.pay)}<span class="cap">/${j.unit}</span></div>
+        <div class="cap">${j.km} km</div>
+      </div>
+      <div class="cap" style="margin-top:6px">${j.area} · ${j.start}</div>
+    </div>
+  </div>`;
+
+/* ───────────────────────── screens ───────────────────────── */
+const S = {};
+
+/* ---- splash handled outside the router ---- */
+S['/login'] = () => `
+  <div class="hero" style="border-radius:0 0 var(--r-xxl) var(--r-xxl);padding:34px 18px 30px;text-align:center">
+    <div style="font-size:34px;font-weight:800;letter-spacing:-1px">S<span style="color:#7FE3C9">W</span>ON</div>
+    <div class="h-hero" style="margin-top:26px">Work Today.<br>A Better Tomorrow.</div>
+    <div class="sub" style="margin-top:8px">Connecting skilled people with real jobs.</div>
+  </div>
+  <div class="pad stack" style="margin-top:-18px;position:relative;z-index:2">
+    <div class="card">
+      <div class="h-sub">Enter your mobile number</div>
+      <div class="cap" style="margin:4px 0 12px">We'll send a verification code (OTP).</div>
+      <div class="rowline" style="border:1.5px solid var(--border);border-radius:14px;padding:0 12px;height:52px;background:#fff">
+        <b style="font-size:15px">+91</b><div style="width:1px;height:22px;background:var(--border)"></div>
+        <input class="grow" style="border:0;outline:0;font:700 16px var(--sans);letter-spacing:.06em" placeholder="10-digit mobile" value="98765 43210">
+      </div>
+      <button class="btn block" style="margin-top:14px" data-go="/otp">Continue</button>
+      <div class="note center" style="margin-top:10px">By continuing, you agree to our Terms of Service and Privacy Policy.</div>
+      <div class="devhint" style="margin-top:12px">Prototype: any number works. No SMS is sent.</div>
+    </div>
+    <div class="cap center">Tamil and Hindi are shipped — <b data-go="/prefs" style="cursor:pointer;color:var(--teal)">see language settings</b></div>
+  </div>`;
+
+S['/otp'] = () => `
+  <div class="hero dark" style="padding:26px 16px 34px">
+    <div class="cap" style="opacity:.7;letter-spacing:.14em">SWON</div>
+    <div class="h-hero" style="margin-top:10px">Verify your<br>phone number.</div>
+    <div class="sub" style="margin-top:6px">Enter the 6-digit code sent to +91 98765 43210.</div>
+  </div>
+  <div class="pad" style="margin-top:-16px;position:relative;z-index:2">
+    <div class="card">
+      <div class="devhint">Dev mode: the code appears on screen instead of SMS: <b>123456</b></div>
+      <div class="otpboxes" id="otprow">
+        ${[0,1,2,3,4,5].map(i=>`<div class="otpbox ${i===0?'focus':''}" data-i="${i}"></div>`).join('')}
+        <input class="otp-real" id="otpreal" inputmode="numeric" maxlength="6" autocomplete="one-time-code" aria-label="6 digit code">
+      </div>
+      <div class="cap center" id="otpmsg">Resend code in 00:20</div>
+      <button class="btn block" id="otpverify" style="margin-top:12px" disabled>Verify &amp; continue</button>
+      <div class="center" style="margin-top:12px"><a class="cap" data-go="/login" href="#" style="color:var(--teal);font-weight:700">← Change number</a></div>
+    </div>
+    <div class="note center" style="margin-top:12px">The real app tries to read the SMS code with Android's autofill. The input you see is one invisible field stretched over the six boxes — that is deliberate, not a bug.</div>
+  </div>`;
+
+S['/role'] = () => `
+  <div class="pad" style="padding-top:22px">
+    <div class="center" style="font-size:26px;font-weight:800;letter-spacing:-1px">SWON</div>
+    <div class="h-title center" style="margin-top:14px">How will you use SWON?</div>
+    <div class="cap center" style="margin-top:4px">Pick one. Support can change it later.</div>
+
+    <div class="stack" style="margin-top:18px">
+      <div class="card" style="opacity:.55;position:relative;cursor:not-allowed">
+        <span class="chip FILLED" style="position:absolute;top:10px;right:10px">you are</span>
+        <div class="rowline"><div class="avatar">☺</div>
+          <div><div class="h-sub">Find work</div><div class="cap">Daily and contract jobs near you</div></div></div>
+        <div class="rowline" style="margin-top:10px;flex-wrap:wrap;gap:6px">
+          <span class="pill">Paid weekly</span><span class="pill">Near you</span><span class="pill">No fee to apply</span>
+        </div>
+      </div>
+
+      <div class="card" style="border:2px solid var(--teal);cursor:pointer" data-go="/employer">
+        <div class="rowline"><div class="avatar" style="background:#FDF1E3;color:var(--warn)">⇧</div>
+          <div><div class="h-sub">Hire people</div><div class="cap">Post a job, hire in minutes</div></div></div>
+        <div class="rowline" style="margin-top:10px;flex-wrap:wrap;gap:6px">
+          <span class="pill">Verified workers</span><span class="pill">Attendance</span><span class="pill">One place to pay</span>
+        </div>
+      </div>
+    </div>
+    <button class="btn block" style="margin-top:16px" data-go="/employer">Continue as hirer</button>
+    <div class="note center" style="margin-top:10px">A worker account cannot switch to hirer by itself — the role is fixed per account, which is why the worker card above is disabled.</div>
+  </div>`;
+
+/* ---------------- worker ---------------- */
+S['/worker'] = () => {
+  const w = DB.worker, wk = DB.week;
+  const maxV = Math.max(...wk.days.map(d=>d.v),1);
+  return `
+  <div class="hero" style="padding:14px 16px 30px">
+    <div class="rowline" style="justify-content:space-between">
+      <div class="rowline">
+        <div class="avatar onDark lg">${w.initial}</div>
+        <div style="margin-left:10px">
+          <div class="kicker">Good evening</div>
+          <div class="who">Hi, ${w.name}</div>
+          <span class="verified">✓ Verified worker</span>
+        </div>
+      </div>
+      <div class="glass" style="width:42px;height:42px;border-radius:50%;display:grid;place-items:center;position:relative" data-go="/inbox">
+        ✉<span style="position:absolute;top:9px;right:10px;width:7px;height:7px;border-radius:50%;background:#F7B900"></span>
+      </div>
+    </div>
+    <div style="margin-top:18px" data-go="/jobs">
+      <div class="searchbar"><span>⌕</span><span class="grow">Search jobs, trades, areas</span><span class="pill">Filters</span></div>
+    </div>
+  </div>
+
+  <div style="margin-top:-22px;position:relative;z-index:2">
+    ${sectionHead('What work do you want?', 'See all', '/jobs')}
+    <div class="rail">
+      ${['Loading','Mason','Painter','Electrician','Plumber','Packing','Cook','Driver'].map(t=>`
+        <div style="width:78px;text-align:center" data-go="/jobs">
+          <div style="height:52px;border-radius:16px;background:var(--tint);display:grid;place-items:center;font-size:20px">◈</div>
+          <div class="cap" style="margin-top:5px;font-weight:700">${t}</div>
+        </div>`).join('')}
+    </div>
+
+    <div class="pad-x" style="margin-top:14px">
+      <div class="card" style="background:linear-gradient(135deg,#FDF1E3,#fff);border-color:#F2E1C6" data-go="/offers">
+        <div class="between">
+          <div><div class="h-sub">2 offers for you</div><div class="cap">Someone wants to hire you</div></div>
+          <button class="btn sm">See offers</button>
+        </div>
+      </div>
+    </div>
+
+    ${sectionHead('Wallet', 'My earnings', '/earnings')}
+    <div class="pad-x">
+      <div class="card" style="background:linear-gradient(150deg,#0F766E,#0B4540);color:#fff;border:0">
+        <div class="cap" style="color:rgba(255,255,255,.7);letter-spacing:.1em;text-transform:uppercase;font-weight:700">This week</div>
+        <div class="money hero">${money(wk.earned)}</div>
+        <div class="cap" style="color:rgba(255,255,255,.82)">Approved for you this week</div>
+        <div class="rowline" style="margin-top:12px;gap:8px">
+          <div class="glass grow" style="border-radius:12px;padding:8px 10px">
+            <div class="cap" style="color:rgba(255,255,255,.75)">Waiting for approval</div>
+            <div style="font-weight:800;font-size:15px">${money(wk.waiting)}</div>
+          </div>
+          <div class="glass grow" style="border-radius:12px;padding:8px 10px">
+            <div class="cap" style="color:rgba(255,255,255,.75)">Paid so far</div>
+            <div style="font-weight:800;font-size:15px">${money(wk.paid)}</div>
+          </div>
+        </div>
+        <div class="bars" style="margin-top:14px;height:44px">
+          ${wk.days.map(d=>`<div class="grow" style="display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px">
+            <div class="b ${d.v===maxV?'peak':''}" style="width:100%;height:${Math.max(6,Math.round(d.v/10))}px;background:${d.v===maxV?'#7FE3C9':'rgba(255,255,255,.28)'}"></div>
+            <span style="font-size:9.5px;color:rgba(255,255,255,.6)">${d.d}</span></div>`).join('')}
+        </div>
+      </div>
+    </div>
+
+    ${sectionHead('Recommended for you', 'See all', '/jobs')}
+    <div class="rail">${DB.jobs.map(jobCard).join('')}</div>
+
+    ${sectionHead('Applied recently', 'My applications', '/applications')}
+    <div class="pad-x"><div class="card tight">
+      ${DB.applications.slice(0,3).map(a=>`
+        <div class="row" data-go="/applications">
+          <div class="grow"><div style="font-weight:700;font-size:14px">${a.job}</div><div class="cap">${a.when}</div></div>
+          ${chip(a.status)}
+        </div>`).join('')}
+    </div></div>
+    <div style="height:18px"></div>
+  </div>`;
+};
+
+S['/jobs'] = () => `
+  <div class="pad" style="padding-bottom:8px">
+    <div class="rowline" style="justify-content:space-between">
+      <div><div class="h-title">Explore work</div><div class="cap">5 open roles · 4 shown near you</div></div>
+      <span class="avatar" data-go="/worker" style="cursor:pointer">☰</span>
+    </div>
+    <div class="searchbar" style="margin-top:12px"><span>⌕</span><span class="grow">Loader, painter, area…</span></div>
+    <div class="rowline" style="gap:8px;overflow-x:auto;margin-top:10px;padding-bottom:4px">
+      <span class="chip OPEN" style="background:var(--teal);color:#fff">All</span>
+      <span class="chip">Under 5 km</span><span class="chip">₹800+/day</span><span class="chip">Starts today</span><span class="chip">Loading</span>
+    </div>
+  </div>
+  <div class="pad-x">
+    <div class="mapmock">
+      <div class="pin" style="left:28%;top:34%"></div>
+      <div class="pin vip" style="left:57%;top:52%"></div>
+      <div class="pin" style="left:73%;top:26%"></div>
+      <div class="card tight" style="position:absolute;left:12px;right:12px;bottom:12px;display:flex;gap:10px;align-items:center">
+        <div class="grow"><b style="font-size:13.5px">4 jobs within 12 km</b><div class="cap">Sorted by distance, then pay</div></div>
+        <span class="pill">Map</span>
+      </div>
+    </div>
+  </div>
+  <div class="sheet" style="position:sticky;top:0">
+    <div class="grabber"></div>
+    <div class="between" style="margin-bottom:6px"><b>${DB.jobs.length} roles</b><span class="cap">Tap a card for details</span></div>
+    <div class="stack">
+      ${DB.jobs.map(j=>`
+        <div class="card tight" data-go="/job?id=${j.id}" style="cursor:pointer">
+          <div class="between">
+            <div class="grow">
+              <div class="cap" style="color:var(--teal);font-weight:700;text-transform:uppercase;letter-spacing:.06em">${j.cat}</div>
+              <div style="font-weight:800;font-size:14.5px;margin:3px 0 5px">${j.title}</div>
+              <div class="cap">${j.area} · ${j.km} km · ${j.start}</div>
+            </div>
+            <div style="text-align:right">
+              <div class="money sm">${money(j.pay)}</div><div class="cap">per ${j.unit}</div>
+            </div>
+          </div>
+        </div>`).join('')}
+    </div>
+  </div>`;
+
+S['/job'] = (q) => {
+  const j = DB.jobs.find(x=>x.id === (q.id||'j1')) || DB.jobs[0];
+  return `
+  <div class="hero" style="border-radius:0;background:linear-gradient(160deg,${j.photo},#0F766E);color:#0B4540;padding:0">
+    <div style="height:150px;display:flex;align-items:flex-start;padding:12px">
+      <button class="btn ghost sm" data-geo="back">←</button>
+    </div>
+  </div>
+  <div class="pad" style="margin-top:-52px;position:relative;z-index:2">
+    <div class="card">
+      <div class="between">
+        <div class="cap" style="color:var(--teal);font-weight:700;text-transform:uppercase;letter-spacing:.06em">${j.cat}</div>
+        ${chip(j.status)}
+      </div>
+      <div class="h-title" style="margin-top:6px">${j.title}</div>
+      <div class="cap" style="margin-top:4px">${j.area}, ${j.city} · ${j.km} km away</div>
+      <div class="hair"></div>
+      <div class="rowline" style="justify-content:space-between">
+        <div><div class="money big">${money(j.pay)}<span class="cap">/${j.unit}</span></div><div class="cap">You receive after commission</div></div>
+        <div style="text-align:right"><b>${j.seats-j.filled} seats left</b><div class="cap">of ${j.seats}</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pad stack">
+    <div class="card"><div class="h-sub">What you'll do</div>
+      <div class="body-sm muted" style="margin-top:6px">Load and unload cartons at the warehouse. Standing work, 8 hours with a lunch break. Safety shoes provided.</div></div>
+    <div class="card"><div class="h-sub">Pay &amp; timings</div>
+      <div class="row"><span class="grow">Starts</span><b>${j.start}</b></div>
+      <div class="row"><span class="grow">Duration</span><b>1 day</b></div>
+      <div class="row"><span class="grow">Wage</span><b>${money(j.pay)} per ${j.unit}</b></div>
+      <div class="row"><span class="grow">Platform fee</span><b>10%</b></div>
+      <div class="row"><span class="grow">You receive</span><b class="money green sm">${money(Math.round(j.pay*0.9))}</b></div>
+    </div>
+    <div class="card"><div class="h-sub">Who you'll work with</div>
+      <div class="rowline" style="margin-top:8px">
+        <div class="avatar" style="background:var(--deep);color:#fff">S</div>
+        <div class="grow"><b style="font-size:14px">${DB.hirer.name}</b><div class="cap">✓ Verified hirer · ${DB.hirer.area}</div></div>
+        <span class="chip PAID">86 trust</span>
+      </div></div>
+    <div class="card flat" style="background:var(--tint)">
+      <div class="h-sub">Before you apply</div>
+      <div class="cap" style="margin-top:4px">Your KYC is verified — you can apply right away.</div>
+    </div>
+  </div>
+  <div style="height:86px"></div>
+  <div class="sheet" style="padding:12px 16px">
+    <button class="btn block" data-toast="Application sent. The hirer sees you in the queue.">Apply for this job</button>
+  </div>`;
+};
+
+S['/applications'] = () => `
+  <div class="pad">
+    <div class="h-title">My applications</div>
+    <div class="cap" style="margin-top:2px">4 total · 1 hired</div>
+    <div class="card tight" style="margin-top:14px">
+      ${DB.applications.map(a=>`
+        <div class="row">
+          <div class="grow"><div style="font-weight:700;font-size:14px">${a.job}</div><div class="cap">${a.when}</div></div>
+          ${chip(a.status)}
+        </div>`).join('')}
+    </div>
+    <div class="note" style="margin-top:12px">WITHDRAWN and EXPIRED rows stay visible on purpose: a worker should never wonder where an application went.</div>
+  </div>`;
+
+S['/offers'] = () => `
+  <div class="pad">
+    <div class="h-title">Offers for you</div>
+    <div class="cap" style="margin-top:2px">Hirers who picked you directly</div>
+    <div class="stack" style="margin-top:14px">
+      ${DB.offers.map(o=>`
+        <div class="card">
+          <div class="between"><b style="font-size:15px">${o.job}</b><span class="money sm">${money(o.pay)}${o.unit?'/'+o.unit:''}</span></div>
+          <div class="rowline" style="gap:6px;margin-top:10px;flex-wrap:wrap">
+            ${o.why.map(w=>`<span class="chip ELIGIBLE">${w}</span>`).join('')}
+          </div>
+          <div class="rowline" style="margin-top:12px;gap:8px">
+            <button class="btn grow" data-toast="Offer accepted. It is now in your work tab.">Accept</button>
+            <button class="btn ghost" data-toast="Offer declined.">Not now</button>
+          </div>
+        </div>`).join('')}
+    </div>
+    <div class="note" style="margin-top:12px">"Why you matched" chips come from the server's reason codes. No reason codes, no row — never invented reasons.</div>
+  </div>`;
+
+S['/attendance'] = () => `
+  <div class="hero dark" style="padding:18px 16px 26px">
+    <div class="cap" style="opacity:.7;letter-spacing:.12em;text-transform:uppercase">Working today</div>
+    <div class="who" style="margin-top:4px">Loading &amp; unloading</div>
+    <div class="sub">${DB.hirer.name} · Peelamedu · 8:00 AM – 4:00 PM</div>
+    <div class="rowline" style="margin-top:14px;gap:8px">
+      <span class="chip CHECKED_IN">checked in 8:04 AM</span>
+      <span class="glass" style="padding:5px 10px;border-radius:999px;font-size:11.5px;font-weight:700">4h 12m worked</span>
+    </div>
+  </div>
+  <div class="pad" style="margin-top:-14px;position:relative;z-index:2">
+    <div class="card center">
+      <div class="cap" style="letter-spacing:.1em;text-transform:uppercase;font-weight:700">Your check-in code</div>
+      <div class="qr" style="margin-top:12px" id="qrgrid"></div>
+      <div class="money big" style="margin-top:12px" id="otpcode">814 227</div>
+      <div class="cap">refreshes in <b id="qrleft">42</b>s — this stops a code being shared</div>
+      <button class="btn soft block" style="margin-top:14px" data-toast="Code refreshed.">Refresh code</button>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div class="h-sub">Today</div>
+      <div class="row"><span class="grow">Checked in</span><b>8:04 AM</b></div>
+      <div class="row"><span class="grow">Break</span><b>30 min</b></div>
+      <div class="row"><span class="grow">Checked out</span><span class="cap">not yet</span></div>
+      <div class="row"><span class="grow">Approved wage</span><b class="money green sm">${money(75000)}</b></div>
+    </div>
+    <button class="btn danger block" style="margin-top:12px" data-toast="Check-out needs the hirer's code — ask them to show it.">Check out</button>
+    <div class="note center" style="margin-top:10px">The real screen shows a scannable QR the hirer scans, not this pattern.</div>
+  </div>`;
+
+S['/earnings'] = () => {
+  const total = DB.earnings.reduce((a,e)=>a+e.net,0);
+  return `
+  <div class="pad">
+    <div class="h-title">My earnings</div>
+    <div class="cap" style="margin-top:2px">October 2026</div>
+    <div class="card" style="margin-top:14px;background:linear-gradient(150deg,#15803D,#0F766E);color:#fff;border:0">
+      <div class="cap" style="color:rgba(255,255,255,.78);text-transform:uppercase;letter-spacing:.1em;font-weight:700">You received</div>
+      <div class="money hero">${money(total)}</div>
+      <div class="cap" style="color:rgba(255,255,255,.85)">after ${money(DB.earnings.reduce((a,e)=>a+e.commission,0))} platform commission</div>
+    </div>
+    <div class="card tight" style="margin-top:12px">
+      ${DB.earnings.map(e=>`
+        <div class="row" style="align-items:flex-start">
+          <div class="avatar" style="width:36px;height:36px;font-size:13px">${e.job[0]}</div>
+          <div class="grow">
+            <div style="font-weight:700;font-size:14px">${e.job}</div>
+            <div class="cap">${e.day}</div>
+            <div class="cap">Platform commission (10%) ${money(e.commission)} · You receive ${money(e.net)}</div>
+          </div>
+          <div style="text-align:right">
+            <div class="money sm">${money(e.gross)}</div>
+            ${chip(e.status)}
+          </div>
+        </div>`).join('')}
+    </div>
+    <div class="note" style="margin-top:12px">Three numbers, always in this order: gross (wage earned) → commission (fee) → net (what lands). A worker should never have to work out why ₹750 became ₹675.</div>
+  </div>`;
+};
+
+S['/payouts'] = () => `
+  <div class="pad">
+    <div class="h-title">Payouts</div>
+    <div class="cap" style="margin-top:2px">Money that has already reached you</div>
+    <div class="card tight" style="margin-top:14px">
+      ${DB.payouts.map(p=>`
+        <div class="row"><div class="grow"><div style="font-weight:700;font-size:14px">${p.job}</div><div class="cap">${p.when}</div></div>
+        <div style="text-align:right"><div class="money sm green">${money(p.net)}</div>${chip(p.status)}</div></div>`).join('')}
+    </div>
+    <div class="card flat" style="margin-top:12px;background:#F3E8D8">
+      <div class="h-sub" style="color:#7A4F12">No withdraw button</div>
+      <div class="cap" style="color:#7A4F12;margin-top:4px">Payouts are sent to your registered account. There is no in-app wallet balance to withdraw — this screen is a record, not a bank.</div>
+    </div>
+  </div>`;
+
+S['/worker/profile'] = () => {
+  const w = DB.worker;
+  return `
+  <div class="pad">
+    <div class="card">
+      <div class="rowline">
+        <div class="avatar lg" style="background:linear-gradient(150deg,#0F766E,#0B4540);color:#fff">${w.initial}</div>
+        <div class="grow" style="margin-left:10px">
+          <div class="h-sub">${w.name}</div>
+          <div class="cap">${w.phone}</div>
+          <span class="verified" style="background:var(--tint);color:var(--teal)">✓ Verified worker</span>
+        </div>
+      </div>
+      <div class="hair"></div>
+      <div class="rowline" style="justify-content:space-between;text-align:center">
+        <div class="grow"><div class="money sm">${w.rating}</div><div class="cap">rating</div></div>
+        <div class="grow"><div class="money sm">${w.jobsDone}</div><div class="cap">jobs done</div></div>
+        <div class="grow"><div class="money sm">100%</div><div class="cap">complete</div></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <div class="between"><div class="h-sub">Profile strength</div><b style="color:var(--success)">100%</b></div>
+      <div style="height:8px;border-radius:99px;background:#EFEAE0;margin-top:10px;overflow:hidden">
+        <div style="width:100%;height:100%;background:var(--success)"></div>
+      </div>
+      <div class="cap" style="margin-top:8px">Nothing left to add. Your profile shows at 100% on your home screen.</div>
+    </div>
+
+    <div class="card tight" style="margin-top:12px">
+      <div class="row" data-go="/verify"><span style="width:26px">🪪</span><div class="grow"><b style="font-size:14px">KYC &amp; documents</b><div class="cap">Verified · Aadhaar ending 4421</div></div><span class="chev">›</span></div>
+      <div class="row" data-toast="Edit details opens in a sheet."><span style="width:26px">✎</span><div class="grow"><b style="font-size:14px">Edit your details</b><div class="cap">Name, bio, skills, area</div></div><span class="chev">›</span></div>
+      <div class="row" data-go="/earnings"><span style="width:26px">₹</span><div class="grow"><b style="font-size:14px">Earnings &amp; payouts</b><div class="cap">This week ${money(DB.week.earned)}</div></div><span class="chev">›</span></div>
+      <div class="row" data-go="/prefs"><span style="width:26px">⚙</span><div class="grow"><b style="font-size:14px">Settings &amp; language</b><div class="cap">English · notifications</div></div><span class="chev">›</span></div>
+      <div class="row" data-go="/complaints"><span style="width:26px">⚑</span><div class="grow"><b style="font-size:14px">Help &amp; complaints</b><div class="cap">Raise an issue, see replies</div></div><span class="chev">›</span></div>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <div class="h-sub">Role</div>
+      <div class="rowline" style="margin-top:8px"><div class="grow"><b style="font-size:14px">You are a worker</b><div class="cap">One role per account</div></div></div>
+      <button class="btn ghost block" style="margin-top:10px" data-go="/role">Switch role</button>
+      <div class="note" style="margin-top:8px">Tapping it opens the role screen where worker is disabled and only "hire people" is selectable, because an account cannot hold both.</div>
+    </div>
+
+    <button class="btn danger block" style="margin-top:12px" data-toast="Signed out (prototype).">Sign out</button>
+  </div>`;
+};
+
+S['/verify'] = () => `
+  <div class="pad">
+    <div class="h-title">Verify your identity</div>
+    <div class="cap" style="margin-top:2px">Step 1 of 2 · ID details</div>
+    <div style="height:6px;background:#EFEAE0;border-radius:99px;margin:14px 0 0;overflow:hidden">
+      <div style="width:50%;height:100%;background:var(--teal)"></div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <div class="h-sub">Aadhaar</div>
+      <div class="cap" style="margin:4px 0 10px">12 digits. We store only a masked reference.</div>
+      <input style="width:100%;height:52px;border:1.5px solid var(--border);border-radius:14px;padding:0 12px;font:700 16px var(--sans);letter-spacing:.12em" placeholder="0000 0000 0000">
+      <div class="h-sub" style="margin-top:16px">Name on the ID</div>
+      <input style="width:100%;height:52px;border:1.5px solid var(--border);border-radius:14px;padding:0 12px;font:600 16px var(--sans);margin-top:8px" value="${DB.worker.name}">
+      <button class="btn block" style="margin-top:16px" data-toast="Step 2 of 2: photos of the card.">Continue to photos</button>
+    </div>
+    <div class="note" style="margin-top:12px">Verified is the state that unlocks applying. The badge on the home screen reads the same value.</div>
+  </div>`;
+
+/* ---------------- hirer ---------------- */
+S['/employer'] = () => `
+  <div class="hero" style="padding:16px 16px 30px">
+    <div class="between">
+      <div>
+        <div class="kicker">Good evening</div>
+        <div class="who">${DB.hirer.name}</div>
+        <span class="verified">✓ Verified hirer</span>
+      </div>
+      <div class="avatar onDark lg">S</div>
+    </div>
+    <div class="rowline" style="margin-top:16px;gap:8px">
+      <button class="btn grow" data-go="/employer/post">+ Post a job</button>
+      <button class="btn glass" style="color:#fff" data-toast="Quick match is ready in the hirer tab.">⚡</button>
+    </div>
+  </div>
+
+  <div class="pad" style="margin-top:-16px;position:relative;z-index:2">
+    <div class="rowline" style="gap:10px">
+      <div class="card grow" style="text-align:center"><div class="money big">${money(139500)}</div><div class="cap">to pay this week</div></div>
+      <div class="card grow" style="text-align:center"><div class="money big">3</div><div class="cap">working today</div></div>
+    </div>
+
+    ${sectionHead('Today', 'Roster', '/employer/jobs')}
+    <div class="card tight">
+      ${DB.crew.map(c=>`
+        <div class="row">
+          <div class="avatar" style="width:36px;height:36px;font-size:13px">${c.initial}</div>
+          <div class="grow"><b style="font-size:14px">${c.name}</b><div class="cap">${c.km} km · ${c.rating}★</div></div>
+          ${chip(c.status)}
+        </div>`).join('')}
+      <button class="btn soft block" style="margin-top:10px" data-go="/employer">Open attendance</button>
+    </div>
+
+    ${sectionHead('Your jobs', 'See all', '/employer/jobs')}
+    <div class="stack">
+      ${DB.hirerJobs.slice(0,3).map(j=>`
+        <div class="card tight" data-go="/employer/queue?id=${j.id}" style="cursor:pointer">
+          <div class="between">
+            <div class="grow"><b style="font-size:14.5px">${j.title}</b>
+              <div class="cap" style="margin-top:3px">${j.filled}/${j.seats} filled · ${j.applicants} applied</div></div>
+            ${chip(j.status)}
+          </div>
+          <div class="rowline" style="margin-top:10px;gap:8px">
+            <span class="pill">${money(j.pay)}/day</span>
+            ${j.status==='OPEN'?`<span class="pill" style="background:var(--tint);color:var(--teal)">${j.applicants} in queue</span>`:''}
+          </div>
+        </div>`).join('')}
+    </div>
+
+    ${sectionHead('Money', 'Payments', '/employer/payments')}
+    <div class="card" style="background:linear-gradient(150deg,#0F766E,#0B4540);color:#fff;border:0" data-go="/employer/payments">
+      <div class="between">
+        <div><div class="cap" style="color:rgba(255,255,255,.75)">Ready to pay</div><div class="money big">${money(139500)}</div></div>
+        <div class="glass" style="border-radius:14px;padding:8px 12px;font-size:12px;font-weight:700">2 workers →</div>
+      </div>
+    </div>
+    <div style="height:18px"></div>
+  </div>`;
+
+S['/employer/jobs'] = () => `
+  <div class="pad">
+    <div class="between"><div class="h-title">Your jobs</div><button class="btn sm" data-go="/employer/post">+ Post</button></div>
+    <div class="rowline" style="gap:8px;margin-top:12px;overflow-x:auto;padding-bottom:4px">
+      <span class="chip" style="background:var(--teal);color:#fff">All 4</span>
+      <span class="chip">Open 1</span><span class="chip">Hiring 1</span><span class="chip">Filled 1</span><span class="chip">Completed 1</span>
+    </div>
+    <div class="stack" style="margin-top:12px">
+      ${DB.hirerJobs.map(j=>`
+        <div class="card tight" data-go="/employer/queue?id=${j.id}" style="cursor:pointer">
+          <div class="between"><b style="font-size:14.5px" class="grow">${j.title}</b>${chip(j.status)}</div>
+          <div class="cap" style="margin-top:4px">${j.filled}/${j.seats} filled · ${j.applicants} applied · ${money(j.pay)}/day</div>
+          <div class="hair" style="margin:10px 0"></div>
+          <div class="rowline" style="gap:8px">
+            <span class="pill">Queue ${j.applicants}</span><span class="pill">Attendance</span><span class="pill">Earnings</span>
+          </div>
+        </div>`).join('')}
+    </div>
+  </div>`;
+
+S['/employer/post'] = () => `
+  <div class="pad">
+    <div class="h-title">Post a job</div>
+    <div class="cap" style="margin-top:2px">Takes about a minute</div>
+    <div class="card stack" style="margin-top:14px">
+      <div><div class="h-sub">What is the work?</div>
+        <input style="width:100%;height:52px;border:1.5px solid var(--border);border-radius:14px;padding:0 12px;font:600 16px var(--sans);margin-top:8px" placeholder="e.g. Loading & unloading — warehouse"></div>
+      <div><div class="h-sub">Trade</div>
+        <div class="rowline" style="gap:8px;flex-wrap:wrap;margin-top:8px">
+          <span class="chip OPEN">Loader</span><span class="chip">Mason</span><span class="chip">Painter</span><span class="chip">Packer</span><span class="chip">Cook</span>
+        </div></div>
+      <div class="rowline" style="gap:10px">
+        <div class="grow"><div class="h-sub">Pay per day</div>
+          <input style="width:100%;height:52px;border:1.5px solid var(--border);border-radius:14px;padding:0 12px;font:700 16px var(--sans);margin-top:8px" value="₹750"></div>
+        <div class="grow"><div class="h-sub">People needed</div>
+          <input style="width:100%;height:52px;border:1.5px solid var(--border);border-radius:14px;padding:0 12px;font:700 16px var(--sans);margin-top:8px" value="4"></div>
+      </div>
+      <div><div class="h-sub">When</div>
+        <div class="rowline" style="gap:8px;margin-top:8px"><span class="chip OPEN">Tomorrow</span><span class="chip">Pick dates</span></div></div>
+      <div><div class="h-sub">Area</div>
+        <div class="row"><span class="grow">${DB.hirer.area}, ${DB.hirer.city}</span><span class="chev">›</span></div></div>
+      <button class="btn block" data-toast="Job published. Workers within 12 km see it now.">Publish job</button>
+      <div class="note">Publishing needs a verified KYC on the hirer account. The button is disabled until then, with the reason written under it.</div>
+    </div>
+  </div>`;
+
+S['/employer/queue'] = () => `
+  <div class="pad">
+    <button class="btn ghost sm" data-geo="back">←</button>
+    <div class="h-title" style="margin-top:12px">Loading &amp; unloading — warehouse</div>
+    <div class="cap" style="margin-top:2px">4 applied · 1 seat left of 4</div>
+    <div class="rowline" style="gap:8px;margin-top:12px">
+      <span class="chip" style="background:var(--teal);color:#fff">All 4</span><span class="chip">Applied 3</span><span class="chip">Shortlisted 1</span>
+    </div>
+    <div class="stack" style="margin-top:12px">
+      ${DB.queue.map(q=>`
+        <div class="card tight">
+          <div class="rowline">
+            <div class="avatar">${q.initial}</div>
+            <div class="grow" style="margin-left:10px">
+              <div class="between"><b style="font-size:14.5px">${q.name}</b>${chip(q.status)}</div>
+              <div class="cap">${q.km} km · ${q.rating}★ · ${q.jobs} jobs</div>
+              <div class="cap">${q.skills}</div>
+            </div>
+          </div>
+          <div class="rowline" style="margin-top:10px;gap:8px">
+            <button class="btn ghost grow sm" data-toast="${q.name} shortlisted.">Shortlist</button>
+            <button class="btn grow sm" data-toast="${q.name} hired. They are told immediately.">Hire</button>
+          </div>
+        </div>`).join('')}
+    </div>
+    <div class="note" style="margin-top:12px">Hiring is one tap and irreversible in the app — the confirm dialog with the wage and date is what stops a mistake.</div>
+  </div>`;
+
+S['/employer/workers'] = () => `
+  <div class="pad">
+    <div class="h-title">Workers</div>
+    <div class="cap" style="margin-top:2px">People you have hired before</div>
+    <div class="searchbar" style="margin-top:12px"><span>⌕</span><span class="grow">Search by name or trade</span></div>
+    <div class="card tight" style="margin-top:12px">
+      ${DB.crew.concat([{name:'Ravi M',initial:'R',status:'CHECKED_OUT',km:6.0,rating:'4.3'}]).map(c=>`
+        <div class="row">
+          <div class="avatar" style="width:36px;height:36px;font-size:13px">${c.initial}</div>
+          <div class="grow"><b style="font-size:14px">${c.name}</b><div class="cap">${c.rating}★ · ${c.km} km</div></div>
+          <button class="btn sm soft" data-toast="Invitation sent to ${c.name}.">Invite</button>
+        </div>`).join('')}
+    </div>
+    <div class="note" style="margin-top:12px">Inviting reuses the quick-match path — same cost, no new concept to learn.</div>
+  </div>`;
+
+S['/employer/payments'] = () => {
+  const T = (label, list) => `
+    <div class="stack" style="margin-top:12px">
+      ${list.map(p=>`
+        <div class="card tight">
+          <div class="rowline">
+            <div class="avatar" style="width:36px;height:36px;font-size:13px">${p.initial}</div>
+            <div class="grow"><b style="font-size:14px">${p.name}</b><div class="cap">${p.job}</div></div>
+            ${chip(p.status)}
+          </div>
+          <div class="hair" style="margin:10px 0"></div>
+          <div class="row" style="border:0;padding:0"><span class="grow cap">Wage (gross)</span><b class="money sm">${money(p.gross)}</b></div>
+          <div class="row" style="border:0;padding:2px 0"><span class="grow cap">Platform commission</span><b class="money sm muted">− ${money(p.commission)}</b></div>
+          <div class="row" style="border:0;padding:2px 0"><span class="grow cap">Worker receives</span><b class="money sm green">${money(p.net)}</b></div>
+          ${label==='Ready to approve' ? `<button class="btn block" style="margin-top:10px" data-toast="Payment recorded for ${p.name}.">Approve &amp; pay ${money(p.net)}</button>` : ''}
+          ${label==='To record' ? `<button class="btn soft block" style="margin-top:10px" data-toast="Recorded as paid outside the app.">Record external payment</button>` : ''}
+        </div>`).join('')}
+    </div>`;
+
+  return `
+  <div class="pad">
+    <div class="h-title">Payments</div>
+    <div class="cap" style="margin-top:2px">2 workers waiting · ${money(139500)} outstanding</div>
+    <div class="card" style="margin-top:12px;background:linear-gradient(150deg,#0F766E,#0B4540);color:#fff;border:0">
+      <div class="cap" style="color:rgba(255,255,255,.75);text-transform:uppercase;letter-spacing:.1em;font-weight:700">Ready to pay</div>
+      <div class="money hero">${money(139500)}</div>
+      <div class="cap" style="color:rgba(255,255,255,.85)">wages ${money(155000)} − commission ${money(15500)}</div>
+    </div>
+
+    <div class="rowline" style="gap:8px;margin-top:14px;overflow-x:auto;padding-bottom:4px">
+      <span class="chip" style="background:var(--teal);color:#fff">Ready to approve (2)</span>
+      <span class="chip">To record (1)</span><span class="chip">Settled (2)</span>
+    </div>
+
+    ${T('Ready to approve', DB.payments.ready)}
+
+    <div class="card flat" style="margin-top:14px;background:#F3E8D8">
+      <div class="h-sub" style="color:#7A4F12">Online payment is off</div>
+      <div class="cap" style="color:#7A4F12;margin-top:4px">A payment gateway is not connected yet, so "pay" records what you paid outside the app. The app never claims money moved when it did not.</div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <div class="h-sub">Progress</div>
+      <div class="row"><span class="grow cap">Day worked</span><b style="font-size:13px">✓</b></div>
+      <div class="row"><span class="grow cap">Attendance approved</span><b style="font-size:13px">✓</b></div>
+      <div class="row"><span class="grow cap">Earnings approved</span><b style="font-size:13px">✓</b></div>
+      <div class="row"><span class="grow cap">Paid</span><span class="chip PENDING">waiting</span></div>
+    </div>
+    <div style="height:14px"></div>
+  </div>`;
+};
+
+S['/employer/profile'] = () => `
+  <div class="pad">
+    <div class="card">
+      <div class="rowline">
+        <div class="avatar lg" style="background:var(--deep);color:#fff">S</div>
+        <div class="grow" style="margin-left:10px">
+          <div class="h-sub">${DB.hirer.name}</div>
+          <div class="cap">${DB.hirer.person} · ${DB.hirer.area}, ${DB.hirer.city}</div>
+          <span class="verified" style="background:var(--tint);color:var(--teal)">✓ Verified hirer</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <div class="h-sub">Trust score</div>
+      <div class="rowline" style="margin-top:10px;gap:14px">
+        <div style="width:78px;height:78px;border-radius:50%;display:grid;place-items:center;
+          background:conic-gradient(var(--teal) ${DB.hirer.trust}%, #EFEAE0 0)">
+          <div style="width:60px;height:60px;border-radius:50%;background:#fff;display:grid;place-items:center;font-weight:800">${DB.hirer.trust}</div>
+        </div>
+        <div class="grow">
+          <div class="cap">Pays on time · 92%</div>
+          <div style="height:6px;background:#EFEAE0;border-radius:99px;margin:6px 0 10px"><div style="width:92%;height:100%;background:var(--teal);border-radius:99px"></div></div>
+          <div class="cap">Jobs completed · 100%</div>
+          <div style="height:6px;background:#EFEAE0;border-radius:99px;margin:6px 0 0"><div style="width:100%;height:100%;background:var(--teal);border-radius:99px"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card tight" style="margin-top:12px">
+      <div class="row" data-go="/employer/post"><span style="width:26px">＋</span><div class="grow"><b style="font-size:14px">Post a job</b><div class="cap">Same form as home</div></div><span class="chev">›</span></div>
+      <div class="row" data-go="/employer/payments"><span style="width:26px">₹</span><div class="grow"><b style="font-size:14px">Payments</b><div class="cap">${money(139500)} outstanding</div></div><span class="chev">›</span></div>
+      <div class="row" data-go="/prefs"><span style="width:26px">⚙</span><div class="grow"><b style="font-size:14px">Settings</b><div class="cap">Language, notifications</div></div><span class="chev">›</span></div>
+      <div class="row" data-go="/inbox"><span style="width:26px">✉</span><div class="grow"><b style="font-size:14px">Inbox</b><div class="cap">2 unread</div></div><span class="chev">›</span></div>
+    </div>
+    <button class="btn danger block" style="margin-top:12px" data-toast="Signed out (prototype).">Sign out</button>
+  </div>`;
+
+/* ---------------- shared ---------------- */
+S['/inbox'] = () => `
+  <div class="pad">
+    <div class="h-title">Inbox</div>
+    <div class="card tight" style="margin-top:14px">
+      ${DB.inbox.map(n=>`
+        <div class="row">
+          ${n.unread?'<div style="width:8px;height:8px;border-radius:50%;background:var(--teal);flex:0 0 auto"></div>':'<div style="width:8px;flex:0 0 auto"></div>'}
+          <div class="grow"><b style="font-size:14px">${n.t}</b><div class="cap">${n.s}</div></div>
+        </div>`).join('')}
+    </div>
+    <div class="note" style="margin-top:12px">${DB.notificationsNote}</div>
+  </div>`;
+
+S['/prefs'] = () => `
+  <div class="pad">
+    <div class="h-title">Settings</div>
+    <div class="card" style="margin-top:14px">
+      <div class="h-sub">Language</div>
+      <div class="cap" style="margin:4px 0 10px">Tamil strings run about 30% longer than English — that is the longest layout to design for.</div>
+      <div class="rowline" style="gap:8px">
+        <span class="chip OPEN">English</span><span class="chip">தமிழ்</span><span class="chip">हिंदी</span>
+      </div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div class="h-sub">Notifications</div>
+      <div class="row"><span class="grow" style="font-size:14px">Job offers</span><b class="chip PAID">on</b></div>
+      <div class="row"><span class="grow" style="font-size:14px">Payment updates</span><b class="chip PAID">on</b></div>
+      <div class="row"><span class="grow" style="font-size:14px">Reminders</span><b class="chip">off</b></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div class="h-sub">About</div>
+      <div class="cap" style="margin-top:4px">SWON · version 1.0.0 (prototype) · Coimbatore &amp; Tiruppur first, 15 cities seeded</div>
+    </div>
+  </div>`;
+
+S['/complaints'] = () => `
+  <div class="pad">
+    <div class="h-title">Help &amp; complaints</div>
+    <div class="card stack" style="margin-top:14px">
+      <div><div class="h-sub">What went wrong?</div>
+        <div class="rowline" style="gap:8px;flex-wrap:wrap;margin-top:8px">
+          <span class="chip">Payment</span><span class="chip">Behaviour</span><span class="chip">Safety</span><span class="chip">App problem</span>
+        </div></div>
+      <textarea style="width:100%;min-height:96px;border:1.5px solid var(--border);border-radius:14px;padding:12px;font:400 15px var(--sans)" placeholder="Tell us what happened. Add the job name if you can."></textarea>
+      <button class="btn block" data-toast="Complaint raised. You will see replies here.">Submit</button>
+    </div>
+    <div class="card tight" style="margin-top:12px">
+      <div class="row"><div class="grow"><b style="font-size:14px">Payment not received</b><div class="cap">Raised 2 days ago</div></div><span class="chip HIRING">in review</span></div>
+      <div class="row"><div class="grow"><b style="font-size:14px">Wrong area shown on a job</b><div class="cap">Closed · resolved</div></div><span class="chip APPROVED">resolved</span></div>
+    </div>
+  </div>`;
+
+S['/rate'] = () => `
+  <div class="pad">
+    <div class="h-title">Rate Murugan S</div>
+    <div class="cap" style="margin-top:2px">Loading &amp; unloading · today</div>
+    <div class="card center" style="margin-top:14px">
+      <div style="font-size:64px" id="face">🙂</div>
+      <div class="money big" id="score">4.0</div>
+      <div class="cap">tap a face to score</div>
+      <div class="rowline" style="justify-content:space-between;margin-top:14px">
+        ${['😕','🙂','😃','😄','🤩'].map((f,i)=>`<div data-face="${f}" data-score="${i+1}" style="font-size:30px;cursor:pointer">${f}</div>`).join('')}
+      </div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div class="h-sub">Anything to add?</div>
+      <textarea style="width:100%;min-height:80px;border:1.5px solid var(--border);border-radius:14px;padding:12px;font:400 15px var(--sans);margin-top:8px" placeholder="Optional. Visible to the other person."></textarea>
+    </div>
+    <button class="btn block" style="margin-top:12px" data-toast="Rating saved.">Submit rating</button>
+  </div>`;
+
+/* ---------------- design system (the page the designer needs) ---------------- */
+S['/design'] = () => `
+  <div class="pad">
+    <div class="h-title">Design system</div>
+    <div class="cap" style="margin-top:2px">Every token below is read from the app's theme file, not invented here.</div>
+
+    <div class="sectionhead"><h3>Colour</h3></div>
+    <div class="sw">
+      <div style="background:#F6F3EC">#F6F3EC<br><span style="font-weight:600">canvas</span></div>
+      <div style="background:#FFFFFF">#FFFFFF<br><span style="font-weight:600">card</span></div>
+      <div style="background:#0F766E;color:#fff">#0F766E<br><span style="font-weight:600">primary</span></div>
+      <div style="background:#0B4540;color:#fff">#0B4540<br><span style="font-weight:600">deep</span></div>
+      <div style="background:#E6F5F1">#E6F5F1<br><span style="font-weight:600">tint</span></div>
+      <div style="background:#15803D;color:#fff">#15803D<br><span style="font-weight:600">money</span></div>
+      <div style="background:#B45309;color:#fff">#B45309<br><span style="font-weight:600">warning</span></div>
+      <div style="background:#B91C1C;color:#fff">#B91C1C<br><span style="font-weight:600">danger</span></div>
+      <div style="background:#1D4ED8;color:#fff">#1D4ED8<br><span style="font-weight:600">info</span></div>
+      <div style="background:#C2762B;color:#fff">#C2762B<br><span style="font-weight:600">orange · 3.55 contrast</span></div>
+      <div style="background:#10201E;color:#fff">#10201E<br><span style="font-weight:600">text</span></div>
+      <div style="background:#4F5F5C;color:#fff">#4F5F5C<br><span style="font-weight:600">muted text</span></div>
+    </div>
+
+    <div class="sectionhead"><h3>Type</h3><a>Manrope</a></div>
+    <div class="card">
+      <div style="font-size:34px;font-weight:800;letter-spacing:-.6px">34 / hero amount</div>
+      <div style="font-size:30px;font-weight:800">30 / display</div>
+      <div style="font-size:22px;font-weight:800">22 / title</div>
+      <div style="font-size:18px;font-weight:800">18 / title-sm</div>
+      <div style="font-size:16px">16 / body — the floor, never smaller</div>
+      <div style="font-size:14px;color:var(--ink-2)">14 / small</div>
+      <div style="font-size:12px;color:var(--ink-2)">12 / caption</div>
+    </div>
+
+    <div class="sectionhead"><h3>Radius</h3></div>
+    <div class="rowline" style="gap:8px;flex-wrap:wrap">
+      ${[[8,'8'],[12,'12'],[14,'button 14'],[18,'card 18'],[24,'sheet 24'],[30,'hero 30']].map(([r,l])=>`
+        <div style="width:82px;height:64px;border-radius:${r}px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;font-size:10.5px;font-weight:700;color:var(--ink-2)">${l}</div>`).join('')}
+    </div>
+
+    <div class="sectionhead"><h3>Buttons &amp; chips</h3></div>
+    <div class="card stack">
+      <button class="btn block">Primary action</button>
+      <button class="btn ghost block">Secondary</button>
+      <button class="btn soft block">Quiet</button>
+      <button class="btn block" disabled>Disabled</button>
+      <div class="rowline" style="gap:6px;flex-wrap:wrap;margin-top:6px">
+        ${['OPEN','HIRING','HIRED','PAID','CANCELLED','COMPLETED','PENDING','APPROVED'].map(s=>chip(s)).join('')}
+      </div>
+    </div>
+
+    <div class="sectionhead"><h3>Money figures</h3></div>
+    <div class="card">
+      <div class="money hero">₹4,250</div>
+      <div class="money big">₹6,750</div>
+      <div class="money sm green">₹675 you receive</div>
+      <div class="cap" style="margin-top:6px">Always tabular, always with the ₹ and the Indian grouping.</div>
+    </div>
+
+    <div class="sectionhead"><h3>Known debt</h3></div>
+    <div class="card">
+      <div class="row" style="border:0"><span class="grow cap">Input border contrast</span><b style="color:var(--danger);font-size:13px">1.22 : 1 — too weak</b></div>
+      <div class="row" style="border:0"><span class="grow cap">White on orange</span><b style="color:var(--danger);font-size:13px">3.55 : 1 — large text only</b></div>
+      <div class="row" style="border:0"><span class="grow cap">Pull-to-refresh</span><b style="color:var(--danger);font-size:13px">missing on every list</b></div>
+      <div class="row" style="border:0"><span class="grow cap">Dark mode</span><b style="color:var(--warn);font-size:13px">designed, not shipped</b></div>
+      <div class="row" style="border:0"><span class="grow cap">Status colours</span><b style="color:var(--warn);font-size:13px">30 pairs, no legend</b></div>
+    </div>
+    <div style="height:14px"></div>
+  </div>`;
+
+/* ───────────────────────── router ───────────────────────── */
+const AUTH_ROUTES = new Set(AUTH);
+function parseHash(){
+  const raw = (location.hash || '#/login').slice(1);
+  const [path, qs] = raw.split('?');
+  const q = Object.fromEntries(new URLSearchParams(qs || ''));
+  return { path: path || '/login', q };
+}
+
+function roleFor(path){
+  if(AUTH_ROUTES.has(path)) return null;
+  if(path.startsWith('/employer')) return 'hirer';
+  return 'worker';
+}
+
+function tabFor(path){
+  if(path==='/worker') return 'home';
+  if(path==='/jobs') return 'explore';
+  if(path==='/attendance') return 'work';
+  if(path==='/earnings') return 'earnings';
+  if(path==='/worker/profile') return 'profile';
+  if(path==='/employer') return 'home';
+  if(path==='/employer/jobs'||path==='/employer/post'||path.startsWith('/employer/queue')) return 'jobs';
+  if(path==='/employer/workers') return 'workers';
+  if(path==='/employer/payments') return 'payments';
+  if(path==='/employer/profile') return 'profile';
+  return '';
+}
+
+function go(hash){ location.hash = hash; }
+
+function render(){
+  const { path, q } = parseHash();
+  const view = S[path] || S['/worker'];
+  const app = document.getElementById('app');
+  const screen = document.getElementById('screen');
+  screen.innerHTML = view(q);
+  document.querySelector('.statusbar').style.color = (path==='/otp') ? '#fff' : 'var(--ink)';
+  document.querySelector('.statusbar').style.background = (path==='/otp') ? 'transparent' : 'transparent';
+  const role = roleFor(path);
+  renderTabs(role, tabFor(path));
+  app.scrollTop = 0;                       // every navigation starts at the top
+  document.title = 'SWON — ' + (path.replace('/','') || 'app');
+
+  // per-screen behaviour
+  wireOTP(path);
+  wireQR(path);
+  wireRate(path);
+}
+
+/* OTP: one invisible field over six boxes — same trick as the real app */
+function wireOTP(path){
+  if(path !== '/otp') return;
+  const input = document.getElementById('otpreal');
+  const boxes = Array.from(document.querySelectorAll('.otpbox'));
+  const btn = document.getElementById('otpverify');
+  const msg = document.getElementById('otpmsg');
+  let n = 0, stopped = false;
+
+  const verdict = (digits) => {
+    stopped = true;
+    msg.dataset.fixed = '1';              // the countdown must not overwrite this
+    if(digits === '123456'){
+      msg.innerHTML = '<b style="color:var(--success)">Verified. Taking you home…</b>';
+      setTimeout(()=>go('/role'), 900);
+    } else {
+      msg.innerHTML = '<b style="color:var(--danger)">That code is wrong. Use 123456 in this prototype.</b>';
+      boxes.forEach(b=>b.classList.add('err'));
+    }
+  };
+
+  const sync = (digits) => {
+    input.value = digits; n = digits.length;
+    delete msg.dataset.fixed;             // typing again clears a previous verdict
+    boxes.forEach(b=>b.classList.remove('err'));
+    boxes.forEach((b,i)=>{
+      b.textContent = digits[i] || '';
+      b.classList.toggle('filled', !!digits[i]);
+      b.classList.toggle('focus', i===digits.length);
+    });
+    btn.disabled = n !== 6;
+  };
+
+  input.focus();
+  input.addEventListener('input', () => {
+    const digits = input.value.replace(/\D/g,'').slice(0,6);
+    sync(digits);
+    if(digits.length === 6) setTimeout(()=>verdict(digits), 250);
+  });
+  btn.addEventListener('click', ()=>verdict(input.value.replace(/\D/g,'')));
+
+  document.getElementById('otprow').addEventListener('click', ()=>input.focus());
+
+  let t = 20;
+  const iv = setInterval(()=>{
+    if(stopped || msg.dataset.fixed){ clearInterval(iv); return; }
+    t--; if(t<=0){ clearInterval(iv); msg.textContent='Resend code'; return; }
+    msg.textContent = 'Resend code in 00:' + String(t).padStart(2,'0');
+  }, 1000);
+}
+
+/* fake QR grid */
+function wireQR(path){
+  if(path !== '/attendance') return;
+  const grid = document.getElementById('qrgrid');
+  if(!grid) return;
+  let html = '';
+  for(let i=0;i<441;i++){
+    const row = Math.floor(i/21), col = i%21;
+    const corner = (row<6&&col<6)||(row<6&&col>14)||(row>14&&col<6);
+    const on = corner ? (row%5!==0&&col%5!==0) : (Math.random() > .52);
+    html += `<i class="${on?'on':''}"></i>`;
+  }
+  grid.innerHTML = html;
+  let left = 42;
+  const el = document.getElementById('qrleft');
+  setInterval(()=>{ left = left>0 ? left-1 : 42; if(el) el.textContent = left; }, 1000);
+}
+
+/* rating faces */
+function wireRate(path){
+  if(path !== '/rate') return;
+  document.querySelectorAll('[data-face]').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      document.getElementById('face').textContent = el.dataset.face;
+      document.getElementById('score').textContent = el.dataset.score + '.0';
+    });
+  });
+}
+
+/* splash → app */
+const splash = document.getElementById('splash');
+function dismissSplash(){
+  if(!splash || splash.classList.contains('gone')) return;
+  splash.classList.add('gone');
+  setTimeout(()=>{ splash.style.display='none'; }, 500);
+}
+splash.addEventListener('click', dismissSplash);
+setTimeout(dismissSplash, 2900);
+
+/* global click delegation */
+document.addEventListener('click', (e)=>{
+  const t = e.target.closest('[data-go],[data-toast],[data-geo]');
+  if(!t) return;
+  if(t.dataset.toast){ toast(t.dataset.toast); return; }
+  if(t.dataset.geo === 'back'){ history.back(); return; }
+  if(t.dataset.go){ e.preventDefault(); go(t.dataset.go); }
+});
+
+/* clock */
+function tickClock(){
+  const d = new Date();
+  document.getElementById('clock').textContent =
+    d.getHours()%12 === 0 ? 12 : d.getHours()%12;
+  document.getElementById('clock').textContent += ':' + String(d.getMinutes()).padStart(2,'0');
+}
+tickClock(); setInterval(tickClock, 15000);
+
+window.addEventListener('hashchange', render);
+if(!location.hash) location.hash = '#/login';
+render();
+</script>
+</body>
+</html>

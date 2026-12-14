@@ -9,8 +9,9 @@ import { Controller, useForm } from 'react-hook-form';
 import { errorMessage } from '@/api/client';
 import { RATING_TAGS, ratingsApi, type PendingRating, type RatingTag } from '@/api/ratings';
 import { AttentionBanner } from '@/components/marketplace';
+import { EmptyState } from '@/components/patterns';
 import { Button, Screen } from '@/components/screen';
-import { Colors, Elevation, Fonts, Radius, Spacing, TypeScale } from '@/constants/theme';
+import { Colors, Elevation, Fonts, Radius, SoftLine, SoftRadius, Spacing, TypeScale } from '@/constants/theme';
 import { activeMessages as en, useT } from '@/i18n';
 import { showAlert } from '@/lib/alert';
 
@@ -89,7 +90,7 @@ export default function RateScreen() {
 
   if (active) {
     return (
-      <Screen title={en.ratings.ratePerson(active.ratee.displayName)}>
+      <Screen title={en.ratings.ratePerson(active.ratee.displayName)} canvas="soft">
         <View style={styles.card}>
           <Text style={styles.cardTitle}>{active.jobTitle}</Text>
           <AttentionBanner tone="blue" icon="eye-off" message={en.ratings.blindNote} />
@@ -177,13 +178,13 @@ export default function RateScreen() {
   const avg = summary.data ? summary.data.avgRatingMilli / 1000 : 0;
 
   return (
-    <Screen title={en.ratings.title}>
+    <Screen title={en.ratings.title} canvas="soft">
       {pending.isError ? <Text style={styles.error}>{errorMessage(pending.error)}</Text> : null}
 
       {summary.data ? (
         <View style={styles.hero}>
           <View style={styles.heroIcon}>
-            <Ionicons name="star" size={26} color={Colors.light.amber} />
+            <Ionicons name="star" size={22} color={Colors.light.accentInk} />
           </View>
           <View style={styles.heroText}>
             <View style={styles.heroValueRow}>
@@ -192,20 +193,19 @@ export default function RateScreen() {
               </Text>
               {summary.data.ratingsCount > 0 ? <Text style={styles.heroStar}>★</Text> : null}
             </View>
-            <Text style={styles.heroCaption}>
+            <Text numberOfLines={2} style={styles.heroCaption}>
               {en.ratings.summary(summary.data.avgRatingMilli, summary.data.ratingsCount)}
             </Text>
           </View>
         </View>
       ) : null}
 
-      {rows.length === 0 && !pending.isLoading ? (
-        <View style={styles.empty}>
-          <View style={styles.emptyIcon}>
-            <Ionicons name="star-outline" size={30} color={Colors.light.amber} />
-          </View>
-          <Text style={styles.emptyText}>{en.ratings.pendingEmpty}</Text>
-        </View>
+      {rows.length === 0 && !pending.isLoading && !pending.isError ? (
+        <EmptyState
+          icon="star-outline"
+          title={en.ratings.title}
+          message={en.ratings.pendingEmpty}
+        />
       ) : null}
 
       {rows.map((p) => (
@@ -226,101 +226,125 @@ export default function RateScreen() {
 const NO_RATING = '—';
 
 const styles = StyleSheet.create({
-  pressed: { opacity: 0.85 },
+  pressed: { opacity: 0.88 },
+  /** Soft surface: white face, hairline rim, 3/4 soft navy lift. */
   card: {
     gap: Spacing.mid,
-    backgroundColor: Colors.light.card,
-    borderColor: Colors.light.line,
-    borderWidth: 1,
+    backgroundColor: Colors.light.surface,
+    borderColor: Colors.light.border,
+    borderWidth: StyleSheet.hairlineWidth,
     borderRadius: Radius.lg,
     padding: Spacing.three,
     ...Elevation.card,
   },
-  cardTitle: { ...TypeScale.titleSm, fontFamily: Fonts.bodyBold, color: Colors.light.text },
-  cardMeta: { ...TypeScale.bodySm, color: Colors.light.textMuted },
+  cardTitle: {
+    ...TypeScale.cardTitle,
+    fontSize: 13.5,
+    fontFamily: Fonts.bodySemi,
+    letterSpacing: -0.1,
+    color: Colors.light.text,
+  },
+  cardMeta: { ...TypeScale.bodySm, fontFamily: Fonts.body, fontSize: 11.5, color: Colors.light.textMuted },
 
+  /** Received-rating summary: mint face + left accent rule, no heavy box. */
   hero: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.mid,
-    backgroundColor: Colors.light.tint,
-    borderColor: Colors.light.primaryLight,
+    gap: Spacing.three,
+    backgroundColor: '#F1FBF8',
+    borderColor: 'rgba(20,184,166,0.28)',
     borderWidth: 1,
-    borderRadius: Radius.xl,
+    borderLeftWidth: 3,
+    borderLeftColor: Colors.light.accent,
+    borderRadius: Radius.lg,
     padding: Spacing.three,
     ...Elevation.card,
   },
   heroIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: Colors.light.card,
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+    backgroundColor: Colors.light.surface,
+    borderWidth: 1,
+    borderColor: 'rgba(20,184,166,0.28)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   heroText: { flex: 1, minWidth: 0, gap: Spacing.half },
-  heroValueRow: { flexDirection: 'row', alignItems: 'baseline', gap: Spacing.half },
-  heroValue: { ...TypeScale.display, fontFamily: Fonts.display, color: Colors.light.text },
-  heroStar: { fontSize: 22, color: Colors.light.amber, fontFamily: Fonts.bodyExtra },
-  heroCaption: { ...TypeScale.caption, color: Colors.light.textMuted },
+  heroValueRow: { flexDirection: 'row', alignItems: 'baseline', gap: Spacing.one },
+  heroValue: {
+    ...TypeScale.display,
+    fontSize: 30,
+    lineHeight: 34,
+    fontFamily: Fonts.display,
+    color: Colors.light.primary,
+    letterSpacing: -0.6,
+    fontVariant: ['tabular-nums'],
+  },
+  heroStar: { fontSize: 20, color: Colors.light.accent, fontFamily: Fonts.bodyExtra },
+  heroCaption: {
+    ...TypeScale.caption,
+    fontSize: 9.5,
+    letterSpacing: 0.9,
+    textTransform: 'uppercase',
+    fontFamily: Fonts.bodySemi,
+    color: Colors.light.textMuted,
+  },
 
-  label: { ...TypeScale.bodySm, fontFamily: Fonts.bodySemi, color: Colors.light.text },
+  label: {
+    ...TypeScale.label,
+    fontSize: 11.5,
+    letterSpacing: 0.9,
+    textTransform: 'uppercase',
+    fontFamily: Fonts.bodyBold,
+    color: Colors.light.primary,
+    paddingBottom: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: SoftLine.rule,
+  },
   starsRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   stars: { flexDirection: 'row', gap: Spacing.two, alignItems: 'center' },
-  star: { fontSize: 40, lineHeight: 46, color: Colors.light.amber, opacity: 0.32 },
-  starOn: { opacity: 1 },
-  scoreValue: { ...TypeScale.display, fontFamily: Fonts.display, color: Colors.light.amber },
+  star: { fontSize: 32, lineHeight: 38, color: '#E7EDF3' },
+  starOn: { color: Colors.light.accent },
+  scoreValue: {
+    ...TypeScale.display,
+    fontSize: 22,
+    fontFamily: Fonts.display,
+    color: Colors.light.primary,
+    fontVariant: ['tabular-nums'],
+  },
 
-  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.one },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.one + 2 },
   tag: {
     borderWidth: 1,
-    borderColor: Colors.light.border,
+    borderColor: SoftLine.rule,
     borderRadius: Radius.pill,
-    paddingVertical: Spacing.one,
+    paddingVertical: 7,
     paddingHorizontal: Spacing.mid,
     minHeight: 36,
     justifyContent: 'center',
-    backgroundColor: Colors.light.card,
+    backgroundColor: Colors.light.surface,
   },
-  tagOn: { backgroundColor: Colors.light.primary, borderColor: Colors.light.primary },
-  tagText: { ...TypeScale.caption, fontFamily: Fonts.bodySemi, color: Colors.light.text },
-  tagTextOn: { color: Colors.light.onPrimary },
+  tagOn: {
+    backgroundColor: Colors.light.accentSoft,
+    borderColor: 'rgba(20,184,166,0.45)',
+  },
+  tagText: { ...TypeScale.label, fontSize: 11.5, fontFamily: Fonts.bodySemi, color: Colors.light.textMuted },
+  tagTextOn: { color: Colors.light.accentInk, fontFamily: Fonts.bodyBold },
 
+  /** Pressed field — the soft-UI input, not a boxed card. */
   textarea: {
     borderWidth: 1,
-    borderColor: Colors.light.border,
-    borderRadius: Radius.md,
+    borderColor: SoftLine.rule,
+    borderRadius: SoftRadius.control,
     padding: Spacing.mid,
     minHeight: 88,
     marginTop: Spacing.half,
     textAlignVertical: 'top',
     ...TypeScale.body,
     color: Colors.light.text,
-    backgroundColor: Colors.light.card,
+    backgroundColor: '#F1F4F9',
   },
 
-  empty: {
-    alignItems: 'center',
-    gap: Spacing.mid,
-    backgroundColor: Colors.light.card,
-    borderColor: Colors.light.line,
-    borderWidth: 1,
-    borderRadius: Radius.lg,
-    paddingVertical: Spacing.five,
-    paddingHorizontal: Spacing.three,
-    ...Elevation.card,
-  },
-  emptyIcon: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: Colors.light.card,
-    borderWidth: 1,
-    borderColor: Colors.light.line,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  emptyText: { ...TypeScale.body, color: Colors.light.textMuted, textAlign: 'center' },
-
-  error: { ...TypeScale.bodySm, color: Colors.light.danger },
+  error: { ...TypeScale.bodySm, fontSize: 11.5, color: Colors.light.danger },
 });

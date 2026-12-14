@@ -228,6 +228,8 @@ export type MeDto = z.infer<typeof meDtoSchema>;
 export declare const onboardInputSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
     role: z.ZodLiteral<"worker">;
     fullName: z.ZodString;
+    dateOfBirth: z.ZodOptional<z.ZodString>;
+    email: z.ZodOptional<z.ZodString>;
     city: z.ZodOptional<z.ZodString>;
     areaId: z.ZodOptional<z.ZodString>;
     bio: z.ZodOptional<z.ZodString>;
@@ -263,4 +265,43 @@ export declare const deleteAccountInputSchema: z.ZodObject<{
     confirm: z.ZodLiteral<"DELETE">;
 }, z.core.$strip>;
 export type DeleteAccountInput = z.infer<typeof deleteAccountInputSchema>;
+/**
+ * Switch role (conversion). One role per account stays the rule: the user asks,
+ * support decides, and only an approved request flips `account.role`.
+ * `reason` is shown to the reviewer — it is the only place the "why" is kept.
+ */
+export declare const roleChangeInputSchema: z.ZodObject<{
+    toRole: z.ZodEnum<{
+        worker: "worker";
+        employer: "employer";
+    }>;
+    reason: z.ZodString;
+    workType: z.ZodOptional<z.ZodEnum<{
+        DAILY: "DAILY";
+        CONTRACT: "CONTRACT";
+    }>>;
+}, z.core.$strip>;
+export type RoleChangeInput = z.infer<typeof roleChangeInputSchema>;
+export declare const roleChangeDecisionSchema: z.ZodObject<{
+    decision: z.ZodEnum<{
+        REJECTED: "REJECTED";
+        APPROVED: "APPROVED";
+    }>;
+    note: z.ZodOptional<z.ZodString>;
+}, z.core.$strip>;
+export type RoleChangeDecisionInput = z.infer<typeof roleChangeDecisionSchema>;
+export type RoleChangeRole = 'worker' | 'employer';
+export type RoleChangeStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'WITHDRAWN';
+export type RoleChangeRequestDto = {
+    publicId: string;
+    fromRole: RoleChangeRole;
+    toRole: RoleChangeRole;
+    reason: string;
+    status: RoleChangeStatus;
+    createdAt: string;
+    decidedAt: string | null;
+    decisionNote: string | null;
+    /** Work kind the user asked for (worker targets only). */
+    workType: 'DAILY' | 'CONTRACT' | null;
+};
 //# sourceMappingURL=profiles.d.ts.map

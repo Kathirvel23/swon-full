@@ -1,4 +1,4 @@
-import type { AvailabilityPut, OrgDto, MeDto, OnboardInput, OrgPatch, SkillsInput, WorkerProfileDto, WorkerProfilePatch } from '@workbridge/contracts';
+import type { AvailabilityPut, OrgDto, MeDto, OnboardInput, OrgPatch, RoleChangeInput, RoleChangeRequestDto, SkillsInput, WorkerProfileDto, WorkerProfilePatch } from '@workbridge/contracts';
 import { PrismaService } from '../prisma/prisma.service.js';
 export declare class ProfilesService {
     private readonly prisma;
@@ -26,4 +26,10 @@ export declare class ProfilesService {
         alreadyDeleted: boolean;
         removedFiles: number;
     }>;
+    requestRoleChange(accountId: bigint, input: RoleChangeInput): Promise<RoleChangeRequestDto>;
+    latestRoleChange(accountId: bigint): Promise<{
+        request: RoleChangeRequestDto | null;
+    }>;
+    withdrawRoleChange(accountId: bigint): Promise<RoleChangeRequestDto>;
 }
+export declare function parseAdultDateOfBirth(value: string): Date;

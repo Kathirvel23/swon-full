@@ -38,7 +38,7 @@ type PayoutRow = {
   paidAt: string | null;
 };
 
-const inr = (paise: string | number) => `â‚¹${(Number(paise) / 100).toLocaleString('en-IN')}`;
+const inr = (paise: string | number) => `₹${(Number(paise) / 100).toLocaleString('en-IN')}`;
 
 /**
  * Phase 1 collections + payouts. Read-only monitoring plus tightly-scoped
@@ -59,11 +59,11 @@ export function PaymentsPhase1(): ReactElement {
   const load = useCallback(async () => {
     try {
       const [o, p] = await Promise.all([
-        api.get<{ data: OrderRow[] }>('/admin/payments/orders?limit=20'),
-        api.get<{ data: PayoutRow[] }>('/admin/payments/payouts?limit=20'),
+        api.get<OrderRow[]>('/admin/payments/orders?limit=20'),
+        api.get<PayoutRow[]>('/admin/payments/payouts?limit=20'),
       ]);
-      setOrders(o.data);
-      setPayouts(p.data);
+      setOrders(o);
+      setPayouts(p);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load Phase 1 payments');
@@ -148,7 +148,7 @@ export function PaymentsPhase1(): ReactElement {
               {orders.map((o) => (
                 <tr key={o.publicId}>
                   <td className="mono">{o.publicId}</td>
-                  <td>{o.jobTitle ?? 'â€”'}</td>
+                  <td>{o.jobTitle ?? '—'}</td>
                   <td>{inr(o.grossPaise)}</td>
                   <td>{inr(o.commissionPaise)}</td>
                   <td>{inr(o.netPaise)}</td>
@@ -202,14 +202,14 @@ export function PaymentsPhase1(): ReactElement {
                 <tr key={p.publicId}>
                   <td className="mono">{p.publicId}</td>
                   <td>{p.workerName}</td>
-                  <td>{p.jobTitle ?? 'â€”'}</td>
+                  <td>{p.jobTitle ?? '—'}</td>
                   <td>{inr(p.amountPaise)}</td>
                   <td>
                     <StatusPill tone={statusTone(p.status)}>{p.status}</StatusPill>
                     {p.failureReason ? <div className="muted">{p.failureReason}</div> : null}
                   </td>
                   <td>{p.attempts}</td>
-                  <td className="mono">{p.providerTransferId ?? 'â€”'}</td>
+                  <td className="mono">{p.providerTransferId ?? '—'}</td>
                   <td>
                     {p.status !== 'PAID' && p.status !== 'REVERSED' ? (
                       <div className="row-inline">
@@ -293,7 +293,7 @@ export function PaymentsPhase1(): ReactElement {
       >
         <p className="muted">
           This records a FAILED state so the payout can be retried. It never marks a payout as paid
-          â€” only the provider adapter can do that. The action is audited.
+          — only the provider adapter can do that. The action is audited.
         </p>
         <label className="field-label" htmlFor="fail-reason">
           Reason

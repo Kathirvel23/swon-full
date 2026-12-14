@@ -10,7 +10,9 @@ async function bootstrap(): Promise<void> {
   // Provider egress (MSG91) must use the allow-listed IPv4 address — see network.ts.
   preferIpv4();
 
-  const app = await NestFactory.create(AppModule);
+  // rawBody: provider webhook signatures cover the exact bytes received —
+  // re-serialising a parsed object breaks HMAC verification.
+  const app = await NestFactory.create(AppModule, { rawBody: true });
   configureApp(app);
 
   const config = app.get(ConfigService);

@@ -1,4 +1,4 @@
-import { BricolageGrotesque_600SemiBold, BricolageGrotesque_800ExtraBold } from '@expo-google-fonts/bricolage-grotesque';
+import { Quicksand_500Medium, Quicksand_600SemiBold, Quicksand_700Bold } from '@expo-google-fonts/quicksand';
 import { Manrope_400Regular, Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold } from '@expo-google-fonts/manrope';
 import { NotoSansDevanagari_500Medium, NotoSansDevanagari_700Bold } from '@expo-google-fonts/noto-sans-devanagari';
 import { NotoSansTamil_500Medium, NotoSansTamil_700Bold } from '@expo-google-fonts/noto-sans-tamil';
@@ -13,7 +13,7 @@ import { StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useSession } from '@/store/session';
-import { Colors } from '@/constants/theme';
+import { Colors, Motion } from '@/constants/theme';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { SplashScreen } from '@/components/SplashScreen';
 import { LocaleProvider, useT } from '@/i18n';
@@ -63,8 +63,9 @@ export default function RootLayout() {
   const hydrated = useSession((state) => state.hydrated);
   const [splashHidden, setSplashHidden] = useState(false);
   const [fontsLoaded, fontError] = useFonts({
-    BricolageGrotesque_600SemiBold,
-    BricolageGrotesque_800ExtraBold,
+    Quicksand_500Medium,
+    Quicksand_600SemiBold,
+    Quicksand_700Bold,
     Manrope_400Regular,
     Manrope_600SemiBold,
     Manrope_700Bold,
@@ -104,7 +105,22 @@ export default function RootLayout() {
           <StatusBar style="auto" />
           <OfflineBanner />
           <ReadyGate>
-            <Stack screenOptions={{ headerShown: false }} />
+            <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right', animationDuration: Motion.screen, gestureEnabled: true }}>
+              {/* Tab-level routes fade: a tab switch is lateral, not a drill-down.
+                  Detail routes keep the platform push slide. */}
+              <Stack.Screen name="worker/index" options={{ animation: 'fade', animationDuration: Motion.screen, gestureEnabled: false }} />
+              <Stack.Screen name="jobs" options={{ animation: 'fade', animationDuration: Motion.screen, gestureEnabled: false }} />
+              <Stack.Screen name="attendance" options={{ animation: 'fade', animationDuration: Motion.screen, gestureEnabled: false }} />
+              <Stack.Screen name="earnings" options={{ animation: 'fade', animationDuration: Motion.screen, gestureEnabled: false }} />
+              <Stack.Screen name="worker/profile" options={{ animation: 'fade', animationDuration: Motion.screen, gestureEnabled: false }} />
+              {/* Host tabs — same lateral fade so hiring doesn't feel like the older app */}
+              <Stack.Screen name="employer/index" options={{ animation: 'fade', animationDuration: Motion.screen, gestureEnabled: false }} />
+              <Stack.Screen name="employer/jobs" options={{ animation: 'fade', animationDuration: Motion.screen, gestureEnabled: false }} />
+              <Stack.Screen name="employer/job/[publicId]" options={{ animation: 'slide_from_right', gestureEnabled: true }} />
+              <Stack.Screen name="employer/workers" options={{ animation: 'fade', animationDuration: Motion.screen, gestureEnabled: false }} />
+              <Stack.Screen name="employer/payments" options={{ animation: 'fade', animationDuration: Motion.screen, gestureEnabled: false }} />
+              <Stack.Screen name="employer/profile" options={{ animation: 'fade', animationDuration: Motion.screen, gestureEnabled: false }} />
+            </Stack>
           </ReadyGate>
           {!splashHidden ? (
             <SplashScreen ready={hydrated} onHidden={() => setSplashHidden(true)} />

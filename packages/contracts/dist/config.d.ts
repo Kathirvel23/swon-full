@@ -49,6 +49,8 @@ export declare const catalogOutputSchema: z.ZodObject<{
         city: z.ZodString;
         name: z.ZodString;
         nameTa: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+        lat: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
+        lng: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
     }, z.core.$strip>>;
     skills: z.ZodArray<z.ZodObject<{
         publicId: z.ZodString;

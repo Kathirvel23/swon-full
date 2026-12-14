@@ -44,9 +44,11 @@ export default () => {
         .filter((p) => p.length > 0);
     const msg91Authkey = process.env.MSG91_AUTHKEY ?? '';
     const msg91BaseUrl = (process.env.MSG91_BASE_URL ?? 'https://api.msg91.com/api/v5/widget').replace(/\/+$/, '');
+    const msg91OtpTemplateId = process.env.MSG91_OTP_TEMPLATE_ID ?? '';
+    const msg91SmsBaseUrl = (process.env.MSG91_SMS_BASE_URL ?? 'https://control.msg91.com/api/v5').replace(/\/+$/, '');
     const paymentProvider = (process.env.PAYMENT_PROVIDER ?? (nodeEnv === 'production' ? 'disabled' : 'mock')).toLowerCase();
-    if (paymentProvider !== 'mock' && paymentProvider !== 'disabled') {
-        throw new Error(`PAYMENT_PROVIDER "${paymentProvider}" is not supported (mock | disabled; Phase 2 registers the real adapters)`);
+    if (paymentProvider !== 'mock' && paymentProvider !== 'disabled' && paymentProvider !== 'razorpay') {
+        throw new Error(`PAYMENT_PROVIDER "${paymentProvider}" is not supported (mock | disabled | razorpay)`);
     }
     if (nodeEnv === 'production' && paymentProvider === 'mock') {
         throw new Error('PAYMENT_PROVIDER=mock is not allowed in production — configure a real adapter or leave payments disabled');
@@ -57,6 +59,58 @@ export default () => {
         throw new Error('PAYMENT_WEBHOOK_SECRET must be at least 16 chars for the mock provider');
     }
     const paymentMockEnabled = nodeEnv !== 'production' && (process.env.PAYMENT_MOCK_ENABLED ?? 'true') !== 'false';
+    const razorpayKeyId = process.env.RAZORPAY_KEY_ID ?? '';
+    const razorpayKeySecret = process.env.RAZORPAY_KEY_SECRET ?? '';
+    const razorpayWebhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET ?? '';
+    const razorpayAccountNumber = process.env.RAZORPAY_ACCOUNT_NUMBER ?? '';
+    const razorpayBaseUrl = process.env.RAZORPAY_BASE_URL ?? 'https://api.razorpay.com/v1';
+    const razorpayCallbackUrl = process.env.RAZORPAY_CALLBACK_URL ?? '';
+    if (paymentProvider === 'razorpay') {
+        const missing = [
+            ['RAZORPAY_KEY_ID', razorpayKeyId],
+            ['RAZORPAY_KEY_SECRET', razorpayKeySecret],
+            ['RAZORPAY_WEBHOOK_SECRET', razorpayWebhookSecret],
+        ]
+            .filter(([, v]) => !v)
+            .map(([k]) => k);
+        if (missing.length > 0) {
+            throw new Error(`PAYMENT_PROVIDER=razorpay requires ${missing.join(', ')}`);
+        }
+        if (razorpayWebhookSecret.length < 16) {
+            throw new Error('RAZORPAY_WEBHOOK_SECRET must be at least 16 chars');
+        }
+        if ((process.env.PAYOUTS_ENABLED ?? 'false').toLowerCase() === 'true' && !razorpayAccountNumber) {
+            console.warn('PAYOUTS_ENABLED=true but RAZORPAY_ACCOUNT_NUMBER is empty — payouts stay disabled');
+        }
+    }
+    const parsePositiveInt = (raw, fallback, name) => {
+        if (raw === undefined || raw.trim() === '')
+            return fallback;
+        const n = Number(raw);
+        if (!Number.isInteger(n) || n <= 0) {
+            throw new Error(`${name} must be a positive integer (paise), got "${raw}"`);
+        }
+        return n;
+    };
+    const payoutsRequested = (process.env.PAYOUTS_ENABLED ?? 'false').toLowerCase() === 'true';
+    const payoutsEnabled = payoutsRequested &&
+        paymentProvider !== 'disabled' &&
+        (paymentProvider !== 'razorpay' || razorpayAccountNumber.length > 0);
+    const payoutMaxPaise = parsePositiveInt(process.env.PAYOUT_MAX_PAISE, 500_000, 'PAYOUT_MAX_PAISE');
+    const payoutDailyMaxPaise = parsePositiveInt(process.env.PAYOUT_DAILY_MAX_PAISE, 5_000_000, 'PAYOUT_DAILY_MAX_PAISE');
+    const payoutWorkerEnabled = (process.env.PAYOUT_WORKER_ENABLED ?? 'true') !== 'false';
+    const payoutWorkerIntervalMs = parsePositiveInt(process.env.PAYOUT_WORKER_INTERVAL_MS, 5_000, 'PAYOUT_WORKER_INTERVAL_MS');
+    if (payoutWorkerIntervalMs < 1_000) {
+        throw new Error('PAYOUT_WORKER_INTERVAL_MS must be at least 1000 ms');
+    }
+    if (payoutDailyMaxPaise < payoutMaxPaise) {
+        throw new Error('PAYOUT_DAILY_MAX_PAISE must be greater than or equal to PAYOUT_MAX_PAISE');
+    }
+    const adjustmentApprovalThresholdPaise = parsePositiveInt(process.env.ADJUSTMENT_APPROVAL_THRESHOLD_PAISE, 500_000, 'ADJUSTMENT_APPROVAL_THRESHOLD_PAISE');
+    const adjustmentMaxPaise = parsePositiveInt(process.env.ADJUSTMENT_MAX_PAISE, 10_000_000, 'ADJUSTMENT_MAX_PAISE');
+    if (adjustmentMaxPaise < adjustmentApprovalThresholdPaise) {
+        throw new Error('ADJUSTMENT_MAX_PAISE must be greater than or equal to the approval threshold');
+    }
     return {
         port,
         nodeEnv,
@@ -71,6 +125,7 @@ export default () => {
             cooldownSec: intEnv('OTP_COOLDOWN_SEC', 60),
             ttlSec: intEnv('OTP_TTL_SEC', 120),
             maxAttempts: intEnv('OTP_MAX_ATTEMPTS', 5),
+            length: Math.min(8, Math.max(4, intEnv('OTP_LENGTH', 6))),
             sim: otpSim,
         },
         kyc: {
@@ -90,13 +145,44 @@ export default () => {
                 trustProxy: boolEnv('KYC_RATE_TRUST_PROXY', false),
             },
         },
-        admin: { phones: adminPhones },
-        msg91: { authkey: msg91Authkey, baseUrl: msg91BaseUrl },
+        admin: {
+            phones: adminPhones,
+            recoveryCode: (process.env.ADMIN_RECOVERY_CODE ?? '').trim(),
+            consoleSecret: (process.env.ADMIN_CONSOLE_SECRET ?? '').trim(),
+        },
+        msg91: {
+            authkey: msg91Authkey,
+            widgetId: (process.env.MSG91_WIDGET_ID ?? '').trim(),
+            widgetToken: (process.env.MSG91_WIDGET_TOKEN ?? '').trim(),
+            widgetBaseUrl: process.env.MSG91_WIDGET_BASE_URL ?? 'https://control.msg91.com/api/v5/widget',
+            baseUrl: msg91BaseUrl,
+            otpTemplateId: msg91OtpTemplateId,
+            useDefaultTemplate: (process.env.MSG91_USE_DEFAULT_TEMPLATE ?? 'false').toLowerCase() === 'true',
+            smsBaseUrl: msg91SmsBaseUrl,
+        },
         payments: {
             provider: paymentProvider,
-            webhookSecret: paymentWebhookSecret,
+            webhookSecret: paymentProvider === 'razorpay' ? razorpayWebhookSecret : paymentWebhookSecret,
+            razorpay: {
+                keyId: razorpayKeyId,
+                keySecret: razorpayKeySecret,
+                webhookSecret: razorpayWebhookSecret,
+                accountNumber: razorpayAccountNumber,
+                baseUrl: razorpayBaseUrl,
+                callbackUrl: razorpayCallbackUrl,
+            },
             mockEnabled: paymentMockEnabled,
             checkoutBaseUrl: process.env.PAYMENT_CHECKOUT_BASE_URL ?? 'https://mock.payments.local',
+            payoutsEnabled,
+            payoutMaxPaise,
+            payoutDailyMaxPaise,
+            payoutWorkerEnabled,
+            payoutWorkerIntervalMs,
+        },
+        finance: {
+            adjustmentApprovalThresholdPaise,
+            adjustmentMaxPaise,
+            integrityCronHint: process.env.LEDGER_INTEGRITY_CRON ?? '15 2 * * * (IST)',
         },
     };
 };

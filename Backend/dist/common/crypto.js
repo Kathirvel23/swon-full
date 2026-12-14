@@ -6,7 +6,10 @@ export const safeEqualHex = (a, b) => {
     const bb = Buffer.from(b, 'hex');
     return ba.length === bb.length && timingSafeEqual(ba, bb);
 };
-export const randomOtp = () => String(randomInt(0, 1_000_000)).padStart(6, '0');
+export const randomOtp = (length = 6) => {
+    const digits = Math.min(8, Math.max(4, Math.trunc(length) || 6));
+    return String(randomInt(0, 10 ** digits)).padStart(digits, '0');
+};
 export const randomToken = () => {
     const bytes = new Uint8Array(32);
     globalThis.crypto.getRandomValues(bytes);

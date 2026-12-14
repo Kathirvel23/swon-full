@@ -12,6 +12,7 @@ declare const _default: () => {
         cooldownSec: number;
         ttlSec: number;
         maxAttempts: number;
+        length: number;
         sim: boolean;
     };
     kyc: {
@@ -33,16 +34,42 @@ declare const _default: () => {
     };
     admin: {
         phones: string[];
+        recoveryCode: string;
+        consoleSecret: string;
     };
     msg91: {
         authkey: string;
+        widgetId: string;
+        widgetToken: string;
+        widgetBaseUrl: string;
         baseUrl: string;
+        otpTemplateId: string;
+        useDefaultTemplate: boolean;
+        smsBaseUrl: string;
     };
     payments: {
         provider: string;
         webhookSecret: string;
+        razorpay: {
+            keyId: string;
+            keySecret: string;
+            webhookSecret: string;
+            accountNumber: string;
+            baseUrl: string;
+            callbackUrl: string;
+        };
         mockEnabled: boolean;
         checkoutBaseUrl: string;
+        payoutsEnabled: boolean;
+        payoutMaxPaise: number;
+        payoutDailyMaxPaise: number;
+        payoutWorkerEnabled: boolean;
+        payoutWorkerIntervalMs: number;
+    };
+    finance: {
+        adjustmentApprovalThresholdPaise: number;
+        adjustmentMaxPaise: number;
+        integrityCronHint: string;
     };
 };
 export default _default;

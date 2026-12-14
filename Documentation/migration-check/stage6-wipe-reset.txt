@@ -1,0 +1,82 @@
+STAGE 6 — WIPE TO A CLEAN TEST DATABASE. THIS IS DESTRUCTIVE. Follow the order exactly, and STOP at
+any gate that fails. Do not improvise, do not skip the backup, do not touch code or nginx.
+Target: srv2108937 / 201.18.204.161 ONLY. This box is the live api.swon.in.
+
+GATE 1 — confirm you are on the right machine
+  hostname ; hostname -I
+  STOP unless it prints srv2108937 / 201.18.204.161.
+
+GATE 2 — is the code complete enough to rebuild from? (no wipe before this passes)
+  ls -d /var/www/swon/Backend/src/payments /var/www/swon/Backend/src/ledger /var/www/swon/Backend/src/finance
+  ls -d /var/www/swon/Backend/prisma/migrations/*/ | wc -l
+  ls -d /var/www/swon/Backend/prisma/migrations/20261028120000_payout_refund_safety \
+        /var/www/swon/Backend/prisma/migrations/20261028180000_ledger_and_settlement \
+        /var/www/swon/Backend/prisma/migrations/20261028200000_finance_operations
+  STOP AND REPORT ONLY if any path above is missing. Rationale: those migrations create ledger_entry,
+  ledger_event, financial_period, payout_job, ops_alert and 8 more tables that the running code reads.
+  Wiping without them builds a schema that 500s.
+
+STEP 1 — BACKUP (never skipped)
+  TS=$(date +%Y%m%d-%H%M%S); mkdir -p /root/db-backups
+  mysql -N -e "show create database swon_production" > /root/db-backups/pre-wipe-$TS.createdb.txt
+  mysqldump --single-transaction --routines --triggers --events swon_production | gzip > /root/db-backups/pre-wipe-$TS.sql.gz
+  ls -la /root/db-backups/pre-wipe-$TS.sql.gz ; echo "BYTES: $(stat -c %s /root/db-backups/pre-wipe-$TS.sql.gz)"
+  PROD_TABLES=$(mysql -N -e "select count(*) from information_schema.tables where table_schema='swon_production'"); echo "prod tables: $PROD_TABLES"
+  Verify the dump actually restores:
+    mysql -e "drop database if exists swon_restore_check; create database swon_restore_check"
+    zcat /root/db-backups/pre-wipe-$TS.sql.gz | mysql swon_restore_check
+    mysql -N -e "select count(*) from information_schema.tables where table_schema='swon_restore_check'"
+    mysql -N -e "select count(*) from swon_restore_check._prisma_migrations"
+    mysql -e "drop database swon_restore_check"
+  The restored table count MUST equal prod tables, and the migration count MUST equal production's.
+  STOP if either differs — a dump that does not restore is not a backup.
+
+STEP 2 — get the backup OFF the server, then snapshot
+  Print this line for the owner to run from their own laptop, and STOP until they confirm it is done:
+    scp root@201.18.204.161:/root/db-backups/pre-wipe-$TS.sql.gz ~/Downloads/
+  Also ask them to take a Hostinger snapshot of the VPS from the panel.
+  Do not proceed to Step 3 until both are confirmed.
+
+STEP 3 — WIPE THE DATABASE
+  Use the exact CREATE DATABASE statement captured in Step 1 (same charset/collation), then:
+    mysql -e "drop database swon_production"
+    mysql -e "<the show create database statement from Step 1>"
+    cd /var/www/swon/Backend && npx prisma migrate deploy
+  Report how many migrations were applied.
+
+STEP 4 — CLEAR OLD UPLOADED FILES (keep the folder)
+  find /var/www/swon/Backend/uploads -type f -delete
+  find /var/www/swon/Backend/uploads -type f | wc -l     (expect 0)
+  chown -R swon-app:swon-app /var/www/swon/Backend/uploads ; chmod 750 /var/www/swon/Backend/uploads
+
+STEP 5 — RESTART AND VERIFY
+  systemctl restart swon-backend ; sleep 8 ; systemctl is-active swon-backend
+  curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:3000/api/v1/health
+  cd /var/www/swon/Backend && npx prisma migrate status | tail -8
+  Table count:           mysql -N -e "select count(*) from information_schema.tables where table_schema='swon_production'"
+  Migration rows:        mysql -N -e "select count(*) from swon_production._prisma_migrations"
+  Ledger trigger:        mysql -e "show triggers from swon_production"      (must list trg_ledger_entry_no_update)
+  Reference data present:
+    mysql -N -e "select 'area',count(*) from swon_production.area union all select 'job_category',count(*) from swon_production.job_category union all select 'skill',count(*) from swon_production.skill union all select 'welfare_item',count(*) from swon_production.welfare_item union all select 'platform_config',count(*) from swon_production.platform_config"
+  Business data must be ZERO:
+    mysql -N -e "select 'account',count(*) from swon_production.account union all select 'job',count(*) from swon_production.job union all select 'application',count(*) from swon_production.application union all select 'earning',count(*) from swon_production.earning union all select 'ledger_entry',count(*) from swon_production.ledger_entry"
+  Route probe (no token, expect 401):  curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:3000/api/v1/jobs/mine/summary
+
+EXPECTED AFTER A CLEAN REBUILD
+  tables: about 57 (report the exact number) · _prisma_migrations: equals the number of migration folders
+  area: 25 · job_category: 24 (12 parents + 12 children) · skill: 37 · welfare_item: 9
+  platform_config: 12 or more · account/job/application/earning/ledger_entry: 0
+  trigger trg_ledger_entry_no_update present · health 200
+
+REPORT BACK
+ 1. Byte size of the dump + whether the restore verification matched.
+ 2. Migrations applied.
+ 3. The exact numbers from Step 5, next to the expected values.
+ 4. Anything that does NOT match, one line each.
+ 5. Confirm explicitly that /var/www/swon code, .env, /etc/nginx and certificates were NOT touched.
+
+RULES
+ - Never print .env values, passwords or keys.
+ - Do NOT delete or edit anything under /var/www/swon except files inside Backend/uploads.
+ - Do NOT run apt upgrade, do not reinstall the OS, do not touch nginx or certbot.
+ - If any gate or verification fails, stop and report; do not continue to the next step.

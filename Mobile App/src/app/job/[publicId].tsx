@@ -3,27 +3,19 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppError, errorMessage } from '@/api/client';
 import { applicationsApi, idemKey } from '@/api/applications';
 import { jobsApi, type JobCard } from '@/api/jobs';
-import { SeatDots, WhiteWingBadge } from '@/components/marketplace';
+import { AttentionBanner, MoneyDisplay, SeatDots, WhiteWingBadge } from '@/components/marketplace';
 import { useKycGate } from '@/components/kycGate';
 import { Button } from '@/components/screen';
 import { Skeleton } from '@/components/motion';
+import { StatusChip } from '@/components/ui';
 import { photoSourceForCategory } from '@/constants/jobPhotos';
-import {
-  Colors,
-  Elevation,
-  Fonts,
-  Gradients,
-  Radius,
-  Spacing,
-  statusColors,
-  TypeScale,
-} from '@/constants/theme';
+import { Colors, Elevation, Fonts, Gradients, Radius, SoftCanvas, SoftLine, Spacing, TypeScale } from '@/constants/theme';
 import { activeMessages as en, useT } from '@/i18n';
 import { showAlert } from '@/lib/alert';
 
@@ -77,36 +69,33 @@ function formatClock(time: string): string {
   return `${h12}:${m} ${suffix}`;
 }
 
-/** Status pill from the shared status→color map, keeping the SWON label. */
-function StatusPill({ status, label }: { status: string; label: string }) {
-  useT();
-  const c = statusColors(status);
-  return (
-    <View
-      accessibilityRole="text"
-      accessibilityLabel={`Status ${label}`}
-      style={[styles.pill, { backgroundColor: c.bg, borderColor: c.fg }]}
-    >
-      <Text style={[styles.pillText, { color: c.fg }]}>{label}</Text>
-    </View>
-  );
+/** Welfare codes -> a recognisable icon, so the list reads as pictures not bullets. */
+function welfareIcon(code: string): keyof typeof Ionicons.glyphMap {
+  const c = code.toUpperCase();
+  if (c.includes("MEAL") || c.includes("FOOD")) return "restaurant-outline";
+  if (c.includes("WATER") || c.includes("DRINK")) return "water-outline";
+  if (c.includes("REST")) return "cafe-outline";
+  if (c.includes("FIRST_AID") || c.includes("MEDIC")) return "medkit-outline";
+  if (c.includes("TRANSPORT")) return "bus-outline";
+  if (c.includes("SHOE") || c.includes("GLOVE")) return "construct-outline";
+  if (c.includes("POSH") || c.includes("CONDUCT")) return "document-text-outline";
+  if (c.includes("SHADE") || c.includes("BREAK")) return "partly-sunny-outline";
+  if (c.includes("PAY")) return "cash-outline";
+  return "checkmark-circle-outline";
 }
 
-/** Prototype .block-title — display 15/800 + 26px tint icon tile. */
-function BlockTitle({
-  icon,
-  children,
-}: {
-  icon: keyof typeof Ionicons.glyphMap;
-  children: string;
-}) {
-  useT();
+/** One eligibility pill — a tick or a cross plus two words, instead of a spec row. */
+function MatchPill({ ok, label }: { ok: boolean; label: string }) {
   return (
-    <View style={styles.blockTitle}>
-      <View style={styles.blockIcon}>
-        <Ionicons name={icon} size={14} color={Colors.light.primary} />
-      </View>
-      <Text style={styles.blockText}>{children}</Text>
+    <View style={[styles.matchPill, ok ? styles.matchPillOk : styles.matchPillNo]}>
+      <Ionicons
+        name={ok ? "checkmark" : "close"}
+        size={12}
+        color={ok ? Colors.light.primaryDeep : Colors.light.warning}
+      />
+      <Text style={[styles.matchPillText, ok ? styles.matchPillTextOk : styles.matchPillTextNo]}>
+        {label}
+      </Text>
     </View>
   );
 }
@@ -215,10 +204,9 @@ export default function JobDetailScreen() {
   const ratingLine = job
     ? en.apps.ratingLabel(job.employer.avgRatingMilli, job.employer.ratingsCount)
     : '';
-  const welfareWithNotes = job?.welfare.filter((w) => w.note) ?? [];
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, styles.rootSoft]}>
       <SafeAreaView edges={['top']} style={styles.safeTop}>
         <ScrollView
           style={styles.scroll}
@@ -229,7 +217,11 @@ export default function JobDetailScreen() {
         >
           {query.isError ? (
             <View style={styles.errorBox}>
-              <Text style={styles.errorText}>{errorMessage(query.error)}</Text>
+              <AttentionBanner
+                tone="coral"
+                icon="cloud-offline"
+                message={errorMessage(query.error)}
+              />
             </View>
           ) : null}
 
@@ -243,8 +235,8 @@ export default function JobDetailScreen() {
             </View>
           ) : (
             <>
-              {/* ---- full-bleed hero: photo + bottom scrim + round back ---- */}
-              <View style={styles.hero} accessibilityLabel={`${job.category.name} opportunity`}>
+              {/* ---- hero ---- */}
+              <View style={styles.hero} accessibilityLabel={`${job.category.name} job`}>
                 {photo != null ? (
                   <Image source={photo} style={styles.heroImg} resizeMode="cover" />
                 ) : (
@@ -262,7 +254,7 @@ export default function JobDetailScreen() {
                   </LinearGradient>
                 )}
                 <LinearGradient
-                  colors={['rgba(11, 21, 18, 0)', 'rgba(11, 21, 18, 0.8)']}
+                  colors={['rgba(11, 21, 18, 0)', 'rgba(11, 21, 18, 0.72)']}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 0, y: 1 }}
                   style={styles.heroScrim}
@@ -283,184 +275,190 @@ export default function JobDetailScreen() {
                 ) : null}
               </View>
 
-              {/* ---- body ---- */}
-              <View style={styles.body}>
-                <View style={styles.statusRow}>
-                  <StatusPill status={job.status} label={en.jobs.status[job.status] ?? job.status} />
-                  <View style={styles.seatsPill}>
-                    <Text style={styles.seatsPillText}>
-                      {`${job.headcountRequired} seats · ${openSeats} open`}
-                    </Text>
+              {/* ---- summary card, overlapping the photo ---- */}
+              <View style={styles.summary}>
+                <View style={styles.summaryTop}>
+                  <View style={styles.catChip}>
+                    {tile ? (
+                      <Ionicons name={tile.icon} size={12} color={Colors.light.primaryDeep} />
+                    ) : null}
+                    <Text style={styles.catChipText}>{job.category.name}</Text>
                   </View>
+                  <StatusChip
+                    status={job.status}
+                    label={en.jobs.status[job.status] ?? job.status}
+                  />
                 </View>
 
-                <Text style={styles.title}>{job.title}</Text>
+                <Text numberOfLines={3} style={styles.title}>
+                  {job.title}
+                </Text>
 
                 <View style={styles.payRow}>
-                  <View style={styles.moneyRow}>
-                    <Text
-                      accessibilityLabel={`₹${Math.round(job.payAmountPaise / 100).toLocaleString('en-IN')}`}
-                      style={styles.moneyHero}
-                    >{`₹${Math.round(job.payAmountPaise / 100).toLocaleString('en-IN')}`}</Text>
-                    <Text style={styles.moneyUnit}>{paySuffixFor(job.payType)}</Text>
-                  </View>
-                  <View style={styles.hostPill}>
-                    <Text style={styles.hostPillText}>{`★ ${ratingLine}`}</Text>
-                  </View>
+                  <MoneyDisplay
+                    amountPaise={job.payAmountPaise}
+                    suffix={paySuffixFor(job.payType)}
+                    size="lg"
+                  />
+                  <View style={styles.paySpacer} />
+                  <Text style={styles.seatsInline}>{`${openSeats} of ${job.headcountRequired} open`}</Text>
                 </View>
 
-                <View style={styles.metaRow}>
-                  <View style={styles.metaItem}>
-                    <Ionicons name="location-outline" size={14} color={Colors.light.textMuted} />
-                    <Text style={styles.metaText}>{distanceText}</Text>
-                  </View>
-                  <View style={styles.metaItem}>
-                    <Ionicons name="people-outline" size={14} color={Colors.light.textMuted} />
-                    <Text style={styles.metaText}>{`${job.headcountRequired} workers`}</Text>
-                  </View>
-                </View>
-
-                {/* ---- WHEN ---- */}
-                <BlockTitle icon="calendar-outline">WHEN</BlockTitle>
-                <View style={styles.whenGrid}>
-                  <View style={styles.whenBox}>
-                    <Text style={styles.whenLabel}>DATES</Text>
-                    <Text style={styles.whenValue}>
+                <View style={styles.factStrip}>
+                  <View style={styles.fact}>
+                    <Ionicons name="calendar-outline" size={13} color={Colors.light.textMuted} />
+                    <Text style={styles.factText} numberOfLines={1}>
                       {job.startsOn === job.endsOn
                         ? formatDay(job.startsOn)
                         : `${formatDay(job.startsOn)} – ${formatDay(job.endsOn)}`}
                     </Text>
                   </View>
-                  <View style={styles.whenBox}>
-                    <Text style={styles.whenLabel}>HOURS</Text>
-                    <Text style={styles.whenValue}>{`${formatClock(job.dayStartTime)} – ${formatClock(job.dayEndTime)}`}</Text>
+                  <View style={styles.fact}>
+                    <Ionicons name="time-outline" size={13} color={Colors.light.textMuted} />
+                    <Text style={styles.factText}>
+                      {`${formatClock(job.dayStartTime)} – ${formatClock(job.dayEndTime)}`}
+                    </Text>
+                  </View>
+                  <View style={styles.fact}>
+                    <Ionicons name="location-outline" size={13} color={Colors.light.textMuted} />
+                    <Text style={styles.factText} numberOfLines={1}>
+                      {distanceText}
+                    </Text>
                   </View>
                 </View>
+              </View>
 
-                {/* ---- WHAT YOU'LL DO ---- */}
-                <BlockTitle icon="briefcase-outline">{"WHAT YOU'LL DO"}</BlockTitle>
-                <View style={styles.flatCard}>
+              {/* ---- body: sentence-case sections, one idea each ---- */}
+              <View style={styles.body}>
+                <View style={styles.section}>
+                  <Text style={styles.sectionTitle}>About the work</Text>
                   <Text style={styles.para}>{job.description}</Text>
                 </View>
 
-                {/* ---- REQUIREMENTS ---- */}
-                <BlockTitle icon="checkmark-outline">REQUIREMENTS</BlockTitle>
-                <View style={styles.tags}>
-                  {typeof job.minExperienceYears === 'number' ? (
-                    <View style={styles.tag}>
-                      <Text style={styles.tagText}>{`${job.minExperienceYears}+ years`}</Text>
-                    </View>
-                  ) : null}
-                  {job.skills.map((s) => (
-                    <View key={s.skillId} style={styles.tag}>
-                      <Text style={styles.tagText}>{s.name}</Text>
-                    </View>
-                  ))}
-                </View>
-                {job.requirementsNote ? (
-                  <Text style={styles.noteText}>{job.requirementsNote}</Text>
-                ) : null}
-
-                {/* ---- WHAT YOU GET ---- */}
-                <BlockTitle icon="gift-outline">WHAT YOU GET</BlockTitle>
-                <View style={styles.getList}>
-                  <View style={styles.getTile}>
-                    <Text style={styles.getIcon}>{`₹${Math.round(job.payAmountPaise / 100).toLocaleString('en-IN')}`}</Text>
-                    <Text style={styles.getText}>{` ${paySuffixFor(job.payType).replace('/', '').trim()} pay`}</Text>
-                  </View>
-                  {job.welfare.map((w) => (
-                    <View key={w.code} style={styles.getTile}>
-                      <Ionicons name="checkmark" size={14} color={Colors.light.primary} />
-                      <Text style={styles.getText}>{w.label}</Text>
-                    </View>
-                  ))}
-                </View>
-
-                {/* ---- WELFARE (only when there are notes to carry) ---- */}
-                {welfareWithNotes.length > 0 ? (
-                  <>
-                    <BlockTitle icon="heart-outline">WELFARE</BlockTitle>
-                    <View style={styles.flatCard}>
-                      {welfareWithNotes.map((w) => (
-                        <Text key={w.code} style={styles.para}>{`${w.label} — ${w.note ?? ''}`}</Text>
+                {job.welfare.length > 0 ? (
+                  <View style={styles.section}>
+                    <Text style={styles.sectionTitle}>What you get</Text>
+                    <View style={styles.getGrid}>
+                      {job.welfare.map((w) => (
+                        <View key={w.code} style={styles.getTile}>
+                          <View style={styles.getIconWrap}>
+                            <Ionicons
+                              name={welfareIcon(w.code)}
+                              size={15}
+                              color={Colors.light.primaryDeep}
+                            />
+                          </View>
+                          <View style={styles.getCol}>
+                            <Text style={styles.getText}>{w.label}</Text>
+                            {w.note ? <Text style={styles.getNote}>{w.note}</Text> : null}
+                          </View>
+                        </View>
                       ))}
                     </View>
-                  </>
+                  </View>
                 ) : null}
 
-                {/* ---- LOCATION ---- */}
-                <BlockTitle icon="location-outline">LOCATION</BlockTitle>
-                <View style={styles.flatCard}>
+                <View style={styles.section}>
+                  <Text style={styles.sectionTitle}>Requirements</Text>
+                  <View style={styles.tags}>
+                    <View style={[styles.tag, styles.tagNeutral]}>
+                      <Text style={styles.tagText}>
+                        {typeof job.minExperienceYears === 'number' && job.minExperienceYears > 0
+                          ? `${job.minExperienceYears}+ years experience`
+                          : 'No experience needed'}
+                      </Text>
+                    </View>
+                    {job.skills.map((s) => (
+                      <View key={s.skillId} style={styles.tag}>
+                        <Text style={styles.tagText}>{s.name}</Text>
+                      </View>
+                    ))}
+                  </View>
+                  {job.requirementsNote ? (
+                    <Text style={styles.noteText}>{job.requirementsNote}</Text>
+                  ) : null}
+                </View>
+
+                <View style={styles.section}>
+                  <Text style={styles.sectionTitle}>Where</Text>
                   <View style={styles.locRow}>
-                    <Ionicons name="pin-outline" size={16} color={Colors.light.primary} />
+                    <Ionicons name="pin-outline" size={15} color={Colors.light.primary} />
                     <Text style={styles.locText}>{`${job.area.name}, ${job.city}`}</Text>
                   </View>
                   <View style={styles.locRow}>
-                    <Ionicons name="lock-closed-outline" size={16} color={Colors.light.primary} />
+                    <Ionicons name="lock-closed-outline" size={15} color={Colors.light.primary} />
                     <Text style={styles.locText}>
                       {job.addressLine !== '' ? job.addressLine : en.jobs.addressHidden}
                     </Text>
                   </View>
-                  <View style={styles.locRow}>
-                    <Ionicons name="navigate-outline" size={16} color={Colors.light.primary} />
-                    <Text style={styles.locText}>{distanceText}</Text>
-                  </View>
+                  {job.coordinatesAvailable && job.lat != null && job.lng != null ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={en.jobs.openInMaps}
+                      onPress={() =>
+                        void Linking.openURL(
+                          `https://www.google.com/maps/dir/?api=1&destination=${job.lat},${job.lng}`,
+                        )
+                      }
+                      style={styles.mapButton}
+                    >
+                      <Ionicons name="navigate" size={14} color={Colors.light.primaryDark} />
+                      <Text style={styles.mapButtonText}>{en.jobs.openInMaps}</Text>
+                    </Pressable>
+                  ) : null}
                   <SeatDots taken={job.hiredCount} total={job.headcountRequired} />
                 </View>
 
-                {/* ---- EMPLOYER / HOST ---- */}
-                <BlockTitle icon="shield-checkmark-outline">EMPLOYER</BlockTitle>
-                <View style={styles.hostStrip}>
-                  <LinearGradient
-                    colors={[...Gradients.teal]}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
-                    style={styles.hostAvatar}
-                  >
-                    <Text style={styles.hostAvatarText}>
-                      {job.employer.orgName
-                        .trim()
-                        .split(/\s+/)
-                        .slice(0, 2)
-                        .map((w) => w.charAt(0))
-                        .join('')
-                        .toUpperCase()}
-                    </Text>
-                  </LinearGradient>
-                  <View style={styles.hostCol}>
-                    <View style={styles.hostNameRow}>
-                      <Text style={styles.hostName}>{job.employer.orgName}</Text>
-                      {job.employer.kycBadge ? <WhiteWingBadge size="sm" /> : null}
+                <View style={styles.section}>
+                  <Text style={styles.sectionTitle}>Employer</Text>
+                  <View style={styles.hostStrip}>
+                    <LinearGradient
+                      colors={[...Gradients.teal]}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 1 }}
+                      style={styles.hostAvatar}
+                    >
+                      <Text style={styles.hostAvatarText}>
+                        {job.employer.orgName
+                          .trim()
+                          .split(/\s+/)
+                          .slice(0, 2)
+                          .map((w) => w.charAt(0))
+                          .join('')
+                          .toUpperCase()}
+                      </Text>
+                    </LinearGradient>
+                    <View style={styles.hostCol}>
+                      <View style={styles.hostNameRow}>
+                        <Text style={styles.hostName}>{job.employer.orgName}</Text>
+                        {job.employer.kycBadge ? <WhiteWingBadge size="sm" /> : null}
+                      </View>
+                      <Text style={styles.hostCap}>{ratingLine}</Text>
+                      {job.employer.kycBadge ? null : (
+                        <Text style={styles.hostCap}>{en.jobs.employerPending}</Text>
+                      )}
                     </View>
-                    <Text style={styles.hostCap}>{ratingLine}</Text>
-                    {job.employer.kycBadge ? null : (
-                      <Text style={styles.hostCap}>{en.jobs.employerPending}</Text>
-                    )}
                   </View>
                 </View>
 
-                {/* ---- YOUR MATCH ---- */}
                 {badges ? (
-                  <>
-                    <BlockTitle icon="trending-up-outline">YOUR MATCH</BlockTitle>
-                    <View style={styles.flatCard}>
-                      <MatchRow
+                  <View style={styles.section}>
+                    <Text style={styles.sectionTitle}>Your match</Text>
+                    <View style={styles.matchPills}>
+                      <MatchPill
                         ok={badges.matchesSkills}
-                        text={badges.matchesSkills ? en.jobs.badgeSkills : en.jobs.badgeNoSkills}
+                        label={badges.matchesSkills ? 'Skills match' : 'Skills differ'}
                       />
-                      <MatchRow
+                      <MatchPill
                         ok={badges.experienceOk}
-                        text={badges.experienceOk ? en.jobs.badgeExp : en.jobs.badgeNoExp}
+                        label={badges.experienceOk ? 'Experience ok' : 'Experience short'}
                       />
-                      <MatchRow
-                        ok={badges.kycOk}
-                        text={badges.kycOk ? en.jobs.badgeKycOk : en.jobs.badgeNoKyc}
-                      />
-                      {typeof job.distanceKm === 'number' ? (
-                        <MatchRow ok text={en.jobs.distanceKm(job.distanceKm)} />
-                      ) : null}
+                      <MatchPill ok={badges.kycOk} label={badges.kycOk ? 'ID verified' : 'ID needed'} />
                     </View>
-                  </>
+                    {badges.kycOk ? null : (
+                      <Text style={styles.matchHint}>{en.jobs.badgeNoKyc}</Text>
+                    )}
+                  </View>
                 ) : null}
               </View>
             </>
@@ -480,14 +478,16 @@ export default function JobDetailScreen() {
             </View>
           ) : null}
 
-          <View style={styles.tailBtns}>
-            <Button
-              label={en.complaints.openCase}
-              variant="secondary"
-              onPress={() => router.push(`/complaints?linkType=JOB&linkPublicId=${String(publicId)}`)}
-            />
-            <Button label={en.common.back} variant="ghost" onPress={() => router.back()} />
-          </View>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() =>
+              router.push(`/complaints?linkType=JOB&linkPublicId=${String(publicId)}`)
+            }
+            style={({ pressed }) => [styles.reportRow, pressed && styles.pressed]}
+          >
+            <Ionicons name="flag-outline" size={14} color={Colors.light.textMuted} />
+            <Text style={styles.reportText}>{en.complaints.openCase}</Text>
+          </Pressable>
         </ScrollView>
       </SafeAreaView>
 
@@ -499,15 +499,23 @@ export default function JobDetailScreen() {
             { paddingBottom: Spacing.three + Math.max(insets.bottom, Spacing.half) },
           ]}
         >
-          <Button
-            label={en.apps.apply}
-            variant="primary"
-            size="lg"
-            loading={applying}
-            disabled={applying}
-            onPress={() => void apply()}
-          />
-          <Text style={styles.ctaNote}>{en.jobs.addressHidden}</Text>
+          <View style={styles.ctaPay}>
+            <MoneyDisplay
+              amountPaise={job!.payAmountPaise}
+              suffix={paySuffixFor(job!.payType)}
+              size="md"
+            />
+          </View>
+          <View style={styles.ctaBtn}>
+            <Button
+              label={en.apps.apply}
+              variant="primary"
+              size="lg"
+              loading={applying}
+              disabled={applying}
+              onPress={() => void apply()}
+            />
+          </View>
         </View>
       ) : null}
 
@@ -517,21 +525,11 @@ export default function JobDetailScreen() {
   );
 }
 
-function MatchRow({ ok, text }: { ok: boolean; text: string }) {
-  useT();
-  return (
-    <View style={styles.matchRow}>
-      <Ionicons
-        name={ok ? 'checkmark-circle' : 'close-circle'}
-        size={16}
-        color={ok ? Colors.light.success : Colors.light.danger}
-      />
-      <Text style={styles.matchText}>{text}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
+  /** Soft UI page colour — additive, layout untouched. */
+  rootSoft: {
+    backgroundColor: SoftCanvas.canvas,
+  },
   root: {
     flex: 1,
     backgroundColor: Colors.light.background,
@@ -554,10 +552,6 @@ const styles = StyleSheet.create({
   errorBox: {
     marginHorizontal: Spacing.three,
     marginTop: Spacing.three,
-  },
-  errorText: {
-    ...TypeScale.bodySm,
-    color: Colors.light.danger,
   },
   loadingBox: {
     gap: Spacing.mid,
@@ -602,13 +596,13 @@ const styles = StyleSheet.create({
     top: 12,
     left: 14,
     zIndex: 3,
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: 'rgba(255, 255, 255, 0.94)',
+    width: 44,
+    height: 44,
+    borderRadius: Radius.pill,
+    backgroundColor: Colors.light.card,
     alignItems: 'center',
     justifyContent: 'center',
-    ...Elevation.card,
+    ...Elevation.lift,
   },
   heroBadges: {
     position: 'absolute',
@@ -623,7 +617,7 @@ const styles = StyleSheet.create({
   /* ---- body ---- */
   body: {
     paddingHorizontal: Spacing.three,
-    gap: Spacing.two,
+    gap: Spacing.three,
   },
   statusRow: {
     flexDirection: 'row',
@@ -632,72 +626,53 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     flexWrap: 'wrap',
   },
-  pill: {
-    alignSelf: 'flex-start',
-    borderWidth: 1,
-    borderRadius: Radius.pill,
-    paddingVertical: Spacing.half,
-    paddingHorizontal: Spacing.two,
-  },
-  pillText: {
-    ...TypeScale.caption,
-    fontFamily: Fonts.bodyBold,
-    letterSpacing: 0.3,
-  },
   seatsPill: {
-    backgroundColor: Colors.light.background,
+    backgroundColor: Colors.light.surface,
     borderWidth: 1,
-    borderColor: Colors.light.border,
-    borderRadius: Radius.pill,
-    paddingVertical: Spacing.half,
-    paddingHorizontal: Spacing.two,
+    borderColor: SoftLine.rule,
+    borderRadius: 6,
+    paddingVertical: 3,
+    paddingHorizontal: 7,
   },
   seatsPillText: {
     ...TypeScale.caption,
+    fontSize: 9,
+    letterSpacing: 0.7,
+    textTransform: 'uppercase',
     fontFamily: Fonts.bodyBold,
     color: Colors.light.text,
   },
   title: {
-    fontSize: 26,
-    lineHeight: 29,
+    fontSize: 22,
+    lineHeight: 28,
     fontFamily: Fonts.display,
-    fontWeight: '800',
+    letterSpacing: -0.5,
     color: Colors.light.text,
-    marginTop: Spacing.half, // + body gap 8 = prototype's 10px
+    marginTop: Spacing.half,
   },
   payRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
     gap: Spacing.two,
-    flexWrap: 'wrap',
   },
   moneyRow: {
     flexDirection: 'row',
     alignItems: 'baseline',
     gap: Spacing.half,
   },
-  moneyHero: {
-    fontFamily: Fonts.display,
-    fontSize: 29,
-    lineHeight: 31,
-    color: Colors.light.green,
-  },
-  moneyUnit: {
-    ...TypeScale.bodySm,
-    fontWeight: '600',
-    color: Colors.light.textMuted,
-  },
   hostPill: {
-    backgroundColor: Colors.light.background,
+    backgroundColor: Colors.light.surface,
     borderWidth: 1,
-    borderColor: Colors.light.border,
-    borderRadius: Radius.pill,
-    paddingVertical: Spacing.half,
-    paddingHorizontal: Spacing.two,
+    borderColor: SoftLine.rule,
+    borderRadius: 6,
+    paddingVertical: 3,
+    paddingHorizontal: 7,
   },
   hostPillText: {
     ...TypeScale.caption,
+    fontSize: 9,
+    letterSpacing: 0.7,
+    textTransform: 'uppercase',
     fontFamily: Fonts.bodyBold,
     color: Colors.light.text,
   },
@@ -715,9 +690,10 @@ const styles = StyleSheet.create({
   },
   metaText: {
     ...TypeScale.caption,
-    fontSize: 12.5,
-    fontWeight: '700',
+    fontSize: 10.5,
+    fontFamily: Fonts.bodySemi,
     color: Colors.light.textMuted,
+    fontVariant: ['tabular-nums'],
   },
 
   /* ---- block titles ---- */
@@ -726,22 +702,25 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.two,
     marginTop: Spacing.mid,
-    marginBottom: Spacing.half,
+    paddingBottom: 8,
+    marginBottom: Spacing.two,
+    borderBottomWidth: 1,
+    borderBottomColor: SoftLine.rule,
   },
   blockIcon: {
     width: 26,
     height: 26,
-    borderRadius: 9,
-    backgroundColor: Colors.light.tint,
+    borderRadius: 8,
+    backgroundColor: Colors.light.accentTint,
     alignItems: 'center',
     justifyContent: 'center',
   },
   blockText: {
-    fontSize: 15,
-    fontFamily: Fonts.display,
-    fontWeight: '800',
-    letterSpacing: 0.3,
-    color: Colors.light.text,
+    fontSize: 11.5,
+    fontFamily: Fonts.bodyBold,
+    letterSpacing: 0.9,
+    textTransform: 'uppercase',
+    color: Colors.light.primary,
   },
 
   /* ---- when grid ---- */
@@ -751,40 +730,39 @@ const styles = StyleSheet.create({
   },
   whenBox: {
     flex: 1,
-    backgroundColor: Colors.light.background,
-    borderWidth: 1,
-    borderColor: Colors.light.line,
-    borderRadius: Radius.md,
+    backgroundColor: '#F4F7FB',
+    borderRadius: 10,
     padding: 11,
   },
   whenLabel: {
-    fontSize: 10.5,
-    fontWeight: '800',
-    letterSpacing: 1,
+    fontSize: 9,
+    fontFamily: Fonts.bodyBold,
+    letterSpacing: 1.1,
+    textTransform: 'uppercase',
     color: Colors.light.textMuted,
   },
   whenValue: {
-    fontSize: 15.5,
-    fontFamily: Fonts.display,
-    fontWeight: '800',
-    color: Colors.light.text,
-    marginTop: 3,
+    fontSize: 13.5,
+    fontFamily: Fonts.bodyBold,
+    color: Colors.light.primary,
+    marginTop: 4,
+    fontVariant: ['tabular-nums'],
   },
 
   /* ---- prose / generic flat card ---- */
   flatCard: {
-    backgroundColor: Colors.light.card,
+    backgroundColor: Colors.light.surface,
     borderWidth: 1,
-    borderColor: Colors.light.line,
+    borderColor: Colors.light.border,
     borderRadius: Radius.lg,
     padding: Spacing.three,
     gap: Spacing.two,
     ...Elevation.card,
   },
   para: {
-    fontSize: 14.5,
-    lineHeight: 23,
-    fontWeight: '600',
+    fontSize: 12.5,
+    lineHeight: 19,
+    fontFamily: Fonts.body,
     color: Colors.light.textMuted,
   },
   noteText: {
@@ -800,17 +778,17 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   tag: {
-    backgroundColor: Colors.light.background,
+    backgroundColor: Colors.light.accentTint,
     borderWidth: 1,
-    borderColor: Colors.light.border,
-    borderRadius: Radius.pill,
-    paddingVertical: 6,
-    paddingHorizontal: 11,
+    borderColor: 'rgba(20,184,166,0.22)',
+    borderRadius: 6,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
   },
   tagText: {
-    fontSize: 12.5,
-    fontWeight: '700',
-    color: Colors.light.text,
+    fontSize: 11,
+    fontFamily: Fonts.bodySemi,
+    color: Colors.light.accentInk,
   },
 
   /* ---- what you get ---- */
@@ -825,9 +803,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 9,
-    backgroundColor: Colors.light.tint,
+    backgroundColor: Colors.light.accentTint,
     borderWidth: 1,
-    borderColor: Colors.light.primaryLight,
+    borderColor: Colors.light.accentSoft,
     borderRadius: Radius.md,
     padding: 10,
   },
@@ -854,6 +832,22 @@ const styles = StyleSheet.create({
     ...TypeScale.bodySm,
     flex: 1,
     color: Colors.light.text,
+  },
+  mapButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one,
+    alignSelf: 'flex-start',
+    borderWidth: 1,
+    borderColor: Colors.light.primary,
+    borderRadius: Radius.pill,
+    paddingHorizontal: Spacing.two,
+    paddingVertical: Spacing.one,
+  },
+  mapButtonText: {
+    ...TypeScale.caption,
+    fontFamily: Fonts.bodyExtra,
+    color: Colors.light.primaryDark,
   },
 
   /* ---- host strip ---- */
@@ -949,12 +943,14 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: 'rgba(255, 255, 255, 0.97)',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+    backgroundColor: Colors.light.surface,
     borderTopWidth: 1,
-    borderTopColor: Colors.light.line,
+    borderTopColor: SoftLine.rule,
     paddingHorizontal: Spacing.three,
     paddingTop: Spacing.mid,
-    gap: Spacing.one,
     // prototype .sticky-cta: hairline + shadow thrown ABOVE the bar
     ...Elevation.barTop,
     ...Elevation.sheet,
@@ -965,4 +961,171 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontFamily: Fonts.bodySemi,
   },
+
+  /* ---- summary card over the photo ---- */
+  summary: {
+    marginTop: -30,
+    marginHorizontal: Spacing.three,
+    backgroundColor: Colors.light.surface,
+    borderRadius: 20,
+    padding: Spacing.three,
+    gap: Spacing.mid,
+    borderWidth: 1,
+    borderColor: Colors.light.border,
+    ...Elevation.lift,
+    shadowOpacity: 0.1,
+    shadowOffset: { width: 3, height: 4 },
+    shadowRadius: 12,
+  },
+  summaryTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.two,
+  },
+  catChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    borderRadius: Radius.pill,
+    backgroundColor: Colors.light.accentTint,
+    borderWidth: 1,
+    borderColor: Colors.light.accentSoft,
+  },
+  catChipText: {
+    fontSize: 11.5,
+    fontFamily: Fonts.bodyBold,
+    color: Colors.light.accentInk,
+  },
+  paySpacer: { flex: 1 },
+  seatsInline: {
+    ...TypeScale.caption,
+    fontFamily: Fonts.bodySemi,
+    color: Colors.light.textMuted,
+  },
+  factStrip: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: Spacing.mid,
+    paddingTop: Spacing.mid,
+    borderTopWidth: 1,
+    borderTopColor: Colors.light.border,
+  },
+  fact: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  factText: {
+    fontSize: 12,
+    fontFamily: Fonts.bodySemi,
+    color: Colors.light.textMuted,
+    flexShrink: 1,
+  },
+
+  /* ---- sections ---- */
+  section: {
+    gap: Spacing.two,
+    backgroundColor: Colors.light.surface,
+    borderWidth: 1,
+    borderColor: Colors.light.border,
+    borderRadius: Radius.lg,
+    padding: Spacing.three,
+    ...Elevation.card,
+  },
+  /** Swiss section label: uppercase, tracked, with a hairline rule. */
+  sectionTitle: {
+    ...TypeScale.section,
+    fontSize: 11.5,
+    fontFamily: Fonts.bodyBold,
+    letterSpacing: 0.9,
+    textTransform: 'uppercase',
+    color: Colors.light.primary,
+    paddingBottom: 8,
+    marginBottom: 2,
+    borderBottomWidth: 1,
+    borderBottomColor: SoftLine.rule,
+  },
+
+  /* ---- what you get ---- */
+  getGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.two,
+  },
+  getIconWrap: {
+    width: 26,
+    height: 26,
+    borderRadius: Radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.light.card,
+  },
+  getCol: { flexShrink: 1, gap: 1 },
+  getNote: {
+    fontSize: 11.5,
+    color: Colors.light.textMuted,
+    fontFamily: Fonts.body,
+  },
+  tagNeutral: {
+    backgroundColor: Colors.light.accentTint,
+    borderColor: Colors.light.accentSoft,
+  },
+
+  /* ---- match ---- */
+  matchPills: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  matchPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingVertical: 5,
+    paddingHorizontal: 9,
+    borderRadius: Radius.pill,
+    borderWidth: 1,
+  },
+  matchPillOk: {
+    backgroundColor: Colors.light.accentTint,
+    borderColor: Colors.light.accentSoft,
+  },
+  matchPillNo: {
+    backgroundColor: Colors.light.warningSoft,
+    borderColor: Colors.light.warningSoft,
+  },
+  matchPillText: { fontSize: 11.5, fontWeight: '700' },
+  matchPillTextOk: { color: Colors.light.primaryDeep },
+  matchPillTextNo: { color: Colors.light.warning },
+  matchHint: {
+    fontSize: 11.5,
+    color: Colors.light.textMuted,
+    fontFamily: Fonts.body,
+  },
+
+  /* ---- quiet footer ---- */
+  reportRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: Spacing.three,
+  },
+  reportText: {
+    fontSize: 12,
+    fontFamily: Fonts.bodySemi,
+    color: Colors.light.textMuted,
+    textDecorationLine: 'underline',
+  },
+
+  /* ---- sticky CTA ---- */
+  ctaPay: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  ctaBtn: { flex: 1 },
 });

@@ -1,0 +1,917 @@
+import type * as runtime from "@prisma/client/runtime/client";
+import type * as Prisma from "../internal/prismaNamespace.js";
+export type ProviderSettlementModel = runtime.Types.Result.DefaultSelection<Prisma.$ProviderSettlementPayload>;
+export type AggregateProviderSettlement = {
+    _count: ProviderSettlementCountAggregateOutputType | null;
+    _avg: ProviderSettlementAvgAggregateOutputType | null;
+    _sum: ProviderSettlementSumAggregateOutputType | null;
+    _min: ProviderSettlementMinAggregateOutputType | null;
+    _max: ProviderSettlementMaxAggregateOutputType | null;
+};
+export type ProviderSettlementAvgAggregateOutputType = {
+    id: number | null;
+    grossPaise: number | null;
+    feePaise: number | null;
+    taxPaise: number | null;
+    netPaise: number | null;
+    itemCount: number | null;
+    importedByAccountId: number | null;
+};
+export type ProviderSettlementSumAggregateOutputType = {
+    id: bigint | null;
+    grossPaise: bigint | null;
+    feePaise: bigint | null;
+    taxPaise: bigint | null;
+    netPaise: bigint | null;
+    itemCount: number | null;
+    importedByAccountId: bigint | null;
+};
+export type ProviderSettlementMinAggregateOutputType = {
+    id: bigint | null;
+    publicId: string | null;
+    provider: string | null;
+    providerSettlementId: string | null;
+    settlementDate: Date | null;
+    utr: string | null;
+    currency: string | null;
+    grossPaise: bigint | null;
+    feePaise: bigint | null;
+    taxPaise: bigint | null;
+    netPaise: bigint | null;
+    itemCount: number | null;
+    sourceFileHash: string | null;
+    sourceFileName: string | null;
+    status: string | null;
+    importedByAccountId: bigint | null;
+    importedAt: Date | null;
+};
+export type ProviderSettlementMaxAggregateOutputType = {
+    id: bigint | null;
+    publicId: string | null;
+    provider: string | null;
+    providerSettlementId: string | null;
+    settlementDate: Date | null;
+    utr: string | null;
+    currency: string | null;
+    grossPaise: bigint | null;
+    feePaise: bigint | null;
+    taxPaise: bigint | null;
+    netPaise: bigint | null;
+    itemCount: number | null;
+    sourceFileHash: string | null;
+    sourceFileName: string | null;
+    status: string | null;
+    importedByAccountId: bigint | null;
+    importedAt: Date | null;
+};
+export type ProviderSettlementCountAggregateOutputType = {
+    id: number;
+    publicId: number;
+    provider: number;
+    providerSettlementId: number;
+    settlementDate: number;
+    utr: number;
+    currency: number;
+    grossPaise: number;
+    feePaise: number;
+    taxPaise: number;
+    netPaise: number;
+    itemCount: number;
+    sourceFileHash: number;
+    sourceFileName: number;
+    status: number;
+    importedByAccountId: number;
+    importedAt: number;
+    _all: number;
+};
+export type ProviderSettlementAvgAggregateInputType = {
+    id?: true;
+    grossPaise?: true;
+    feePaise?: true;
+    taxPaise?: true;
+    netPaise?: true;
+    itemCount?: true;
+    importedByAccountId?: true;
+};
+export type ProviderSettlementSumAggregateInputType = {
+    id?: true;
+    grossPaise?: true;
+    feePaise?: true;
+    taxPaise?: true;
+    netPaise?: true;
+    itemCount?: true;
+    importedByAccountId?: true;
+};
+export type ProviderSettlementMinAggregateInputType = {
+    id?: true;
+    publicId?: true;
+    provider?: true;
+    providerSettlementId?: true;
+    settlementDate?: true;
+    utr?: true;
+    currency?: true;
+    grossPaise?: true;
+    feePaise?: true;
+    taxPaise?: true;
+    netPaise?: true;
+    itemCount?: true;
+    sourceFileHash?: true;
+    sourceFileName?: true;
+    status?: true;
+    importedByAccountId?: true;
+    importedAt?: true;
+};
+export type ProviderSettlementMaxAggregateInputType = {
+    id?: true;
+    publicId?: true;
+    provider?: true;
+    providerSettlementId?: true;
+    settlementDate?: true;
+    utr?: true;
+    currency?: true;
+    grossPaise?: true;
+    feePaise?: true;
+    taxPaise?: true;
+    netPaise?: true;
+    itemCount?: true;
+    sourceFileHash?: true;
+    sourceFileName?: true;
+    status?: true;
+    importedByAccountId?: true;
+    importedAt?: true;
+};
+export type ProviderSettlementCountAggregateInputType = {
+    id?: true;
+    publicId?: true;
+    provider?: true;
+    providerSettlementId?: true;
+    settlementDate?: true;
+    utr?: true;
+    currency?: true;
+    grossPaise?: true;
+    feePaise?: true;
+    taxPaise?: true;
+    netPaise?: true;
+    itemCount?: true;
+    sourceFileHash?: true;
+    sourceFileName?: true;
+    status?: true;
+    importedByAccountId?: true;
+    importedAt?: true;
+    _all?: true;
+};
+export type ProviderSettlementAggregateArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+    where?: Prisma.ProviderSettlementWhereInput;
+    orderBy?: Prisma.ProviderSettlementOrderByWithRelationInput | Prisma.ProviderSettlementOrderByWithRelationInput[];
+    cursor?: Prisma.ProviderSettlementWhereUniqueInput;
+    take?: number;
+    skip?: number;
+    _count?: true | ProviderSettlementCountAggregateInputType;
+    _avg?: ProviderSettlementAvgAggregateInputType;
+    _sum?: ProviderSettlementSumAggregateInputType;
+    _min?: ProviderSettlementMinAggregateInputType;
+    _max?: ProviderSettlementMaxAggregateInputType;
+};
+export type GetProviderSettlementAggregateType<T extends ProviderSettlementAggregateArgs> = {
+    [P in keyof T & keyof AggregateProviderSettlement]: P extends '_count' | 'count' ? T[P] extends true ? number : Prisma.GetScalarType<T[P], AggregateProviderSettlement[P]> : Prisma.GetScalarType<T[P], AggregateProviderSettlement[P]>;
+};
+export type ProviderSettlementGroupByArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+    where?: Prisma.ProviderSettlementWhereInput;
+    orderBy?: Prisma.ProviderSettlementOrderByWithAggregationInput | Prisma.ProviderSettlementOrderByWithAggregationInput[];
+    by: Prisma.ProviderSettlementScalarFieldEnum[] | Prisma.ProviderSettlementScalarFieldEnum;
+    having?: Prisma.ProviderSettlementScalarWhereWithAggregatesInput;
+    take?: number;
+    skip?: number;
+    _count?: ProviderSettlementCountAggregateInputType | true;
+    _avg?: ProviderSettlementAvgAggregateInputType;
+    _sum?: ProviderSettlementSumAggregateInputType;
+    _min?: ProviderSettlementMinAggregateInputType;
+    _max?: ProviderSettlementMaxAggregateInputType;
+};
+export type ProviderSettlementGroupByOutputType = {
+    id: bigint;
+    publicId: string;
+    provider: string;
+    providerSettlementId: string;
+    settlementDate: Date;
+    utr: string | null;
+    currency: string;
+    grossPaise: bigint;
+    feePaise: bigint;
+    taxPaise: bigint;
+    netPaise: bigint;
+    itemCount: number;
+    sourceFileHash: string;
+    sourceFileName: string | null;
+    status: string;
+    importedByAccountId: bigint | null;
+    importedAt: Date;
+    _count: ProviderSettlementCountAggregateOutputType | null;
+    _avg: ProviderSettlementAvgAggregateOutputType | null;
+    _sum: ProviderSettlementSumAggregateOutputType | null;
+    _min: ProviderSettlementMinAggregateOutputType | null;
+    _max: ProviderSettlementMaxAggregateOutputType | null;
+};
+export type GetProviderSettlementGroupByPayload<T extends ProviderSettlementGroupByArgs> = Prisma.PrismaPromise<Array<Prisma.PickEnumerable<ProviderSettlementGroupByOutputType, T['by']> & {
+    [P in ((keyof T) & (keyof ProviderSettlementGroupByOutputType))]: P extends '_count' ? T[P] extends boolean ? number : Prisma.GetScalarType<T[P], ProviderSettlementGroupByOutputType[P]> : Prisma.GetScalarType<T[P], ProviderSettlementGroupByOutputType[P]>;
+}>>;
+export type ProviderSettlementWhereInput = {
+    AND?: Prisma.ProviderSettlementWhereInput | Prisma.ProviderSettlementWhereInput[];
+    OR?: Prisma.ProviderSettlementWhereInput[];
+    NOT?: Prisma.ProviderSettlementWhereInput | Prisma.ProviderSettlementWhereInput[];
+    id?: Prisma.BigIntFilter<"ProviderSettlement"> | bigint | number;
+    publicId?: Prisma.StringFilter<"ProviderSettlement"> | string;
+    provider?: Prisma.StringFilter<"ProviderSettlement"> | string;
+    providerSettlementId?: Prisma.StringFilter<"ProviderSettlement"> | string;
+    settlementDate?: Prisma.DateTimeFilter<"ProviderSettlement"> | Date | string;
+    utr?: Prisma.StringNullableFilter<"ProviderSettlement"> | string | null;
+    currency?: Prisma.StringFilter<"ProviderSettlement"> | string;
+    grossPaise?: Prisma.BigIntFilter<"ProviderSettlement"> | bigint | number;
+    feePaise?: Prisma.BigIntFilter<"ProviderSettlement"> | bigint | number;
+    taxPaise?: Prisma.BigIntFilter<"ProviderSettlement"> | bigint | number;
+    netPaise?: Prisma.BigIntFilter<"ProviderSettlement"> | bigint | number;
+    itemCount?: Prisma.IntFilter<"ProviderSettlement"> | number;
+    sourceFileHash?: Prisma.StringFilter<"ProviderSettlement"> | string;
+    sourceFileName?: Prisma.StringNullableFilter<"ProviderSettlement"> | string | null;
+    status?: Prisma.StringFilter<"ProviderSettlement"> | string;
+    importedByAccountId?: Prisma.BigIntNullableFilter<"ProviderSettlement"> | bigint | number | null;
+    importedAt?: Prisma.DateTimeFilter<"ProviderSettlement"> | Date | string;
+    items?: Prisma.ProviderSettlementItemListRelationFilter;
+};
+export type ProviderSettlementOrderByWithRelationInput = {
+    id?: Prisma.SortOrder;
+    publicId?: Prisma.SortOrder;
+    provider?: Prisma.SortOrder;
+    providerSettlementId?: Prisma.SortOrder;
+    settlementDate?: Prisma.SortOrder;
+    utr?: Prisma.SortOrderInput | Prisma.SortOrder;
+    currency?: Prisma.SortOrder;
+    grossPaise?: Prisma.SortOrder;
+    feePaise?: Prisma.SortOrder;
+    taxPaise?: Prisma.SortOrder;
+    netPaise?: Prisma.SortOrder;
+    itemCount?: Prisma.SortOrder;
+    sourceFileHash?: Prisma.SortOrder;
+    sourceFileName?: Prisma.SortOrderInput | Prisma.SortOrder;
+    status?: Prisma.SortOrder;
+    importedByAccountId?: Prisma.SortOrderInput | Prisma.SortOrder;
+    importedAt?: Prisma.SortOrder;
+    items?: Prisma.ProviderSettlementItemOrderByRelationAggregateInput;
+    _relevance?: Prisma.ProviderSettlementOrderByRelevanceInput;
+};
+export type ProviderSettlementWhereUniqueInput = Prisma.AtLeast<{
+    id?: bigint | number;
+    publicId?: string;
+    provider_providerSettlementId?: Prisma.ProviderSettlementProviderProviderSettlementIdCompoundUniqueInput;
+    provider_sourceFileHash?: Prisma.ProviderSettlementProviderSourceFileHashCompoundUniqueInput;
+    AND?: Prisma.ProviderSettlementWhereInput | Prisma.ProviderSettlementWhereInput[];
+    OR?: Prisma.ProviderSettlementWhereInput[];
+    NOT?: Prisma.ProviderSettlementWhereInput | Prisma.ProviderSettlementWhereInput[];
+    provider?: Prisma.StringFilter<"ProviderSettlement"> | string;
+    providerSettlementId?: Prisma.StringFilter<"ProviderSettlement"> | string;
+    settlementDate?: Prisma.DateTimeFilter<"ProviderSettlement"> | Date | string;
+    utr?: Prisma.StringNullableFilter<"ProviderSettlement"> | string | null;
+    currency?: Prisma.StringFilter<"ProviderSettlement"> | string;
+    grossPaise?: Prisma.BigIntFilter<"ProviderSettlement"> | bigint | number;
+    feePaise?: Prisma.BigIntFilter<"ProviderSettlement"> | bigint | number;
+    taxPaise?: Prisma.BigIntFilter<"ProviderSettlement"> | bigint | number;
+    netPaise?: Prisma.BigIntFilter<"ProviderSettlement"> | bigint | number;
+    itemCount?: Prisma.IntFilter<"ProviderSettlement"> | number;
+    sourceFileHash?: Prisma.StringFilter<"ProviderSettlement"> | string;
+    sourceFileName?: Prisma.StringNullableFilter<"ProviderSettlement"> | string | null;
+    status?: Prisma.StringFilter<"ProviderSettlement"> | string;
+    importedByAccountId?: Prisma.BigIntNullableFilter<"ProviderSettlement"> | bigint | number | null;
+    importedAt?: Prisma.DateTimeFilter<"ProviderSettlement"> | Date | string;
+    items?: Prisma.ProviderSettlementItemListRelationFilter;
+}, "id" | "publicId" | "provider_providerSettlementId" | "provider_sourceFileHash">;
+export type ProviderSettlementOrderByWithAggregationInput = {
+    id?: Prisma.SortOrder;
+    publicId?: Prisma.SortOrder;
+    provider?: Prisma.SortOrder;
+    providerSettlementId?: Prisma.SortOrder;
+    settlementDate?: Prisma.SortOrder;
+    utr?: Prisma.SortOrderInput | Prisma.SortOrder;
+    currency?: Prisma.SortOrder;
+    grossPaise?: Prisma.SortOrder;
+    feePaise?: Prisma.SortOrder;
+    taxPaise?: Prisma.SortOrder;
+    netPaise?: Prisma.SortOrder;
+    itemCount?: Prisma.SortOrder;
+    sourceFileHash?: Prisma.SortOrder;
+    sourceFileName?: Prisma.SortOrderInput | Prisma.SortOrder;
+    status?: Prisma.SortOrder;
+    importedByAccountId?: Prisma.SortOrderInput | Prisma.SortOrder;
+    importedAt?: Prisma.SortOrder;
+    _count?: Prisma.ProviderSettlementCountOrderByAggregateInput;
+    _avg?: Prisma.ProviderSettlementAvgOrderByAggregateInput;
+    _max?: Prisma.ProviderSettlementMaxOrderByAggregateInput;
+    _min?: Prisma.ProviderSettlementMinOrderByAggregateInput;
+    _sum?: Prisma.ProviderSettlementSumOrderByAggregateInput;
+};
+export type ProviderSettlementScalarWhereWithAggregatesInput = {
+    AND?: Prisma.ProviderSettlementScalarWhereWithAggregatesInput | Prisma.ProviderSettlementScalarWhereWithAggregatesInput[];
+    OR?: Prisma.ProviderSettlementScalarWhereWithAggregatesInput[];
+    NOT?: Prisma.ProviderSettlementScalarWhereWithAggregatesInput | Prisma.ProviderSettlementScalarWhereWithAggregatesInput[];
+    id?: Prisma.BigIntWithAggregatesFilter<"ProviderSettlement"> | bigint | number;
+    publicId?: Prisma.StringWithAggregatesFilter<"ProviderSettlement"> | string;
+    provider?: Prisma.StringWithAggregatesFilter<"ProviderSettlement"> | string;
+    providerSettlementId?: Prisma.StringWithAggregatesFilter<"ProviderSettlement"> | string;
+    settlementDate?: Prisma.DateTimeWithAggregatesFilter<"ProviderSettlement"> | Date | string;
+    utr?: Prisma.StringNullableWithAggregatesFilter<"ProviderSettlement"> | string | null;
+    currency?: Prisma.StringWithAggregatesFilter<"ProviderSettlement"> | string;
+    grossPaise?: Prisma.BigIntWithAggregatesFilter<"ProviderSettlement"> | bigint | number;
+    feePaise?: Prisma.BigIntWithAggregatesFilter<"ProviderSettlement"> | bigint | number;
+    taxPaise?: Prisma.BigIntWithAggregatesFilter<"ProviderSettlement"> | bigint | number;
+    netPaise?: Prisma.BigIntWithAggregatesFilter<"ProviderSettlement"> | bigint | number;
+    itemCount?: Prisma.IntWithAggregatesFilter<"ProviderSettlement"> | number;
+    sourceFileHash?: Prisma.StringWithAggregatesFilter<"ProviderSettlement"> | string;
+    sourceFileName?: Prisma.StringNullableWithAggregatesFilter<"ProviderSettlement"> | string | null;
+    status?: Prisma.StringWithAggregatesFilter<"ProviderSettlement"> | string;
+    importedByAccountId?: Prisma.BigIntNullableWithAggregatesFilter<"ProviderSettlement"> | bigint | number | null;
+    importedAt?: Prisma.DateTimeWithAggregatesFilter<"ProviderSettlement"> | Date | string;
+};
+export type ProviderSettlementCreateInput = {
+    id?: bigint | number;
+    publicId?: string;
+    provider: string;
+    providerSettlementId: string;
+    settlementDate: Date | string;
+    utr?: string | null;
+    currency?: string;
+    grossPaise?: bigint | number;
+    feePaise?: bigint | number;
+    taxPaise?: bigint | number;
+    netPaise?: bigint | number;
+    itemCount?: number;
+    sourceFileHash: string;
+    sourceFileName?: string | null;
+    status?: string;
+    importedByAccountId?: bigint | number | null;
+    importedAt?: Date | string;
+    items?: Prisma.ProviderSettlementItemCreateNestedManyWithoutBatchInput;
+};
+export type ProviderSettlementUncheckedCreateInput = {
+    id?: bigint | number;
+    publicId?: string;
+    provider: string;
+    providerSettlementId: string;
+    settlementDate: Date | string;
+    utr?: string | null;
+    currency?: string;
+    grossPaise?: bigint | number;
+    feePaise?: bigint | number;
+    taxPaise?: bigint | number;
+    netPaise?: bigint | number;
+    itemCount?: number;
+    sourceFileHash: string;
+    sourceFileName?: string | null;
+    status?: string;
+    importedByAccountId?: bigint | number | null;
+    importedAt?: Date | string;
+    items?: Prisma.ProviderSettlementItemUncheckedCreateNestedManyWithoutBatchInput;
+};
+export type ProviderSettlementUpdateInput = {
+    id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
+    publicId?: Prisma.StringFieldUpdateOperationsInput | string;
+    provider?: Prisma.StringFieldUpdateOperationsInput | string;
+    providerSettlementId?: Prisma.StringFieldUpdateOperationsInput | string;
+    settlementDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    utr?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    currency?: Prisma.StringFieldUpdateOperationsInput | string;
+    grossPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
+    feePaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
+    taxPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
+    netPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
+    itemCount?: Prisma.IntFieldUpdateOperationsInput | number;
+    sourceFileHash?: Prisma.StringFieldUpdateOperationsInput | string;
+    sourceFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    status?: Prisma.StringFieldUpdateOperationsInput | string;
+    importedByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
+    importedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    items?: Prisma.ProviderSettlementItemUpdateManyWithoutBatchNestedInput;
+};
+export type ProviderSettlementUncheckedUpdateInput = {
+    id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
+    publicId?: Prisma.StringFieldUpdateOperationsInput | string;
+    provider?: Prisma.StringFieldUpdateOperationsInput | string;
+    providerSettlementId?: Prisma.StringFieldUpdateOperationsInput | string;
+    settlementDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    utr?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    currency?: Prisma.StringFieldUpdateOperationsInput | string;
+    grossPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
+    feePaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
+    taxPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
+    netPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
+    itemCount?: Prisma.IntFieldUpdateOperationsInput | number;
+    sourceFileHash?: Prisma.StringFieldUpdateOperationsInput | string;
+    sourceFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    status?: Prisma.StringFieldUpdateOperationsInput | string;
+    importedByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
+    importedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    items?: Prisma.ProviderSettlementItemUncheckedUpdateManyWithoutBatchNestedInput;
+};
+export type ProviderSettlementCreateManyInput = {
+    id?: bigint | number;
+    publicId?: string;
+    provider: string;
+    providerSettlementId: string;
+    settlementDate: Date | string;
+    utr?: string | null;
+    currency?: string;
+    grossPaise?: bigint | number;
+    feePaise?: bigint | number;
+    taxPaise?: bigint | number;
+    netPaise?: bigint | number;
+    itemCount?: number;
+    sourceFileHash: string;
+    sourceFileName?: string | null;
+    status?: string;
+    importedByAccountId?: bigint | number | null;
+    importedAt?: Date | string;
+};
+export type ProviderSettlementUpdateManyMutationInput = {
+    id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
+    publicId?: Prisma.StringFieldUpdateOperationsInput | string;
+    provider?: Prisma.StringFieldUpdateOperationsInput | string;
+    providerSettlementId?: Prisma.StringFieldUpdateOperationsInput | string;
+    settlementDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    utr?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    currency?: Prisma.StringFieldUpdateOperationsInput | string;
+    grossPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
+    feePaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
+    taxPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
+    netPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
+    itemCount?: Prisma.IntFieldUpdateOperationsInput | number;
+    sourceFileHash?: Prisma.StringFieldUpdateOperationsInput | string;
+    sourceFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    status?: Prisma.StringFieldUpdateOperationsInput | string;
+    importedByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
+    importedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+};
+export type ProviderSettlementUncheckedUpdateManyInput = {
+    id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
+    publicId?: Prisma.StringFieldUpdateOperationsInput | string;
+    provider?: Prisma.StringFieldUpdateOperationsInput | string;
+    providerSettlementId?: Prisma.StringFieldUpdateOperationsInput | string;
+    settlementDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    utr?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    currency?: Prisma.StringFieldUpdateOperationsInput | string;
+    grossPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
+    feePaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
+    taxPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
+    netPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
+    itemCount?: Prisma.IntFieldUpdateOperationsInput | number;
+    sourceFileHash?: Prisma.StringFieldUpdateOperationsInput | string;
+    sourceFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    status?: Prisma.StringFieldUpdateOperationsInput | string;
+    importedByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
+    importedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+};
+export type ProviderSettlementOrderByRelevanceInput = {
+    fields: Prisma.ProviderSettlementOrderByRelevanceFieldEnum | Prisma.ProviderSettlementOrderByRelevanceFieldEnum[];
+    sort: Prisma.SortOrder;
+    search: string;
+};
+export type ProviderSettlementProviderProviderSettlementIdCompoundUniqueInput = {
+    provider: string;
+    providerSettlementId: string;
+};
+export type ProviderSettlementProviderSourceFileHashCompoundUniqueInput = {
+    provider: string;
+    sourceFileHash: string;
+};
+export type ProviderSettlementCountOrderByAggregateInput = {
+    id?: Prisma.SortOrder;
+    publicId?: Prisma.SortOrder;
+    provider?: Prisma.SortOrder;
+    providerSettlementId?: Prisma.SortOrder;
+    settlementDate?: Prisma.SortOrder;
+    utr?: Prisma.SortOrder;
+    currency?: Prisma.SortOrder;
+    grossPaise?: Prisma.SortOrder;
+    feePaise?: Prisma.SortOrder;
+    taxPaise?: Prisma.SortOrder;
+    netPaise?: Prisma.SortOrder;
+    itemCount?: Prisma.SortOrder;
+    sourceFileHash?: Prisma.SortOrder;
+    sourceFileName?: Prisma.SortOrder;
+    status?: Prisma.SortOrder;
+    importedByAccountId?: Prisma.SortOrder;
+    importedAt?: Prisma.SortOrder;
+};
+export type ProviderSettlementAvgOrderByAggregateInput = {
+    id?: Prisma.SortOrder;
+    grossPaise?: Prisma.SortOrder;
+    feePaise?: Prisma.SortOrder;
+    taxPaise?: Prisma.SortOrder;
+    netPaise?: Prisma.SortOrder;
+    itemCount?: Prisma.SortOrder;
+    importedByAccountId?: Prisma.SortOrder;
+};
+export type ProviderSettlementMaxOrderByAggregateInput = {
+    id?: Prisma.SortOrder;
+    publicId?: Prisma.SortOrder;
+    provider?: Prisma.SortOrder;
+    providerSettlementId?: Prisma.SortOrder;
+    settlementDate?: Prisma.SortOrder;
+    utr?: Prisma.SortOrder;
+    currency?: Prisma.SortOrder;
+    grossPaise?: Prisma.SortOrder;
+    feePaise?: Prisma.SortOrder;
+    taxPaise?: Prisma.SortOrder;
+    netPaise?: Prisma.SortOrder;
+    itemCount?: Prisma.SortOrder;
+    sourceFileHash?: Prisma.SortOrder;
+    sourceFileName?: Prisma.SortOrder;
+    status?: Prisma.SortOrder;
+    importedByAccountId?: Prisma.SortOrder;
+    importedAt?: Prisma.SortOrder;
+};
+export type ProviderSettlementMinOrderByAggregateInput = {
+    id?: Prisma.SortOrder;
+    publicId?: Prisma.SortOrder;
+    provider?: Prisma.SortOrder;
+    providerSettlementId?: Prisma.SortOrder;
+    settlementDate?: Prisma.SortOrder;
+    utr?: Prisma.SortOrder;
+    currency?: Prisma.SortOrder;
+    grossPaise?: Prisma.SortOrder;
+    feePaise?: Prisma.SortOrder;
+    taxPaise?: Prisma.SortOrder;
+    netPaise?: Prisma.SortOrder;
+    itemCount?: Prisma.SortOrder;
+    sourceFileHash?: Prisma.SortOrder;
+    sourceFileName?: Prisma.SortOrder;
+    status?: Prisma.SortOrder;
+    importedByAccountId?: Prisma.SortOrder;
+    importedAt?: Prisma.SortOrder;
+};
+export type ProviderSettlementSumOrderByAggregateInput = {
+    id?: Prisma.SortOrder;
+    grossPaise?: Prisma.SortOrder;
+    feePaise?: Prisma.SortOrder;
+    taxPaise?: Prisma.SortOrder;
+    netPaise?: Prisma.SortOrder;
+    itemCount?: Prisma.SortOrder;
+    importedByAccountId?: Prisma.SortOrder;
+};
+export type ProviderSettlementScalarRelationFilter = {
+    is?: Prisma.ProviderSettlementWhereInput;
+    isNot?: Prisma.ProviderSettlementWhereInput;
+};
+export type ProviderSettlementCreateNestedOneWithoutItemsInput = {
+    create?: Prisma.XOR<Prisma.ProviderSettlementCreateWithoutItemsInput, Prisma.ProviderSettlementUncheckedCreateWithoutItemsInput>;
+    connectOrCreate?: Prisma.ProviderSettlementCreateOrConnectWithoutItemsInput;
+    connect?: Prisma.ProviderSettlementWhereUniqueInput;
+};
+export type ProviderSettlementUpdateOneRequiredWithoutItemsNestedInput = {
+    create?: Prisma.XOR<Prisma.ProviderSettlementCreateWithoutItemsInput, Prisma.ProviderSettlementUncheckedCreateWithoutItemsInput>;
+    connectOrCreate?: Prisma.ProviderSettlementCreateOrConnectWithoutItemsInput;
+    upsert?: Prisma.ProviderSettlementUpsertWithoutItemsInput;
+    connect?: Prisma.ProviderSettlementWhereUniqueInput;
+    update?: Prisma.XOR<Prisma.XOR<Prisma.ProviderSettlementUpdateToOneWithWhereWithoutItemsInput, Prisma.ProviderSettlementUpdateWithoutItemsInput>, Prisma.ProviderSettlementUncheckedUpdateWithoutItemsInput>;
+};
+export type ProviderSettlementCreateWithoutItemsInput = {
+    id?: bigint | number;
+    publicId?: string;
+    provider: string;
+    providerSettlementId: string;
+    settlementDate: Date | string;
+    utr?: string | null;
+    currency?: string;
+    grossPaise?: bigint | number;
+    feePaise?: bigint | number;
+    taxPaise?: bigint | number;
+    netPaise?: bigint | number;
+    itemCount?: number;
+    sourceFileHash: string;
+    sourceFileName?: string | null;
+    status?: string;
+    importedByAccountId?: bigint | number | null;
+    importedAt?: Date | string;
+};
+export type ProviderSettlementUncheckedCreateWithoutItemsInput = {
+    id?: bigint | number;
+    publicId?: string;
+    provider: string;
+    providerSettlementId: string;
+    settlementDate: Date | string;
+    utr?: string | null;
+    currency?: string;
+    grossPaise?: bigint | number;
+    feePaise?: bigint | number;
+    taxPaise?: bigint | number;
+    netPaise?: bigint | number;
+    itemCount?: number;
+    sourceFileHash: string;
+    sourceFileName?: string | null;
+    status?: string;
+    importedByAccountId?: bigint | number | null;
+    importedAt?: Date | string;
+};
+export type ProviderSettlementCreateOrConnectWithoutItemsInput = {
+    where: Prisma.ProviderSettlementWhereUniqueInput;
+    create: Prisma.XOR<Prisma.ProviderSettlementCreateWithoutItemsInput, Prisma.ProviderSettlementUncheckedCreateWithoutItemsInput>;
+};
+export type ProviderSettlementUpsertWithoutItemsInput = {
+    update: Prisma.XOR<Prisma.ProviderSettlementUpdateWithoutItemsInput, Prisma.ProviderSettlementUncheckedUpdateWithoutItemsInput>;
+    create: Prisma.XOR<Prisma.ProviderSettlementCreateWithoutItemsInput, Prisma.ProviderSettlementUncheckedCreateWithoutItemsInput>;
+    where?: Prisma.ProviderSettlementWhereInput;
+};
+export type ProviderSettlementUpdateToOneWithWhereWithoutItemsInput = {
+    where?: Prisma.ProviderSettlementWhereInput;
+    data: Prisma.XOR<Prisma.ProviderSettlementUpdateWithoutItemsInput, Prisma.ProviderSettlementUncheckedUpdateWithoutItemsInput>;
+};
+export type ProviderSettlementUpdateWithoutItemsInput = {
+    id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
+    publicId?: Prisma.StringFieldUpdateOperationsInput | string;
+    provider?: Prisma.StringFieldUpdateOperationsInput | string;
+    providerSettlementId?: Prisma.StringFieldUpdateOperationsInput | string;
+    settlementDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    utr?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    currency?: Prisma.StringFieldUpdateOperationsInput | string;
+    grossPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
+    feePaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
+    taxPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
+    netPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
+    itemCount?: Prisma.IntFieldUpdateOperationsInput | number;
+    sourceFileHash?: Prisma.StringFieldUpdateOperationsInput | string;
+    sourceFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    status?: Prisma.StringFieldUpdateOperationsInput | string;
+    importedByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
+    importedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+};
+export type ProviderSettlementUncheckedUpdateWithoutItemsInput = {
+    id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
+    publicId?: Prisma.StringFieldUpdateOperationsInput | string;
+    provider?: Prisma.StringFieldUpdateOperationsInput | string;
+    providerSettlementId?: Prisma.StringFieldUpdateOperationsInput | string;
+    settlementDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    utr?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    currency?: Prisma.StringFieldUpdateOperationsInput | string;
+    grossPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
+    feePaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
+    taxPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
+    netPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
+    itemCount?: Prisma.IntFieldUpdateOperationsInput | number;
+    sourceFileHash?: Prisma.StringFieldUpdateOperationsInput | string;
+    sourceFileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    status?: Prisma.StringFieldUpdateOperationsInput | string;
+    importedByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
+    importedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+};
+export type ProviderSettlementCountOutputType = {
+    items: number;
+};
+export type ProviderSettlementCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+    items?: boolean | ProviderSettlementCountOutputTypeCountItemsArgs;
+};
+export type ProviderSettlementCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+    select?: Prisma.ProviderSettlementCountOutputTypeSelect<ExtArgs> | null;
+};
+export type ProviderSettlementCountOutputTypeCountItemsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+    where?: Prisma.ProviderSettlementItemWhereInput;
+};
+export type ProviderSettlementSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
+    id?: boolean;
+    publicId?: boolean;
+    provider?: boolean;
+    providerSettlementId?: boolean;
+    settlementDate?: boolean;
+    utr?: boolean;
+    currency?: boolean;
+    grossPaise?: boolean;
+    feePaise?: boolean;
+    taxPaise?: boolean;
+    netPaise?: boolean;
+    itemCount?: boolean;
+    sourceFileHash?: boolean;
+    sourceFileName?: boolean;
+    status?: boolean;
+    importedByAccountId?: boolean;
+    importedAt?: boolean;
+    items?: boolean | Prisma.ProviderSettlement$itemsArgs<ExtArgs>;
+    _count?: boolean | Prisma.ProviderSettlementCountOutputTypeDefaultArgs<ExtArgs>;
+}, ExtArgs["result"]["providerSettlement"]>;
+export type ProviderSettlementSelectScalar = {
+    id?: boolean;
+    publicId?: boolean;
+    provider?: boolean;
+    providerSettlementId?: boolean;
+    settlementDate?: boolean;
+    utr?: boolean;
+    currency?: boolean;
+    grossPaise?: boolean;
+    feePaise?: boolean;
+    taxPaise?: boolean;
+    netPaise?: boolean;
+    itemCount?: boolean;
+    sourceFileHash?: boolean;
+    sourceFileName?: boolean;
+    status?: boolean;
+    importedByAccountId?: boolean;
+    importedAt?: boolean;
+};
+export type ProviderSettlementOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "publicId" | "provider" | "providerSettlementId" | "settlementDate" | "utr" | "currency" | "grossPaise" | "feePaise" | "taxPaise" | "netPaise" | "itemCount" | "sourceFileHash" | "sourceFileName" | "status" | "importedByAccountId" | "importedAt", ExtArgs["result"]["providerSettlement"]>;
+export type ProviderSettlementInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+    items?: boolean | Prisma.ProviderSettlement$itemsArgs<ExtArgs>;
+    _count?: boolean | Prisma.ProviderSettlementCountOutputTypeDefaultArgs<ExtArgs>;
+};
+export type $ProviderSettlementPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+    name: "ProviderSettlement";
+    objects: {
+        items: Prisma.$ProviderSettlementItemPayload<ExtArgs>[];
+    };
+    scalars: runtime.Types.Extensions.GetPayloadResult<{
+        id: bigint;
+        publicId: string;
+        provider: string;
+        providerSettlementId: string;
+        settlementDate: Date;
+        utr: string | null;
+        currency: string;
+        grossPaise: bigint;
+        feePaise: bigint;
+        taxPaise: bigint;
+        netPaise: bigint;
+        itemCount: number;
+        sourceFileHash: string;
+        sourceFileName: string | null;
+        status: string;
+        importedByAccountId: bigint | null;
+        importedAt: Date;
+    }, ExtArgs["result"]["providerSettlement"]>;
+    composites: {};
+};
+export type ProviderSettlementGetPayload<S extends boolean | null | undefined | ProviderSettlementDefaultArgs> = runtime.Types.Result.GetResult<Prisma.$ProviderSettlementPayload, S>;
+export type ProviderSettlementCountArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = Omit<ProviderSettlementFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+    select?: ProviderSettlementCountAggregateInputType | true;
+};
+export interface ProviderSettlementDelegate<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: {
+        types: Prisma.TypeMap<ExtArgs>['model']['ProviderSettlement'];
+        meta: {
+            name: 'ProviderSettlement';
+        };
+    };
+    findUnique<T extends ProviderSettlementFindUniqueArgs>(args: Prisma.SelectSubset<T, ProviderSettlementFindUniqueArgs<ExtArgs>>): Prisma.Prisma__ProviderSettlementClient<runtime.Types.Result.GetResult<Prisma.$ProviderSettlementPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>;
+    findUniqueOrThrow<T extends ProviderSettlementFindUniqueOrThrowArgs>(args: Prisma.SelectSubset<T, ProviderSettlementFindUniqueOrThrowArgs<ExtArgs>>): Prisma.Prisma__ProviderSettlementClient<runtime.Types.Result.GetResult<Prisma.$ProviderSettlementPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>;
+    findFirst<T extends ProviderSettlementFindFirstArgs>(args?: Prisma.SelectSubset<T, ProviderSettlementFindFirstArgs<ExtArgs>>): Prisma.Prisma__ProviderSettlementClient<runtime.Types.Result.GetResult<Prisma.$ProviderSettlementPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>;
+    findFirstOrThrow<T extends ProviderSettlementFindFirstOrThrowArgs>(args?: Prisma.SelectSubset<T, ProviderSettlementFindFirstOrThrowArgs<ExtArgs>>): Prisma.Prisma__ProviderSettlementClient<runtime.Types.Result.GetResult<Prisma.$ProviderSettlementPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>;
+    findMany<T extends ProviderSettlementFindManyArgs>(args?: Prisma.SelectSubset<T, ProviderSettlementFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProviderSettlementPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>;
+    create<T extends ProviderSettlementCreateArgs>(args: Prisma.SelectSubset<T, ProviderSettlementCreateArgs<ExtArgs>>): Prisma.Prisma__ProviderSettlementClient<runtime.Types.Result.GetResult<Prisma.$ProviderSettlementPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>;
+    createMany<T extends ProviderSettlementCreateManyArgs>(args?: Prisma.SelectSubset<T, ProviderSettlementCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<Prisma.BatchPayload>;
+    delete<T extends ProviderSettlementDeleteArgs>(args: Prisma.SelectSubset<T, ProviderSettlementDeleteArgs<ExtArgs>>): Prisma.Prisma__ProviderSettlementClient<runtime.Types.Result.GetResult<Prisma.$ProviderSettlementPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>;
+    update<T extends ProviderSettlementUpdateArgs>(args: Prisma.SelectSubset<T, ProviderSettlementUpdateArgs<ExtArgs>>): Prisma.Prisma__ProviderSettlementClient<runtime.Types.Result.GetResult<Prisma.$ProviderSettlementPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>;
+    deleteMany<T extends ProviderSettlementDeleteManyArgs>(args?: Prisma.SelectSubset<T, ProviderSettlementDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<Prisma.BatchPayload>;
+    updateMany<T extends ProviderSettlementUpdateManyArgs>(args: Prisma.SelectSubset<T, ProviderSettlementUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<Prisma.BatchPayload>;
+    upsert<T extends ProviderSettlementUpsertArgs>(args: Prisma.SelectSubset<T, ProviderSettlementUpsertArgs<ExtArgs>>): Prisma.Prisma__ProviderSettlementClient<runtime.Types.Result.GetResult<Prisma.$ProviderSettlementPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>;
+    count<T extends ProviderSettlementCountArgs>(args?: Prisma.Subset<T, ProviderSettlementCountArgs>): Prisma.PrismaPromise<T extends runtime.Types.Utils.Record<'select', any> ? T['select'] extends true ? number : Prisma.GetScalarType<T['select'], ProviderSettlementCountAggregateOutputType> : number>;
+    aggregate<T extends ProviderSettlementAggregateArgs>(args: Prisma.Subset<T, ProviderSettlementAggregateArgs>): Prisma.PrismaPromise<GetProviderSettlementAggregateType<T>>;
+    groupBy<T extends ProviderSettlementGroupByArgs, HasSelectOrTake extends Prisma.Or<Prisma.Extends<'skip', Prisma.Keys<T>>, Prisma.Extends<'take', Prisma.Keys<T>>>, OrderByArg extends Prisma.True extends HasSelectOrTake ? {
+        orderBy: ProviderSettlementGroupByArgs['orderBy'];
+    } : {
+        orderBy?: ProviderSettlementGroupByArgs['orderBy'];
+    }, OrderFields extends Prisma.ExcludeUnderscoreKeys<Prisma.Keys<Prisma.MaybeTupleToUnion<T['orderBy']>>>, ByFields extends Prisma.MaybeTupleToUnion<T['by']>, ByValid extends Prisma.Has<ByFields, OrderFields>, HavingFields extends Prisma.GetHavingFields<T['having']>, HavingValid extends Prisma.Has<ByFields, HavingFields>, ByEmpty extends T['by'] extends never[] ? Prisma.True : Prisma.False, InputErrors extends ByEmpty extends Prisma.True ? `Error: "by" must not be empty.` : HavingValid extends Prisma.False ? {
+        [P in HavingFields]: P extends ByFields ? never : P extends string ? `Error: Field "${P}" used in "having" needs to be provided in "by".` : [
+            Error,
+            'Field ',
+            P,
+            ` in "having" needs to be provided in "by"`
+        ];
+    }[HavingFields] : 'take' extends Prisma.Keys<T> ? 'orderBy' extends Prisma.Keys<T> ? ByValid extends Prisma.True ? {} : {
+        [P in OrderFields]: P extends ByFields ? never : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`;
+    }[OrderFields] : 'Error: If you provide "take", you also need to provide "orderBy"' : 'skip' extends Prisma.Keys<T> ? 'orderBy' extends Prisma.Keys<T> ? ByValid extends Prisma.True ? {} : {
+        [P in OrderFields]: P extends ByFields ? never : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`;
+    }[OrderFields] : 'Error: If you provide "skip", you also need to provide "orderBy"' : ByValid extends Prisma.True ? {} : {
+        [P in OrderFields]: P extends ByFields ? never : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`;
+    }[OrderFields]>(args: Prisma.SubsetIntersection<T, ProviderSettlementGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetProviderSettlementGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>;
+    readonly fields: ProviderSettlementFieldRefs;
+}
+export interface Prisma__ProviderSettlementClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise";
+    items<T extends Prisma.ProviderSettlement$itemsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ProviderSettlement$itemsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProviderSettlementItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>;
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): runtime.Types.Utils.JsPromise<TResult1 | TResult2>;
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): runtime.Types.Utils.JsPromise<T | TResult>;
+    finally(onfinally?: (() => void) | undefined | null): runtime.Types.Utils.JsPromise<T>;
+}
+export interface ProviderSettlementFieldRefs {
+    readonly id: Prisma.FieldRef<"ProviderSettlement", 'BigInt'>;
+    readonly publicId: Prisma.FieldRef<"ProviderSettlement", 'String'>;
+    readonly provider: Prisma.FieldRef<"ProviderSettlement", 'String'>;
+    readonly providerSettlementId: Prisma.FieldRef<"ProviderSettlement", 'String'>;
+    readonly settlementDate: Prisma.FieldRef<"ProviderSettlement", 'DateTime'>;
+    readonly utr: Prisma.FieldRef<"ProviderSettlement", 'String'>;
+    readonly currency: Prisma.FieldRef<"ProviderSettlement", 'String'>;
+    readonly grossPaise: Prisma.FieldRef<"ProviderSettlement", 'BigInt'>;
+    readonly feePaise: Prisma.FieldRef<"ProviderSettlement", 'BigInt'>;
+    readonly taxPaise: Prisma.FieldRef<"ProviderSettlement", 'BigInt'>;
+    readonly netPaise: Prisma.FieldRef<"ProviderSettlement", 'BigInt'>;
+    readonly itemCount: Prisma.FieldRef<"ProviderSettlement", 'Int'>;
+    readonly sourceFileHash: Prisma.FieldRef<"ProviderSettlement", 'String'>;
+    readonly sourceFileName: Prisma.FieldRef<"ProviderSettlement", 'String'>;
+    readonly status: Prisma.FieldRef<"ProviderSettlement", 'String'>;
+    readonly importedByAccountId: Prisma.FieldRef<"ProviderSettlement", 'BigInt'>;
+    readonly importedAt: Prisma.FieldRef<"ProviderSettlement", 'DateTime'>;
+}
+export type ProviderSettlementFindUniqueArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+    select?: Prisma.ProviderSettlementSelect<ExtArgs> | null;
+    omit?: Prisma.ProviderSettlementOmit<ExtArgs> | null;
+    include?: Prisma.ProviderSettlementInclude<ExtArgs> | null;
+    where: Prisma.ProviderSettlementWhereUniqueInput;
+};
+export type ProviderSettlementFindUniqueOrThrowArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+    select?: Prisma.ProviderSettlementSelect<ExtArgs> | null;
+    omit?: Prisma.ProviderSettlementOmit<ExtArgs> | null;
+    include?: Prisma.ProviderSettlementInclude<ExtArgs> | null;
+    where: Prisma.ProviderSettlementWhereUniqueInput;
+};
+export type ProviderSettlementFindFirstArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+    select?: Prisma.ProviderSettlementSelect<ExtArgs> | null;
+    omit?: Prisma.ProviderSettlementOmit<ExtArgs> | null;
+    include?: Prisma.ProviderSettlementInclude<ExtArgs> | null;
+    where?: Prisma.ProviderSettlementWhereInput;
+    orderBy?: Prisma.ProviderSettlementOrderByWithRelationInput | Prisma.ProviderSettlementOrderByWithRelationInput[];
+    cursor?: Prisma.ProviderSettlementWhereUniqueInput;
+    take?: number;
+    skip?: number;
+    distinct?: Prisma.ProviderSettlementScalarFieldEnum | Prisma.ProviderSettlementScalarFieldEnum[];
+};
+export type ProviderSettlementFindFirstOrThrowArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+    select?: Prisma.ProviderSettlementSelect<ExtArgs> | null;
+    omit?: Prisma.ProviderSettlementOmit<ExtArgs> | null;
+    include?: Prisma.ProviderSettlementInclude<ExtArgs> | null;
+    where?: Prisma.ProviderSettlementWhereInput;
+    orderBy?: Prisma.ProviderSettlementOrderByWithRelationInput | Prisma.ProviderSettlementOrderByWithRelationInput[];
+    cursor?: Prisma.ProviderSettlementWhereUniqueInput;
+    take?: number;
+    skip?: number;
+    distinct?: Prisma.ProviderSettlementScalarFieldEnum | Prisma.ProviderSettlementScalarFieldEnum[];
+};
+export type ProviderSettlementFindManyArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+    select?: Prisma.ProviderSettlementSelect<ExtArgs> | null;
+    omit?: Prisma.ProviderSettlementOmit<ExtArgs> | null;
+    include?: Prisma.ProviderSettlementInclude<ExtArgs> | null;
+    where?: Prisma.ProviderSettlementWhereInput;
+    orderBy?: Prisma.ProviderSettlementOrderByWithRelationInput | Prisma.ProviderSettlementOrderByWithRelationInput[];
+    cursor?: Prisma.ProviderSettlementWhereUniqueInput;
+    take?: number;
+    skip?: number;
+    distinct?: Prisma.ProviderSettlementScalarFieldEnum | Prisma.ProviderSettlementScalarFieldEnum[];
+};
+export type ProviderSettlementCreateArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+    select?: Prisma.ProviderSettlementSelect<ExtArgs> | null;
+    omit?: Prisma.ProviderSettlementOmit<ExtArgs> | null;
+    include?: Prisma.ProviderSettlementInclude<ExtArgs> | null;
+    data: Prisma.XOR<Prisma.ProviderSettlementCreateInput, Prisma.ProviderSettlementUncheckedCreateInput>;
+};
+export type ProviderSettlementCreateManyArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+    data: Prisma.ProviderSettlementCreateManyInput | Prisma.ProviderSettlementCreateManyInput[];
+    skipDuplicates?: boolean;
+};
+export type ProviderSettlementUpdateArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+    select?: Prisma.ProviderSettlementSelect<ExtArgs> | null;
+    omit?: Prisma.ProviderSettlementOmit<ExtArgs> | null;
+    include?: Prisma.ProviderSettlementInclude<ExtArgs> | null;
+    data: Prisma.XOR<Prisma.ProviderSettlementUpdateInput, Prisma.ProviderSettlementUncheckedUpdateInput>;
+    where: Prisma.ProviderSettlementWhereUniqueInput;
+};
+export type ProviderSettlementUpdateManyArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+    data: Prisma.XOR<Prisma.ProviderSettlementUpdateManyMutationInput, Prisma.ProviderSettlementUncheckedUpdateManyInput>;
+    where?: Prisma.ProviderSettlementWhereInput;
+    limit?: number;
+};
+export type ProviderSettlementUpsertArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+    select?: Prisma.ProviderSettlementSelect<ExtArgs> | null;
+    omit?: Prisma.ProviderSettlementOmit<ExtArgs> | null;
+    include?: Prisma.ProviderSettlementInclude<ExtArgs> | null;
+    where: Prisma.ProviderSettlementWhereUniqueInput;
+    create: Prisma.XOR<Prisma.ProviderSettlementCreateInput, Prisma.ProviderSettlementUncheckedCreateInput>;
+    update: Prisma.XOR<Prisma.ProviderSettlementUpdateInput, Prisma.ProviderSettlementUncheckedUpdateInput>;
+};
+export type ProviderSettlementDeleteArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+    select?: Prisma.ProviderSettlementSelect<ExtArgs> | null;
+    omit?: Prisma.ProviderSettlementOmit<ExtArgs> | null;
+    include?: Prisma.ProviderSettlementInclude<ExtArgs> | null;
+    where: Prisma.ProviderSettlementWhereUniqueInput;
+};
+export type ProviderSettlementDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+    where?: Prisma.ProviderSettlementWhereInput;
+    limit?: number;
+};
+export type ProviderSettlement$itemsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+    select?: Prisma.ProviderSettlementItemSelect<ExtArgs> | null;
+    omit?: Prisma.ProviderSettlementItemOmit<ExtArgs> | null;
+    include?: Prisma.ProviderSettlementItemInclude<ExtArgs> | null;
+    where?: Prisma.ProviderSettlementItemWhereInput;
+    orderBy?: Prisma.ProviderSettlementItemOrderByWithRelationInput | Prisma.ProviderSettlementItemOrderByWithRelationInput[];
+    cursor?: Prisma.ProviderSettlementItemWhereUniqueInput;
+    take?: number;
+    skip?: number;
+    distinct?: Prisma.ProviderSettlementItemScalarFieldEnum | Prisma.ProviderSettlementItemScalarFieldEnum[];
+};
+export type ProviderSettlementDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+    select?: Prisma.ProviderSettlementSelect<ExtArgs> | null;
+    omit?: Prisma.ProviderSettlementOmit<ExtArgs> | null;
+    include?: Prisma.ProviderSettlementInclude<ExtArgs> | null;
+};

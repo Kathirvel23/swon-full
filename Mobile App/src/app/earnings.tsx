@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
@@ -6,11 +5,14 @@ import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { errorMessage } from '@/api/client';
-import { paymentsApi, type EarningRow } from '@/api/attendance';
+import { pageRows, paymentsApi, type EarningRow } from '@/api/attendance';
 import { Sheet } from '@/components/feedback';
-import { Button, Screen } from '@/components/screen';
+import { BrandHeader } from '@/components/brandHeader';
+import { CollapsibleScreen } from '@/components/collapsibleScreen';
+import { Button } from '@/components/screen';
 import { AttentionBanner, MoneyDisplay } from '@/components/marketplace';
 import { Skeleton } from '@/components/motion';
+import { EmptyState, SectionHeading } from '@/components/patterns';
 import { Chip, StatusChip } from '@/components/ui';
 import {
   Colors,
@@ -24,6 +26,7 @@ import {
 } from '@/constants/theme';
 import { activeMessages as en, useT } from '@/i18n';
 import type { Messages } from '@/i18n';
+import { rupees } from '@/lib/format';
 
 type Filter = 'ALL' | 'WAITING' | 'PAID';
 
@@ -166,8 +169,7 @@ export default function EarningsScreen() {
     retry: 1,
   });
 
-  const rows = list.data?.data ?? [];
-  const rupees = (paise: number): string => `₹${Math.round(paise / 100).toLocaleString('en-IN')}`;
+  const rows = pageRows(list.data);
 
   const totalWaiting = rows
     .filter((r) => r.status !== 'PAID' && r.status !== 'CANCELLED')
@@ -211,28 +213,40 @@ export default function EarningsScreen() {
       : `${rupees(totalPaid)} ${t.payments.receivedWord}`;
 
   return (
-    <Screen
-      title={en.payments.myEarnings}
-      headerLeft={<View />}
-      headerSub={<Text style={styles.headerSub}>{t.payments.earningsSub}</Text>}
-      headerRight={
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t.payments.howLabel}
-          onPress={() => setInfoOpen(true)}
-          style={({ pressed }) => [styles.tinyBtn, pressed && styles.tinyBtnPressed]}
-        >
-          <Text style={styles.tinyBtnText}>{t.payments.howLabel}</Text>
-        </Pressable>
-      }
+    <CollapsibleScreen
       tab="earnings"
+      header={
+        <BrandHeader
+          title={en.payments.myEarnings}
+          subtitle={t.payments.earningsSub}
+          showBell={false}
+          right={
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t.payments.howLabel}
+              onPress={() => setInfoOpen(true)}
+              style={({ pressed }) => [styles.tinyBtn, pressed && styles.tinyBtnPressed]}
+            >
+              <Text style={styles.tinyBtnText}>{t.payments.howLabel}</Text>
+            </Pressable>
+          }
+        />
+      }
     >
       <Button
         label={t.payments.payoutStatus}
         variant="secondary"
         onPress={() => router.push('/payouts' as never)}
       />
-      {list.isError ? <Text style={styles.error}>{errorMessage(list.error)}</Text> : null}
+      {list.isError ? (
+        <AttentionBanner
+          tone="coral"
+          icon="cloud-offline"
+          message={errorMessage(list.error)}
+          actionLabel={t.payments.payoutStatus}
+          onAction={() => router.push('/payouts' as never)}
+        />
+      ) : null}
 
       {/* month summary — money is the dominant figure on the screen */}
       <View style={styles.summary}>
@@ -247,7 +261,7 @@ export default function EarningsScreen() {
             </View>
           ) : null}
         </View>
-        <MoneyDisplay amount={Math.round(monthAmount / 100)} size="lg" />
+        <MoneyDisplay amountPaise={monthAmount} size="lg" />
         <Text style={styles.summarySub}>{`${rupees(totalWaiting)} ${t.payments.pendingWord} · ${rupees(
           totalPaid,
         )} ${t.payments.receivedWord}`}</Text>
@@ -267,14 +281,11 @@ export default function EarningsScreen() {
         <Chip label={en.payments.status.PAID} selected={filter === 'PAID'} onPress={() => setFilter('PAID')} />
       </View>
 
-      <Text style={styles.sectionHead}>{t.payments.historyLabel}</Text>
+      <SectionHeading title={t.payments.historyLabel} />
 
       {rows.length === 0 && !list.isLoading ? (
         <View style={styles.empty}>
-          <View style={styles.emptyIcon}>
-            <Ionicons name="wallet-outline" size={30} color={Colors.light.green} />
-          </View>
-          <Text style={styles.emptyText}>{en.payments.empty}</Text>
+          <EmptyState icon="wallet-outline" title={en.payments.empty} />
         </View>
       ) : null}
 
@@ -293,12 +304,18 @@ export default function EarningsScreen() {
       {rows.map((e) => (
         <View key={e.publicId} style={styles.row}>
           <View style={styles.rowHead}>
-            <MoneyDisplay amount={Math.round((e.amountPaise + e.adjustmentPaise) / 100)} />
+            <MoneyDisplay amountPaise={e.amountPaise + e.adjustmentPaise} />
             <StatusChip status={e.status} />
           </View>
           <Text style={styles.rowTitle}>{e.job.title}</Text>
           <Text style={styles.rowMeta}>{`${e.job.startsOn} → ${e.job.endsOn}`}</Text>
           <Text style={styles.rowMeta}>{`${en.payments.minutes}: ${e.attendanceMinutes}`}</Text>
+
+          {(e.commissionPaise ?? 0) > 0 ? (
+            <Text style={styles.rowMeta}>
+              {`${t.payments.commission(String(Math.round((e.commissionRateBp ?? 0) / 100)))} ${rupees(e.commissionPaise ?? 0)} · ${t.payments.youReceive} ${rupees((e.netPaise ?? e.amountPaise) + e.adjustmentPaise)}`}
+            </Text>
+          ) : null}
 
           {e.status !== 'PAID' && e.status !== 'CANCELLED' ? (
             <>
@@ -347,7 +364,7 @@ export default function EarningsScreen() {
         />
         <Button label={t.payments.howDone} variant="primary" onPress={() => setInfoOpen(false)} />
       </Sheet>
-    </Screen>
+    </CollapsibleScreen>
   );
 }
 
@@ -358,13 +375,13 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.bodySemi,
   },
   tinyBtn: {
-    minHeight: 36,
+    minHeight: 40,
     justifyContent: 'center',
     paddingHorizontal: Spacing.mid,
     borderRadius: Radius.btn,
     backgroundColor: Colors.light.card,
     borderWidth: 1.5,
-    borderColor: Colors.light.border,
+    borderColor: Colors.light.borderStrong,
   },
   tinyBtnPressed: { opacity: 0.82 },
   tinyBtnText: {
@@ -374,11 +391,11 @@ const styles = StyleSheet.create({
   },
 
   summary: {
-    gap: Spacing.two,
+    gap: Spacing.mid,
     backgroundColor: Colors.light.card,
-    borderColor: Colors.light.line,
+    borderColor: Colors.light.border,
     borderWidth: 1,
-    borderRadius: Radius.lg,
+    borderRadius: Radius.xl,
     padding: Spacing.three,
     ...Elevation.card,
   },
@@ -439,49 +456,29 @@ const styles = StyleSheet.create({
   chartLabelPeak: { color: Colors.light.primaryDeep },
 
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  sectionHead: {
-    ...TypeScale.titleSm,
-    fontFamily: Fonts.display,
-    color: Colors.light.text,
-    marginTop: Spacing.half,
-  },
 
   empty: {
-    alignItems: 'center',
-    gap: Spacing.mid,
     backgroundColor: Colors.light.card,
-    borderColor: Colors.light.line,
+    borderColor: Colors.light.border,
     borderWidth: 1,
     borderRadius: Radius.lg,
-    paddingVertical: Spacing.five,
-    paddingHorizontal: Spacing.three,
+    overflow: 'hidden',
     ...Elevation.card,
   },
-  emptyIcon: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: Colors.light.card,
-    borderWidth: 1,
-    borderColor: Colors.light.line,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  emptyText: { ...TypeScale.body, color: Colors.light.textMuted, textAlign: 'center' },
 
   row: {
-    gap: Spacing.half,
+    gap: Spacing.one,
     backgroundColor: Colors.light.card,
-    borderColor: Colors.light.line,
+    borderColor: Colors.light.border,
     borderWidth: 1,
     borderRadius: Radius.lg,
     padding: Spacing.three,
     ...Elevation.card,
   },
-  rowHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
-  rowTitle: { ...TypeScale.body, fontFamily: Fonts.bodyExtra, color: Colors.light.text },
-  rowMeta: { ...TypeScale.caption, color: Colors.light.textMuted },
-  hairline: { height: 1, backgroundColor: Colors.light.line, marginTop: Spacing.one },
+  rowHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two, marginBottom: Spacing.half },
+  rowTitle: { ...TypeScale.body, fontFamily: Fonts.bodySemi, color: Colors.light.text },
+  rowMeta: { ...TypeScale.caption, fontFamily: Fonts.bodyMedium, color: Colors.light.textMuted },
+  hairline: { height: 1, backgroundColor: Colors.light.border, marginTop: Spacing.one },
 
   rail: { marginTop: Spacing.one, marginBottom: Spacing.half },
   railRow: { flexDirection: 'row', gap: Spacing.two },

@@ -14,7 +14,7 @@ import { AuthService } from './auth.service.js';
 import { MSG91_VERIFIER, Msg91WidgetVerifier } from './msg91.service.js';
 import { OtpService } from './otp.service.js';
 import { PrismaOtpStore, PrismaSessionStore } from './prisma-stores.js';
-import { DevSmsAdapter, SMS_PORT } from './sms.service.js';
+import { DevSmsAdapter, Msg91SmsAdapter, SMS_PORT } from './sms.service.js';
 import { TokenService } from './token.service.js';
 let AuthModule = class AuthModule {
 };
@@ -24,8 +24,22 @@ AuthModule = __decorate([
         providers: [
             {
                 provide: SMS_PORT,
-                useFactory: (prisma) => new DevSmsAdapter(prisma),
-                inject: [PrismaService],
+                inject: [PrismaService, ConfigService],
+                useFactory: (prisma, config) => {
+                    const sim = config.get('otp.sim') === true;
+                    if (sim)
+                        return new DevSmsAdapter(prisma);
+                    return new Msg91SmsAdapter(prisma, {
+                        authkey: config.get('msg91.authkey') ?? '',
+                        templateId: config.get('msg91.otpTemplateId') ?? '',
+                        useDefaultTemplate: config.get('msg91.useDefaultTemplate') === true,
+                        widgetId: config.get('msg91.widgetId') ?? '',
+                        widgetToken: config.get('msg91.widgetToken') ?? '',
+                        widgetBaseUrl: config.get('msg91.widgetBaseUrl') ?? undefined,
+                        baseUrl: config.get('msg91.smsBaseUrl') ?? 'https://control.msg91.com/api/v5',
+                        timeoutMs: 10_000,
+                    });
+                },
             },
             {
                 provide: MSG91_VERIFIER,
@@ -41,6 +55,7 @@ AuthModule = __decorate([
                     cooldownSec: config.get('otp.cooldownSec') ?? 60,
                     ttlSec: config.get('otp.ttlSec') ?? 120,
                     maxAttempts: config.get('otp.maxAttempts') ?? 5,
+                    length: config.get('otp.length') ?? 6,
                     sim: config.get('otp.sim') ?? false,
                     hashSecret: config.get('auth.accessSecret') ?? '',
                 }),

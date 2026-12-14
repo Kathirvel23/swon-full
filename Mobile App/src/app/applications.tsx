@@ -10,19 +10,13 @@ import { authApi } from '@/api/auth';
 import { errorMessage } from '@/api/client';
 import { AttentionBanner } from '@/components/marketplace';
 import { Skeleton, SkeletonLines } from '@/components/motion';
+import { EmptyState } from '@/components/patterns';
 import { Button, Screen } from '@/components/screen';
 import { Chip, StatusChip } from '@/components/ui';
-import {
-  Colors,
-  Elevation,
-  Fonts,
-  Gradients,
-  Radius,
-  Spacing,
-  TypeScale,
-} from '@/constants/theme';
+import { Colors, Elevation, Fonts, Gradients, Radius, SoftLine, Spacing, TypeScale } from '@/constants/theme';
 import { activeMessages as en, useT } from '@/i18n';
 import { showAlert } from '@/lib/alert';
+import { rupees } from '@/lib/format';
 
 /**
  * Wave 4 (H6 worker side) — my applications as the V3 ACTIVITY screen
@@ -144,6 +138,7 @@ export default function ApplicationsScreen() {
   return (
     <Screen
       title={en.apps.myApplications}
+      canvas="soft"
       headerLeft={<View />}
       headerSub={<Text style={styles.headerSub}>{t.apps.activitySub}</Text>}
       headerRight={
@@ -175,9 +170,20 @@ export default function ApplicationsScreen() {
       </View>
 
       {rows.length === 0 && !mine.isLoading ? (
-        <View style={styles.emptyBox}>
-          <Text style={styles.emptyText}>{all.length === 0 ? en.apps.empty : t.apps.filterEmpty}</Text>
-        </View>
+        all.length === 0 ? (
+          <EmptyState
+            icon="document-text-outline"
+            title={en.apps.myApplications}
+            message={en.apps.empty}
+          />
+        ) : (
+          <EmptyState
+            icon="filter-outline"
+            title={t.apps.filterEmpty}
+            actionLabel={t.common.clear}
+            onAction={() => setFilter('ALL')}
+          />
+        )
       ) : null}
 
       {mine.isLoading ? (
@@ -201,7 +207,7 @@ export default function ApplicationsScreen() {
           <View key={app.publicId} style={styles.wCard}>
             <View style={styles.wcTop}>
               <LinearGradient
-                colors={[...Gradients.teal]}
+                colors={[...Gradients.deep]}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
                 style={styles.wcAvatar}
@@ -222,7 +228,7 @@ export default function ApplicationsScreen() {
               <StatusChip status={app.status} size="sm" />
             </View>
 
-            <Text style={styles.wcStamp}>
+            <Text numberOfLines={1} style={styles.wcStamp}>
               {`${t.apps.sentStamp(sent ?? '—')}${
                 app.status === 'HIRED' && took
                   ? ` → ${t.apps.acceptedIn(took)}`
@@ -235,7 +241,7 @@ export default function ApplicationsScreen() {
             <View style={styles.wcGrid}>
               <Text style={styles.wcStat}>
                 <Text style={styles.wcStatValue}>
-                  {`₹${Math.round(app.job.payAmountPaise / 100).toLocaleString('en-IN')}`}
+                  {rupees(app.job.payAmountPaise)}
                 </Text>
                 {` ${payUnit(app.job.payType)}`}
               </Text>
@@ -283,7 +289,7 @@ export default function ApplicationsScreen() {
         );
       })}
 
-      <Button label={en.common.retry} variant="secondary" onPress={() => void mine.refetch()} />
+      <Button label={en.common.retry} variant="outline" onPress={() => void mine.refetch()} />
       <Button label={en.common.back} variant="ghost" onPress={() => router.back()} />
     </Screen>
   );
@@ -292,22 +298,23 @@ export default function ApplicationsScreen() {
 const styles = StyleSheet.create({
   headerSub: {
     ...TypeScale.caption,
+    fontSize: 12,
     color: Colors.light.textMuted,
-    fontFamily: Fonts.bodySemi,
+    fontFamily: Fonts.body,
   },
   tinyBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    minHeight: 36,
+    minHeight: 34,
     justifyContent: 'center',
     paddingHorizontal: Spacing.mid,
-    borderRadius: Radius.btn,
-    backgroundColor: Colors.light.card,
-    borderWidth: 1.5,
-    borderColor: Colors.light.border,
+    borderRadius: 9,
+    backgroundColor: Colors.light.surface,
+    borderWidth: 1,
+    borderColor: SoftLine.rule,
   },
-  tinyBtnPressed: { opacity: 0.82 },
+  tinyBtnPressed: { opacity: 0.88, backgroundColor: '#EFF3F8' },
   tinyBtnText: {
     ...TypeScale.caption,
     fontFamily: Fonts.bodyExtra,
@@ -319,28 +326,18 @@ const styles = StyleSheet.create({
     ...TypeScale.bodySm,
     color: Colors.light.danger,
   },
+  /** Section label, not body copy. */
   summary: {
-    ...TypeScale.bodySm,
-    fontFamily: Fonts.bodySemi,
+    ...TypeScale.caption,
+    fontSize: 9.5,
+    fontFamily: Fonts.bodyBold,
+    letterSpacing: 1.1,
+    textTransform: 'uppercase',
     color: Colors.light.textMuted,
-  },
-  emptyBox: {
-    alignItems: 'center',
-    backgroundColor: Colors.light.card,
-    borderWidth: 1,
-    borderColor: Colors.light.line,
-    borderRadius: Radius.lg,
-    padding: Spacing.four,
-  },
-  emptyText: {
-    ...TypeScale.bodySm,
-    color: Colors.light.textMuted,
-    textAlign: 'center',
-    fontFamily: Fonts.bodySemi,
   },
   skelCard: {
     gap: Spacing.two,
-    backgroundColor: Colors.light.card,
+    backgroundColor: Colors.light.surface,
     borderWidth: 1,
     borderColor: Colors.light.border,
     borderRadius: Radius.lg,
@@ -348,10 +345,11 @@ const styles = StyleSheet.create({
   },
 
   /* prototype .w-card */
+  /** Soft surface: white face, light rim, 3/4 navy lift. */
   wCard: {
-    gap: Spacing.two,
-    backgroundColor: Colors.light.card,
-    borderColor: Colors.light.line,
+    gap: Spacing.mid,
+    backgroundColor: Colors.light.surface,
+    borderColor: Colors.light.border,
     borderWidth: 1,
     borderRadius: Radius.lg,
     padding: Spacing.three,
@@ -359,40 +357,46 @@ const styles = StyleSheet.create({
   },
   wcTop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.mid },
   wcAvatar: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 40,
+    height: 40,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
     flexGrow: 0,
     flexShrink: 0,
   },
-  wcAvatarText: { fontFamily: Fonts.display, fontSize: 16, color: Colors.light.onPrimary },
+  wcAvatarText: { fontFamily: Fonts.display, fontSize: 14, color: Colors.light.onPrimary },
   wcId: { flex: 1, minWidth: 0, gap: 2 },
   wcNameRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, flexWrap: 'wrap' },
-  wcName: { fontFamily: Fonts.display, fontSize: 16.5, lineHeight: 21, color: Colors.light.text },
-  wcSub: { fontSize: 12, lineHeight: 16, fontFamily: Fonts.bodySemi, color: Colors.light.textMuted },
-  wcStamp: { ...TypeScale.caption, fontFamily: Fonts.bodySemi, color: Colors.light.textMuted },
+  wcName: { fontFamily: Fonts.bodySemi, fontSize: 13.5, lineHeight: 18, letterSpacing: -0.1, color: Colors.light.text },
+  wcSub: { fontSize: 11, lineHeight: 15, fontFamily: Fonts.body, color: Colors.light.textMuted },
+  wcStamp: {
+    ...TypeScale.caption,
+    fontSize: 10.5,
+    fontFamily: Fonts.body,
+    color: Colors.light.textMuted,
+    fontVariant: ['tabular-nums'],
+  },
 
   kyc: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   kycText: { ...TypeScale.caption, fontFamily: Fonts.bodyExtra },
 
-  wcGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, marginTop: Spacing.half },
+  wcGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: Spacing.half },
+  /** Data chips: flat tint, no border — the numbers carry the card. */
   wcStat: {
-    fontSize: 11.5,
-    lineHeight: 16,
-    fontFamily: Fonts.bodyBold,
+    fontSize: 10,
+    lineHeight: 14,
+    fontFamily: Fonts.bodySemi,
     color: Colors.light.textMuted,
-    backgroundColor: Colors.light.background,
-    borderWidth: 1,
-    borderColor: Colors.light.line,
-    borderRadius: Radius.sm,
+    backgroundColor: '#F4F7FB',
+    borderRadius: 8,
     paddingVertical: 6,
-    paddingHorizontal: Spacing.two,
+    paddingHorizontal: 8,
     overflow: 'hidden',
+    fontVariant: ['tabular-nums'],
   },
-  wcStatValue: { fontFamily: Fonts.bodyExtra, color: Colors.light.text },
+  wcStatValue: { fontFamily: Fonts.bodyBold, color: Colors.light.primary, fontSize: 12 },
   seatActive: { ...TypeScale.bodySm, fontFamily: Fonts.bodyBold, color: Colors.light.success },
-  wcActions: { flexDirection: 'row', gap: 9, marginTop: Spacing.one },
+  wcActions: { flexDirection: 'row', gap: Spacing.two, marginTop: Spacing.one },
   wcAction: { flex: 1 },
 });

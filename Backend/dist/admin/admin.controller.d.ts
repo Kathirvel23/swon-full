@@ -1,4 +1,5 @@
 import { type AuthenticatedRequest } from '../common/guards.js';
+import { type RoleChangeDecisionInput } from '@workbridge/contracts';
 import { AdminService, type SanctionInput } from './admin.service.js';
 export declare class AdminController {
     private readonly admin;
@@ -56,6 +57,129 @@ export declare class AdminController {
                 createdAt: string;
             }[];
         }[];
+    }>;
+    exportAccounts(query?: string, status?: string, role?: string): Promise<{
+        data: {
+            filename: string;
+            rows: number;
+            csv: string;
+        };
+    }>;
+    bulkDelete(req: AuthenticatedRequest, body: {
+        publicIds?: unknown;
+    }): Promise<{
+        data: {
+            requested: number;
+            deleted: number;
+            refused: {
+                publicId: string;
+                ok: boolean;
+                reason?: string;
+            }[];
+        };
+    }>;
+    analytics(days?: string): Promise<{
+        data: {
+            rangeDays: number;
+            collectedPaise: number;
+            commissionPaise: number;
+            collectedCount: number;
+            refundedPaise: number;
+            refundedCount: number;
+            payoutsPaidPaise: number;
+            payoutsPaidCount: number;
+            wagesApprovedPaise: number;
+            wagesApprovedCount: number;
+            wagesHeldPaise: number;
+            wagesHeldCount: number;
+            signupsByDay: {
+                date: string;
+                workers: number;
+                employers: number;
+                other: number;
+            }[];
+            jobsPosted: number;
+            jobsPublished: number;
+            jobsOpen: number;
+            byCity: {
+                city: string;
+                jobs: number;
+            }[];
+            byCategory: {
+                name: string;
+                code: string;
+                jobs: number;
+            }[];
+        };
+    }>;
+    trustSignals(): Promise<{
+        data: {
+            lowRatings: {
+                kind: string;
+                id: string;
+                label: string;
+                detail: string;
+                phone: string;
+                role: string | null;
+                at: string;
+                jobPublicId: string;
+            }[];
+            noShows: {
+                kind: string;
+                id: string;
+                label: string;
+                detail: string;
+                phone: string;
+                role: string | null;
+                at: string;
+                jobPublicId: string | null;
+            }[];
+            referrals: {
+                kind: string;
+                id: string;
+                label: string;
+                detail: string;
+                phone: string;
+                role: string | null;
+                at: string;
+                jobPublicId: string | null;
+            }[];
+        };
+    }>;
+    dismissSignal(req: AuthenticatedRequest, body: {
+        kind?: string;
+        publicId?: string;
+        note?: string;
+    }): Promise<{
+        data: {
+            kind: string;
+            publicId: string;
+            dismissed: boolean;
+        };
+    }>;
+    broadcastPreview(body: {
+        audience?: string;
+        city?: string;
+        role?: string;
+    }): Promise<{
+        data: {
+            audience: string;
+            city: string | null;
+            role: string | null;
+            recipients: number;
+            workers: number;
+            employers: number;
+            sample: string[];
+            cap: number;
+        };
+    }>;
+    broadcast(req: AuthenticatedRequest, body: Record<string, unknown>): Promise<{
+        data: {
+            sent: number;
+            audience: string;
+            city: string | null;
+            role: string | null;
+        };
     }>;
     accountDetail(publicId: string): Promise<{
         data: {
@@ -321,7 +445,7 @@ export declare class AdminController {
         data: {
             publicId: string;
             kind: "COLLECTION";
-            status: "PENDING" | "CANCELLED" | "PAID" | "FAILED" | "PROCESSING" | "CREATED" | "EXPIRED" | "REFUNDED";
+            status: "FAILED" | "PENDING" | "PAID" | "REFUNDED" | "CANCELLED" | "PROCESSING" | "CREATED" | "EXPIRED";
             jobPublicId: string;
             jobTitle: string;
             grossPaise: number;
@@ -346,7 +470,7 @@ export declare class AdminController {
             failureReason?: string | null | undefined;
             payouts?: {
                 publicId: string;
-                status: "PENDING" | "PAID" | "FAILED" | "PROCESSING" | "REVERSED";
+                status: "FAILED" | "PENDING" | "REVERSED" | "PAID" | "PROCESSING";
                 amountPaise: number;
                 failureReason?: string | null | undefined;
                 providerTransferId?: string | null | undefined;
@@ -392,6 +516,50 @@ export declare class AdminController {
             status: string;
         };
     }>;
+    reversePayout(req: AuthenticatedRequest, publicId: string, body: {
+        reason?: string;
+    }): Promise<{
+        data: {
+            publicId: string;
+            status: string;
+        };
+    }>;
+    payoutJobs(status?: string, limit?: string): Promise<{
+        data: {
+            publicId: string;
+            status: string;
+            attempts: number;
+            nextAttemptAt: string;
+            lastError: string | null;
+            payoutPublicId: string;
+            payoutStatus: string;
+            amountPaise: number;
+        }[];
+        meta: {
+            gate: import("../payments/payout-policy.js").PayoutGateDecision;
+        };
+    }>;
+    pausePayouts(req: AuthenticatedRequest, body: {
+        paused?: boolean;
+        reason?: string;
+    }): Promise<{
+        data: {
+            paused: boolean;
+            gate: import("../payments/payout-policy.js").PayoutGateDecision;
+        };
+    }>;
+    reconcilePayout(req: AuthenticatedRequest, publicId: string): Promise<{
+        data: {
+            publicId: string;
+            outcome: "PAID" | "RETRYABLE" | "UNSUPPORTED" | "STILL_UNKNOWN";
+        };
+    }>;
+    reconcileRefund(req: AuthenticatedRequest, publicId: string): Promise<{
+        data: {
+            publicId: string;
+            outcome: "REFUNDED" | "RETRYABLE" | "UNSUPPORTED" | "STILL_UNKNOWN";
+        };
+    }>;
     configSet(req: AuthenticatedRequest, key: string, body: {
         value?: unknown;
     }): Promise<{
@@ -400,6 +568,33 @@ export declare class AdminController {
             valueJson: import("@prisma/client/runtime/client").JsonValue;
             version: number;
             updatedAt: string;
+        };
+    }>;
+    roleChanges(): Promise<{
+        data: {
+            publicId: string;
+            fromRole: string;
+            toRole: string;
+            reason: string;
+            workType: string | null;
+            status: string;
+            createdAt: string;
+            account: {
+                publicId: string;
+                phone: string;
+                role: string | null;
+                status: string;
+                name: string | null;
+                city: string | null;
+                targetProfileReady: boolean;
+                blocked: boolean;
+            };
+        }[];
+    }>;
+    decideRoleChange(req: AuthenticatedRequest, publicId: string, body: RoleChangeDecisionInput): Promise<{
+        data: {
+            publicId: string;
+            status: "REJECTED" | "APPROVED";
         };
     }>;
 }

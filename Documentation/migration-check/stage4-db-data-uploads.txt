@@ -1,0 +1,33 @@
+STAGE 4 of 5 — DATABASE DATA + UPLOADED FILES. Read-only. No writes, no restores.
+Target: root@NEW_SERVER over SSH. Database: swon_production.
+Rule: run each command, paste its real output. If a command fails, write "unknown" — never guess.
+
+1. Row counts, one line each, and SAY WHICH ARE ZERO:
+   for t in account job job_work_day application crew_member attendance_record earning payment_transaction ledger_entry ledger_event kyc_document notification audit_log; do echo -n "$t "; mysql -N -e "select count(*) from swon_production.$t"; done
+2. Top 10 tables by rows:
+   mysql -N -e "select table_name,table_rows from information_schema.tables where table_schema='swon_production' order by table_rows desc limit 10"
+3. Recency — newest row per table (proves recent data came across):
+   for t in account job application earning payment_transaction; do echo -n "$t "; mysql -N -e "select max(created_at) from swon_production.$t"; done
+4. Highest ids: mysql -N -e "select max(id) from swon_production.account; select max(id) from swon_production.job"
+5. AUTO_INCREMENT vs MAX(id) — an auto_increment BELOW max(id) means the next insert collides:
+   mysql -N -e "select table_name,auto_increment from information_schema.tables where table_schema='swon_production' and table_name in ('account','job','earning','payment_transaction')"
+   Compare each against the matching max(id) you already have.
+6. Money integrity:
+   mysql -N -e "select 'debit',sum(debit_paise) from swon_production.ledger_entry union all select 'credit',sum(credit_paise) from swon_production.ledger_entry"
+   mysql -N -e "select count(*) from swon_production.ledger_event where debit_paise<>credit_paise"
+   Both totals must be equal; the second must be 0.
+7. Uploaded files (the usual migration gap):
+   du -sh /var/www/swon/Backend/uploads 2>/dev/null ; find /var/www/swon/Backend/uploads -type f | wc -l
+8. Sample existence check — 20 document rows against disk:
+   mysql -N -e "select storage_key from swon_production.kyc_document where storage_key is not null and storage_key<>'' order by rand() limit 20" > /tmp/keys.txt
+   miss=0; while read k; do [ -f "/var/www/swon/Backend/uploads/$k" ] || { echo "MISSING: $k"; miss=$((miss+1)); }; done < /tmp/keys.txt; echo "missing: $miss of $(wc -l < /tmp/keys.txt)"
+   If your uploads path is different, adjust the prefix and say which path you used.
+
+OUTPUT FORMAT
+ A table: CHECK | ACTUAL | PASS/FAIL, for:
+  core tables all non-zero (list any zero) / newest row is recent (date) /
+  auto_increment >= max(id) / ledger debit == credit (print both totals) /
+  ledger_event mismatches = 0 / uploads file count + MB / sample files missing 0 of 20
+ Then: MISSING OR WRONG — one line each.
+ Then: one line — "STAGE 4: PASS" or "STAGE 4: PARTIAL — <what>".
+ Never print storage keys that look like personal data; key names/last segment only.

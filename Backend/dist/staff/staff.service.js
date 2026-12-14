@@ -9,10 +9,11 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 };
 import { Injectable } from '@nestjs/common';
 import { ApiError } from '../common/api-error.js';
+import { todayIst } from '../common/ist.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { computeIncentivePaise, normalisePct, pctFromConfig, statusToStored, summarise, uiStatus, WRITABLE, } from './staff.domain.js';
 const INCENTIVE_CONFIG_KEY = 'ATTENDANCE_MANAGER_INCENTIVE_PCT';
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => todayIst();
 const asDate = (yyyyMmDd) => new Date(`${yyyyMmDd}T00:00:00.000Z`);
 let StaffService = class StaffService {
     prisma;

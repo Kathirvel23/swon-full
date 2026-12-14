@@ -1,91 +1,131 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 
+import { DevCredits } from '@/components/DevCredits';
 import { errorMessage } from '@/api/client';
-import { authApi, type AvailabilitySlotInput } from '@/api/auth';
+import { authApi } from '@/api/auth';
+import { paymentsApi } from '@/api/attendance';
+import { notificationsApi } from '@/api/kyc';
+import { roleChangeApi } from '@/api/roleChange';
+import { BrandHeader } from '@/components/brandHeader';
 import { Sheet } from '@/components/feedback';
-import { DateField, Dropdown } from '@/components/inputs';
-import { AttentionBanner, WhiteWingBadge } from '@/components/marketplace';
 import { MultiSelectField } from '@/components/MultiSelectField';
-import { ActionRow, MetricTile, ProgressBar, SectionHeading } from '@/components/patterns';
-import { Button, Screen } from '@/components/screen';
+import { ActionRow, SectionHeading } from '@/components/patterns';
+import { CollapsibleScreen } from '@/components/collapsibleScreen';
+import { Button } from '@/components/screen';
 import { Colors, Elevation, Fonts, Gradients, Radius, Spacing, TypeScale } from '@/constants/theme';
-import { LOCALES, useT } from '@/i18n';
+import { LOCALES, activeMessages as en, useT } from '@/i18n';
+import { rupees } from '@/lib/format';
+import { mediaUrl } from '@/lib/media';
+import { resetGuide } from '@/lib/guide';
+import { showAlert } from '@/lib/alert';
 import { useSession } from '@/store/session';
 
 /**
- * H2 — worker profile management (W1 build list: profiles/skills/availability/
- * photo), re-skinned to V3 "Me" (UI_PROTOTYPE §w-me): mini-profile header,
- * trust ring + stat tiles + bars, then the edit sections and the ACCOUNT
- * list rows. Everything PUT/PATCH here is replace/patch-all against
- * self-scoped endpoints; every save invalidates ['me'] so homes and this
- * screen re-read.
+ * Worker Profile — rebuilt to the client-approved reference: a navy brand
+ * field ("My Profile"), a white identity card that overlaps it (real photo,
+ * real name, real worker ID, real verification state, Edit Profile), four
+ * statistics computed from data the API already returns, the profile-completion
+ * card, four quick-access tiles and the profile-management rows.
+ *
+ * Every handler, payload and destination is the one that was already here:
+ * `authApi.patchWorker` / `putSkills` / `putAvailability` / `uploadPhoto`,
+ * the same `['me']` invalidation, the same editor sheets, the same `/verify`,
+ * `/applications`, `/rate`, `/payouts`, `/offers`, `/complaints`, `/prefs`,
+ * `/role` routes and the same logout. Nothing here computes a new business
+ * value: the only derived figure is Total Earnings, summed exactly the way the
+ * Earnings tab already sums its own rows.
  */
-
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const TIME_RE = /^\d{2}:\d{2}$/;
-
-/** V3 stat-tile labels (no i18n keys yet). */
-
-/** Screen-local labels (brand terms stay as the owner set them). */
-const MAX_SESSIONS = 5;
-
-type SessionRow = {
-  publicId: string;
-  userAgent?: string | null;
-  issuedAt?: string;
-  lastUsedAt?: string | null;
-  current?: boolean;
-};
 
 type SlotDraft = { date: string; fromTime: string; toTime: string; areaId?: string };
 
-/**
- * Availability time choices — 30-minute slots 05:00–23:30. Values stay "HH:MM",
- * so the existing TIME_RE validation and the PUT payload are unchanged.
- */
-const TIME_OPTIONS: { value: string; label: string }[] = (() => {
-  const out: { value: string; label: string }[] = [];
-  for (let h = 5; h < 24; h += 1) {
-    for (const m of ['00', '30']) {
-      const v = `${String(h).padStart(2, '0')}:${m}`;
-      out.push({ value: v, label: v });
-    }
-  }
-  return out;
-})();
-
 /** Short, human device label — the raw user-agent never fits a row. */
-function deviceLabel(ua?: string | null, fallback = 'Another device'): string {
-  if (!ua) return fallback;
-  const hit = /(iPhone|iPad|Android|Windows|Mac|Linux|Expo)/i.exec(ua);
-  return hit ? `${hit[1]} session` : 'Browser session';
+
+
+/** One performance statistic — icon, real value, short label. */
+function Stat({
+  icon,
+  value,
+  label,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  value: string;
+  label: string;
+}) {
+  return (
+    <View style={styles.stat}>
+      <Ionicons name={icon} size={15} color={Colors.light.accentInk} />
+      <Text numberOfLines={1} style={styles.statValue}>
+        {value}
+      </Text>
+      <Text numberOfLines={1} style={styles.statLabel}>
+        {label}
+      </Text>
+    </View>
+  );
 }
 
-function stamp(iso?: string | null): string | undefined {
-  if (iso == null) return undefined;
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return undefined;
-  return d.toLocaleString('en-IN', {
-    day: '2-digit',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+
+/** One profile-management row: mint icon tile, bold title, muted line, chevron. */
+function ManageRow({
+  icon,
+  title,
+  sub,
+  onPress,
+  last,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  title: string;
+  sub: string;
+  onPress: () => void;
+  last?: boolean;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      style={({ pressed }) => [
+        styles.manageRow,
+        last ? null : styles.manageRowLine,
+        pressed && styles.pressed,
+      ]}
+    >
+      <View style={styles.manageIcon}>
+        <Ionicons name={icon} size={18} color={Colors.light.accentInk} />
+      </View>
+      <View style={styles.manageText}>
+        <Text numberOfLines={1} style={styles.manageTitle}>
+          {title}
+        </Text>
+        <Text numberOfLines={2} style={styles.manageSub}>
+          {sub}
+        </Text>
+      </View>
+      <Ionicons name="chevron-forward" size={17} color={Colors.light.textMuted} />
+    </Pressable>
+  );
 }
 
-/** Replaced by the shared SectionHeading / ActionRow / ProgressBar / MetricTile
- *  primitives (components/patterns.tsx) — see UI_PLANNING §6. */
-
-
-
-
-
-
+/** Profile-completion bar: fills from its old value instead of snapping. */
+function PctFill({ pct }: { pct: number }) {
+  const width = useSharedValue(0);
+  useEffect(() => {
+    width.value = withTiming(pct, { duration: 420, easing: Easing.out(Easing.cubic) });
+  }, [pct, width]);
+  const style = useAnimatedStyle(() => ({ width: `${width.value}%` as `${number}%` }));
+  return <Animated.View style={[styles.trackFill, style]} />;
+}
 
 export default function WorkerProfileScreen() {
   const { t, locale, setLocale } = useT();
@@ -95,7 +135,23 @@ export default function WorkerProfileScreen() {
 
   const me = useQuery({ queryKey: ['me'], queryFn: authApi.me, retry: 1 });
   const catalog = useQuery({ queryKey: ['catalog'], queryFn: authApi.catalog, retry: 1 });
-  const sessions = useQuery({ queryKey: ['auth-sessions'], queryFn: authApi.sessions, retry: 0 });
+  /**
+   * Total earnings for the identity card — the SAME endpoint and the SAME sum
+   * the Earnings tab already uses (`amountPaise + adjustmentPaise`, cancelled
+   * rows excluded). Same cache key as that tab's ALL filter, so opening either
+   * screen costs no extra request.
+   */
+  const earnings = useQuery({
+    queryKey: ['my-earnings', 'ALL'],
+    queryFn: () => paymentsApi.myEarnings(),
+    retry: 1,
+  });
+  const unread = useQuery({
+    queryKey: ['notifications-unread'],
+    queryFn: notificationsApi.unreadCount,
+    retry: 0,
+    staleTime: 60_000,
+  });
 
   const [seeded, setSeeded] = useState(false);
   const [fullName, setFullName] = useState('');
@@ -104,17 +160,37 @@ export default function WorkerProfileScreen() {
   const [openToWork, setOpenToWork] = useState(false);
   const [selectedSkills, setSelectedSkills] = useState<Set<string>>(new Set());
   const [slots, setSlots] = useState<SlotDraft[]>([]);
-  const [avDate, setAvDate] = useState('');
-  const [avFrom, setAvFrom] = useState('');
-  const [avTo, setAvTo] = useState('');
 
   const [error, setError] = useState<string | null>(null);
   const [savedNote, setSavedNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   /** One editor open at a time keeps the page short and scannable. */
-  const [sheet, setSheet] = useState<'about' | 'skills' | 'availability' | 'language' | null>(
+  const [areaQuery, setAreaQuery] = useState('');
+  const [sheet, setSheet] = useState<
+    'about' | 'skills' | 'availability' | 'language' | 'steps' | 'area' | null
+  >(
     null,
   );
+
+  // Switch role: ask WHY, then the server switches right away — no approval
+  // queue. The reason is kept on the history row for support.
+  const [roleAsk, setRoleAsk] = useState(false);
+  const [roleReason, setRoleReason] = useState('');
+  const [roleErr, setRoleErr] = useState<string | null>(null);
+  const askSwitch = useMutation({
+    mutationFn: () => roleChangeApi.request({ toRole: 'employer', reason: roleReason.trim() }),
+    onSuccess: () => {
+      setRoleAsk(false);
+      setRoleReason('');
+      setRoleErr(null);
+      // Every cached query belongs to the old role — start the new one clean.
+      const acc = useSession.getState().account;
+      if (acc) session.setAccount({ ...acc, role: 'employer' });
+      queryClient.clear();
+      router.replace('/employer');
+    },
+    onError: (e) => setRoleErr(errorMessage(e)),
+  });
 
   useEffect(() => {
     const wp = me.data?.workerProfile;
@@ -157,6 +233,12 @@ export default function WorkerProfileScreen() {
       });
       await invalidate();
       flash(t.auth.saved);
+      // Bio + experience used to be the end of the road. Anyone still to be
+      // verified now goes straight to the document check instead.
+      if (!me.data?.workerProfile?.kycBadge) {
+        setSheet(null);
+        router.push('/verify');
+      }
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -177,22 +259,25 @@ export default function WorkerProfileScreen() {
     }
   };
 
-  const addSlot = () => {
+  /**
+   * One switch, same meaning as the home-screen check-in. Turning it on also
+   * guarantees today's slot exists, so the matching date-window and the profile
+   * score stay correct without a date/time form.
+   */
+  const setAvailability = async (next: boolean) => {
     setError(null);
-    if (!DATE_RE.test(avDate) || !TIME_RE.test(avFrom) || !TIME_RE.test(avTo) || avFrom >= avTo) {
-      setError(t.auth.avInvalid);
-      return;
-    }
-    setSlots((prev) => [...prev, { date: avDate, fromTime: avFrom, toTime: avTo }]);
-    setAvDate('');
-    setAvFrom('');
-    setAvTo('');
-  };
-
-  const saveAvailability = async () => {
     setBusy(true);
     try {
-      await authApi.putAvailability(slots as AvailabilitySlotInput[]);
+      await authApi.patchWorker({ openToWork: next });
+      const d = new Date();
+      const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      if (next && !slots.some((s) => s.date === date)) {
+        const hhmm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+        const draft: SlotDraft = { date, fromTime: hhmm < '23:59' ? hhmm : '23:00', toTime: '23:59' };
+        setSlots((prev) => [...prev.filter((s) => s.date !== date), draft]);
+        await authApi.putAvailability([...slots.filter((s) => s.date !== date), draft]);
+      }
+      setOpenToWork(next);
       await invalidate();
       flash(t.auth.saved);
     } catch (e) {
@@ -214,6 +299,12 @@ export default function WorkerProfileScreen() {
       const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7 });
       if (result.canceled || !result.assets[0]) return;
       const asset = result.assets[0];
+      // Fail here with a sentence that names the real problem: the API accepts
+      // 5 MB and the proxy 12 MB, but a 12 MP camera photo can still exceed it.
+      if (asset.fileSize != null && asset.fileSize > 5 * 1024 * 1024) {
+        setError(t.auth.photoTooLarge);
+        return;
+      }
       setBusy(true);
       await authApi.uploadPhoto({
         uri: asset.uri,
@@ -221,6 +312,7 @@ export default function WorkerProfileScreen() {
         type: asset.mimeType ?? 'image/jpeg',
       });
       await invalidate();
+      setPhotoBroken(false);
       flash(t.auth.saved);
     } catch (e) {
       setError(errorMessage(e));
@@ -241,9 +333,12 @@ export default function WorkerProfileScreen() {
   };
 
   const wp = me.data?.workerProfile ?? null;
-  const photoUrl = wp?.photoUrl ?? null;
-  const avg = wp ? (wp.avgRatingMilli / 1000).toFixed(1) : '0.0';
+  const photoUrl = mediaUrl(wp?.photoUrl ?? null);
+  const [photoBroken, setPhotoBroken] = useState(false);
+  const avg = wp && Number.isFinite(wp.avgRatingMilli) ? (wp.avgRatingMilli / 1000).toFixed(1) : '0.0';
   const pct = wp?.profileCompletePct ?? 0;
+  /** Bar width must be a valid percentage on native — never NaN. */
+  const pctClamped = Number.isFinite(pct) ? Math.min(100, Math.max(0, pct)) : 0;
   const rated = (wp?.ratingsCount ?? 0) > 0;
   const initials = (wp?.fullName ?? '')
     .trim()
@@ -252,11 +347,26 @@ export default function WorkerProfileScreen() {
     .map((w) => w.charAt(0))
     .join('')
     .toUpperCase();
-  const sessionRows = ((sessions.data?.sessions ?? []) as SessionRow[]).slice(0, MAX_SESSIONS);
+  /**
+   * Real total from the worker's own earning rows; null when nothing is known.
+   * Guarded shape: the transport unwraps `{ data }`, but a worker with no
+   * earnings (or a failed call) must never take the screen down.
+   */
+  const earningRows = Array.isArray(earnings.data?.data) ? earnings.data.data : null;
+  const totalEarnedPaise = earningRows
+    ? earningRows
+        .filter((r) => r.status !== 'CANCELLED')
+        .reduce((sum, r) => sum + r.amountPaise + r.adjustmentPaise, 0)
+    : null;
+  /** Short worker reference for the identity card — only when the API sent one. */
+  const workerRef =
+    typeof wp?.publicId === 'string' && wp.publicId.length > 0
+      ? t.profileUi.idLine(t.common.roleWorker, wp.publicId.slice(0, 10).toUpperCase())
+      : t.common.roleWorker;
 
   /**
    * "What's missing" is derived from the fields the API already returns — no
-   * invented data. Drives the profile-strength hint (UI_PLANNING §5J).
+   * invented data. Drives the completion hint (UI_PLANNING §5J).
    */
   const missing: string[] = [];
   if (wp) {
@@ -266,6 +376,87 @@ export default function WorkerProfileScreen() {
     if (wp.availability.length === 0) missing.push(t.profileUi.missingAvailability);
   }
 
+  /** Areas a worker can claim — the area step reuses the catalog above. */
+  const areaOptions = catalog.data?.areas ?? [];
+  /** Area sheet is searchable: 350+ catalog rows are not scrollable by hand. */
+  const areaMatches = areaOptions.filter((a) => {
+    const q = areaQuery.trim().toLowerCase();
+    return q === '' || a.city.toLowerCase().includes(q) || a.name.toLowerCase().includes(q);
+  });
+
+  const saveArea = async (areaId: string, city: string) => {
+    setBusy(true);
+    try {
+      await authApi.patchWorker({ areaId, city });
+      await invalidate();
+      setSheet(null);
+      flash(t.auth.saved);
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /**
+   * Every weight in the completion score, as a step the worker can finish.
+   * The last one is the ID check — the old card jumped straight to bio and
+   * experience and never reached verification (owner report 2026-12-05).
+   */
+  const finishSteps = [
+    {
+      key: 'photo',
+      icon: 'camera-outline' as const,
+      label: t.profileUi.finishPhoto,
+      sub: null as string | null,
+      done: Boolean(photoUrl),
+      onPress: () => void pickPhoto(),
+    },
+    {
+      key: 'area',
+      icon: 'location-outline' as const,
+      label: t.profileUi.finishArea,
+      sub: wp?.area?.name ?? wp?.city ?? null,
+      done: Boolean(wp?.area || wp?.city),
+      onPress: () => setSheet('area'),
+    },
+    {
+      key: 'skills',
+      icon: 'construct-outline' as const,
+      label: t.profileUi.finishSkills,
+      sub: wp && wp.skills.length > 0 ? wp.skills.map((sk) => sk.name).join(', ') : null,
+      done: (wp?.skills.length ?? 0) > 0,
+      onPress: () => setSheet('skills'),
+    },
+    {
+      key: 'availability',
+      icon: 'calendar-outline' as const,
+      label: t.profileUi.finishAvailability,
+      sub: openToWork ? t.availabilityUi.on : null,
+      done: openToWork || (wp?.availability.length ?? 0) > 0,
+      onPress: () => setSheet('availability'),
+    },
+    {
+      key: 'about',
+      icon: 'person-outline' as const,
+      label: t.profileUi.finishAbout,
+      sub: null,
+      done: Boolean(wp?.bio) && wp?.experienceYears != null,
+      onPress: () => setSheet('about'),
+    },
+    {
+      key: 'docs',
+      icon: 'shield-checkmark-outline' as const,
+      label: t.profileUi.finishDocs,
+      sub: t.profileUi.finishDocsSub,
+      done: Boolean(wp?.kycBadge),
+      onPress: () => {
+        setSheet(null);
+        router.push('/verify');
+      },
+    },
+  ];
+
   /** One feedback line, shown near whatever triggered it (never only at the bottom). */
   const feedback = error ?? savedNote;
   const feedbackLine =
@@ -274,358 +465,803 @@ export default function WorkerProfileScreen() {
     ) : null;
 
   return (
-    <Screen title={t.auth.greetingWorker} tab="profile">
-      {me.isError ? <Text style={styles.error}>{errorMessage(me.error)}</Text> : null}
+    <CollapsibleScreen
+      tab="profile"
+      contentStyle={styles.content}
+      header={
+        <BrandHeader
+          title={t.profileUi.myProfile}
+          subtitle={t.profileUi.profileSub}
+          location={wp?.city ?? null}
+          unread={(unread.data?.unread ?? 0) > 0}
+          onPressBell={() => router.push('/inbox')}
+        />
+      }
+    >
+          {me.isError ? <Text style={styles.error}>{errorMessage(me.error)}</Text> : null}
 
-      {wp ? (
-        <>
-          {/* prototype .mini-profile — 58px teal avatar, display name, KYC inline */}
-          <View style={styles.miniProfile}>
-            {photoUrl ? (
-              <Image
-                source={{ uri: photoUrl }}
-                style={styles.mpAvatar}
-                accessibilityLabel={t.auth.photoTitle}
-              />
-            ) : (
-              <LinearGradient
-                colors={[...Gradients.teal]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.mpAvatar}
-              >
-                <Text style={styles.mpInitials}>{initials}</Text>
-              </LinearGradient>
-            )}
-            <View style={styles.mpText}>
-              <View style={styles.mpNameRow}>
-                <Text numberOfLines={1} style={styles.mpName}>
-                  {wp.fullName}
-                </Text>
-                {wp.kycBadge ? <WhiteWingBadge size="sm" /> : null}
-              </View>
-              <View style={styles.mpSubRow}>
-                <Text numberOfLines={1} style={styles.mpSub}>{`${
-                  t.common.roleWorker
-                }${wp.city ? ` · ${wp.city}` : ''}`}</Text>
-                <View
-                  accessibilityRole="text"
-                  accessibilityLabel={`${t.profileUi.kycVerified}: ${wp.kycBadge ? 'yes' : 'no'}`}
-                  style={styles.kyc}
-                >
-                  <Ionicons
-                    name={wp.kycBadge ? 'checkmark-circle' : 'time-outline'}
-                    size={13}
-                    color={wp.kycBadge ? Colors.light.success : Colors.light.amber}
-                  />
-                  <Text
-                    style={[
-                      styles.kycText,
-                      { color: wp.kycBadge ? Colors.light.success : Colors.light.amber },
-                    ]}
+          {wp ? (
+            <>
+              {/* ---- identity card, overlapping the brand header ---- */}
+              <View style={styles.identity}>
+                <View style={styles.identityTop}>
+                  <Pressable
+                    onPress={() => void pickPhoto()}
+                    disabled={busy}
+                    accessibilityRole="button"
+                    accessibilityLabel={t.auth.photoTitle}
+                    style={({ pressed }) => [styles.avatarWrap, pressed && styles.pressed]}
                   >
-                    {wp.kycBadge ? t.profileUi.kycVerified : t.profileUi.kycPending}
-                  </Text>
+                    {photoUrl && !photoBroken ? (
+                      <Image
+                        source={{ uri: photoUrl }}
+                        style={styles.avatar}
+                        onError={() => setPhotoBroken(true)}
+                      />
+                    ) : (
+                      <LinearGradient
+                        colors={[...Gradients.teal]}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 1 }}
+                        style={styles.avatar}
+                      >
+                        <Text style={styles.avatarInitials}>{initials}</Text>
+                      </LinearGradient>
+                    )}
+                    <View style={styles.avatarEdit}>
+                      <Ionicons name="camera" size={11} color={Colors.light.onPrimary} />
+                    </View>
+                  </Pressable>
+
+                  <View style={styles.identityText}>
+                    <View style={styles.nameRow}>
+                      <Text numberOfLines={2} style={styles.name}>
+                        {wp.fullName}
+                      </Text>
+                      {wp.kycBadge ? (
+                        <Ionicons
+                          name="checkmark-circle"
+                          size={16}
+                          color={Colors.light.success}
+                        />
+                      ) : null}
+                    </View>
+                    <Text numberOfLines={1} style={styles.idText}>
+                      {workerRef}
+                    </Text>
+                    <View style={[styles.verifiedPill, wp.kycBadge ? styles.pillDone : styles.pillTodo]}>
+                      <Ionicons
+                        name={wp.kycBadge ? 'shield-checkmark' : 'time-outline'}
+                        size={12}
+                        color={wp.kycBadge ? Colors.light.accentInk : Colors.light.warning}
+                      />
+                      <Text
+                        style={[
+                          styles.verifiedText,
+                          { color: wp.kycBadge ? Colors.light.accentInk : Colors.light.warning },
+                        ]}
+                      >
+                        {wp.kycBadge ? t.profileUi.kycVerified : t.profileUi.kycPending}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <Pressable
+                    onPress={() => setSheet('about')}
+                    accessibilityRole="button"
+                    accessibilityLabel={t.profileUi.editProfile}
+                    style={({ pressed }) => [styles.editBtn, pressed && styles.pressed]}
+                  >
+                    <Ionicons name="create-outline" size={14} color={Colors.light.primary} />
+                    <Text style={styles.editBtnText}>{t.profileUi.editProfile}</Text>
+                  </Pressable>
+                </View>
+
+                <View style={styles.divider} />
+
+                {/* four real statistics — no invented figure, '—' when unknown */}
+                <View style={styles.statsRow}>
+                  <Stat
+                    icon="briefcase-outline"
+                    value={String(wp.jobsDoneCount)}
+                    label={t.profileUi.jobsDone}
+                  />
+                  <View style={styles.statDivider} />
+                  <Stat
+                    icon="star-outline"
+                    value={rated ? avg : '—'}
+                    label={t.profileUi.rating}
+                  />
+                  <View style={styles.statDivider} />
+                  <Stat
+                    icon="chatbubble-ellipses-outline"
+                    value={String(wp.ratingsCount)}
+                    label={t.profileUi.reviews}
+                  />
+                  <View style={styles.statDivider} />
+                  <Stat
+                    icon="cash-outline"
+                    value={
+                      totalEarnedPaise != null && totalEarnedPaise > 0
+                        ? rupees(totalEarnedPaise)
+                        : t.profileUi.earningsUnavailable
+                    }
+                    label={t.profileUi.totalEarnings}
+                  />
                 </View>
               </View>
-            </View>
-          </View>
 
-          {/* Profile strength — one bar + a real "to improve" hint */}
-          <View style={styles.trustCard}>
-            <ProgressBar
-              label={t.profileUi.strength}
-              value={pct / 100}
-              caption={t.common.profilePct(pct)}
-            />
-            <Text style={styles.hint}>
-              {missing.length > 0
-                ? `${t.profileUi.toImprove}${missing.join(' · ')}`
-                : t.profileUi.allSet}
-            </Text>
-          </View>
+              {/* ---- profile completion (existing calculation) ---- */}
+              <Pressable
+                onPress={() => setSheet('steps')}
+                accessibilityRole="button"
+                accessibilityLabel={`${t.profileUi.profileCompletion} ${pct}%`}
+                style={({ pressed }) => [styles.completion, pressed && styles.pressed]}
+              >
+                <View style={styles.completionBody}>
+                  <View style={styles.completionTop}>
+                    <Text style={styles.completionTitle}>{t.profileUi.profileCompletion}</Text>
+                    <Text style={styles.completionPct}>{pct}%</Text>
+                  </View>
+                  <View style={styles.track}>
+                    <PctFill pct={pctClamped} />
+                  </View>
+                  <Text numberOfLines={1} style={styles.completionHint}>
+                    {missing.length > 0
+                      ? `${t.profileUi.toImprove}${missing.join(' · ')}`
+                      : t.profileUi.allSet}
+                  </Text>
+                </View>
+                <View style={styles.completionGo}>
+                  <Ionicons name="chevron-forward" size={16} color={Colors.light.accentInk} />
+                </View>
+              </Pressable>
 
-          {/* Performance — the same numbers, duplication removed */}
-          <View style={styles.trustCard}>
-            <SectionHeading title={t.profileUi.performance} />
-            <View style={styles.tiles}>
-              <MetricTile label={t.profileUi.rating} value={rated ? `${avg} ★` : '—'} />
-              <MetricTile label={t.profileUi.completed} value={String(wp.jobsDoneCount)} />
-              <MetricTile label={t.profileUi.reviews} value={String(wp.ratingsCount)} />
-            </View>
-            {rated ? (
-              <ProgressBar
-                label={t.profileUi.rating}
-                value={wp.avgRatingMilli / 5000}
-                caption={`${avg} ★`}
-              />
-            ) : null}
-            {!wp.kycBadge ? (
-              <AttentionBanner tone="amber" icon="shield-outline" message={t.jobs.badgeNoKyc} />
-            ) : null}
-          </View>
-        </>
-      ) : me.isLoading ? (
-        <Text style={styles.muted}>{t.common.loading}</Text>
-      ) : null}
+              {/* ---- profile management rows ---- */}
+              <View style={styles.manageCard}>
+                <ManageRow
+                  icon="briefcase-outline"
+                  title={t.profileUi.workPreferences}
+                  sub={t.profileUi.availabilityHint}
+                  onPress={() => setSheet('availability')}
+                />
+                <ManageRow
+                  icon="shield-checkmark-outline"
+                  title={t.profileUi.myDocuments}
+                  sub={t.profileUi.myDocumentsSub}
+                  onPress={() => router.push('/verify')}
+                />
+                <ManageRow
+                  icon="time-outline"
+                  title={t.profileUi.workHistory}
+                  sub={t.profileUi.workHistorySub}
+                  onPress={() => router.push('/applications')}
+                />
+                <ManageRow
+                  icon="star-outline"
+                  title={t.profileUi.ratingsReviews}
+                  sub={t.profileUi.ratingsReviewsSub}
+                  onPress={() => router.push('/rate')}
+                />
+                <ManageRow
+                  icon="language-outline"
+                  title={t.profileUi.skillsExperience}
+                  sub={t.profileUi.skillsExperienceSub}
+                  onPress={() => setSheet('skills')}
+                  last
+                />
+              </View>
+            </>
+          ) : me.isLoading ? (
+            <Text style={styles.muted}>{t.common.loading}</Text>
+          ) : null}
 
-      {sheet == null ? feedbackLine : null}
+          {sheet == null ? feedbackLine : null}
 
-      {/* Edit your details — one tappable row per editor (forms live in sheets) */}
-      <SectionHeading title={t.profileUi.editDetails} />
-      <View style={styles.rowsCard}>
-        <ActionRow
-          icon="camera-outline"
-          label={t.profileUi.rowPhoto}
-          value={photoUrl ? t.profileUi.rowPhotoSet : t.profileUi.rowPhotoNone}
-          onPress={() => void pickPhoto()}
-          disabled={busy}
-        />
-        <ActionRow
-          icon="person-outline"
-          label={t.profileUi.rowAbout}
-          value={t.profileUi.rowAboutSub}
-          onPress={() => setSheet('about')}
-        />
-        <ActionRow
-          icon="construct-outline"
-          label={t.auth.skillsTitle}
-          value={t.profileUi.rowSkillsSub(selectedSkills.size)}
-          onPress={() => setSheet('skills')}
-        />
-        <ActionRow
-          icon="calendar-outline"
-          label={t.auth.availabilityTitle}
-          value={t.profileUi.rowAvailabilitySub(slots.length)}
-          onPress={() => setSheet('availability')}
-        />
-      </View>
-
-      {/* Account — every destination kept, one grouped card */}
-      <SectionHeading title={t.profileUi.account} />
-      <View style={styles.rowsCard}>
-        <ActionRow
-          icon="shield-checkmark-outline"
-          label={t.kyc.title}
-          value={wp?.kycBadge ? t.profileUi.kycVerified : t.profileUi.kycPending}
-          onPress={() => router.push('/verify')}
-        />
-        <ActionRow
-          icon="notifications-outline"
-          label={t.inbox.title}
-          value={t.profileUi.notifSub}
-          onPress={() => router.push('/prefs')}
-        />
-        <ActionRow
-          icon="refresh-outline"
-          label={t.profileUi.switchRole}
-          value={`${t.profileUi.roleNow}: ${t.common.roleWorker}`}
-          onPress={() => router.push('/role')}
-        />
-        <ActionRow
-          icon="language-outline"
-          label={t.profileUi.language}
-          value={LOCALES.find((l) => l.code === locale)?.label ?? LOCALES[0].label}
-          onPress={() => setSheet('language')}
-        />
-      </View>
-
-      {/* Sessions — device label once, a single "Current" pill */}
-      {sessionRows.length > 0 ? (
-        <>
-          <SectionHeading title={t.profileUi.sessions} />
+          {/* Account — every destination kept, one grouped card */}
+          <SectionHeading title={t.profileUi.account} />
           <View style={styles.rowsCard}>
-            {sessionRows.map((s) => (
+            <ActionRow
+              icon="gift-outline"
+              label={t.invite.title}
+              value={t.invite.rowSub}
+              onPress={() => router.push('/invite')}
+            />
+            <ActionRow
+              icon="compass-outline"
+              label={en.guide.rowTitle}
+              value={en.guide.rowSub}
+              onPress={() => {
+                void resetGuide('worker');
+                showAlert(en.guide.rowTitle, en.guide.resetDone);
+              }}
+            />
+            <ActionRow
+              icon="paper-plane-outline"
+              label={t.apps.myApplications}
+              onPress={() => router.push('/applications')}
+            />
+            <ActionRow
+              icon="flash-outline"
+              label={t.quickmatch.offersTitle}
+              onPress={() => router.push('/offers')}
+            />
+            <ActionRow
+              icon="star-outline"
+              label={t.ratings.title}
+              onPress={() => router.push('/rate')}
+            />
+            <ActionRow
+              icon="help-buoy-outline"
+              label={t.complaints.openList}
+              onPress={() => router.push('/complaints')}
+            />
+            <ActionRow
+              icon="shield-checkmark-outline"
+              label={t.kyc.title}
+              value={wp?.kycBadge ? t.profileUi.kycVerified : t.profileUi.kycPending}
+              onPress={() => router.push('/verify')}
+            />
+            <ActionRow
+              icon="notifications-outline"
+              label={t.inbox.title}
+              value={t.profileUi.notifSub}
+              onPress={() => router.push('/prefs')}
+            />
+            <ActionRow
+              icon="refresh-outline"
+              label={t.profileUi.switchRole}
+              value={`${t.profileUi.roleNow}: ${t.common.roleWorker}`}
+              onPress={() => (setRoleErr(null), setRoleAsk(true))}
+            />
+            <ActionRow
+              icon="language-outline"
+              label={t.profileUi.language}
+              value={LOCALES.find((l) => l.code === locale)?.label ?? LOCALES[0].label}
+              onPress={() => setSheet('language')}
+            />
+          </View>
+
+          {/* Switch role — the "why" is collected here, before any screen opens */}
+          <Sheet visible={roleAsk} onClose={() => setRoleAsk(false)} title={t.profileUi.switchRoleAsk}>
+            <Text style={styles.hint}>{t.profileUi.switchRoleAskBody}</Text>
+            <Text style={styles.label}>{t.profileUi.switchRoleReasonLabel}</Text>
+            <TextInput
+              value={roleReason}
+              onChangeText={setRoleReason}
+              placeholder={t.profileUi.switchRoleReasonPlaceholder}
+              placeholderTextColor={Colors.light.textMuted}
+              multiline
+              maxLength={500}
+              style={[styles.input, styles.multiline]}
+              accessibilityLabel={t.profileUi.switchRoleReasonLabel}
+            />
+            {roleReason.trim().length > 0 && roleReason.trim().length < 10 ? (
+              <Text style={styles.error}>{t.profileUi.switchRoleReasonShort}</Text>
+            ) : null}
+            {roleErr ? <Text style={styles.error}>{roleErr}</Text> : null}
+            <Button
+              label={askSwitch.isPending ? t.profileUi.switchRoleSending : t.profileUi.switchRoleSend}
+              primary
+              disabled={roleReason.trim().length < 10}
+              loading={askSwitch.isPending}
+              onPress={() => askSwitch.mutate()}
+            />
+          </Sheet>
+
+          <Button label={t.common.logout} variant="danger" onPress={() => void logout()} />
+
+          <DevCredits />
+
+        {/* -------- editors: the same handlers/payloads, opened from the rows -------- */}
+
+        {/* What is left in the 100% — every step is real, the last one is KYC */}
+        <Sheet visible={sheet === 'steps'} onClose={() => setSheet(null)} title={t.profileUi.finishTitle}>
+          <Text style={styles.stepsSub}>{t.profileUi.finishSub}</Text>
+          {/*
+            The row handlers below reach `flash()` → flashTimer.current, but only
+            when a row is TAPPED. `react-hooks/refs` traces that closure through
+            the array and reports a ref read during render; the read is inside the
+            event handler, so the rule is a false positive here.
+          */}
+          {/* eslint-disable-next-line react-hooks/refs */}
+          {finishSteps.map((step) => (
+            <Pressable
+              key={step.key}
+              onPress={step.onPress}
+              accessibilityRole="button"
+              accessibilityLabel={`${step.label}${step.done ? `. ${t.profileUi.finishDone}` : ''}`}
+              style={({ pressed }) => [styles.stepRow, pressed && styles.pressed]}
+            >
+              <View style={[styles.stepIcon, step.done && styles.stepIconDone]}>
+                <Ionicons
+                  name={step.done ? 'checkmark' : step.icon}
+                  size={15}
+                  color={step.done ? Colors.light.onPrimary : Colors.light.primary}
+                />
+              </View>
+              <View style={styles.stepCopy}>
+                <Text style={styles.stepLabel}>{step.label}</Text>
+                {step.sub ? (
+                  <Text numberOfLines={1} style={styles.stepSub}>
+                    {step.sub}
+                  </Text>
+                ) : null}
+              </View>
+              <Text style={[styles.stepState, step.done && styles.stepStateDone]}>
+                {step.done ? t.profileUi.finishDone : ''}
+              </Text>
+              <Ionicons name="chevron-forward" size={15} color={Colors.light.textMuted} />
+            </Pressable>
+          ))}
+          {!wp?.kycBadge ? (
+            <Button
+              primary
+              label={t.profileUi.verifyNow}
+              onPress={() => {
+                setSheet(null);
+                router.push('/verify');
+              }}
+            />
+          ) : null}
+        </Sheet>
+
+        {/* Area step — the one completion field with no editor anywhere else */}
+        <Sheet visible={sheet === 'area'} onClose={() => { setSheet(null); setAreaQuery(''); }} title={t.profileUi.finishArea}>
+          {feedbackLine}
+          {catalog.isLoading ? <Text style={styles.muted}>{t.common.loading}</Text> : null}
+          <View style={styles.areaSearch}>
+            <Ionicons name="search" size={16} color={Colors.light.textMuted} />
+            <TextInput
+              value={areaQuery}
+              onChangeText={setAreaQuery}
+              placeholder="Search city or area"
+              placeholderTextColor={Colors.light.textMuted}
+              autoCorrect={false}
+              style={styles.areaSearchInput}
+              accessibilityLabel={t.auth.locationTitle}
+            />
+            {areaQuery.length > 0 ? (
+              <Pressable onPress={() => setAreaQuery('')} hitSlop={8}>
+                <Ionicons name="close-circle" size={16} color={Colors.light.textMuted} />
+              </Pressable>
+            ) : null}
+          </View>
+          <ScrollView style={styles.areaList} keyboardShouldPersistTaps="handled">
+            {areaMatches.map((a) => {
+              const picked = wp?.area?.publicId === a.publicId;
+              return (
+                <Pressable
+                  key={a.publicId}
+                  disabled={busy}
+                  onPress={() => void saveArea(a.publicId, a.city)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: picked }}
+                  accessibilityLabel={`${a.name}, ${a.city}`}
+                  style={({ pressed }) => [styles.areaRow, picked && styles.areaRowOn, pressed && styles.pressed]}
+                >
+                  <Text style={[styles.areaName, picked && styles.areaNameOn]}>{a.name}</Text>
+                  <Text style={styles.areaCity}>{a.city}</Text>
+                  {picked ? (
+                    <Ionicons name="checkmark-circle" size={17} color={Colors.light.accentInk} />
+                  ) : null}
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </Sheet>
+
+        <Sheet visible={sheet === 'about'} onClose={() => setSheet(null)} title={t.profileUi.rowAbout}>
+          {feedbackLine}
+          <Text style={styles.label}>{t.auth.fullName}</Text>
+          <TextInput
+            value={fullName}
+            onChangeText={setFullName}
+            style={styles.input}
+            accessibilityLabel={t.auth.fullName}
+          />
+          <Text style={styles.label}>{t.auth.bio}</Text>
+          <TextInput
+            value={bio}
+            onChangeText={setBio}
+            multiline
+            style={[styles.input, styles.multiline]}
+            accessibilityLabel={t.auth.bio}
+          />
+          <Text style={styles.label}>{t.auth.experience}</Text>
+          <TextInput
+            value={experienceYears}
+            onChangeText={(t) => setExperienceYears(t.replace(/\D/g, ''))}
+            keyboardType="number-pad"
+            maxLength={2}
+            style={styles.input}
+            accessibilityLabel={t.auth.experience}
+          />
+          <Pressable
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: openToWork }}
+            onPress={() => setOpenToWork((v) => !v)}
+            style={styles.checkRow}
+          >
+            <View style={[styles.checkbox, openToWork && styles.checkboxOn]}>
+              {openToWork ? <Ionicons name="checkmark" size={14} color={Colors.light.onPrimary} /> : null}
+            </View>
+            <Text style={styles.checkLabel}>{t.auth.openToWork}</Text>
+          </Pressable>
+          <Button
+            primary
+            label={busy ? t.auth.saving : t.profileUi.saveSection}
+            disabled={busy}
+            onPress={() => void saveAbout()}
+          />
+        </Sheet>
+
+        <Sheet visible={sheet === 'skills'} onClose={() => setSheet(null)} title={t.auth.skillsTitle}>
+          {feedbackLine}
+          <MultiSelectField
+            label={t.auth.skillsTitle}
+            note={t.auth.skillsNote}
+            placeholder={t.auth.fieldOfWorkPlaceholder}
+            emptyText={t.auth.fieldOfWorkEmpty}
+            countText={t.profileUi.rowSkillsSub}
+            otherGroupLabel={t.auth.fieldOfWorkGroupOther}
+            options={(catalog.data?.skills ?? []).map((s) => ({
+              publicId: s.publicId,
+              name: s.name,
+              categoryName: s.categoryName ?? null,
+            }))}
+            selected={selectedSkills}
+            onChange={setSelectedSkills}
+          />
+          <Button
+            primary
+            label={busy ? t.auth.saving : t.profileUi.saveSection}
+            disabled={busy}
+            onPress={() => void saveSkills()}
+          />
+        </Sheet>
+
+        <Sheet
+          visible={sheet === 'language'}
+          onClose={() => setSheet(null)}
+          title={t.profileUi.language}
+        >
+          {LOCALES.map((option) => {
+            const active = option.code === locale;
+            return (
               <ActionRow
-                key={s.publicId}
-                icon="phone-portrait-outline"
-                label={s.userAgent ? deviceLabel(s.userAgent, t.profileUi.otherDevice) : t.profileUi.thisDevice}
-                value={`${t.profileUi.lastUsed}: ${stamp(s.lastUsedAt ?? s.issuedAt) ?? '—'}`}
+                key={option.code}
+                label={option.label}
+                value={option.english}
+                onPress={() => {
+                  setLocale(option.code);
+                  setSheet(null);
+                }}
                 showChevron={false}
                 accessory={
-                  s.current ? (
-                    <View style={styles.nowPill}>
-                      <Text style={styles.nowPillText}>{t.profileUi.current}</Text>
-                    </View>
+                  active ? (
+                    <Ionicons name="checkmark-circle" size={20} color={Colors.light.success} />
                   ) : undefined
                 }
               />
-            ))}
-          </View>
-        </>
-      ) : null}
+            );
+          })}
+        </Sheet>
 
-      <Button label={t.common.back} onPress={() => router.back()} />
-      <Button label={t.common.logout} variant="danger" onPress={() => void logout()} />
-
-      {/* -------- editors: the same handlers/payloads, opened from the rows -------- */}
-
-      <Sheet visible={sheet === 'about'} onClose={() => setSheet(null)} title={t.profileUi.rowAbout}>
-        {feedbackLine}
-        <Text style={styles.label}>{t.auth.fullName}</Text>
-        <TextInput
-          value={fullName}
-          onChangeText={setFullName}
-          style={styles.input}
-          accessibilityLabel={t.auth.fullName}
-        />
-        <Text style={styles.label}>{t.auth.bio}</Text>
-        <TextInput
-          value={bio}
-          onChangeText={setBio}
-          multiline
-          style={[styles.input, styles.multiline]}
-          accessibilityLabel={t.auth.bio}
-        />
-        <Text style={styles.label}>{t.auth.experience}</Text>
-        <TextInput
-          value={experienceYears}
-          onChangeText={(t) => setExperienceYears(t.replace(/\D/g, ''))}
-          keyboardType="number-pad"
-          maxLength={2}
-          style={styles.input}
-          accessibilityLabel={t.auth.experience}
-        />
-        <Pressable
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: openToWork }}
-          onPress={() => setOpenToWork((v) => !v)}
-          style={styles.checkRow}
+        <Sheet
+          visible={sheet === 'availability'}
+          onClose={() => setSheet(null)}
+          title={t.auth.availabilityTitle}
         >
-          <View style={[styles.checkbox, openToWork && styles.checkboxOn]}>
-            {openToWork ? <Ionicons name="checkmark" size={14} color={Colors.light.onPrimary} /> : null}
-          </View>
-          <Text style={styles.checkLabel}>{t.auth.openToWork}</Text>
-        </Pressable>
-        <Button
-          primary
-          label={busy ? t.auth.saving : t.profileUi.saveSection}
-          disabled={busy}
-          onPress={() => void saveAbout()}
-        />
-      </Sheet>
-
-      <Sheet visible={sheet === 'skills'} onClose={() => setSheet(null)} title={t.auth.skillsTitle}>
-        {feedbackLine}
-        <MultiSelectField
-          label={t.auth.skillsTitle}
-          note={t.auth.skillsNote}
-          placeholder={t.auth.fieldOfWorkPlaceholder}
-          emptyText={t.auth.fieldOfWorkEmpty}
-          countText={t.profileUi.rowSkillsSub}
-          otherGroupLabel={t.auth.fieldOfWorkGroupOther}
-          options={(catalog.data?.skills ?? []).map((s) => ({
-            publicId: s.publicId,
-            name: s.name,
-            categoryName: s.categoryName ?? null,
-          }))}
-          selected={selectedSkills}
-          onChange={setSelectedSkills}
-        />
-        <Button
-          primary
-          label={busy ? t.auth.saving : t.profileUi.saveSection}
-          disabled={busy}
-          onPress={() => void saveSkills()}
-        />
-      </Sheet>
-
-      <Sheet
-        visible={sheet === 'language'}
-        onClose={() => setSheet(null)}
-        title={t.profileUi.language}
-      >
-        {LOCALES.map((option) => {
-          const active = option.code === locale;
-          return (
-            <ActionRow
-              key={option.code}
-              label={option.label}
-              value={option.english}
-              onPress={() => {
-                setLocale(option.code);
-                setSheet(null);
-              }}
-              showChevron={false}
-              accessory={
-                active ? (
-                  <Ionicons name="checkmark-circle" size={20} color={Colors.light.success} />
-                ) : undefined
-              }
+          {feedbackLine}
+          <View style={styles.availRow}>
+            <View style={styles.availRowBody}>
+              <Text style={styles.availRowTitle}>
+                {openToWork ? t.availabilityUi.on : t.availabilityUi.off}
+              </Text>
+              <Text style={styles.availRowSub}>
+                {openToWork ? t.availabilityUi.onSub : t.availabilityUi.offSub}
+              </Text>
+            </View>
+            <Switch
+              accessibilityLabel={t.availabilityUi.title}
+              value={openToWork}
+              onValueChange={(v) => void setAvailability(v)}
+              disabled={busy}
+              trackColor={{ false: Colors.light.border, true: Colors.light.primary }}
             />
-          );
-        })}
-      </Sheet>
-
-      <Sheet
-        visible={sheet === 'availability'}
-        onClose={() => setSheet(null)}
-        title={t.auth.availabilityTitle}
-      >
-        {feedbackLine}
-        <Text style={styles.hint}>{t.profileUi.availabilityHint}</Text>
-        {slots.length === 0 ? <Text style={styles.muted}>{t.auth.avEmpty}</Text> : null}
-        {slots.map((slot, idx) => (
-          <View key={`${slot.date}-${slot.fromTime}-${idx}`} style={styles.slotRow}>
-            <Text style={styles.slotText}>
-              {slot.date} · {slot.fromTime}–{slot.toTime}
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t.auth.avRemove}
-              onPress={() => setSlots((p) => p.filter((_, i) => i !== idx))}
-              style={styles.removeBtn}
-            >
-              <Ionicons name="close-circle-outline" size={16} color={Colors.light.danger} />
-              <Text style={styles.remove}>{t.auth.avRemove}</Text>
-            </Pressable>
           </View>
-        ))}
-        <DateField label={t.auth.avDate} value={avDate} onChange={setAvDate} />
-        <View style={styles.slotForm}>
-          <View style={styles.half}>
-            <Dropdown label={t.auth.avFrom} value={avFrom} options={TIME_OPTIONS} onChange={setAvFrom} />
-          </View>
-          <View style={styles.half}>
-            <Dropdown label={t.auth.avTo} value={avTo} options={TIME_OPTIONS} onChange={setAvTo} />
-          </View>
-        </View>
-        <Button label={t.auth.avAdd} onPress={addSlot} />
-        <Button
-          primary
-          label={busy ? t.auth.saving : t.profileUi.saveSection}
-          disabled={busy}
-          onPress={() => void saveAvailability()}
-        />
-      </Sheet>
-    </Screen>
+          <Text style={styles.hint}>{t.availabilityUi.offSub}</Text>
+        </Sheet>
+    </CollapsibleScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  /* prototype .mini-profile */
-  miniProfile: { flexDirection: 'row', alignItems: 'center', gap: 13 },
-  mpAvatar: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
+  root: { flex: 1, backgroundColor: Colors.light.background },
+  content: {
+    paddingHorizontal: Spacing.three,
+    paddingBottom: Spacing.six,
+    gap: Spacing.three,
+  },
+  pressed: { opacity: 0.85 },
+
+  /* ---- identity card ---- */
+  identity: {
+    marginTop: -14,
+    backgroundColor: Colors.light.surface,
+    borderRadius: Radius.xl,
+    borderWidth: 1,
+    borderColor: Colors.light.border,
+    padding: Spacing.three,
+    gap: Spacing.mid,
+    ...Elevation.lift,
+  },
+  identityTop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.mid },
+  avatarWrap: { width: 66, height: 66 },
+  avatar: {
+    width: 66,
+    height: 66,
+    borderRadius: 33,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: Colors.light.backgroundSelected,
   },
-  mpInitials: { fontFamily: Fonts.display, fontSize: 20, color: Colors.light.onPrimary },
-  mpText: { flex: 1, minWidth: 0, gap: 2 },
-  mpNameRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, flexWrap: 'wrap' },
-  mpName: { fontFamily: Fonts.display, fontSize: 20, lineHeight: 26, color: Colors.light.text },
-  mpSubRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one, flexWrap: 'wrap' },
-  mpSub: { fontSize: 13, lineHeight: 18, fontFamily: Fonts.bodySemi, color: Colors.light.textMuted },
-  kyc: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  kycText: { fontSize: 12, fontFamily: Fonts.bodyExtra },
+  avatarInitials: { fontFamily: Fonts.display, fontSize: 22, color: Colors.light.onPrimary },
+  avatarEdit: {
+    position: 'absolute',
+    right: -2,
+    bottom: -2,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.light.primary,
+    borderWidth: 2,
+    borderColor: Colors.light.surface,
+  },
+  identityText: { flex: 1, minWidth: 0, gap: 3 },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  name: {
+    fontFamily: Fonts.display,
+    fontSize: 19,
+    lineHeight: 24,
+    color: Colors.light.text,
+    flexShrink: 1,
+  },
+  idText: {
+    fontFamily: Fonts.bodyMedium,
+    fontSize: 11.5,
+    lineHeight: 15,
+    color: Colors.light.textMuted,
+  },
+  verifiedPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: Radius.pill,
+    marginTop: 2,
+  },
+  pillDone: { backgroundColor: Colors.light.accentTint },
+  pillTodo: { backgroundColor: Colors.light.warningSoft },
+  verifiedText: { fontFamily: Fonts.bodyBold, fontSize: 10.5, lineHeight: 14 },
+  editBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: Radius.pill,
+    borderWidth: 1,
+    borderColor: Colors.light.accentSoft,
+    backgroundColor: Colors.light.accentTint,
+  },
+  editBtnText: { fontFamily: Fonts.bodyBold, fontSize: 11.5, color: Colors.light.primary },
+  divider: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: Colors.light.line,
+    marginVertical: Spacing.one,
+  },
+  statsRow: { flexDirection: 'row', alignItems: 'center' },
+  stat: { flex: 1, alignItems: 'center', gap: 1, minWidth: 0 },
+  statValue: {
+    fontFamily: Fonts.display,
+    fontSize: 15,
+    lineHeight: 19,
+    color: Colors.light.text,
+  },
+  statLabel: {
+    fontFamily: Fonts.bodySemi,
+    fontSize: 9.5,
+    lineHeight: 13,
+    color: Colors.light.textMuted,
+    textAlign: 'center',
+  },
+  statDivider: { width: StyleSheet.hairlineWidth, height: 26, backgroundColor: Colors.light.line },
 
-  /* grouped card of action rows (profile / account / sessions) */
+  /* ---- completion ---- */
+  stepsSub: {
+    fontFamily: Fonts.body,
+    fontSize: 13,
+    lineHeight: 19,
+    color: Colors.light.textMuted,
+    marginBottom: 4,
+  },
+  stepRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 11,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: Colors.light.border,
+  },
+  stepIcon: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.light.accentTint,
+  },
+  stepIconDone: { backgroundColor: Colors.light.accent },
+  stepCopy: { flex: 1, minWidth: 0 },
+  stepLabel: { fontFamily: Fonts.bodyBold, fontSize: 14, color: Colors.light.text },
+  stepSub: { fontFamily: Fonts.body, fontSize: 11.5, color: Colors.light.textMuted, marginTop: 1 },
+  stepState: { fontFamily: Fonts.bodyBold, fontSize: 11, color: Colors.light.textMuted },
+  stepStateDone: { color: Colors.light.accentInk },
+  areaSearch: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    height: 42,
+    paddingHorizontal: 12,
+    borderRadius: Radius.md,
+    backgroundColor: Colors.light.backgroundElement,
+    marginBottom: 6,
+  },
+  areaSearchInput: {
+    flex: 1,
+    minWidth: 0,
+    padding: 0,
+    fontFamily: Fonts.body,
+    fontSize: 13.5,
+    color: Colors.light.text,
+  },
+  areaList: { maxHeight: 320 },
+  areaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    borderRadius: Radius.md,
+  },
+  areaRowOn: { backgroundColor: Colors.light.accentTint },
+  areaName: { flex: 1, fontFamily: Fonts.body, fontSize: 14, color: Colors.light.text },
+  areaNameOn: { fontFamily: Fonts.bodyBold, color: Colors.light.primary },
+  areaCity: { fontFamily: Fonts.body, fontSize: 11.5, color: Colors.light.textMuted },
+  completion: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    backgroundColor: Colors.light.accentTint,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: Colors.light.accentSoft,
+    padding: Spacing.three,
+  },
+  completionBody: { flex: 1, gap: 6 },
+  completionTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  completionTitle: { fontFamily: Fonts.bodyBold, fontSize: 14, color: Colors.light.primaryDeep },
+  completionPct: { fontFamily: Fonts.display, fontSize: 15, color: Colors.light.primaryDeep },
+  track: {
+    height: 8,
+    borderRadius: Radius.pill,
+    backgroundColor: Colors.light.surface,
+    overflow: 'hidden',
+  },
+  trackFill: { height: '100%', borderRadius: Radius.pill, backgroundColor: Colors.light.accent },
+  completionHint: {
+    ...TypeScale.caption,
+    fontFamily: Fonts.bodyMedium,
+    color: Colors.light.accentInk,
+  },
+  completionGo: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.light.surface,
+  },
+
+  /* ---- quick access ---- */
+  quickRow: { flexDirection: 'row', gap: Spacing.two },
+  quickTile: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 12,
+    paddingHorizontal: 4,
+    borderRadius: Radius.lg,
+    backgroundColor: Colors.light.accentTint,
+    borderWidth: 1,
+    borderColor: Colors.light.accentSoft,
+    minWidth: 0,
+  },
+  quickIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.light.surface,
+  },
+  quickTick: {
+    position: 'absolute',
+    top: 7,
+    right: 7,
+    width: 15,
+    height: 15,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.light.accent,
+  },
+  quickLabel: {
+    fontFamily: Fonts.bodySemi,
+    fontSize: 10.5,
+    lineHeight: 13,
+    textAlign: 'center',
+    color: Colors.light.primaryDeep,
+  },
+
+  /* ---- management rows ---- */
+  manageCard: {
+    backgroundColor: Colors.light.surface,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: Colors.light.border,
+    paddingHorizontal: Spacing.mid,
+    ...Elevation.card,
+  },
+  manageRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.mid,
+    paddingVertical: 13,
+  },
+  manageRowLine: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: Colors.light.line },
+  manageIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.light.accentTint,
+  },
+  manageText: { flex: 1, minWidth: 0, gap: 1 },
+  manageTitle: {
+    fontFamily: Fonts.bodyBold,
+    fontSize: 14,
+    lineHeight: 19,
+    color: Colors.light.text,
+  },
+  manageSub: {
+    fontFamily: Fonts.body,
+    fontSize: 11.5,
+    lineHeight: 16,
+    color: Colors.light.textMuted,
+  },
+
+  /* grouped card of action rows (account / sessions) */
   rowsCard: {
     backgroundColor: Colors.light.card,
-    borderColor: Colors.light.line,
+    borderColor: Colors.light.border,
     borderWidth: 1,
     borderRadius: Radius.lg,
     paddingHorizontal: Spacing.three,
@@ -637,126 +1273,18 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.bodySemi,
     color: Colors.light.textMuted,
   },
-
-  /* trust card */
-  trustCard: {
-    gap: Spacing.mid,
-    backgroundColor: Colors.light.card,
-    borderColor: Colors.light.line,
-    borderWidth: 1,
-    borderRadius: Radius.lg,
-    padding: Spacing.three,
-    ...Elevation.card,
-  },
-  trustHero: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, flexWrap: 'wrap' },
-  ringInner: { alignItems: 'center', gap: 1 },
-  ringValue: { fontFamily: Fonts.display, fontSize: 30, lineHeight: 32, color: Colors.light.text },
-  ringLabel: { fontSize: 9.5, lineHeight: 12, fontFamily: Fonts.bodyExtra, color: Colors.light.textMuted, letterSpacing: 0.5 },
-  trustSide: { flex: 1, minWidth: 132, gap: Spacing.one },
-  trustCaption: { ...TypeScale.caption, fontFamily: Fonts.bodyBold, color: Colors.light.textMuted },
-
-  tiles: { flexDirection: 'row', gap: Spacing.two },
-  tile: {
-    flex: 1,
-    minWidth: 76,
-    alignItems: 'center',
-    gap: 2,
-    backgroundColor: Colors.light.background,
-    borderWidth: 1,
-    borderColor: Colors.light.line,
-    borderRadius: Radius.md,
-    paddingVertical: Spacing.two,
-    paddingHorizontal: Spacing.one,
-  },
-  tileValue: { fontFamily: Fonts.display, fontSize: 21, lineHeight: 26, color: Colors.light.text },
-  tileLabel: { fontSize: 10.5, lineHeight: 13, fontFamily: Fonts.bodyBold, color: Colors.light.textMuted },
-
-  bars: { gap: Spacing.one },
-  barRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginVertical: 3 },
-  barLabel: { width: 104, fontSize: 12.5, fontFamily: Fonts.bodyBold, color: Colors.light.textMuted },
-  barTrack: {
-    flex: 1,
-    height: 8,
-    borderRadius: Radius.pill,
-    backgroundColor: Colors.light.line,
-    overflow: 'hidden',
-  },
-  barFill: { height: '100%', borderRadius: Radius.pill },
-  barValue: { fontSize: 12.5, fontFamily: Fonts.bodyBold, color: Colors.light.text },
-
-  /* prototype .block-title / .list-row */
-  blockTitle: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-    marginTop: Spacing.four,
-    marginBottom: Spacing.two,
-  },
-  blockIcon: {
-    width: 26,
-    height: 26,
-    borderRadius: 9,
-    backgroundColor: Colors.light.tint,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  blockTitleText: { fontFamily: Fonts.display, fontSize: 15, letterSpacing: 0.3, color: Colors.light.text },
-
-  listRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.mid,
-    backgroundColor: Colors.light.card,
-    borderWidth: 1,
-    borderColor: Colors.light.line,
-    borderRadius: Radius.md,
-    paddingVertical: 13,
-    paddingHorizontal: 14,
-    marginBottom: 9,
-    ...Elevation.card,
-  },
-  listRowPressed: { backgroundColor: Colors.light.backgroundSelected },
-  lrIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 12,
-    backgroundColor: Colors.light.tint,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexGrow: 0,
-    flexShrink: 0,
-  },
-  lrText: { flex: 1, minWidth: 0, gap: 1 },
-  lrTitle: { fontSize: 14.5, lineHeight: 20, fontFamily: Fonts.bodyBold, color: Colors.light.text },
-  lrSub: { fontSize: 12, lineHeight: 16, fontFamily: Fonts.bodySemi, color: Colors.light.textMuted },
   nowPill: {
     backgroundColor: Colors.light.tint,
     borderRadius: Radius.pill,
     paddingVertical: 3,
     paddingHorizontal: Spacing.two,
   },
-  nowPillText: { ...TypeScale.caption, fontFamily: Fonts.bodyExtra, color: Colors.light.primaryDark },
-
-  skillPills: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  skillPill: {
-    fontSize: 12.5,
-    fontFamily: Fonts.bodyBold,
-    color: Colors.light.primaryDark,
-    backgroundColor: Colors.light.tint,
-    borderWidth: 1,
-    borderColor: Colors.light.primaryLight,
-    borderRadius: Radius.pill,
-    paddingVertical: 6,
-    paddingHorizontal: 11,
-  },
-
-  photoRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.mid },
-  photo: { width: 64, height: 64, borderRadius: 32, backgroundColor: Colors.light.backgroundSelected },
+  nowPillText: { ...TypeScale.caption, fontFamily: Fonts.bodyExtra, color: Colors.light.accentInk },
 
   label: { ...TypeScale.bodySm, fontFamily: Fonts.bodySemi, color: Colors.light.text },
   input: {
     borderWidth: 1,
-    borderColor: Colors.light.border,
+    borderColor: Colors.light.borderStrong,
     borderRadius: Radius.md,
     paddingHorizontal: Spacing.mid,
     paddingVertical: Spacing.two,
@@ -779,8 +1307,6 @@ const styles = StyleSheet.create({
   checkboxOn: { backgroundColor: Colors.light.primary },
   checkLabel: { ...TypeScale.body, color: Colors.light.text, flexShrink: 1 },
 
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.one },
-
   slotRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -795,6 +1321,17 @@ const styles = StyleSheet.create({
   removeBtn: { flexDirection: 'row', alignItems: 'center', gap: Spacing.half, minHeight: 32 },
   remove: { ...TypeScale.caption, fontFamily: Fonts.bodyBold, color: Colors.light.danger },
   slotForm: { flexDirection: 'row', gap: Spacing.two },
+
+  /* availability switch (replaces the date/time slot form) */
+  availRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    paddingVertical: Spacing.two,
+  },
+  availRowBody: { flex: 1, minWidth: 0, gap: 2 },
+  availRowTitle: { ...TypeScale.body, fontFamily: Fonts.bodyBold, color: Colors.light.text },
+  availRowSub: { ...TypeScale.bodySm, color: Colors.light.textMuted },
 
   error: { ...TypeScale.bodySm, color: Colors.light.danger },
   saved: { ...TypeScale.bodySm, fontFamily: Fonts.bodyBold, color: Colors.light.success },

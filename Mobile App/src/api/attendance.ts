@@ -39,7 +39,19 @@ export type RosterRecord = {
   checkOutAt?: string | null;
   checkSource?: string | null;
   durationMinutes?: number | null;
+  /** Proof-of-work photo gate: money cannot be approved without it. */
+  hasProof?: boolean;
+  proofCapturedAt?: string | null;
   correctionReason?: string | null;
+};
+
+export type ProofPhoto = {
+  recordId: string;
+  worker: { publicId: string; fullName: string };
+  job: { publicId: string; title: string };
+  capturedAt: string | null;
+  distanceKm: number | null;
+  dataUrl: string;
 };
 
 export type RosterRow = {
@@ -78,6 +90,17 @@ export const attendanceApi = {
   approve: (recordIds: string[]) =>
     api.post<{ approved: number }>('/attendance/approve', { recordIds }),
 
+  /** Worker uploads the proof-of-work photo for their own record. */
+  uploadProof: (recordId: string, file: { uri: string; name: string; type: string }, coords?: { lat: number; lng: number }) => {
+    const form = new FormData();
+    form.append('file', file as unknown as Blob);
+    const qs = coords ? `?lat=${coords.lat}&lng=${coords.lng}` : '';
+    return api.upload<RosterRecord & { jobPublicId: string }>(`/attendance/${recordId}/proof${qs}`, form);
+  },
+
+  /** Proof photo for the worker who took it / the hiring employer / an admin. */
+  proof: (recordId: string) => api.get<ProofPhoto>(`/attendance/${recordId}/proof`),
+
   correct: (recordId: string, body: CorrectAttendance) =>
     api.post<RosterRecord>(`/attendance/${recordId}/correct`, body),
 
@@ -99,9 +122,25 @@ export type EarningRow = {
   attendanceMinutes: number;
   approvedAt?: string | null;
   paidAt?: string | null;
+  /** Money split snapshotted server-side: wage earned, platform fee, what the worker gets. */
+  grossPaise?: number | null;
+  commissionPaise?: number | null;
+  netPaise?: number | null;
+  commissionRateBp?: number | null;
 };
 
 export type Page<T> = { data: T[]; meta: { nextCursor: string | null; limit: number } };
+
+/**
+ * The transport unwraps the success envelope, so a paged endpoint arrives as
+ * EITHER the page object ({ data, meta }) or the bare row array — it depends on
+ * whether the route returns { data: rows, meta } or { data: { data, meta } }.
+ * Screens must not guess: read rows through this helper.
+ */
+export function pageRows<T>(page: Page<T> | T[] | null | undefined): T[] {
+  if (!page) return [];
+  return Array.isArray(page) ? page : (page.data ?? []);
+}
 
 export type PaymentTx = {
   publicId: string;

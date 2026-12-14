@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/bootstrap.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
+import { verifyEmployerByPhone } from './support/verify-employer.js';
 
 /**
  * Journey test (plan §2 item 6): ONE scripted happy path covering
@@ -86,6 +87,9 @@ async function verifyWorkerJourney(phone: string, letter: string): Promise<void>
 }
 
 beforeAll(async () => {
+  // These scenarios predate the proof-photo gate; the gate itself is proven
+  // in test/attendance.e2e-spec.ts, so keep the legacy flow unblocked here.
+  process.env.ATTENDANCE_PROOF_REQUIRED = 'false';
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
   app = moduleRef.createNestApplication();
   configureApp(app);
@@ -125,7 +129,10 @@ beforeAll(async () => {
   });
 
   const catalog = await http().get('/api/v1/catalog').expect(200);
-  areaId = catalog.body.data.areas[0].publicId;
+  // areas[0] is a Chennai area in this catalog; the journey is Coimbatore, and
+  // the distance assertion only holds when worker and job share an area.
+  const cbe = catalog.body.data.areas.find((a: { city: string }) => a.city === 'Coimbatore');
+  areaId = (cbe ?? catalog.body.data.areas[0]).publicId;
   skillId = catalog.body.data.skills[0].publicId;
   const warehouse = catalog.body.data.categories.find((c: { code: string }) => c.code === 'WAREHOUSE');
   categoryId = warehouse.publicId; // 'cat_domain_warehouse' — find by code, not index
@@ -199,6 +206,7 @@ describe('E2E journey: discover → match → apply → hire → manage → atte
     expect(onboardE.body.data.org.completenessPct).toBe(100);
     // role was just granted — re-mint the token so @Roles('employer') passes
     employerToken = await relogin(PHONES.employer);
+    // (verification is applied below, on purpose: the run proves the gate)
     // KYC gating happens at job publish (Wave 2) — per gate policy default
     // "verify to publish"; nothing to assert until the publish endpoint exists.
   });
@@ -258,6 +266,9 @@ describe('E2E journey: discover → match → apply → hire → manage → atte
         decidedAt: new Date(),
       },
     });
+
+    // The publish gate needs BOTH checks: KYC (written above) and MSME.
+    await verifyEmployerByPhone(prisma, PHONES.employer);
 
     const published = await http()
       .post(`/api/v1/jobs/${jobPublicId}/publish`)

@@ -27,3 +27,13 @@ Mobile App/.expo/
 
 # Mobile env carries build-time keys that must never be published (2026-10-23)
 Mobile App/.env
+
+# Local secret scratch files & logs (never publish)
+.admin-recovery-code.tmp
+*.env.bak*
+.env.env.bak*
+*.log
+glass-preview.glassy.bak.html
+
+# APKs are release binaries served from disk, never source
+*.apk*

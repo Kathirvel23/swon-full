@@ -33,10 +33,16 @@ export interface PrismaClient<in LogOpts extends Prisma.LogLevel = never, in out
     get account(): Prisma.AccountDelegate<ExtArgs, {
         omit: OmitOpts;
     }>;
+    get roleChangeRequest(): Prisma.RoleChangeRequestDelegate<ExtArgs, {
+        omit: OmitOpts;
+    }>;
     get workerProfile(): Prisma.WorkerProfileDelegate<ExtArgs, {
         omit: OmitOpts;
     }>;
     get employerProfile(): Prisma.EmployerProfileDelegate<ExtArgs, {
+        omit: OmitOpts;
+    }>;
+    get employerVerification(): Prisma.EmployerVerificationDelegate<ExtArgs, {
         omit: OmitOpts;
     }>;
     get kycSubmission(): Prisma.KycSubmissionDelegate<ExtArgs, {
@@ -123,6 +129,42 @@ export interface PrismaClient<in LogOpts extends Prisma.LogLevel = never, in out
     get paymentRefund(): Prisma.PaymentRefundDelegate<ExtArgs, {
         omit: OmitOpts;
     }>;
+    get paymentRefundAttempt(): Prisma.PaymentRefundAttemptDelegate<ExtArgs, {
+        omit: OmitOpts;
+    }>;
+    get payoutJob(): Prisma.PayoutJobDelegate<ExtArgs, {
+        omit: OmitOpts;
+    }>;
+    get ledgerEvent(): Prisma.LedgerEventDelegate<ExtArgs, {
+        omit: OmitOpts;
+    }>;
+    get ledgerEntry(): Prisma.LedgerEntryDelegate<ExtArgs, {
+        omit: OmitOpts;
+    }>;
+    get ledgerIntegrityRun(): Prisma.LedgerIntegrityRunDelegate<ExtArgs, {
+        omit: OmitOpts;
+    }>;
+    get opsRunLock(): Prisma.OpsRunLockDelegate<ExtArgs, {
+        omit: OmitOpts;
+    }>;
+    get opsAlert(): Prisma.OpsAlertDelegate<ExtArgs, {
+        omit: OmitOpts;
+    }>;
+    get financialAdjustment(): Prisma.FinancialAdjustmentDelegate<ExtArgs, {
+        omit: OmitOpts;
+    }>;
+    get financialPeriod(): Prisma.FinancialPeriodDelegate<ExtArgs, {
+        omit: OmitOpts;
+    }>;
+    get providerSettlement(): Prisma.ProviderSettlementDelegate<ExtArgs, {
+        omit: OmitOpts;
+    }>;
+    get providerSettlementItem(): Prisma.ProviderSettlementItemDelegate<ExtArgs, {
+        omit: OmitOpts;
+    }>;
+    get payoutDayTotal(): Prisma.PayoutDayTotalDelegate<ExtArgs, {
+        omit: OmitOpts;
+    }>;
     get rating(): Prisma.RatingDelegate<ExtArgs, {
         omit: OmitOpts;
     }>;
@@ -163,6 +205,12 @@ export interface PrismaClient<in LogOpts extends Prisma.LogLevel = never, in out
         omit: OmitOpts;
     }>;
     get matchLog(): Prisma.MatchLogDelegate<ExtArgs, {
+        omit: OmitOpts;
+    }>;
+    get referralReward(): Prisma.ReferralRewardDelegate<ExtArgs, {
+        omit: OmitOpts;
+    }>;
+    get jobManager(): Prisma.JobManagerDelegate<ExtArgs, {
         omit: OmitOpts;
     }>;
 }

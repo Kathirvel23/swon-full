@@ -28,10 +28,12 @@ export type AggregateAccount = {
 
 export type AccountAvgAggregateOutputType = {
   id: number | null
+  referredByAccountId: number | null
 }
 
 export type AccountSumAggregateOutputType = {
   id: bigint | null
+  referredByAccountId: bigint | null
 }
 
 export type AccountMinAggregateOutputType = {
@@ -45,6 +47,8 @@ export type AccountMinAggregateOutputType = {
   closedAt: Date | null
   createdAt: Date | null
   updatedAt: Date | null
+  referralCode: string | null
+  referredByAccountId: bigint | null
 }
 
 export type AccountMaxAggregateOutputType = {
@@ -58,6 +62,8 @@ export type AccountMaxAggregateOutputType = {
   closedAt: Date | null
   createdAt: Date | null
   updatedAt: Date | null
+  referralCode: string | null
+  referredByAccountId: bigint | null
 }
 
 export type AccountCountAggregateOutputType = {
@@ -71,16 +77,20 @@ export type AccountCountAggregateOutputType = {
   closedAt: number
   createdAt: number
   updatedAt: number
+  referralCode: number
+  referredByAccountId: number
   _all: number
 }
 
 
 export type AccountAvgAggregateInputType = {
   id?: true
+  referredByAccountId?: true
 }
 
 export type AccountSumAggregateInputType = {
   id?: true
+  referredByAccountId?: true
 }
 
 export type AccountMinAggregateInputType = {
@@ -94,6 +104,8 @@ export type AccountMinAggregateInputType = {
   closedAt?: true
   createdAt?: true
   updatedAt?: true
+  referralCode?: true
+  referredByAccountId?: true
 }
 
 export type AccountMaxAggregateInputType = {
@@ -107,6 +119,8 @@ export type AccountMaxAggregateInputType = {
   closedAt?: true
   createdAt?: true
   updatedAt?: true
+  referralCode?: true
+  referredByAccountId?: true
 }
 
 export type AccountCountAggregateInputType = {
@@ -120,6 +134,8 @@ export type AccountCountAggregateInputType = {
   closedAt?: true
   createdAt?: true
   updatedAt?: true
+  referralCode?: true
+  referredByAccountId?: true
   _all?: true
 }
 
@@ -220,6 +236,8 @@ export type AccountGroupByOutputType = {
   closedAt: Date | null
   createdAt: Date
   updatedAt: Date
+  referralCode: string | null
+  referredByAccountId: bigint | null
   _count: AccountCountAggregateOutputType | null
   _avg: AccountAvgAggregateOutputType | null
   _sum: AccountSumAggregateOutputType | null
@@ -256,12 +274,15 @@ export type AccountWhereInput = {
   closedAt?: Prisma.DateTimeNullableFilter<"Account"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Account"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Account"> | Date | string
+  referralCode?: Prisma.StringNullableFilter<"Account"> | string | null
+  referredByAccountId?: Prisma.BigIntNullableFilter<"Account"> | bigint | number | null
   workerProfile?: Prisma.XOR<Prisma.WorkerProfileNullableScalarRelationFilter, Prisma.WorkerProfileWhereInput> | null
   employerProfile?: Prisma.XOR<Prisma.EmployerProfileNullableScalarRelationFilter, Prisma.EmployerProfileWhereInput> | null
   sessions?: Prisma.SessionListRelationFilter
   pushTokens?: Prisma.PushTokenListRelationFilter
   kycSubmissions?: Prisma.KycSubmissionListRelationFilter
   kycDecisions?: Prisma.KycSubmissionListRelationFilter
+  employerVerificationDecisions?: Prisma.EmployerVerificationListRelationFilter
   notifications?: Prisma.NotificationListRelationFilter
   sanctions?: Prisma.SanctionListRelationFilter
   auditActor?: Prisma.AuditLogListRelationFilter
@@ -275,6 +296,13 @@ export type AccountWhereInput = {
   idemKeys?: Prisma.IdempotencyKeyListRelationFilter
   matchLogs?: Prisma.MatchLogListRelationFilter
   payRecorded?: Prisma.PaymentTransactionListRelationFilter
+  roleChangeRequests?: Prisma.RoleChangeRequestListRelationFilter
+  roleChangeDecisions?: Prisma.RoleChangeRequestListRelationFilter
+  referredBy?: Prisma.XOR<Prisma.AccountNullableScalarRelationFilter, Prisma.AccountWhereInput> | null
+  referredAccounts?: Prisma.AccountListRelationFilter
+  referralRewardsGiven?: Prisma.ReferralRewardListRelationFilter
+  referralRewardsReceived?: Prisma.ReferralRewardListRelationFilter
+  managedJobs?: Prisma.JobManagerListRelationFilter
 }
 
 export type AccountOrderByWithRelationInput = {
@@ -288,12 +316,15 @@ export type AccountOrderByWithRelationInput = {
   closedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  referralCode?: Prisma.SortOrderInput | Prisma.SortOrder
+  referredByAccountId?: Prisma.SortOrderInput | Prisma.SortOrder
   workerProfile?: Prisma.WorkerProfileOrderByWithRelationInput
   employerProfile?: Prisma.EmployerProfileOrderByWithRelationInput
   sessions?: Prisma.SessionOrderByRelationAggregateInput
   pushTokens?: Prisma.PushTokenOrderByRelationAggregateInput
   kycSubmissions?: Prisma.KycSubmissionOrderByRelationAggregateInput
   kycDecisions?: Prisma.KycSubmissionOrderByRelationAggregateInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationOrderByRelationAggregateInput
   notifications?: Prisma.NotificationOrderByRelationAggregateInput
   sanctions?: Prisma.SanctionOrderByRelationAggregateInput
   auditActor?: Prisma.AuditLogOrderByRelationAggregateInput
@@ -307,6 +338,13 @@ export type AccountOrderByWithRelationInput = {
   idemKeys?: Prisma.IdempotencyKeyOrderByRelationAggregateInput
   matchLogs?: Prisma.MatchLogOrderByRelationAggregateInput
   payRecorded?: Prisma.PaymentTransactionOrderByRelationAggregateInput
+  roleChangeRequests?: Prisma.RoleChangeRequestOrderByRelationAggregateInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestOrderByRelationAggregateInput
+  referredBy?: Prisma.AccountOrderByWithRelationInput
+  referredAccounts?: Prisma.AccountOrderByRelationAggregateInput
+  referralRewardsGiven?: Prisma.ReferralRewardOrderByRelationAggregateInput
+  referralRewardsReceived?: Prisma.ReferralRewardOrderByRelationAggregateInput
+  managedJobs?: Prisma.JobManagerOrderByRelationAggregateInput
   _relevance?: Prisma.AccountOrderByRelevanceInput
 }
 
@@ -314,6 +352,7 @@ export type AccountWhereUniqueInput = Prisma.AtLeast<{
   id?: bigint | number
   publicId?: string
   phone?: string
+  referralCode?: string
   AND?: Prisma.AccountWhereInput | Prisma.AccountWhereInput[]
   OR?: Prisma.AccountWhereInput[]
   NOT?: Prisma.AccountWhereInput | Prisma.AccountWhereInput[]
@@ -324,12 +363,14 @@ export type AccountWhereUniqueInput = Prisma.AtLeast<{
   closedAt?: Prisma.DateTimeNullableFilter<"Account"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Account"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Account"> | Date | string
+  referredByAccountId?: Prisma.BigIntNullableFilter<"Account"> | bigint | number | null
   workerProfile?: Prisma.XOR<Prisma.WorkerProfileNullableScalarRelationFilter, Prisma.WorkerProfileWhereInput> | null
   employerProfile?: Prisma.XOR<Prisma.EmployerProfileNullableScalarRelationFilter, Prisma.EmployerProfileWhereInput> | null
   sessions?: Prisma.SessionListRelationFilter
   pushTokens?: Prisma.PushTokenListRelationFilter
   kycSubmissions?: Prisma.KycSubmissionListRelationFilter
   kycDecisions?: Prisma.KycSubmissionListRelationFilter
+  employerVerificationDecisions?: Prisma.EmployerVerificationListRelationFilter
   notifications?: Prisma.NotificationListRelationFilter
   sanctions?: Prisma.SanctionListRelationFilter
   auditActor?: Prisma.AuditLogListRelationFilter
@@ -343,7 +384,14 @@ export type AccountWhereUniqueInput = Prisma.AtLeast<{
   idemKeys?: Prisma.IdempotencyKeyListRelationFilter
   matchLogs?: Prisma.MatchLogListRelationFilter
   payRecorded?: Prisma.PaymentTransactionListRelationFilter
-}, "id" | "publicId" | "phone">
+  roleChangeRequests?: Prisma.RoleChangeRequestListRelationFilter
+  roleChangeDecisions?: Prisma.RoleChangeRequestListRelationFilter
+  referredBy?: Prisma.XOR<Prisma.AccountNullableScalarRelationFilter, Prisma.AccountWhereInput> | null
+  referredAccounts?: Prisma.AccountListRelationFilter
+  referralRewardsGiven?: Prisma.ReferralRewardListRelationFilter
+  referralRewardsReceived?: Prisma.ReferralRewardListRelationFilter
+  managedJobs?: Prisma.JobManagerListRelationFilter
+}, "id" | "publicId" | "phone" | "referralCode">
 
 export type AccountOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
@@ -356,6 +404,8 @@ export type AccountOrderByWithAggregationInput = {
   closedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  referralCode?: Prisma.SortOrderInput | Prisma.SortOrder
+  referredByAccountId?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.AccountCountOrderByAggregateInput
   _avg?: Prisma.AccountAvgOrderByAggregateInput
   _max?: Prisma.AccountMaxOrderByAggregateInput
@@ -377,6 +427,8 @@ export type AccountScalarWhereWithAggregatesInput = {
   closedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Account"> | Date | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Account"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Account"> | Date | string
+  referralCode?: Prisma.StringNullableWithAggregatesFilter<"Account"> | string | null
+  referredByAccountId?: Prisma.BigIntNullableWithAggregatesFilter<"Account"> | bigint | number | null
 }
 
 export type AccountCreateInput = {
@@ -390,12 +442,14 @@ export type AccountCreateInput = {
   closedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  referralCode?: string | null
   workerProfile?: Prisma.WorkerProfileCreateNestedOneWithoutAccountInput
   employerProfile?: Prisma.EmployerProfileCreateNestedOneWithoutAccountInput
   sessions?: Prisma.SessionCreateNestedManyWithoutAccountInput
   pushTokens?: Prisma.PushTokenCreateNestedManyWithoutAccountInput
   kycSubmissions?: Prisma.KycSubmissionCreateNestedManyWithoutAccountInput
   kycDecisions?: Prisma.KycSubmissionCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationCreateNestedManyWithoutDecidedByInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
   sanctions?: Prisma.SanctionCreateNestedManyWithoutTargetInput
   auditActor?: Prisma.AuditLogCreateNestedManyWithoutActorInput
@@ -409,6 +463,13 @@ export type AccountCreateInput = {
   idemKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutAccountInput
   matchLogs?: Prisma.MatchLogCreateNestedManyWithoutRequesterInput
   payRecorded?: Prisma.PaymentTransactionCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestCreateNestedManyWithoutDecidedByInput
+  referredBy?: Prisma.AccountCreateNestedOneWithoutReferredAccountsInput
+  referredAccounts?: Prisma.AccountCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerCreateNestedManyWithoutAccountInput
 }
 
 export type AccountUncheckedCreateInput = {
@@ -422,12 +483,15 @@ export type AccountUncheckedCreateInput = {
   closedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  referralCode?: string | null
+  referredByAccountId?: bigint | number | null
   workerProfile?: Prisma.WorkerProfileUncheckedCreateNestedOneWithoutAccountInput
   employerProfile?: Prisma.EmployerProfileUncheckedCreateNestedOneWithoutAccountInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutAccountInput
   pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutAccountInput
   kycSubmissions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutAccountInput
   kycDecisions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedCreateNestedManyWithoutDecidedByInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
   sanctions?: Prisma.SanctionUncheckedCreateNestedManyWithoutTargetInput
   auditActor?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
@@ -441,6 +505,12 @@ export type AccountUncheckedCreateInput = {
   idemKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutAccountInput
   matchLogs?: Prisma.MatchLogUncheckedCreateNestedManyWithoutRequesterInput
   payRecorded?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutDecidedByInput
+  referredAccounts?: Prisma.AccountUncheckedCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerUncheckedCreateNestedManyWithoutAccountInput
 }
 
 export type AccountUpdateInput = {
@@ -454,12 +524,14 @@ export type AccountUpdateInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   workerProfile?: Prisma.WorkerProfileUpdateOneWithoutAccountNestedInput
   employerProfile?: Prisma.EmployerProfileUpdateOneWithoutAccountNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutAccountNestedInput
   pushTokens?: Prisma.PushTokenUpdateManyWithoutAccountNestedInput
   kycSubmissions?: Prisma.KycSubmissionUpdateManyWithoutAccountNestedInput
   kycDecisions?: Prisma.KycSubmissionUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUpdateManyWithoutDecidedByNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
   sanctions?: Prisma.SanctionUpdateManyWithoutTargetNestedInput
   auditActor?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
@@ -473,6 +545,13 @@ export type AccountUpdateInput = {
   idemKeys?: Prisma.IdempotencyKeyUpdateManyWithoutAccountNestedInput
   matchLogs?: Prisma.MatchLogUpdateManyWithoutRequesterNestedInput
   payRecorded?: Prisma.PaymentTransactionUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUpdateManyWithoutDecidedByNestedInput
+  referredBy?: Prisma.AccountUpdateOneWithoutReferredAccountsNestedInput
+  referredAccounts?: Prisma.AccountUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUpdateManyWithoutAccountNestedInput
 }
 
 export type AccountUncheckedUpdateInput = {
@@ -486,12 +565,15 @@ export type AccountUncheckedUpdateInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  referredByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   workerProfile?: Prisma.WorkerProfileUncheckedUpdateOneWithoutAccountNestedInput
   employerProfile?: Prisma.EmployerProfileUncheckedUpdateOneWithoutAccountNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutAccountNestedInput
   pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutAccountNestedInput
   kycSubmissions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutAccountNestedInput
   kycDecisions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedUpdateManyWithoutDecidedByNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
   sanctions?: Prisma.SanctionUncheckedUpdateManyWithoutTargetNestedInput
   auditActor?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
@@ -505,6 +587,12 @@ export type AccountUncheckedUpdateInput = {
   idemKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutAccountNestedInput
   matchLogs?: Prisma.MatchLogUncheckedUpdateManyWithoutRequesterNestedInput
   payRecorded?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutDecidedByNestedInput
+  referredAccounts?: Prisma.AccountUncheckedUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUncheckedUpdateManyWithoutAccountNestedInput
 }
 
 export type AccountCreateManyInput = {
@@ -518,6 +606,8 @@ export type AccountCreateManyInput = {
   closedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  referralCode?: string | null
+  referredByAccountId?: bigint | number | null
 }
 
 export type AccountUpdateManyMutationInput = {
@@ -531,6 +621,7 @@ export type AccountUpdateManyMutationInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type AccountUncheckedUpdateManyInput = {
@@ -544,6 +635,23 @@ export type AccountUncheckedUpdateManyInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  referredByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+}
+
+export type AccountNullableScalarRelationFilter = {
+  is?: Prisma.AccountWhereInput | null
+  isNot?: Prisma.AccountWhereInput | null
+}
+
+export type AccountListRelationFilter = {
+  every?: Prisma.AccountWhereInput
+  some?: Prisma.AccountWhereInput
+  none?: Prisma.AccountWhereInput
+}
+
+export type AccountOrderByRelationAggregateInput = {
+  _count?: Prisma.SortOrder
 }
 
 export type AccountOrderByRelevanceInput = {
@@ -563,10 +671,13 @@ export type AccountCountOrderByAggregateInput = {
   closedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  referralCode?: Prisma.SortOrder
+  referredByAccountId?: Prisma.SortOrder
 }
 
 export type AccountAvgOrderByAggregateInput = {
   id?: Prisma.SortOrder
+  referredByAccountId?: Prisma.SortOrder
 }
 
 export type AccountMaxOrderByAggregateInput = {
@@ -580,6 +691,8 @@ export type AccountMaxOrderByAggregateInput = {
   closedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  referralCode?: Prisma.SortOrder
+  referredByAccountId?: Prisma.SortOrder
 }
 
 export type AccountMinOrderByAggregateInput = {
@@ -593,10 +706,13 @@ export type AccountMinOrderByAggregateInput = {
   closedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  referralCode?: Prisma.SortOrder
+  referredByAccountId?: Prisma.SortOrder
 }
 
 export type AccountSumOrderByAggregateInput = {
   id?: Prisma.SortOrder
+  referredByAccountId?: Prisma.SortOrder
 }
 
 export type AccountScalarRelationFilter = {
@@ -604,9 +720,24 @@ export type AccountScalarRelationFilter = {
   isNot?: Prisma.AccountWhereInput
 }
 
-export type AccountNullableScalarRelationFilter = {
-  is?: Prisma.AccountWhereInput | null
-  isNot?: Prisma.AccountWhereInput | null
+export type AccountCreateNestedOneWithoutReferredAccountsInput = {
+  create?: Prisma.XOR<Prisma.AccountCreateWithoutReferredAccountsInput, Prisma.AccountUncheckedCreateWithoutReferredAccountsInput>
+  connectOrCreate?: Prisma.AccountCreateOrConnectWithoutReferredAccountsInput
+  connect?: Prisma.AccountWhereUniqueInput
+}
+
+export type AccountCreateNestedManyWithoutReferredByInput = {
+  create?: Prisma.XOR<Prisma.AccountCreateWithoutReferredByInput, Prisma.AccountUncheckedCreateWithoutReferredByInput> | Prisma.AccountCreateWithoutReferredByInput[] | Prisma.AccountUncheckedCreateWithoutReferredByInput[]
+  connectOrCreate?: Prisma.AccountCreateOrConnectWithoutReferredByInput | Prisma.AccountCreateOrConnectWithoutReferredByInput[]
+  createMany?: Prisma.AccountCreateManyReferredByInputEnvelope
+  connect?: Prisma.AccountWhereUniqueInput | Prisma.AccountWhereUniqueInput[]
+}
+
+export type AccountUncheckedCreateNestedManyWithoutReferredByInput = {
+  create?: Prisma.XOR<Prisma.AccountCreateWithoutReferredByInput, Prisma.AccountUncheckedCreateWithoutReferredByInput> | Prisma.AccountCreateWithoutReferredByInput[] | Prisma.AccountUncheckedCreateWithoutReferredByInput[]
+  connectOrCreate?: Prisma.AccountCreateOrConnectWithoutReferredByInput | Prisma.AccountCreateOrConnectWithoutReferredByInput[]
+  createMany?: Prisma.AccountCreateManyReferredByInputEnvelope
+  connect?: Prisma.AccountWhereUniqueInput | Prisma.AccountWhereUniqueInput[]
 }
 
 export type BigIntFieldUpdateOperationsInput = {
@@ -631,6 +762,82 @@ export type NullableDateTimeFieldUpdateOperationsInput = {
 
 export type DateTimeFieldUpdateOperationsInput = {
   set?: Date | string
+}
+
+export type AccountUpdateOneWithoutReferredAccountsNestedInput = {
+  create?: Prisma.XOR<Prisma.AccountCreateWithoutReferredAccountsInput, Prisma.AccountUncheckedCreateWithoutReferredAccountsInput>
+  connectOrCreate?: Prisma.AccountCreateOrConnectWithoutReferredAccountsInput
+  upsert?: Prisma.AccountUpsertWithoutReferredAccountsInput
+  disconnect?: Prisma.AccountWhereInput | boolean
+  delete?: Prisma.AccountWhereInput | boolean
+  connect?: Prisma.AccountWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.AccountUpdateToOneWithWhereWithoutReferredAccountsInput, Prisma.AccountUpdateWithoutReferredAccountsInput>, Prisma.AccountUncheckedUpdateWithoutReferredAccountsInput>
+}
+
+export type AccountUpdateManyWithoutReferredByNestedInput = {
+  create?: Prisma.XOR<Prisma.AccountCreateWithoutReferredByInput, Prisma.AccountUncheckedCreateWithoutReferredByInput> | Prisma.AccountCreateWithoutReferredByInput[] | Prisma.AccountUncheckedCreateWithoutReferredByInput[]
+  connectOrCreate?: Prisma.AccountCreateOrConnectWithoutReferredByInput | Prisma.AccountCreateOrConnectWithoutReferredByInput[]
+  upsert?: Prisma.AccountUpsertWithWhereUniqueWithoutReferredByInput | Prisma.AccountUpsertWithWhereUniqueWithoutReferredByInput[]
+  createMany?: Prisma.AccountCreateManyReferredByInputEnvelope
+  set?: Prisma.AccountWhereUniqueInput | Prisma.AccountWhereUniqueInput[]
+  disconnect?: Prisma.AccountWhereUniqueInput | Prisma.AccountWhereUniqueInput[]
+  delete?: Prisma.AccountWhereUniqueInput | Prisma.AccountWhereUniqueInput[]
+  connect?: Prisma.AccountWhereUniqueInput | Prisma.AccountWhereUniqueInput[]
+  update?: Prisma.AccountUpdateWithWhereUniqueWithoutReferredByInput | Prisma.AccountUpdateWithWhereUniqueWithoutReferredByInput[]
+  updateMany?: Prisma.AccountUpdateManyWithWhereWithoutReferredByInput | Prisma.AccountUpdateManyWithWhereWithoutReferredByInput[]
+  deleteMany?: Prisma.AccountScalarWhereInput | Prisma.AccountScalarWhereInput[]
+}
+
+export type NullableBigIntFieldUpdateOperationsInput = {
+  set?: bigint | number | null
+  increment?: bigint | number
+  decrement?: bigint | number
+  multiply?: bigint | number
+  divide?: bigint | number
+}
+
+export type AccountUncheckedUpdateManyWithoutReferredByNestedInput = {
+  create?: Prisma.XOR<Prisma.AccountCreateWithoutReferredByInput, Prisma.AccountUncheckedCreateWithoutReferredByInput> | Prisma.AccountCreateWithoutReferredByInput[] | Prisma.AccountUncheckedCreateWithoutReferredByInput[]
+  connectOrCreate?: Prisma.AccountCreateOrConnectWithoutReferredByInput | Prisma.AccountCreateOrConnectWithoutReferredByInput[]
+  upsert?: Prisma.AccountUpsertWithWhereUniqueWithoutReferredByInput | Prisma.AccountUpsertWithWhereUniqueWithoutReferredByInput[]
+  createMany?: Prisma.AccountCreateManyReferredByInputEnvelope
+  set?: Prisma.AccountWhereUniqueInput | Prisma.AccountWhereUniqueInput[]
+  disconnect?: Prisma.AccountWhereUniqueInput | Prisma.AccountWhereUniqueInput[]
+  delete?: Prisma.AccountWhereUniqueInput | Prisma.AccountWhereUniqueInput[]
+  connect?: Prisma.AccountWhereUniqueInput | Prisma.AccountWhereUniqueInput[]
+  update?: Prisma.AccountUpdateWithWhereUniqueWithoutReferredByInput | Prisma.AccountUpdateWithWhereUniqueWithoutReferredByInput[]
+  updateMany?: Prisma.AccountUpdateManyWithWhereWithoutReferredByInput | Prisma.AccountUpdateManyWithWhereWithoutReferredByInput[]
+  deleteMany?: Prisma.AccountScalarWhereInput | Prisma.AccountScalarWhereInput[]
+}
+
+export type AccountCreateNestedOneWithoutRoleChangeRequestsInput = {
+  create?: Prisma.XOR<Prisma.AccountCreateWithoutRoleChangeRequestsInput, Prisma.AccountUncheckedCreateWithoutRoleChangeRequestsInput>
+  connectOrCreate?: Prisma.AccountCreateOrConnectWithoutRoleChangeRequestsInput
+  connect?: Prisma.AccountWhereUniqueInput
+}
+
+export type AccountCreateNestedOneWithoutRoleChangeDecisionsInput = {
+  create?: Prisma.XOR<Prisma.AccountCreateWithoutRoleChangeDecisionsInput, Prisma.AccountUncheckedCreateWithoutRoleChangeDecisionsInput>
+  connectOrCreate?: Prisma.AccountCreateOrConnectWithoutRoleChangeDecisionsInput
+  connect?: Prisma.AccountWhereUniqueInput
+}
+
+export type AccountUpdateOneRequiredWithoutRoleChangeRequestsNestedInput = {
+  create?: Prisma.XOR<Prisma.AccountCreateWithoutRoleChangeRequestsInput, Prisma.AccountUncheckedCreateWithoutRoleChangeRequestsInput>
+  connectOrCreate?: Prisma.AccountCreateOrConnectWithoutRoleChangeRequestsInput
+  upsert?: Prisma.AccountUpsertWithoutRoleChangeRequestsInput
+  connect?: Prisma.AccountWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.AccountUpdateToOneWithWhereWithoutRoleChangeRequestsInput, Prisma.AccountUpdateWithoutRoleChangeRequestsInput>, Prisma.AccountUncheckedUpdateWithoutRoleChangeRequestsInput>
+}
+
+export type AccountUpdateOneWithoutRoleChangeDecisionsNestedInput = {
+  create?: Prisma.XOR<Prisma.AccountCreateWithoutRoleChangeDecisionsInput, Prisma.AccountUncheckedCreateWithoutRoleChangeDecisionsInput>
+  connectOrCreate?: Prisma.AccountCreateOrConnectWithoutRoleChangeDecisionsInput
+  upsert?: Prisma.AccountUpsertWithoutRoleChangeDecisionsInput
+  disconnect?: Prisma.AccountWhereInput | boolean
+  delete?: Prisma.AccountWhereInput | boolean
+  connect?: Prisma.AccountWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.AccountUpdateToOneWithWhereWithoutRoleChangeDecisionsInput, Prisma.AccountUpdateWithoutRoleChangeDecisionsInput>, Prisma.AccountUncheckedUpdateWithoutRoleChangeDecisionsInput>
 }
 
 export type AccountCreateNestedOneWithoutWorkerProfileInput = {
@@ -659,6 +866,22 @@ export type AccountUpdateOneRequiredWithoutEmployerProfileNestedInput = {
   upsert?: Prisma.AccountUpsertWithoutEmployerProfileInput
   connect?: Prisma.AccountWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.AccountUpdateToOneWithWhereWithoutEmployerProfileInput, Prisma.AccountUpdateWithoutEmployerProfileInput>, Prisma.AccountUncheckedUpdateWithoutEmployerProfileInput>
+}
+
+export type AccountCreateNestedOneWithoutEmployerVerificationDecisionsInput = {
+  create?: Prisma.XOR<Prisma.AccountCreateWithoutEmployerVerificationDecisionsInput, Prisma.AccountUncheckedCreateWithoutEmployerVerificationDecisionsInput>
+  connectOrCreate?: Prisma.AccountCreateOrConnectWithoutEmployerVerificationDecisionsInput
+  connect?: Prisma.AccountWhereUniqueInput
+}
+
+export type AccountUpdateOneWithoutEmployerVerificationDecisionsNestedInput = {
+  create?: Prisma.XOR<Prisma.AccountCreateWithoutEmployerVerificationDecisionsInput, Prisma.AccountUncheckedCreateWithoutEmployerVerificationDecisionsInput>
+  connectOrCreate?: Prisma.AccountCreateOrConnectWithoutEmployerVerificationDecisionsInput
+  upsert?: Prisma.AccountUpsertWithoutEmployerVerificationDecisionsInput
+  disconnect?: Prisma.AccountWhereInput | boolean
+  delete?: Prisma.AccountWhereInput | boolean
+  connect?: Prisma.AccountWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.AccountUpdateToOneWithWhereWithoutEmployerVerificationDecisionsInput, Prisma.AccountUpdateWithoutEmployerVerificationDecisionsInput>, Prisma.AccountUncheckedUpdateWithoutEmployerVerificationDecisionsInput>
 }
 
 export type AccountCreateNestedOneWithoutKycSubmissionsInput = {
@@ -907,7 +1130,51 @@ export type AccountUpdateOneRequiredWithoutMatchLogsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.AccountUpdateToOneWithWhereWithoutMatchLogsInput, Prisma.AccountUpdateWithoutMatchLogsInput>, Prisma.AccountUncheckedUpdateWithoutMatchLogsInput>
 }
 
-export type AccountCreateWithoutWorkerProfileInput = {
+export type AccountCreateNestedOneWithoutReferralRewardsGivenInput = {
+  create?: Prisma.XOR<Prisma.AccountCreateWithoutReferralRewardsGivenInput, Prisma.AccountUncheckedCreateWithoutReferralRewardsGivenInput>
+  connectOrCreate?: Prisma.AccountCreateOrConnectWithoutReferralRewardsGivenInput
+  connect?: Prisma.AccountWhereUniqueInput
+}
+
+export type AccountCreateNestedOneWithoutReferralRewardsReceivedInput = {
+  create?: Prisma.XOR<Prisma.AccountCreateWithoutReferralRewardsReceivedInput, Prisma.AccountUncheckedCreateWithoutReferralRewardsReceivedInput>
+  connectOrCreate?: Prisma.AccountCreateOrConnectWithoutReferralRewardsReceivedInput
+  connect?: Prisma.AccountWhereUniqueInput
+}
+
+export type AccountUpdateOneRequiredWithoutReferralRewardsGivenNestedInput = {
+  create?: Prisma.XOR<Prisma.AccountCreateWithoutReferralRewardsGivenInput, Prisma.AccountUncheckedCreateWithoutReferralRewardsGivenInput>
+  connectOrCreate?: Prisma.AccountCreateOrConnectWithoutReferralRewardsGivenInput
+  upsert?: Prisma.AccountUpsertWithoutReferralRewardsGivenInput
+  connect?: Prisma.AccountWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.AccountUpdateToOneWithWhereWithoutReferralRewardsGivenInput, Prisma.AccountUpdateWithoutReferralRewardsGivenInput>, Prisma.AccountUncheckedUpdateWithoutReferralRewardsGivenInput>
+}
+
+export type AccountUpdateOneRequiredWithoutReferralRewardsReceivedNestedInput = {
+  create?: Prisma.XOR<Prisma.AccountCreateWithoutReferralRewardsReceivedInput, Prisma.AccountUncheckedCreateWithoutReferralRewardsReceivedInput>
+  connectOrCreate?: Prisma.AccountCreateOrConnectWithoutReferralRewardsReceivedInput
+  upsert?: Prisma.AccountUpsertWithoutReferralRewardsReceivedInput
+  connect?: Prisma.AccountWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.AccountUpdateToOneWithWhereWithoutReferralRewardsReceivedInput, Prisma.AccountUpdateWithoutReferralRewardsReceivedInput>, Prisma.AccountUncheckedUpdateWithoutReferralRewardsReceivedInput>
+}
+
+export type AccountCreateNestedOneWithoutManagedJobsInput = {
+  create?: Prisma.XOR<Prisma.AccountCreateWithoutManagedJobsInput, Prisma.AccountUncheckedCreateWithoutManagedJobsInput>
+  connectOrCreate?: Prisma.AccountCreateOrConnectWithoutManagedJobsInput
+  connect?: Prisma.AccountWhereUniqueInput
+}
+
+export type AccountUpdateOneWithoutManagedJobsNestedInput = {
+  create?: Prisma.XOR<Prisma.AccountCreateWithoutManagedJobsInput, Prisma.AccountUncheckedCreateWithoutManagedJobsInput>
+  connectOrCreate?: Prisma.AccountCreateOrConnectWithoutManagedJobsInput
+  upsert?: Prisma.AccountUpsertWithoutManagedJobsInput
+  disconnect?: Prisma.AccountWhereInput | boolean
+  delete?: Prisma.AccountWhereInput | boolean
+  connect?: Prisma.AccountWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.AccountUpdateToOneWithWhereWithoutManagedJobsInput, Prisma.AccountUpdateWithoutManagedJobsInput>, Prisma.AccountUncheckedUpdateWithoutManagedJobsInput>
+}
+
+export type AccountCreateWithoutReferredAccountsInput = {
   id?: bigint | number
   publicId?: string
   phone: string
@@ -918,11 +1185,14 @@ export type AccountCreateWithoutWorkerProfileInput = {
   closedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  referralCode?: string | null
+  workerProfile?: Prisma.WorkerProfileCreateNestedOneWithoutAccountInput
   employerProfile?: Prisma.EmployerProfileCreateNestedOneWithoutAccountInput
   sessions?: Prisma.SessionCreateNestedManyWithoutAccountInput
   pushTokens?: Prisma.PushTokenCreateNestedManyWithoutAccountInput
   kycSubmissions?: Prisma.KycSubmissionCreateNestedManyWithoutAccountInput
   kycDecisions?: Prisma.KycSubmissionCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationCreateNestedManyWithoutDecidedByInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
   sanctions?: Prisma.SanctionCreateNestedManyWithoutTargetInput
   auditActor?: Prisma.AuditLogCreateNestedManyWithoutActorInput
@@ -936,9 +1206,15 @@ export type AccountCreateWithoutWorkerProfileInput = {
   idemKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutAccountInput
   matchLogs?: Prisma.MatchLogCreateNestedManyWithoutRequesterInput
   payRecorded?: Prisma.PaymentTransactionCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestCreateNestedManyWithoutDecidedByInput
+  referredBy?: Prisma.AccountCreateNestedOneWithoutReferredAccountsInput
+  referralRewardsGiven?: Prisma.ReferralRewardCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerCreateNestedManyWithoutAccountInput
 }
 
-export type AccountUncheckedCreateWithoutWorkerProfileInput = {
+export type AccountUncheckedCreateWithoutReferredAccountsInput = {
   id?: bigint | number
   publicId?: string
   phone: string
@@ -949,11 +1225,15 @@ export type AccountUncheckedCreateWithoutWorkerProfileInput = {
   closedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  referralCode?: string | null
+  referredByAccountId?: bigint | number | null
+  workerProfile?: Prisma.WorkerProfileUncheckedCreateNestedOneWithoutAccountInput
   employerProfile?: Prisma.EmployerProfileUncheckedCreateNestedOneWithoutAccountInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutAccountInput
   pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutAccountInput
   kycSubmissions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutAccountInput
   kycDecisions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedCreateNestedManyWithoutDecidedByInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
   sanctions?: Prisma.SanctionUncheckedCreateNestedManyWithoutTargetInput
   auditActor?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
@@ -967,6 +1247,663 @@ export type AccountUncheckedCreateWithoutWorkerProfileInput = {
   idemKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutAccountInput
   matchLogs?: Prisma.MatchLogUncheckedCreateNestedManyWithoutRequesterInput
   payRecorded?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutDecidedByInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerUncheckedCreateNestedManyWithoutAccountInput
+}
+
+export type AccountCreateOrConnectWithoutReferredAccountsInput = {
+  where: Prisma.AccountWhereUniqueInput
+  create: Prisma.XOR<Prisma.AccountCreateWithoutReferredAccountsInput, Prisma.AccountUncheckedCreateWithoutReferredAccountsInput>
+}
+
+export type AccountCreateWithoutReferredByInput = {
+  id?: bigint | number
+  publicId?: string
+  phone: string
+  role?: string | null
+  status?: string
+  phoneVerifiedAt?: Date | string | null
+  lastLoginAt?: Date | string | null
+  closedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  referralCode?: string | null
+  workerProfile?: Prisma.WorkerProfileCreateNestedOneWithoutAccountInput
+  employerProfile?: Prisma.EmployerProfileCreateNestedOneWithoutAccountInput
+  sessions?: Prisma.SessionCreateNestedManyWithoutAccountInput
+  pushTokens?: Prisma.PushTokenCreateNestedManyWithoutAccountInput
+  kycSubmissions?: Prisma.KycSubmissionCreateNestedManyWithoutAccountInput
+  kycDecisions?: Prisma.KycSubmissionCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationCreateNestedManyWithoutDecidedByInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  sanctions?: Prisma.SanctionCreateNestedManyWithoutTargetInput
+  auditActor?: Prisma.AuditLogCreateNestedManyWithoutActorInput
+  complaintSubmits?: Prisma.ComplaintCreateNestedManyWithoutSubmitterInput
+  complaintResols?: Prisma.ComplaintCreateNestedManyWithoutResolverInput
+  complaintEvents?: Prisma.ComplaintEventCreateNestedManyWithoutActorInput
+  ratingsGiven?: Prisma.RatingCreateNestedManyWithoutRaterInput
+  ratingsReceived?: Prisma.RatingCreateNestedManyWithoutRateeInput
+  sanctionsIssued?: Prisma.SanctionCreateNestedManyWithoutIssuerInput
+  notificationPref?: Prisma.NotificationPrefCreateNestedOneWithoutAccountInput
+  idemKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutAccountInput
+  matchLogs?: Prisma.MatchLogCreateNestedManyWithoutRequesterInput
+  payRecorded?: Prisma.PaymentTransactionCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestCreateNestedManyWithoutDecidedByInput
+  referredAccounts?: Prisma.AccountCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerCreateNestedManyWithoutAccountInput
+}
+
+export type AccountUncheckedCreateWithoutReferredByInput = {
+  id?: bigint | number
+  publicId?: string
+  phone: string
+  role?: string | null
+  status?: string
+  phoneVerifiedAt?: Date | string | null
+  lastLoginAt?: Date | string | null
+  closedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  referralCode?: string | null
+  workerProfile?: Prisma.WorkerProfileUncheckedCreateNestedOneWithoutAccountInput
+  employerProfile?: Prisma.EmployerProfileUncheckedCreateNestedOneWithoutAccountInput
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutAccountInput
+  pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutAccountInput
+  kycSubmissions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutAccountInput
+  kycDecisions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedCreateNestedManyWithoutDecidedByInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  sanctions?: Prisma.SanctionUncheckedCreateNestedManyWithoutTargetInput
+  auditActor?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
+  complaintSubmits?: Prisma.ComplaintUncheckedCreateNestedManyWithoutSubmitterInput
+  complaintResols?: Prisma.ComplaintUncheckedCreateNestedManyWithoutResolverInput
+  complaintEvents?: Prisma.ComplaintEventUncheckedCreateNestedManyWithoutActorInput
+  ratingsGiven?: Prisma.RatingUncheckedCreateNestedManyWithoutRaterInput
+  ratingsReceived?: Prisma.RatingUncheckedCreateNestedManyWithoutRateeInput
+  sanctionsIssued?: Prisma.SanctionUncheckedCreateNestedManyWithoutIssuerInput
+  notificationPref?: Prisma.NotificationPrefUncheckedCreateNestedOneWithoutAccountInput
+  idemKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutAccountInput
+  matchLogs?: Prisma.MatchLogUncheckedCreateNestedManyWithoutRequesterInput
+  payRecorded?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutDecidedByInput
+  referredAccounts?: Prisma.AccountUncheckedCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerUncheckedCreateNestedManyWithoutAccountInput
+}
+
+export type AccountCreateOrConnectWithoutReferredByInput = {
+  where: Prisma.AccountWhereUniqueInput
+  create: Prisma.XOR<Prisma.AccountCreateWithoutReferredByInput, Prisma.AccountUncheckedCreateWithoutReferredByInput>
+}
+
+export type AccountCreateManyReferredByInputEnvelope = {
+  data: Prisma.AccountCreateManyReferredByInput | Prisma.AccountCreateManyReferredByInput[]
+  skipDuplicates?: boolean
+}
+
+export type AccountUpsertWithoutReferredAccountsInput = {
+  update: Prisma.XOR<Prisma.AccountUpdateWithoutReferredAccountsInput, Prisma.AccountUncheckedUpdateWithoutReferredAccountsInput>
+  create: Prisma.XOR<Prisma.AccountCreateWithoutReferredAccountsInput, Prisma.AccountUncheckedCreateWithoutReferredAccountsInput>
+  where?: Prisma.AccountWhereInput
+}
+
+export type AccountUpdateToOneWithWhereWithoutReferredAccountsInput = {
+  where?: Prisma.AccountWhereInput
+  data: Prisma.XOR<Prisma.AccountUpdateWithoutReferredAccountsInput, Prisma.AccountUncheckedUpdateWithoutReferredAccountsInput>
+}
+
+export type AccountUpdateWithoutReferredAccountsInput = {
+  id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  publicId?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  phoneVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workerProfile?: Prisma.WorkerProfileUpdateOneWithoutAccountNestedInput
+  employerProfile?: Prisma.EmployerProfileUpdateOneWithoutAccountNestedInput
+  sessions?: Prisma.SessionUpdateManyWithoutAccountNestedInput
+  pushTokens?: Prisma.PushTokenUpdateManyWithoutAccountNestedInput
+  kycSubmissions?: Prisma.KycSubmissionUpdateManyWithoutAccountNestedInput
+  kycDecisions?: Prisma.KycSubmissionUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUpdateManyWithoutDecidedByNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  sanctions?: Prisma.SanctionUpdateManyWithoutTargetNestedInput
+  auditActor?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
+  complaintSubmits?: Prisma.ComplaintUpdateManyWithoutSubmitterNestedInput
+  complaintResols?: Prisma.ComplaintUpdateManyWithoutResolverNestedInput
+  complaintEvents?: Prisma.ComplaintEventUpdateManyWithoutActorNestedInput
+  ratingsGiven?: Prisma.RatingUpdateManyWithoutRaterNestedInput
+  ratingsReceived?: Prisma.RatingUpdateManyWithoutRateeNestedInput
+  sanctionsIssued?: Prisma.SanctionUpdateManyWithoutIssuerNestedInput
+  notificationPref?: Prisma.NotificationPrefUpdateOneWithoutAccountNestedInput
+  idemKeys?: Prisma.IdempotencyKeyUpdateManyWithoutAccountNestedInput
+  matchLogs?: Prisma.MatchLogUpdateManyWithoutRequesterNestedInput
+  payRecorded?: Prisma.PaymentTransactionUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUpdateManyWithoutDecidedByNestedInput
+  referredBy?: Prisma.AccountUpdateOneWithoutReferredAccountsNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUpdateManyWithoutAccountNestedInput
+}
+
+export type AccountUncheckedUpdateWithoutReferredAccountsInput = {
+  id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  publicId?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  phoneVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  referredByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  workerProfile?: Prisma.WorkerProfileUncheckedUpdateOneWithoutAccountNestedInput
+  employerProfile?: Prisma.EmployerProfileUncheckedUpdateOneWithoutAccountNestedInput
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutAccountNestedInput
+  pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutAccountNestedInput
+  kycSubmissions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutAccountNestedInput
+  kycDecisions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedUpdateManyWithoutDecidedByNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  sanctions?: Prisma.SanctionUncheckedUpdateManyWithoutTargetNestedInput
+  auditActor?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
+  complaintSubmits?: Prisma.ComplaintUncheckedUpdateManyWithoutSubmitterNestedInput
+  complaintResols?: Prisma.ComplaintUncheckedUpdateManyWithoutResolverNestedInput
+  complaintEvents?: Prisma.ComplaintEventUncheckedUpdateManyWithoutActorNestedInput
+  ratingsGiven?: Prisma.RatingUncheckedUpdateManyWithoutRaterNestedInput
+  ratingsReceived?: Prisma.RatingUncheckedUpdateManyWithoutRateeNestedInput
+  sanctionsIssued?: Prisma.SanctionUncheckedUpdateManyWithoutIssuerNestedInput
+  notificationPref?: Prisma.NotificationPrefUncheckedUpdateOneWithoutAccountNestedInput
+  idemKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutAccountNestedInput
+  matchLogs?: Prisma.MatchLogUncheckedUpdateManyWithoutRequesterNestedInput
+  payRecorded?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutDecidedByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUncheckedUpdateManyWithoutAccountNestedInput
+}
+
+export type AccountUpsertWithWhereUniqueWithoutReferredByInput = {
+  where: Prisma.AccountWhereUniqueInput
+  update: Prisma.XOR<Prisma.AccountUpdateWithoutReferredByInput, Prisma.AccountUncheckedUpdateWithoutReferredByInput>
+  create: Prisma.XOR<Prisma.AccountCreateWithoutReferredByInput, Prisma.AccountUncheckedCreateWithoutReferredByInput>
+}
+
+export type AccountUpdateWithWhereUniqueWithoutReferredByInput = {
+  where: Prisma.AccountWhereUniqueInput
+  data: Prisma.XOR<Prisma.AccountUpdateWithoutReferredByInput, Prisma.AccountUncheckedUpdateWithoutReferredByInput>
+}
+
+export type AccountUpdateManyWithWhereWithoutReferredByInput = {
+  where: Prisma.AccountScalarWhereInput
+  data: Prisma.XOR<Prisma.AccountUpdateManyMutationInput, Prisma.AccountUncheckedUpdateManyWithoutReferredByInput>
+}
+
+export type AccountScalarWhereInput = {
+  AND?: Prisma.AccountScalarWhereInput | Prisma.AccountScalarWhereInput[]
+  OR?: Prisma.AccountScalarWhereInput[]
+  NOT?: Prisma.AccountScalarWhereInput | Prisma.AccountScalarWhereInput[]
+  id?: Prisma.BigIntFilter<"Account"> | bigint | number
+  publicId?: Prisma.StringFilter<"Account"> | string
+  phone?: Prisma.StringFilter<"Account"> | string
+  role?: Prisma.StringNullableFilter<"Account"> | string | null
+  status?: Prisma.StringFilter<"Account"> | string
+  phoneVerifiedAt?: Prisma.DateTimeNullableFilter<"Account"> | Date | string | null
+  lastLoginAt?: Prisma.DateTimeNullableFilter<"Account"> | Date | string | null
+  closedAt?: Prisma.DateTimeNullableFilter<"Account"> | Date | string | null
+  createdAt?: Prisma.DateTimeFilter<"Account"> | Date | string
+  updatedAt?: Prisma.DateTimeFilter<"Account"> | Date | string
+  referralCode?: Prisma.StringNullableFilter<"Account"> | string | null
+  referredByAccountId?: Prisma.BigIntNullableFilter<"Account"> | bigint | number | null
+}
+
+export type AccountCreateWithoutRoleChangeRequestsInput = {
+  id?: bigint | number
+  publicId?: string
+  phone: string
+  role?: string | null
+  status?: string
+  phoneVerifiedAt?: Date | string | null
+  lastLoginAt?: Date | string | null
+  closedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  referralCode?: string | null
+  workerProfile?: Prisma.WorkerProfileCreateNestedOneWithoutAccountInput
+  employerProfile?: Prisma.EmployerProfileCreateNestedOneWithoutAccountInput
+  sessions?: Prisma.SessionCreateNestedManyWithoutAccountInput
+  pushTokens?: Prisma.PushTokenCreateNestedManyWithoutAccountInput
+  kycSubmissions?: Prisma.KycSubmissionCreateNestedManyWithoutAccountInput
+  kycDecisions?: Prisma.KycSubmissionCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationCreateNestedManyWithoutDecidedByInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  sanctions?: Prisma.SanctionCreateNestedManyWithoutTargetInput
+  auditActor?: Prisma.AuditLogCreateNestedManyWithoutActorInput
+  complaintSubmits?: Prisma.ComplaintCreateNestedManyWithoutSubmitterInput
+  complaintResols?: Prisma.ComplaintCreateNestedManyWithoutResolverInput
+  complaintEvents?: Prisma.ComplaintEventCreateNestedManyWithoutActorInput
+  ratingsGiven?: Prisma.RatingCreateNestedManyWithoutRaterInput
+  ratingsReceived?: Prisma.RatingCreateNestedManyWithoutRateeInput
+  sanctionsIssued?: Prisma.SanctionCreateNestedManyWithoutIssuerInput
+  notificationPref?: Prisma.NotificationPrefCreateNestedOneWithoutAccountInput
+  idemKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutAccountInput
+  matchLogs?: Prisma.MatchLogCreateNestedManyWithoutRequesterInput
+  payRecorded?: Prisma.PaymentTransactionCreateNestedManyWithoutRecorderInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestCreateNestedManyWithoutDecidedByInput
+  referredBy?: Prisma.AccountCreateNestedOneWithoutReferredAccountsInput
+  referredAccounts?: Prisma.AccountCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerCreateNestedManyWithoutAccountInput
+}
+
+export type AccountUncheckedCreateWithoutRoleChangeRequestsInput = {
+  id?: bigint | number
+  publicId?: string
+  phone: string
+  role?: string | null
+  status?: string
+  phoneVerifiedAt?: Date | string | null
+  lastLoginAt?: Date | string | null
+  closedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  referralCode?: string | null
+  referredByAccountId?: bigint | number | null
+  workerProfile?: Prisma.WorkerProfileUncheckedCreateNestedOneWithoutAccountInput
+  employerProfile?: Prisma.EmployerProfileUncheckedCreateNestedOneWithoutAccountInput
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutAccountInput
+  pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutAccountInput
+  kycSubmissions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutAccountInput
+  kycDecisions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedCreateNestedManyWithoutDecidedByInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  sanctions?: Prisma.SanctionUncheckedCreateNestedManyWithoutTargetInput
+  auditActor?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
+  complaintSubmits?: Prisma.ComplaintUncheckedCreateNestedManyWithoutSubmitterInput
+  complaintResols?: Prisma.ComplaintUncheckedCreateNestedManyWithoutResolverInput
+  complaintEvents?: Prisma.ComplaintEventUncheckedCreateNestedManyWithoutActorInput
+  ratingsGiven?: Prisma.RatingUncheckedCreateNestedManyWithoutRaterInput
+  ratingsReceived?: Prisma.RatingUncheckedCreateNestedManyWithoutRateeInput
+  sanctionsIssued?: Prisma.SanctionUncheckedCreateNestedManyWithoutIssuerInput
+  notificationPref?: Prisma.NotificationPrefUncheckedCreateNestedOneWithoutAccountInput
+  idemKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutAccountInput
+  matchLogs?: Prisma.MatchLogUncheckedCreateNestedManyWithoutRequesterInput
+  payRecorded?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutRecorderInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutDecidedByInput
+  referredAccounts?: Prisma.AccountUncheckedCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerUncheckedCreateNestedManyWithoutAccountInput
+}
+
+export type AccountCreateOrConnectWithoutRoleChangeRequestsInput = {
+  where: Prisma.AccountWhereUniqueInput
+  create: Prisma.XOR<Prisma.AccountCreateWithoutRoleChangeRequestsInput, Prisma.AccountUncheckedCreateWithoutRoleChangeRequestsInput>
+}
+
+export type AccountCreateWithoutRoleChangeDecisionsInput = {
+  id?: bigint | number
+  publicId?: string
+  phone: string
+  role?: string | null
+  status?: string
+  phoneVerifiedAt?: Date | string | null
+  lastLoginAt?: Date | string | null
+  closedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  referralCode?: string | null
+  workerProfile?: Prisma.WorkerProfileCreateNestedOneWithoutAccountInput
+  employerProfile?: Prisma.EmployerProfileCreateNestedOneWithoutAccountInput
+  sessions?: Prisma.SessionCreateNestedManyWithoutAccountInput
+  pushTokens?: Prisma.PushTokenCreateNestedManyWithoutAccountInput
+  kycSubmissions?: Prisma.KycSubmissionCreateNestedManyWithoutAccountInput
+  kycDecisions?: Prisma.KycSubmissionCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationCreateNestedManyWithoutDecidedByInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  sanctions?: Prisma.SanctionCreateNestedManyWithoutTargetInput
+  auditActor?: Prisma.AuditLogCreateNestedManyWithoutActorInput
+  complaintSubmits?: Prisma.ComplaintCreateNestedManyWithoutSubmitterInput
+  complaintResols?: Prisma.ComplaintCreateNestedManyWithoutResolverInput
+  complaintEvents?: Prisma.ComplaintEventCreateNestedManyWithoutActorInput
+  ratingsGiven?: Prisma.RatingCreateNestedManyWithoutRaterInput
+  ratingsReceived?: Prisma.RatingCreateNestedManyWithoutRateeInput
+  sanctionsIssued?: Prisma.SanctionCreateNestedManyWithoutIssuerInput
+  notificationPref?: Prisma.NotificationPrefCreateNestedOneWithoutAccountInput
+  idemKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutAccountInput
+  matchLogs?: Prisma.MatchLogCreateNestedManyWithoutRequesterInput
+  payRecorded?: Prisma.PaymentTransactionCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestCreateNestedManyWithoutAccountInput
+  referredBy?: Prisma.AccountCreateNestedOneWithoutReferredAccountsInput
+  referredAccounts?: Prisma.AccountCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerCreateNestedManyWithoutAccountInput
+}
+
+export type AccountUncheckedCreateWithoutRoleChangeDecisionsInput = {
+  id?: bigint | number
+  publicId?: string
+  phone: string
+  role?: string | null
+  status?: string
+  phoneVerifiedAt?: Date | string | null
+  lastLoginAt?: Date | string | null
+  closedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  referralCode?: string | null
+  referredByAccountId?: bigint | number | null
+  workerProfile?: Prisma.WorkerProfileUncheckedCreateNestedOneWithoutAccountInput
+  employerProfile?: Prisma.EmployerProfileUncheckedCreateNestedOneWithoutAccountInput
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutAccountInput
+  pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutAccountInput
+  kycSubmissions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutAccountInput
+  kycDecisions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedCreateNestedManyWithoutDecidedByInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  sanctions?: Prisma.SanctionUncheckedCreateNestedManyWithoutTargetInput
+  auditActor?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
+  complaintSubmits?: Prisma.ComplaintUncheckedCreateNestedManyWithoutSubmitterInput
+  complaintResols?: Prisma.ComplaintUncheckedCreateNestedManyWithoutResolverInput
+  complaintEvents?: Prisma.ComplaintEventUncheckedCreateNestedManyWithoutActorInput
+  ratingsGiven?: Prisma.RatingUncheckedCreateNestedManyWithoutRaterInput
+  ratingsReceived?: Prisma.RatingUncheckedCreateNestedManyWithoutRateeInput
+  sanctionsIssued?: Prisma.SanctionUncheckedCreateNestedManyWithoutIssuerInput
+  notificationPref?: Prisma.NotificationPrefUncheckedCreateNestedOneWithoutAccountInput
+  idemKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutAccountInput
+  matchLogs?: Prisma.MatchLogUncheckedCreateNestedManyWithoutRequesterInput
+  payRecorded?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutAccountInput
+  referredAccounts?: Prisma.AccountUncheckedCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerUncheckedCreateNestedManyWithoutAccountInput
+}
+
+export type AccountCreateOrConnectWithoutRoleChangeDecisionsInput = {
+  where: Prisma.AccountWhereUniqueInput
+  create: Prisma.XOR<Prisma.AccountCreateWithoutRoleChangeDecisionsInput, Prisma.AccountUncheckedCreateWithoutRoleChangeDecisionsInput>
+}
+
+export type AccountUpsertWithoutRoleChangeRequestsInput = {
+  update: Prisma.XOR<Prisma.AccountUpdateWithoutRoleChangeRequestsInput, Prisma.AccountUncheckedUpdateWithoutRoleChangeRequestsInput>
+  create: Prisma.XOR<Prisma.AccountCreateWithoutRoleChangeRequestsInput, Prisma.AccountUncheckedCreateWithoutRoleChangeRequestsInput>
+  where?: Prisma.AccountWhereInput
+}
+
+export type AccountUpdateToOneWithWhereWithoutRoleChangeRequestsInput = {
+  where?: Prisma.AccountWhereInput
+  data: Prisma.XOR<Prisma.AccountUpdateWithoutRoleChangeRequestsInput, Prisma.AccountUncheckedUpdateWithoutRoleChangeRequestsInput>
+}
+
+export type AccountUpdateWithoutRoleChangeRequestsInput = {
+  id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  publicId?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  phoneVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workerProfile?: Prisma.WorkerProfileUpdateOneWithoutAccountNestedInput
+  employerProfile?: Prisma.EmployerProfileUpdateOneWithoutAccountNestedInput
+  sessions?: Prisma.SessionUpdateManyWithoutAccountNestedInput
+  pushTokens?: Prisma.PushTokenUpdateManyWithoutAccountNestedInput
+  kycSubmissions?: Prisma.KycSubmissionUpdateManyWithoutAccountNestedInput
+  kycDecisions?: Prisma.KycSubmissionUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUpdateManyWithoutDecidedByNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  sanctions?: Prisma.SanctionUpdateManyWithoutTargetNestedInput
+  auditActor?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
+  complaintSubmits?: Prisma.ComplaintUpdateManyWithoutSubmitterNestedInput
+  complaintResols?: Prisma.ComplaintUpdateManyWithoutResolverNestedInput
+  complaintEvents?: Prisma.ComplaintEventUpdateManyWithoutActorNestedInput
+  ratingsGiven?: Prisma.RatingUpdateManyWithoutRaterNestedInput
+  ratingsReceived?: Prisma.RatingUpdateManyWithoutRateeNestedInput
+  sanctionsIssued?: Prisma.SanctionUpdateManyWithoutIssuerNestedInput
+  notificationPref?: Prisma.NotificationPrefUpdateOneWithoutAccountNestedInput
+  idemKeys?: Prisma.IdempotencyKeyUpdateManyWithoutAccountNestedInput
+  matchLogs?: Prisma.MatchLogUpdateManyWithoutRequesterNestedInput
+  payRecorded?: Prisma.PaymentTransactionUpdateManyWithoutRecorderNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUpdateManyWithoutDecidedByNestedInput
+  referredBy?: Prisma.AccountUpdateOneWithoutReferredAccountsNestedInput
+  referredAccounts?: Prisma.AccountUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUpdateManyWithoutAccountNestedInput
+}
+
+export type AccountUncheckedUpdateWithoutRoleChangeRequestsInput = {
+  id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  publicId?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  phoneVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  referredByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  workerProfile?: Prisma.WorkerProfileUncheckedUpdateOneWithoutAccountNestedInput
+  employerProfile?: Prisma.EmployerProfileUncheckedUpdateOneWithoutAccountNestedInput
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutAccountNestedInput
+  pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutAccountNestedInput
+  kycSubmissions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutAccountNestedInput
+  kycDecisions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedUpdateManyWithoutDecidedByNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  sanctions?: Prisma.SanctionUncheckedUpdateManyWithoutTargetNestedInput
+  auditActor?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
+  complaintSubmits?: Prisma.ComplaintUncheckedUpdateManyWithoutSubmitterNestedInput
+  complaintResols?: Prisma.ComplaintUncheckedUpdateManyWithoutResolverNestedInput
+  complaintEvents?: Prisma.ComplaintEventUncheckedUpdateManyWithoutActorNestedInput
+  ratingsGiven?: Prisma.RatingUncheckedUpdateManyWithoutRaterNestedInput
+  ratingsReceived?: Prisma.RatingUncheckedUpdateManyWithoutRateeNestedInput
+  sanctionsIssued?: Prisma.SanctionUncheckedUpdateManyWithoutIssuerNestedInput
+  notificationPref?: Prisma.NotificationPrefUncheckedUpdateOneWithoutAccountNestedInput
+  idemKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutAccountNestedInput
+  matchLogs?: Prisma.MatchLogUncheckedUpdateManyWithoutRequesterNestedInput
+  payRecorded?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutRecorderNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutDecidedByNestedInput
+  referredAccounts?: Prisma.AccountUncheckedUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUncheckedUpdateManyWithoutAccountNestedInput
+}
+
+export type AccountUpsertWithoutRoleChangeDecisionsInput = {
+  update: Prisma.XOR<Prisma.AccountUpdateWithoutRoleChangeDecisionsInput, Prisma.AccountUncheckedUpdateWithoutRoleChangeDecisionsInput>
+  create: Prisma.XOR<Prisma.AccountCreateWithoutRoleChangeDecisionsInput, Prisma.AccountUncheckedCreateWithoutRoleChangeDecisionsInput>
+  where?: Prisma.AccountWhereInput
+}
+
+export type AccountUpdateToOneWithWhereWithoutRoleChangeDecisionsInput = {
+  where?: Prisma.AccountWhereInput
+  data: Prisma.XOR<Prisma.AccountUpdateWithoutRoleChangeDecisionsInput, Prisma.AccountUncheckedUpdateWithoutRoleChangeDecisionsInput>
+}
+
+export type AccountUpdateWithoutRoleChangeDecisionsInput = {
+  id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  publicId?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  phoneVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workerProfile?: Prisma.WorkerProfileUpdateOneWithoutAccountNestedInput
+  employerProfile?: Prisma.EmployerProfileUpdateOneWithoutAccountNestedInput
+  sessions?: Prisma.SessionUpdateManyWithoutAccountNestedInput
+  pushTokens?: Prisma.PushTokenUpdateManyWithoutAccountNestedInput
+  kycSubmissions?: Prisma.KycSubmissionUpdateManyWithoutAccountNestedInput
+  kycDecisions?: Prisma.KycSubmissionUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUpdateManyWithoutDecidedByNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  sanctions?: Prisma.SanctionUpdateManyWithoutTargetNestedInput
+  auditActor?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
+  complaintSubmits?: Prisma.ComplaintUpdateManyWithoutSubmitterNestedInput
+  complaintResols?: Prisma.ComplaintUpdateManyWithoutResolverNestedInput
+  complaintEvents?: Prisma.ComplaintEventUpdateManyWithoutActorNestedInput
+  ratingsGiven?: Prisma.RatingUpdateManyWithoutRaterNestedInput
+  ratingsReceived?: Prisma.RatingUpdateManyWithoutRateeNestedInput
+  sanctionsIssued?: Prisma.SanctionUpdateManyWithoutIssuerNestedInput
+  notificationPref?: Prisma.NotificationPrefUpdateOneWithoutAccountNestedInput
+  idemKeys?: Prisma.IdempotencyKeyUpdateManyWithoutAccountNestedInput
+  matchLogs?: Prisma.MatchLogUpdateManyWithoutRequesterNestedInput
+  payRecorded?: Prisma.PaymentTransactionUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUpdateManyWithoutAccountNestedInput
+  referredBy?: Prisma.AccountUpdateOneWithoutReferredAccountsNestedInput
+  referredAccounts?: Prisma.AccountUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUpdateManyWithoutAccountNestedInput
+}
+
+export type AccountUncheckedUpdateWithoutRoleChangeDecisionsInput = {
+  id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  publicId?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  phoneVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  referredByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  workerProfile?: Prisma.WorkerProfileUncheckedUpdateOneWithoutAccountNestedInput
+  employerProfile?: Prisma.EmployerProfileUncheckedUpdateOneWithoutAccountNestedInput
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutAccountNestedInput
+  pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutAccountNestedInput
+  kycSubmissions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutAccountNestedInput
+  kycDecisions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedUpdateManyWithoutDecidedByNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  sanctions?: Prisma.SanctionUncheckedUpdateManyWithoutTargetNestedInput
+  auditActor?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
+  complaintSubmits?: Prisma.ComplaintUncheckedUpdateManyWithoutSubmitterNestedInput
+  complaintResols?: Prisma.ComplaintUncheckedUpdateManyWithoutResolverNestedInput
+  complaintEvents?: Prisma.ComplaintEventUncheckedUpdateManyWithoutActorNestedInput
+  ratingsGiven?: Prisma.RatingUncheckedUpdateManyWithoutRaterNestedInput
+  ratingsReceived?: Prisma.RatingUncheckedUpdateManyWithoutRateeNestedInput
+  sanctionsIssued?: Prisma.SanctionUncheckedUpdateManyWithoutIssuerNestedInput
+  notificationPref?: Prisma.NotificationPrefUncheckedUpdateOneWithoutAccountNestedInput
+  idemKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutAccountNestedInput
+  matchLogs?: Prisma.MatchLogUncheckedUpdateManyWithoutRequesterNestedInput
+  payRecorded?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutAccountNestedInput
+  referredAccounts?: Prisma.AccountUncheckedUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUncheckedUpdateManyWithoutAccountNestedInput
+}
+
+export type AccountCreateWithoutWorkerProfileInput = {
+  id?: bigint | number
+  publicId?: string
+  phone: string
+  role?: string | null
+  status?: string
+  phoneVerifiedAt?: Date | string | null
+  lastLoginAt?: Date | string | null
+  closedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  referralCode?: string | null
+  employerProfile?: Prisma.EmployerProfileCreateNestedOneWithoutAccountInput
+  sessions?: Prisma.SessionCreateNestedManyWithoutAccountInput
+  pushTokens?: Prisma.PushTokenCreateNestedManyWithoutAccountInput
+  kycSubmissions?: Prisma.KycSubmissionCreateNestedManyWithoutAccountInput
+  kycDecisions?: Prisma.KycSubmissionCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationCreateNestedManyWithoutDecidedByInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  sanctions?: Prisma.SanctionCreateNestedManyWithoutTargetInput
+  auditActor?: Prisma.AuditLogCreateNestedManyWithoutActorInput
+  complaintSubmits?: Prisma.ComplaintCreateNestedManyWithoutSubmitterInput
+  complaintResols?: Prisma.ComplaintCreateNestedManyWithoutResolverInput
+  complaintEvents?: Prisma.ComplaintEventCreateNestedManyWithoutActorInput
+  ratingsGiven?: Prisma.RatingCreateNestedManyWithoutRaterInput
+  ratingsReceived?: Prisma.RatingCreateNestedManyWithoutRateeInput
+  sanctionsIssued?: Prisma.SanctionCreateNestedManyWithoutIssuerInput
+  notificationPref?: Prisma.NotificationPrefCreateNestedOneWithoutAccountInput
+  idemKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutAccountInput
+  matchLogs?: Prisma.MatchLogCreateNestedManyWithoutRequesterInput
+  payRecorded?: Prisma.PaymentTransactionCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestCreateNestedManyWithoutDecidedByInput
+  referredBy?: Prisma.AccountCreateNestedOneWithoutReferredAccountsInput
+  referredAccounts?: Prisma.AccountCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerCreateNestedManyWithoutAccountInput
+}
+
+export type AccountUncheckedCreateWithoutWorkerProfileInput = {
+  id?: bigint | number
+  publicId?: string
+  phone: string
+  role?: string | null
+  status?: string
+  phoneVerifiedAt?: Date | string | null
+  lastLoginAt?: Date | string | null
+  closedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  referralCode?: string | null
+  referredByAccountId?: bigint | number | null
+  employerProfile?: Prisma.EmployerProfileUncheckedCreateNestedOneWithoutAccountInput
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutAccountInput
+  pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutAccountInput
+  kycSubmissions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutAccountInput
+  kycDecisions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedCreateNestedManyWithoutDecidedByInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  sanctions?: Prisma.SanctionUncheckedCreateNestedManyWithoutTargetInput
+  auditActor?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
+  complaintSubmits?: Prisma.ComplaintUncheckedCreateNestedManyWithoutSubmitterInput
+  complaintResols?: Prisma.ComplaintUncheckedCreateNestedManyWithoutResolverInput
+  complaintEvents?: Prisma.ComplaintEventUncheckedCreateNestedManyWithoutActorInput
+  ratingsGiven?: Prisma.RatingUncheckedCreateNestedManyWithoutRaterInput
+  ratingsReceived?: Prisma.RatingUncheckedCreateNestedManyWithoutRateeInput
+  sanctionsIssued?: Prisma.SanctionUncheckedCreateNestedManyWithoutIssuerInput
+  notificationPref?: Prisma.NotificationPrefUncheckedCreateNestedOneWithoutAccountInput
+  idemKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutAccountInput
+  matchLogs?: Prisma.MatchLogUncheckedCreateNestedManyWithoutRequesterInput
+  payRecorded?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutDecidedByInput
+  referredAccounts?: Prisma.AccountUncheckedCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerUncheckedCreateNestedManyWithoutAccountInput
 }
 
 export type AccountCreateOrConnectWithoutWorkerProfileInput = {
@@ -996,11 +1933,13 @@ export type AccountUpdateWithoutWorkerProfileInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   employerProfile?: Prisma.EmployerProfileUpdateOneWithoutAccountNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutAccountNestedInput
   pushTokens?: Prisma.PushTokenUpdateManyWithoutAccountNestedInput
   kycSubmissions?: Prisma.KycSubmissionUpdateManyWithoutAccountNestedInput
   kycDecisions?: Prisma.KycSubmissionUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUpdateManyWithoutDecidedByNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
   sanctions?: Prisma.SanctionUpdateManyWithoutTargetNestedInput
   auditActor?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
@@ -1014,6 +1953,13 @@ export type AccountUpdateWithoutWorkerProfileInput = {
   idemKeys?: Prisma.IdempotencyKeyUpdateManyWithoutAccountNestedInput
   matchLogs?: Prisma.MatchLogUpdateManyWithoutRequesterNestedInput
   payRecorded?: Prisma.PaymentTransactionUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUpdateManyWithoutDecidedByNestedInput
+  referredBy?: Prisma.AccountUpdateOneWithoutReferredAccountsNestedInput
+  referredAccounts?: Prisma.AccountUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUpdateManyWithoutAccountNestedInput
 }
 
 export type AccountUncheckedUpdateWithoutWorkerProfileInput = {
@@ -1027,11 +1973,14 @@ export type AccountUncheckedUpdateWithoutWorkerProfileInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  referredByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   employerProfile?: Prisma.EmployerProfileUncheckedUpdateOneWithoutAccountNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutAccountNestedInput
   pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutAccountNestedInput
   kycSubmissions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutAccountNestedInput
   kycDecisions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedUpdateManyWithoutDecidedByNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
   sanctions?: Prisma.SanctionUncheckedUpdateManyWithoutTargetNestedInput
   auditActor?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
@@ -1045,6 +1994,12 @@ export type AccountUncheckedUpdateWithoutWorkerProfileInput = {
   idemKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutAccountNestedInput
   matchLogs?: Prisma.MatchLogUncheckedUpdateManyWithoutRequesterNestedInput
   payRecorded?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutDecidedByNestedInput
+  referredAccounts?: Prisma.AccountUncheckedUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUncheckedUpdateManyWithoutAccountNestedInput
 }
 
 export type AccountCreateWithoutEmployerProfileInput = {
@@ -1058,11 +2013,13 @@ export type AccountCreateWithoutEmployerProfileInput = {
   closedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  referralCode?: string | null
   workerProfile?: Prisma.WorkerProfileCreateNestedOneWithoutAccountInput
   sessions?: Prisma.SessionCreateNestedManyWithoutAccountInput
   pushTokens?: Prisma.PushTokenCreateNestedManyWithoutAccountInput
   kycSubmissions?: Prisma.KycSubmissionCreateNestedManyWithoutAccountInput
   kycDecisions?: Prisma.KycSubmissionCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationCreateNestedManyWithoutDecidedByInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
   sanctions?: Prisma.SanctionCreateNestedManyWithoutTargetInput
   auditActor?: Prisma.AuditLogCreateNestedManyWithoutActorInput
@@ -1076,6 +2033,13 @@ export type AccountCreateWithoutEmployerProfileInput = {
   idemKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutAccountInput
   matchLogs?: Prisma.MatchLogCreateNestedManyWithoutRequesterInput
   payRecorded?: Prisma.PaymentTransactionCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestCreateNestedManyWithoutDecidedByInput
+  referredBy?: Prisma.AccountCreateNestedOneWithoutReferredAccountsInput
+  referredAccounts?: Prisma.AccountCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerCreateNestedManyWithoutAccountInput
 }
 
 export type AccountUncheckedCreateWithoutEmployerProfileInput = {
@@ -1089,11 +2053,14 @@ export type AccountUncheckedCreateWithoutEmployerProfileInput = {
   closedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  referralCode?: string | null
+  referredByAccountId?: bigint | number | null
   workerProfile?: Prisma.WorkerProfileUncheckedCreateNestedOneWithoutAccountInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutAccountInput
   pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutAccountInput
   kycSubmissions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutAccountInput
   kycDecisions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedCreateNestedManyWithoutDecidedByInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
   sanctions?: Prisma.SanctionUncheckedCreateNestedManyWithoutTargetInput
   auditActor?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
@@ -1107,6 +2074,12 @@ export type AccountUncheckedCreateWithoutEmployerProfileInput = {
   idemKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutAccountInput
   matchLogs?: Prisma.MatchLogUncheckedCreateNestedManyWithoutRequesterInput
   payRecorded?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutDecidedByInput
+  referredAccounts?: Prisma.AccountUncheckedCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerUncheckedCreateNestedManyWithoutAccountInput
 }
 
 export type AccountCreateOrConnectWithoutEmployerProfileInput = {
@@ -1136,7 +2109,185 @@ export type AccountUpdateWithoutEmployerProfileInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   workerProfile?: Prisma.WorkerProfileUpdateOneWithoutAccountNestedInput
+  sessions?: Prisma.SessionUpdateManyWithoutAccountNestedInput
+  pushTokens?: Prisma.PushTokenUpdateManyWithoutAccountNestedInput
+  kycSubmissions?: Prisma.KycSubmissionUpdateManyWithoutAccountNestedInput
+  kycDecisions?: Prisma.KycSubmissionUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUpdateManyWithoutDecidedByNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  sanctions?: Prisma.SanctionUpdateManyWithoutTargetNestedInput
+  auditActor?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
+  complaintSubmits?: Prisma.ComplaintUpdateManyWithoutSubmitterNestedInput
+  complaintResols?: Prisma.ComplaintUpdateManyWithoutResolverNestedInput
+  complaintEvents?: Prisma.ComplaintEventUpdateManyWithoutActorNestedInput
+  ratingsGiven?: Prisma.RatingUpdateManyWithoutRaterNestedInput
+  ratingsReceived?: Prisma.RatingUpdateManyWithoutRateeNestedInput
+  sanctionsIssued?: Prisma.SanctionUpdateManyWithoutIssuerNestedInput
+  notificationPref?: Prisma.NotificationPrefUpdateOneWithoutAccountNestedInput
+  idemKeys?: Prisma.IdempotencyKeyUpdateManyWithoutAccountNestedInput
+  matchLogs?: Prisma.MatchLogUpdateManyWithoutRequesterNestedInput
+  payRecorded?: Prisma.PaymentTransactionUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUpdateManyWithoutDecidedByNestedInput
+  referredBy?: Prisma.AccountUpdateOneWithoutReferredAccountsNestedInput
+  referredAccounts?: Prisma.AccountUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUpdateManyWithoutAccountNestedInput
+}
+
+export type AccountUncheckedUpdateWithoutEmployerProfileInput = {
+  id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  publicId?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  phoneVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  referredByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  workerProfile?: Prisma.WorkerProfileUncheckedUpdateOneWithoutAccountNestedInput
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutAccountNestedInput
+  pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutAccountNestedInput
+  kycSubmissions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutAccountNestedInput
+  kycDecisions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedUpdateManyWithoutDecidedByNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  sanctions?: Prisma.SanctionUncheckedUpdateManyWithoutTargetNestedInput
+  auditActor?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
+  complaintSubmits?: Prisma.ComplaintUncheckedUpdateManyWithoutSubmitterNestedInput
+  complaintResols?: Prisma.ComplaintUncheckedUpdateManyWithoutResolverNestedInput
+  complaintEvents?: Prisma.ComplaintEventUncheckedUpdateManyWithoutActorNestedInput
+  ratingsGiven?: Prisma.RatingUncheckedUpdateManyWithoutRaterNestedInput
+  ratingsReceived?: Prisma.RatingUncheckedUpdateManyWithoutRateeNestedInput
+  sanctionsIssued?: Prisma.SanctionUncheckedUpdateManyWithoutIssuerNestedInput
+  notificationPref?: Prisma.NotificationPrefUncheckedUpdateOneWithoutAccountNestedInput
+  idemKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutAccountNestedInput
+  matchLogs?: Prisma.MatchLogUncheckedUpdateManyWithoutRequesterNestedInput
+  payRecorded?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutDecidedByNestedInput
+  referredAccounts?: Prisma.AccountUncheckedUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUncheckedUpdateManyWithoutAccountNestedInput
+}
+
+export type AccountCreateWithoutEmployerVerificationDecisionsInput = {
+  id?: bigint | number
+  publicId?: string
+  phone: string
+  role?: string | null
+  status?: string
+  phoneVerifiedAt?: Date | string | null
+  lastLoginAt?: Date | string | null
+  closedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  referralCode?: string | null
+  workerProfile?: Prisma.WorkerProfileCreateNestedOneWithoutAccountInput
+  employerProfile?: Prisma.EmployerProfileCreateNestedOneWithoutAccountInput
+  sessions?: Prisma.SessionCreateNestedManyWithoutAccountInput
+  pushTokens?: Prisma.PushTokenCreateNestedManyWithoutAccountInput
+  kycSubmissions?: Prisma.KycSubmissionCreateNestedManyWithoutAccountInput
+  kycDecisions?: Prisma.KycSubmissionCreateNestedManyWithoutDecidedByInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  sanctions?: Prisma.SanctionCreateNestedManyWithoutTargetInput
+  auditActor?: Prisma.AuditLogCreateNestedManyWithoutActorInput
+  complaintSubmits?: Prisma.ComplaintCreateNestedManyWithoutSubmitterInput
+  complaintResols?: Prisma.ComplaintCreateNestedManyWithoutResolverInput
+  complaintEvents?: Prisma.ComplaintEventCreateNestedManyWithoutActorInput
+  ratingsGiven?: Prisma.RatingCreateNestedManyWithoutRaterInput
+  ratingsReceived?: Prisma.RatingCreateNestedManyWithoutRateeInput
+  sanctionsIssued?: Prisma.SanctionCreateNestedManyWithoutIssuerInput
+  notificationPref?: Prisma.NotificationPrefCreateNestedOneWithoutAccountInput
+  idemKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutAccountInput
+  matchLogs?: Prisma.MatchLogCreateNestedManyWithoutRequesterInput
+  payRecorded?: Prisma.PaymentTransactionCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestCreateNestedManyWithoutDecidedByInput
+  referredBy?: Prisma.AccountCreateNestedOneWithoutReferredAccountsInput
+  referredAccounts?: Prisma.AccountCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerCreateNestedManyWithoutAccountInput
+}
+
+export type AccountUncheckedCreateWithoutEmployerVerificationDecisionsInput = {
+  id?: bigint | number
+  publicId?: string
+  phone: string
+  role?: string | null
+  status?: string
+  phoneVerifiedAt?: Date | string | null
+  lastLoginAt?: Date | string | null
+  closedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  referralCode?: string | null
+  referredByAccountId?: bigint | number | null
+  workerProfile?: Prisma.WorkerProfileUncheckedCreateNestedOneWithoutAccountInput
+  employerProfile?: Prisma.EmployerProfileUncheckedCreateNestedOneWithoutAccountInput
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutAccountInput
+  pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutAccountInput
+  kycSubmissions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutAccountInput
+  kycDecisions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutDecidedByInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  sanctions?: Prisma.SanctionUncheckedCreateNestedManyWithoutTargetInput
+  auditActor?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
+  complaintSubmits?: Prisma.ComplaintUncheckedCreateNestedManyWithoutSubmitterInput
+  complaintResols?: Prisma.ComplaintUncheckedCreateNestedManyWithoutResolverInput
+  complaintEvents?: Prisma.ComplaintEventUncheckedCreateNestedManyWithoutActorInput
+  ratingsGiven?: Prisma.RatingUncheckedCreateNestedManyWithoutRaterInput
+  ratingsReceived?: Prisma.RatingUncheckedCreateNestedManyWithoutRateeInput
+  sanctionsIssued?: Prisma.SanctionUncheckedCreateNestedManyWithoutIssuerInput
+  notificationPref?: Prisma.NotificationPrefUncheckedCreateNestedOneWithoutAccountInput
+  idemKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutAccountInput
+  matchLogs?: Prisma.MatchLogUncheckedCreateNestedManyWithoutRequesterInput
+  payRecorded?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutDecidedByInput
+  referredAccounts?: Prisma.AccountUncheckedCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerUncheckedCreateNestedManyWithoutAccountInput
+}
+
+export type AccountCreateOrConnectWithoutEmployerVerificationDecisionsInput = {
+  where: Prisma.AccountWhereUniqueInput
+  create: Prisma.XOR<Prisma.AccountCreateWithoutEmployerVerificationDecisionsInput, Prisma.AccountUncheckedCreateWithoutEmployerVerificationDecisionsInput>
+}
+
+export type AccountUpsertWithoutEmployerVerificationDecisionsInput = {
+  update: Prisma.XOR<Prisma.AccountUpdateWithoutEmployerVerificationDecisionsInput, Prisma.AccountUncheckedUpdateWithoutEmployerVerificationDecisionsInput>
+  create: Prisma.XOR<Prisma.AccountCreateWithoutEmployerVerificationDecisionsInput, Prisma.AccountUncheckedCreateWithoutEmployerVerificationDecisionsInput>
+  where?: Prisma.AccountWhereInput
+}
+
+export type AccountUpdateToOneWithWhereWithoutEmployerVerificationDecisionsInput = {
+  where?: Prisma.AccountWhereInput
+  data: Prisma.XOR<Prisma.AccountUpdateWithoutEmployerVerificationDecisionsInput, Prisma.AccountUncheckedUpdateWithoutEmployerVerificationDecisionsInput>
+}
+
+export type AccountUpdateWithoutEmployerVerificationDecisionsInput = {
+  id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  publicId?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  phoneVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workerProfile?: Prisma.WorkerProfileUpdateOneWithoutAccountNestedInput
+  employerProfile?: Prisma.EmployerProfileUpdateOneWithoutAccountNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutAccountNestedInput
   pushTokens?: Prisma.PushTokenUpdateManyWithoutAccountNestedInput
   kycSubmissions?: Prisma.KycSubmissionUpdateManyWithoutAccountNestedInput
@@ -1154,9 +2305,16 @@ export type AccountUpdateWithoutEmployerProfileInput = {
   idemKeys?: Prisma.IdempotencyKeyUpdateManyWithoutAccountNestedInput
   matchLogs?: Prisma.MatchLogUpdateManyWithoutRequesterNestedInput
   payRecorded?: Prisma.PaymentTransactionUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUpdateManyWithoutDecidedByNestedInput
+  referredBy?: Prisma.AccountUpdateOneWithoutReferredAccountsNestedInput
+  referredAccounts?: Prisma.AccountUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUpdateManyWithoutAccountNestedInput
 }
 
-export type AccountUncheckedUpdateWithoutEmployerProfileInput = {
+export type AccountUncheckedUpdateWithoutEmployerVerificationDecisionsInput = {
   id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   publicId?: Prisma.StringFieldUpdateOperationsInput | string
   phone?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1167,7 +2325,10 @@ export type AccountUncheckedUpdateWithoutEmployerProfileInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  referredByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   workerProfile?: Prisma.WorkerProfileUncheckedUpdateOneWithoutAccountNestedInput
+  employerProfile?: Prisma.EmployerProfileUncheckedUpdateOneWithoutAccountNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutAccountNestedInput
   pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutAccountNestedInput
   kycSubmissions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutAccountNestedInput
@@ -1185,6 +2346,12 @@ export type AccountUncheckedUpdateWithoutEmployerProfileInput = {
   idemKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutAccountNestedInput
   matchLogs?: Prisma.MatchLogUncheckedUpdateManyWithoutRequesterNestedInput
   payRecorded?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutDecidedByNestedInput
+  referredAccounts?: Prisma.AccountUncheckedUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUncheckedUpdateManyWithoutAccountNestedInput
 }
 
 export type AccountCreateWithoutKycSubmissionsInput = {
@@ -1198,11 +2365,13 @@ export type AccountCreateWithoutKycSubmissionsInput = {
   closedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  referralCode?: string | null
   workerProfile?: Prisma.WorkerProfileCreateNestedOneWithoutAccountInput
   employerProfile?: Prisma.EmployerProfileCreateNestedOneWithoutAccountInput
   sessions?: Prisma.SessionCreateNestedManyWithoutAccountInput
   pushTokens?: Prisma.PushTokenCreateNestedManyWithoutAccountInput
   kycDecisions?: Prisma.KycSubmissionCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationCreateNestedManyWithoutDecidedByInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
   sanctions?: Prisma.SanctionCreateNestedManyWithoutTargetInput
   auditActor?: Prisma.AuditLogCreateNestedManyWithoutActorInput
@@ -1216,6 +2385,13 @@ export type AccountCreateWithoutKycSubmissionsInput = {
   idemKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutAccountInput
   matchLogs?: Prisma.MatchLogCreateNestedManyWithoutRequesterInput
   payRecorded?: Prisma.PaymentTransactionCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestCreateNestedManyWithoutDecidedByInput
+  referredBy?: Prisma.AccountCreateNestedOneWithoutReferredAccountsInput
+  referredAccounts?: Prisma.AccountCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerCreateNestedManyWithoutAccountInput
 }
 
 export type AccountUncheckedCreateWithoutKycSubmissionsInput = {
@@ -1229,11 +2405,14 @@ export type AccountUncheckedCreateWithoutKycSubmissionsInput = {
   closedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  referralCode?: string | null
+  referredByAccountId?: bigint | number | null
   workerProfile?: Prisma.WorkerProfileUncheckedCreateNestedOneWithoutAccountInput
   employerProfile?: Prisma.EmployerProfileUncheckedCreateNestedOneWithoutAccountInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutAccountInput
   pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutAccountInput
   kycDecisions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedCreateNestedManyWithoutDecidedByInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
   sanctions?: Prisma.SanctionUncheckedCreateNestedManyWithoutTargetInput
   auditActor?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
@@ -1247,6 +2426,12 @@ export type AccountUncheckedCreateWithoutKycSubmissionsInput = {
   idemKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutAccountInput
   matchLogs?: Prisma.MatchLogUncheckedCreateNestedManyWithoutRequesterInput
   payRecorded?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutDecidedByInput
+  referredAccounts?: Prisma.AccountUncheckedCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerUncheckedCreateNestedManyWithoutAccountInput
 }
 
 export type AccountCreateOrConnectWithoutKycSubmissionsInput = {
@@ -1265,11 +2450,13 @@ export type AccountCreateWithoutKycDecisionsInput = {
   closedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  referralCode?: string | null
   workerProfile?: Prisma.WorkerProfileCreateNestedOneWithoutAccountInput
   employerProfile?: Prisma.EmployerProfileCreateNestedOneWithoutAccountInput
   sessions?: Prisma.SessionCreateNestedManyWithoutAccountInput
   pushTokens?: Prisma.PushTokenCreateNestedManyWithoutAccountInput
   kycSubmissions?: Prisma.KycSubmissionCreateNestedManyWithoutAccountInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationCreateNestedManyWithoutDecidedByInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
   sanctions?: Prisma.SanctionCreateNestedManyWithoutTargetInput
   auditActor?: Prisma.AuditLogCreateNestedManyWithoutActorInput
@@ -1283,6 +2470,13 @@ export type AccountCreateWithoutKycDecisionsInput = {
   idemKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutAccountInput
   matchLogs?: Prisma.MatchLogCreateNestedManyWithoutRequesterInput
   payRecorded?: Prisma.PaymentTransactionCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestCreateNestedManyWithoutDecidedByInput
+  referredBy?: Prisma.AccountCreateNestedOneWithoutReferredAccountsInput
+  referredAccounts?: Prisma.AccountCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerCreateNestedManyWithoutAccountInput
 }
 
 export type AccountUncheckedCreateWithoutKycDecisionsInput = {
@@ -1296,11 +2490,14 @@ export type AccountUncheckedCreateWithoutKycDecisionsInput = {
   closedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  referralCode?: string | null
+  referredByAccountId?: bigint | number | null
   workerProfile?: Prisma.WorkerProfileUncheckedCreateNestedOneWithoutAccountInput
   employerProfile?: Prisma.EmployerProfileUncheckedCreateNestedOneWithoutAccountInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutAccountInput
   pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutAccountInput
   kycSubmissions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutAccountInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedCreateNestedManyWithoutDecidedByInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
   sanctions?: Prisma.SanctionUncheckedCreateNestedManyWithoutTargetInput
   auditActor?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
@@ -1314,6 +2511,12 @@ export type AccountUncheckedCreateWithoutKycDecisionsInput = {
   idemKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutAccountInput
   matchLogs?: Prisma.MatchLogUncheckedCreateNestedManyWithoutRequesterInput
   payRecorded?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutDecidedByInput
+  referredAccounts?: Prisma.AccountUncheckedCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerUncheckedCreateNestedManyWithoutAccountInput
 }
 
 export type AccountCreateOrConnectWithoutKycDecisionsInput = {
@@ -1343,11 +2546,13 @@ export type AccountUpdateWithoutKycSubmissionsInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   workerProfile?: Prisma.WorkerProfileUpdateOneWithoutAccountNestedInput
   employerProfile?: Prisma.EmployerProfileUpdateOneWithoutAccountNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutAccountNestedInput
   pushTokens?: Prisma.PushTokenUpdateManyWithoutAccountNestedInput
   kycDecisions?: Prisma.KycSubmissionUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUpdateManyWithoutDecidedByNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
   sanctions?: Prisma.SanctionUpdateManyWithoutTargetNestedInput
   auditActor?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
@@ -1361,6 +2566,13 @@ export type AccountUpdateWithoutKycSubmissionsInput = {
   idemKeys?: Prisma.IdempotencyKeyUpdateManyWithoutAccountNestedInput
   matchLogs?: Prisma.MatchLogUpdateManyWithoutRequesterNestedInput
   payRecorded?: Prisma.PaymentTransactionUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUpdateManyWithoutDecidedByNestedInput
+  referredBy?: Prisma.AccountUpdateOneWithoutReferredAccountsNestedInput
+  referredAccounts?: Prisma.AccountUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUpdateManyWithoutAccountNestedInput
 }
 
 export type AccountUncheckedUpdateWithoutKycSubmissionsInput = {
@@ -1374,11 +2586,14 @@ export type AccountUncheckedUpdateWithoutKycSubmissionsInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  referredByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   workerProfile?: Prisma.WorkerProfileUncheckedUpdateOneWithoutAccountNestedInput
   employerProfile?: Prisma.EmployerProfileUncheckedUpdateOneWithoutAccountNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutAccountNestedInput
   pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutAccountNestedInput
   kycDecisions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedUpdateManyWithoutDecidedByNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
   sanctions?: Prisma.SanctionUncheckedUpdateManyWithoutTargetNestedInput
   auditActor?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
@@ -1392,6 +2607,12 @@ export type AccountUncheckedUpdateWithoutKycSubmissionsInput = {
   idemKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutAccountNestedInput
   matchLogs?: Prisma.MatchLogUncheckedUpdateManyWithoutRequesterNestedInput
   payRecorded?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutDecidedByNestedInput
+  referredAccounts?: Prisma.AccountUncheckedUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUncheckedUpdateManyWithoutAccountNestedInput
 }
 
 export type AccountUpsertWithoutKycDecisionsInput = {
@@ -1416,11 +2637,13 @@ export type AccountUpdateWithoutKycDecisionsInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   workerProfile?: Prisma.WorkerProfileUpdateOneWithoutAccountNestedInput
   employerProfile?: Prisma.EmployerProfileUpdateOneWithoutAccountNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutAccountNestedInput
   pushTokens?: Prisma.PushTokenUpdateManyWithoutAccountNestedInput
   kycSubmissions?: Prisma.KycSubmissionUpdateManyWithoutAccountNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUpdateManyWithoutDecidedByNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
   sanctions?: Prisma.SanctionUpdateManyWithoutTargetNestedInput
   auditActor?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
@@ -1434,6 +2657,13 @@ export type AccountUpdateWithoutKycDecisionsInput = {
   idemKeys?: Prisma.IdempotencyKeyUpdateManyWithoutAccountNestedInput
   matchLogs?: Prisma.MatchLogUpdateManyWithoutRequesterNestedInput
   payRecorded?: Prisma.PaymentTransactionUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUpdateManyWithoutDecidedByNestedInput
+  referredBy?: Prisma.AccountUpdateOneWithoutReferredAccountsNestedInput
+  referredAccounts?: Prisma.AccountUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUpdateManyWithoutAccountNestedInput
 }
 
 export type AccountUncheckedUpdateWithoutKycDecisionsInput = {
@@ -1447,11 +2677,14 @@ export type AccountUncheckedUpdateWithoutKycDecisionsInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  referredByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   workerProfile?: Prisma.WorkerProfileUncheckedUpdateOneWithoutAccountNestedInput
   employerProfile?: Prisma.EmployerProfileUncheckedUpdateOneWithoutAccountNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutAccountNestedInput
   pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutAccountNestedInput
   kycSubmissions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutAccountNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedUpdateManyWithoutDecidedByNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
   sanctions?: Prisma.SanctionUncheckedUpdateManyWithoutTargetNestedInput
   auditActor?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
@@ -1465,6 +2698,12 @@ export type AccountUncheckedUpdateWithoutKycDecisionsInput = {
   idemKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutAccountNestedInput
   matchLogs?: Prisma.MatchLogUncheckedUpdateManyWithoutRequesterNestedInput
   payRecorded?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutDecidedByNestedInput
+  referredAccounts?: Prisma.AccountUncheckedUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUncheckedUpdateManyWithoutAccountNestedInput
 }
 
 export type AccountCreateWithoutSessionsInput = {
@@ -1478,11 +2717,13 @@ export type AccountCreateWithoutSessionsInput = {
   closedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  referralCode?: string | null
   workerProfile?: Prisma.WorkerProfileCreateNestedOneWithoutAccountInput
   employerProfile?: Prisma.EmployerProfileCreateNestedOneWithoutAccountInput
   pushTokens?: Prisma.PushTokenCreateNestedManyWithoutAccountInput
   kycSubmissions?: Prisma.KycSubmissionCreateNestedManyWithoutAccountInput
   kycDecisions?: Prisma.KycSubmissionCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationCreateNestedManyWithoutDecidedByInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
   sanctions?: Prisma.SanctionCreateNestedManyWithoutTargetInput
   auditActor?: Prisma.AuditLogCreateNestedManyWithoutActorInput
@@ -1496,6 +2737,13 @@ export type AccountCreateWithoutSessionsInput = {
   idemKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutAccountInput
   matchLogs?: Prisma.MatchLogCreateNestedManyWithoutRequesterInput
   payRecorded?: Prisma.PaymentTransactionCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestCreateNestedManyWithoutDecidedByInput
+  referredBy?: Prisma.AccountCreateNestedOneWithoutReferredAccountsInput
+  referredAccounts?: Prisma.AccountCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerCreateNestedManyWithoutAccountInput
 }
 
 export type AccountUncheckedCreateWithoutSessionsInput = {
@@ -1509,11 +2757,14 @@ export type AccountUncheckedCreateWithoutSessionsInput = {
   closedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  referralCode?: string | null
+  referredByAccountId?: bigint | number | null
   workerProfile?: Prisma.WorkerProfileUncheckedCreateNestedOneWithoutAccountInput
   employerProfile?: Prisma.EmployerProfileUncheckedCreateNestedOneWithoutAccountInput
   pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutAccountInput
   kycSubmissions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutAccountInput
   kycDecisions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedCreateNestedManyWithoutDecidedByInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
   sanctions?: Prisma.SanctionUncheckedCreateNestedManyWithoutTargetInput
   auditActor?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
@@ -1527,6 +2778,12 @@ export type AccountUncheckedCreateWithoutSessionsInput = {
   idemKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutAccountInput
   matchLogs?: Prisma.MatchLogUncheckedCreateNestedManyWithoutRequesterInput
   payRecorded?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutDecidedByInput
+  referredAccounts?: Prisma.AccountUncheckedCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerUncheckedCreateNestedManyWithoutAccountInput
 }
 
 export type AccountCreateOrConnectWithoutSessionsInput = {
@@ -1556,11 +2813,13 @@ export type AccountUpdateWithoutSessionsInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   workerProfile?: Prisma.WorkerProfileUpdateOneWithoutAccountNestedInput
   employerProfile?: Prisma.EmployerProfileUpdateOneWithoutAccountNestedInput
   pushTokens?: Prisma.PushTokenUpdateManyWithoutAccountNestedInput
   kycSubmissions?: Prisma.KycSubmissionUpdateManyWithoutAccountNestedInput
   kycDecisions?: Prisma.KycSubmissionUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUpdateManyWithoutDecidedByNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
   sanctions?: Prisma.SanctionUpdateManyWithoutTargetNestedInput
   auditActor?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
@@ -1574,6 +2833,13 @@ export type AccountUpdateWithoutSessionsInput = {
   idemKeys?: Prisma.IdempotencyKeyUpdateManyWithoutAccountNestedInput
   matchLogs?: Prisma.MatchLogUpdateManyWithoutRequesterNestedInput
   payRecorded?: Prisma.PaymentTransactionUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUpdateManyWithoutDecidedByNestedInput
+  referredBy?: Prisma.AccountUpdateOneWithoutReferredAccountsNestedInput
+  referredAccounts?: Prisma.AccountUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUpdateManyWithoutAccountNestedInput
 }
 
 export type AccountUncheckedUpdateWithoutSessionsInput = {
@@ -1587,11 +2853,14 @@ export type AccountUncheckedUpdateWithoutSessionsInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  referredByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   workerProfile?: Prisma.WorkerProfileUncheckedUpdateOneWithoutAccountNestedInput
   employerProfile?: Prisma.EmployerProfileUncheckedUpdateOneWithoutAccountNestedInput
   pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutAccountNestedInput
   kycSubmissions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutAccountNestedInput
   kycDecisions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedUpdateManyWithoutDecidedByNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
   sanctions?: Prisma.SanctionUncheckedUpdateManyWithoutTargetNestedInput
   auditActor?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
@@ -1605,6 +2874,12 @@ export type AccountUncheckedUpdateWithoutSessionsInput = {
   idemKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutAccountNestedInput
   matchLogs?: Prisma.MatchLogUncheckedUpdateManyWithoutRequesterNestedInput
   payRecorded?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutDecidedByNestedInput
+  referredAccounts?: Prisma.AccountUncheckedUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUncheckedUpdateManyWithoutAccountNestedInput
 }
 
 export type AccountCreateWithoutPushTokensInput = {
@@ -1618,11 +2893,13 @@ export type AccountCreateWithoutPushTokensInput = {
   closedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  referralCode?: string | null
   workerProfile?: Prisma.WorkerProfileCreateNestedOneWithoutAccountInput
   employerProfile?: Prisma.EmployerProfileCreateNestedOneWithoutAccountInput
   sessions?: Prisma.SessionCreateNestedManyWithoutAccountInput
   kycSubmissions?: Prisma.KycSubmissionCreateNestedManyWithoutAccountInput
   kycDecisions?: Prisma.KycSubmissionCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationCreateNestedManyWithoutDecidedByInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
   sanctions?: Prisma.SanctionCreateNestedManyWithoutTargetInput
   auditActor?: Prisma.AuditLogCreateNestedManyWithoutActorInput
@@ -1636,6 +2913,13 @@ export type AccountCreateWithoutPushTokensInput = {
   idemKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutAccountInput
   matchLogs?: Prisma.MatchLogCreateNestedManyWithoutRequesterInput
   payRecorded?: Prisma.PaymentTransactionCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestCreateNestedManyWithoutDecidedByInput
+  referredBy?: Prisma.AccountCreateNestedOneWithoutReferredAccountsInput
+  referredAccounts?: Prisma.AccountCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerCreateNestedManyWithoutAccountInput
 }
 
 export type AccountUncheckedCreateWithoutPushTokensInput = {
@@ -1649,11 +2933,14 @@ export type AccountUncheckedCreateWithoutPushTokensInput = {
   closedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  referralCode?: string | null
+  referredByAccountId?: bigint | number | null
   workerProfile?: Prisma.WorkerProfileUncheckedCreateNestedOneWithoutAccountInput
   employerProfile?: Prisma.EmployerProfileUncheckedCreateNestedOneWithoutAccountInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutAccountInput
   kycSubmissions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutAccountInput
   kycDecisions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedCreateNestedManyWithoutDecidedByInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
   sanctions?: Prisma.SanctionUncheckedCreateNestedManyWithoutTargetInput
   auditActor?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
@@ -1667,6 +2954,12 @@ export type AccountUncheckedCreateWithoutPushTokensInput = {
   idemKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutAccountInput
   matchLogs?: Prisma.MatchLogUncheckedCreateNestedManyWithoutRequesterInput
   payRecorded?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutDecidedByInput
+  referredAccounts?: Prisma.AccountUncheckedCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerUncheckedCreateNestedManyWithoutAccountInput
 }
 
 export type AccountCreateOrConnectWithoutPushTokensInput = {
@@ -1696,11 +2989,13 @@ export type AccountUpdateWithoutPushTokensInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   workerProfile?: Prisma.WorkerProfileUpdateOneWithoutAccountNestedInput
   employerProfile?: Prisma.EmployerProfileUpdateOneWithoutAccountNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutAccountNestedInput
   kycSubmissions?: Prisma.KycSubmissionUpdateManyWithoutAccountNestedInput
   kycDecisions?: Prisma.KycSubmissionUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUpdateManyWithoutDecidedByNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
   sanctions?: Prisma.SanctionUpdateManyWithoutTargetNestedInput
   auditActor?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
@@ -1714,6 +3009,13 @@ export type AccountUpdateWithoutPushTokensInput = {
   idemKeys?: Prisma.IdempotencyKeyUpdateManyWithoutAccountNestedInput
   matchLogs?: Prisma.MatchLogUpdateManyWithoutRequesterNestedInput
   payRecorded?: Prisma.PaymentTransactionUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUpdateManyWithoutDecidedByNestedInput
+  referredBy?: Prisma.AccountUpdateOneWithoutReferredAccountsNestedInput
+  referredAccounts?: Prisma.AccountUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUpdateManyWithoutAccountNestedInput
 }
 
 export type AccountUncheckedUpdateWithoutPushTokensInput = {
@@ -1727,11 +3029,14 @@ export type AccountUncheckedUpdateWithoutPushTokensInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  referredByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   workerProfile?: Prisma.WorkerProfileUncheckedUpdateOneWithoutAccountNestedInput
   employerProfile?: Prisma.EmployerProfileUncheckedUpdateOneWithoutAccountNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutAccountNestedInput
   kycSubmissions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutAccountNestedInput
   kycDecisions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedUpdateManyWithoutDecidedByNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
   sanctions?: Prisma.SanctionUncheckedUpdateManyWithoutTargetNestedInput
   auditActor?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
@@ -1745,6 +3050,12 @@ export type AccountUncheckedUpdateWithoutPushTokensInput = {
   idemKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutAccountNestedInput
   matchLogs?: Prisma.MatchLogUncheckedUpdateManyWithoutRequesterNestedInput
   payRecorded?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutDecidedByNestedInput
+  referredAccounts?: Prisma.AccountUncheckedUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUncheckedUpdateManyWithoutAccountNestedInput
 }
 
 export type AccountCreateWithoutPayRecordedInput = {
@@ -1758,12 +3069,14 @@ export type AccountCreateWithoutPayRecordedInput = {
   closedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  referralCode?: string | null
   workerProfile?: Prisma.WorkerProfileCreateNestedOneWithoutAccountInput
   employerProfile?: Prisma.EmployerProfileCreateNestedOneWithoutAccountInput
   sessions?: Prisma.SessionCreateNestedManyWithoutAccountInput
   pushTokens?: Prisma.PushTokenCreateNestedManyWithoutAccountInput
   kycSubmissions?: Prisma.KycSubmissionCreateNestedManyWithoutAccountInput
   kycDecisions?: Prisma.KycSubmissionCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationCreateNestedManyWithoutDecidedByInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
   sanctions?: Prisma.SanctionCreateNestedManyWithoutTargetInput
   auditActor?: Prisma.AuditLogCreateNestedManyWithoutActorInput
@@ -1776,6 +3089,13 @@ export type AccountCreateWithoutPayRecordedInput = {
   notificationPref?: Prisma.NotificationPrefCreateNestedOneWithoutAccountInput
   idemKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutAccountInput
   matchLogs?: Prisma.MatchLogCreateNestedManyWithoutRequesterInput
+  roleChangeRequests?: Prisma.RoleChangeRequestCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestCreateNestedManyWithoutDecidedByInput
+  referredBy?: Prisma.AccountCreateNestedOneWithoutReferredAccountsInput
+  referredAccounts?: Prisma.AccountCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerCreateNestedManyWithoutAccountInput
 }
 
 export type AccountUncheckedCreateWithoutPayRecordedInput = {
@@ -1789,12 +3109,15 @@ export type AccountUncheckedCreateWithoutPayRecordedInput = {
   closedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  referralCode?: string | null
+  referredByAccountId?: bigint | number | null
   workerProfile?: Prisma.WorkerProfileUncheckedCreateNestedOneWithoutAccountInput
   employerProfile?: Prisma.EmployerProfileUncheckedCreateNestedOneWithoutAccountInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutAccountInput
   pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutAccountInput
   kycSubmissions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutAccountInput
   kycDecisions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedCreateNestedManyWithoutDecidedByInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
   sanctions?: Prisma.SanctionUncheckedCreateNestedManyWithoutTargetInput
   auditActor?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
@@ -1807,6 +3130,12 @@ export type AccountUncheckedCreateWithoutPayRecordedInput = {
   notificationPref?: Prisma.NotificationPrefUncheckedCreateNestedOneWithoutAccountInput
   idemKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutAccountInput
   matchLogs?: Prisma.MatchLogUncheckedCreateNestedManyWithoutRequesterInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutDecidedByInput
+  referredAccounts?: Prisma.AccountUncheckedCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerUncheckedCreateNestedManyWithoutAccountInput
 }
 
 export type AccountCreateOrConnectWithoutPayRecordedInput = {
@@ -1836,12 +3165,14 @@ export type AccountUpdateWithoutPayRecordedInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   workerProfile?: Prisma.WorkerProfileUpdateOneWithoutAccountNestedInput
   employerProfile?: Prisma.EmployerProfileUpdateOneWithoutAccountNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutAccountNestedInput
   pushTokens?: Prisma.PushTokenUpdateManyWithoutAccountNestedInput
   kycSubmissions?: Prisma.KycSubmissionUpdateManyWithoutAccountNestedInput
   kycDecisions?: Prisma.KycSubmissionUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUpdateManyWithoutDecidedByNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
   sanctions?: Prisma.SanctionUpdateManyWithoutTargetNestedInput
   auditActor?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
@@ -1854,6 +3185,13 @@ export type AccountUpdateWithoutPayRecordedInput = {
   notificationPref?: Prisma.NotificationPrefUpdateOneWithoutAccountNestedInput
   idemKeys?: Prisma.IdempotencyKeyUpdateManyWithoutAccountNestedInput
   matchLogs?: Prisma.MatchLogUpdateManyWithoutRequesterNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUpdateManyWithoutDecidedByNestedInput
+  referredBy?: Prisma.AccountUpdateOneWithoutReferredAccountsNestedInput
+  referredAccounts?: Prisma.AccountUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUpdateManyWithoutAccountNestedInput
 }
 
 export type AccountUncheckedUpdateWithoutPayRecordedInput = {
@@ -1867,12 +3205,15 @@ export type AccountUncheckedUpdateWithoutPayRecordedInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  referredByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   workerProfile?: Prisma.WorkerProfileUncheckedUpdateOneWithoutAccountNestedInput
   employerProfile?: Prisma.EmployerProfileUncheckedUpdateOneWithoutAccountNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutAccountNestedInput
   pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutAccountNestedInput
   kycSubmissions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutAccountNestedInput
   kycDecisions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedUpdateManyWithoutDecidedByNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
   sanctions?: Prisma.SanctionUncheckedUpdateManyWithoutTargetNestedInput
   auditActor?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
@@ -1885,6 +3226,12 @@ export type AccountUncheckedUpdateWithoutPayRecordedInput = {
   notificationPref?: Prisma.NotificationPrefUncheckedUpdateOneWithoutAccountNestedInput
   idemKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutAccountNestedInput
   matchLogs?: Prisma.MatchLogUncheckedUpdateManyWithoutRequesterNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutDecidedByNestedInput
+  referredAccounts?: Prisma.AccountUncheckedUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUncheckedUpdateManyWithoutAccountNestedInput
 }
 
 export type AccountCreateWithoutRatingsGivenInput = {
@@ -1898,12 +3245,14 @@ export type AccountCreateWithoutRatingsGivenInput = {
   closedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  referralCode?: string | null
   workerProfile?: Prisma.WorkerProfileCreateNestedOneWithoutAccountInput
   employerProfile?: Prisma.EmployerProfileCreateNestedOneWithoutAccountInput
   sessions?: Prisma.SessionCreateNestedManyWithoutAccountInput
   pushTokens?: Prisma.PushTokenCreateNestedManyWithoutAccountInput
   kycSubmissions?: Prisma.KycSubmissionCreateNestedManyWithoutAccountInput
   kycDecisions?: Prisma.KycSubmissionCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationCreateNestedManyWithoutDecidedByInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
   sanctions?: Prisma.SanctionCreateNestedManyWithoutTargetInput
   auditActor?: Prisma.AuditLogCreateNestedManyWithoutActorInput
@@ -1916,6 +3265,13 @@ export type AccountCreateWithoutRatingsGivenInput = {
   idemKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutAccountInput
   matchLogs?: Prisma.MatchLogCreateNestedManyWithoutRequesterInput
   payRecorded?: Prisma.PaymentTransactionCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestCreateNestedManyWithoutDecidedByInput
+  referredBy?: Prisma.AccountCreateNestedOneWithoutReferredAccountsInput
+  referredAccounts?: Prisma.AccountCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerCreateNestedManyWithoutAccountInput
 }
 
 export type AccountUncheckedCreateWithoutRatingsGivenInput = {
@@ -1929,12 +3285,15 @@ export type AccountUncheckedCreateWithoutRatingsGivenInput = {
   closedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  referralCode?: string | null
+  referredByAccountId?: bigint | number | null
   workerProfile?: Prisma.WorkerProfileUncheckedCreateNestedOneWithoutAccountInput
   employerProfile?: Prisma.EmployerProfileUncheckedCreateNestedOneWithoutAccountInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutAccountInput
   pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutAccountInput
   kycSubmissions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutAccountInput
   kycDecisions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedCreateNestedManyWithoutDecidedByInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
   sanctions?: Prisma.SanctionUncheckedCreateNestedManyWithoutTargetInput
   auditActor?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
@@ -1947,6 +3306,12 @@ export type AccountUncheckedCreateWithoutRatingsGivenInput = {
   idemKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutAccountInput
   matchLogs?: Prisma.MatchLogUncheckedCreateNestedManyWithoutRequesterInput
   payRecorded?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutDecidedByInput
+  referredAccounts?: Prisma.AccountUncheckedCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerUncheckedCreateNestedManyWithoutAccountInput
 }
 
 export type AccountCreateOrConnectWithoutRatingsGivenInput = {
@@ -1965,12 +3330,14 @@ export type AccountCreateWithoutRatingsReceivedInput = {
   closedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  referralCode?: string | null
   workerProfile?: Prisma.WorkerProfileCreateNestedOneWithoutAccountInput
   employerProfile?: Prisma.EmployerProfileCreateNestedOneWithoutAccountInput
   sessions?: Prisma.SessionCreateNestedManyWithoutAccountInput
   pushTokens?: Prisma.PushTokenCreateNestedManyWithoutAccountInput
   kycSubmissions?: Prisma.KycSubmissionCreateNestedManyWithoutAccountInput
   kycDecisions?: Prisma.KycSubmissionCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationCreateNestedManyWithoutDecidedByInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
   sanctions?: Prisma.SanctionCreateNestedManyWithoutTargetInput
   auditActor?: Prisma.AuditLogCreateNestedManyWithoutActorInput
@@ -1983,6 +3350,13 @@ export type AccountCreateWithoutRatingsReceivedInput = {
   idemKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutAccountInput
   matchLogs?: Prisma.MatchLogCreateNestedManyWithoutRequesterInput
   payRecorded?: Prisma.PaymentTransactionCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestCreateNestedManyWithoutDecidedByInput
+  referredBy?: Prisma.AccountCreateNestedOneWithoutReferredAccountsInput
+  referredAccounts?: Prisma.AccountCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerCreateNestedManyWithoutAccountInput
 }
 
 export type AccountUncheckedCreateWithoutRatingsReceivedInput = {
@@ -1996,12 +3370,15 @@ export type AccountUncheckedCreateWithoutRatingsReceivedInput = {
   closedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  referralCode?: string | null
+  referredByAccountId?: bigint | number | null
   workerProfile?: Prisma.WorkerProfileUncheckedCreateNestedOneWithoutAccountInput
   employerProfile?: Prisma.EmployerProfileUncheckedCreateNestedOneWithoutAccountInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutAccountInput
   pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutAccountInput
   kycSubmissions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutAccountInput
   kycDecisions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedCreateNestedManyWithoutDecidedByInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
   sanctions?: Prisma.SanctionUncheckedCreateNestedManyWithoutTargetInput
   auditActor?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
@@ -2014,6 +3391,12 @@ export type AccountUncheckedCreateWithoutRatingsReceivedInput = {
   idemKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutAccountInput
   matchLogs?: Prisma.MatchLogUncheckedCreateNestedManyWithoutRequesterInput
   payRecorded?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutDecidedByInput
+  referredAccounts?: Prisma.AccountUncheckedCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerUncheckedCreateNestedManyWithoutAccountInput
 }
 
 export type AccountCreateOrConnectWithoutRatingsReceivedInput = {
@@ -2043,12 +3426,14 @@ export type AccountUpdateWithoutRatingsGivenInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   workerProfile?: Prisma.WorkerProfileUpdateOneWithoutAccountNestedInput
   employerProfile?: Prisma.EmployerProfileUpdateOneWithoutAccountNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutAccountNestedInput
   pushTokens?: Prisma.PushTokenUpdateManyWithoutAccountNestedInput
   kycSubmissions?: Prisma.KycSubmissionUpdateManyWithoutAccountNestedInput
   kycDecisions?: Prisma.KycSubmissionUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUpdateManyWithoutDecidedByNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
   sanctions?: Prisma.SanctionUpdateManyWithoutTargetNestedInput
   auditActor?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
@@ -2061,6 +3446,13 @@ export type AccountUpdateWithoutRatingsGivenInput = {
   idemKeys?: Prisma.IdempotencyKeyUpdateManyWithoutAccountNestedInput
   matchLogs?: Prisma.MatchLogUpdateManyWithoutRequesterNestedInput
   payRecorded?: Prisma.PaymentTransactionUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUpdateManyWithoutDecidedByNestedInput
+  referredBy?: Prisma.AccountUpdateOneWithoutReferredAccountsNestedInput
+  referredAccounts?: Prisma.AccountUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUpdateManyWithoutAccountNestedInput
 }
 
 export type AccountUncheckedUpdateWithoutRatingsGivenInput = {
@@ -2074,12 +3466,15 @@ export type AccountUncheckedUpdateWithoutRatingsGivenInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  referredByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   workerProfile?: Prisma.WorkerProfileUncheckedUpdateOneWithoutAccountNestedInput
   employerProfile?: Prisma.EmployerProfileUncheckedUpdateOneWithoutAccountNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutAccountNestedInput
   pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutAccountNestedInput
   kycSubmissions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutAccountNestedInput
   kycDecisions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedUpdateManyWithoutDecidedByNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
   sanctions?: Prisma.SanctionUncheckedUpdateManyWithoutTargetNestedInput
   auditActor?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
@@ -2092,6 +3487,12 @@ export type AccountUncheckedUpdateWithoutRatingsGivenInput = {
   idemKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutAccountNestedInput
   matchLogs?: Prisma.MatchLogUncheckedUpdateManyWithoutRequesterNestedInput
   payRecorded?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutDecidedByNestedInput
+  referredAccounts?: Prisma.AccountUncheckedUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUncheckedUpdateManyWithoutAccountNestedInput
 }
 
 export type AccountUpsertWithoutRatingsReceivedInput = {
@@ -2116,12 +3517,14 @@ export type AccountUpdateWithoutRatingsReceivedInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   workerProfile?: Prisma.WorkerProfileUpdateOneWithoutAccountNestedInput
   employerProfile?: Prisma.EmployerProfileUpdateOneWithoutAccountNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutAccountNestedInput
   pushTokens?: Prisma.PushTokenUpdateManyWithoutAccountNestedInput
   kycSubmissions?: Prisma.KycSubmissionUpdateManyWithoutAccountNestedInput
   kycDecisions?: Prisma.KycSubmissionUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUpdateManyWithoutDecidedByNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
   sanctions?: Prisma.SanctionUpdateManyWithoutTargetNestedInput
   auditActor?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
@@ -2134,6 +3537,13 @@ export type AccountUpdateWithoutRatingsReceivedInput = {
   idemKeys?: Prisma.IdempotencyKeyUpdateManyWithoutAccountNestedInput
   matchLogs?: Prisma.MatchLogUpdateManyWithoutRequesterNestedInput
   payRecorded?: Prisma.PaymentTransactionUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUpdateManyWithoutDecidedByNestedInput
+  referredBy?: Prisma.AccountUpdateOneWithoutReferredAccountsNestedInput
+  referredAccounts?: Prisma.AccountUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUpdateManyWithoutAccountNestedInput
 }
 
 export type AccountUncheckedUpdateWithoutRatingsReceivedInput = {
@@ -2147,12 +3557,15 @@ export type AccountUncheckedUpdateWithoutRatingsReceivedInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  referredByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   workerProfile?: Prisma.WorkerProfileUncheckedUpdateOneWithoutAccountNestedInput
   employerProfile?: Prisma.EmployerProfileUncheckedUpdateOneWithoutAccountNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutAccountNestedInput
   pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutAccountNestedInput
   kycSubmissions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutAccountNestedInput
   kycDecisions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedUpdateManyWithoutDecidedByNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
   sanctions?: Prisma.SanctionUncheckedUpdateManyWithoutTargetNestedInput
   auditActor?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
@@ -2165,6 +3578,12 @@ export type AccountUncheckedUpdateWithoutRatingsReceivedInput = {
   idemKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutAccountNestedInput
   matchLogs?: Prisma.MatchLogUncheckedUpdateManyWithoutRequesterNestedInput
   payRecorded?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutDecidedByNestedInput
+  referredAccounts?: Prisma.AccountUncheckedUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUncheckedUpdateManyWithoutAccountNestedInput
 }
 
 export type AccountCreateWithoutNotificationsInput = {
@@ -2178,12 +3597,14 @@ export type AccountCreateWithoutNotificationsInput = {
   closedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  referralCode?: string | null
   workerProfile?: Prisma.WorkerProfileCreateNestedOneWithoutAccountInput
   employerProfile?: Prisma.EmployerProfileCreateNestedOneWithoutAccountInput
   sessions?: Prisma.SessionCreateNestedManyWithoutAccountInput
   pushTokens?: Prisma.PushTokenCreateNestedManyWithoutAccountInput
   kycSubmissions?: Prisma.KycSubmissionCreateNestedManyWithoutAccountInput
   kycDecisions?: Prisma.KycSubmissionCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationCreateNestedManyWithoutDecidedByInput
   sanctions?: Prisma.SanctionCreateNestedManyWithoutTargetInput
   auditActor?: Prisma.AuditLogCreateNestedManyWithoutActorInput
   complaintSubmits?: Prisma.ComplaintCreateNestedManyWithoutSubmitterInput
@@ -2196,6 +3617,13 @@ export type AccountCreateWithoutNotificationsInput = {
   idemKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutAccountInput
   matchLogs?: Prisma.MatchLogCreateNestedManyWithoutRequesterInput
   payRecorded?: Prisma.PaymentTransactionCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestCreateNestedManyWithoutDecidedByInput
+  referredBy?: Prisma.AccountCreateNestedOneWithoutReferredAccountsInput
+  referredAccounts?: Prisma.AccountCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerCreateNestedManyWithoutAccountInput
 }
 
 export type AccountUncheckedCreateWithoutNotificationsInput = {
@@ -2209,12 +3637,15 @@ export type AccountUncheckedCreateWithoutNotificationsInput = {
   closedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  referralCode?: string | null
+  referredByAccountId?: bigint | number | null
   workerProfile?: Prisma.WorkerProfileUncheckedCreateNestedOneWithoutAccountInput
   employerProfile?: Prisma.EmployerProfileUncheckedCreateNestedOneWithoutAccountInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutAccountInput
   pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutAccountInput
   kycSubmissions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutAccountInput
   kycDecisions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedCreateNestedManyWithoutDecidedByInput
   sanctions?: Prisma.SanctionUncheckedCreateNestedManyWithoutTargetInput
   auditActor?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
   complaintSubmits?: Prisma.ComplaintUncheckedCreateNestedManyWithoutSubmitterInput
@@ -2227,6 +3658,12 @@ export type AccountUncheckedCreateWithoutNotificationsInput = {
   idemKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutAccountInput
   matchLogs?: Prisma.MatchLogUncheckedCreateNestedManyWithoutRequesterInput
   payRecorded?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutDecidedByInput
+  referredAccounts?: Prisma.AccountUncheckedCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerUncheckedCreateNestedManyWithoutAccountInput
 }
 
 export type AccountCreateOrConnectWithoutNotificationsInput = {
@@ -2256,12 +3693,14 @@ export type AccountUpdateWithoutNotificationsInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   workerProfile?: Prisma.WorkerProfileUpdateOneWithoutAccountNestedInput
   employerProfile?: Prisma.EmployerProfileUpdateOneWithoutAccountNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutAccountNestedInput
   pushTokens?: Prisma.PushTokenUpdateManyWithoutAccountNestedInput
   kycSubmissions?: Prisma.KycSubmissionUpdateManyWithoutAccountNestedInput
   kycDecisions?: Prisma.KycSubmissionUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUpdateManyWithoutDecidedByNestedInput
   sanctions?: Prisma.SanctionUpdateManyWithoutTargetNestedInput
   auditActor?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
   complaintSubmits?: Prisma.ComplaintUpdateManyWithoutSubmitterNestedInput
@@ -2274,6 +3713,13 @@ export type AccountUpdateWithoutNotificationsInput = {
   idemKeys?: Prisma.IdempotencyKeyUpdateManyWithoutAccountNestedInput
   matchLogs?: Prisma.MatchLogUpdateManyWithoutRequesterNestedInput
   payRecorded?: Prisma.PaymentTransactionUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUpdateManyWithoutDecidedByNestedInput
+  referredBy?: Prisma.AccountUpdateOneWithoutReferredAccountsNestedInput
+  referredAccounts?: Prisma.AccountUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUpdateManyWithoutAccountNestedInput
 }
 
 export type AccountUncheckedUpdateWithoutNotificationsInput = {
@@ -2287,12 +3733,15 @@ export type AccountUncheckedUpdateWithoutNotificationsInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  referredByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   workerProfile?: Prisma.WorkerProfileUncheckedUpdateOneWithoutAccountNestedInput
   employerProfile?: Prisma.EmployerProfileUncheckedUpdateOneWithoutAccountNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutAccountNestedInput
   pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutAccountNestedInput
   kycSubmissions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutAccountNestedInput
   kycDecisions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedUpdateManyWithoutDecidedByNestedInput
   sanctions?: Prisma.SanctionUncheckedUpdateManyWithoutTargetNestedInput
   auditActor?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
   complaintSubmits?: Prisma.ComplaintUncheckedUpdateManyWithoutSubmitterNestedInput
@@ -2305,6 +3754,12 @@ export type AccountUncheckedUpdateWithoutNotificationsInput = {
   idemKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutAccountNestedInput
   matchLogs?: Prisma.MatchLogUncheckedUpdateManyWithoutRequesterNestedInput
   payRecorded?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutDecidedByNestedInput
+  referredAccounts?: Prisma.AccountUncheckedUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUncheckedUpdateManyWithoutAccountNestedInput
 }
 
 export type AccountCreateWithoutComplaintSubmitsInput = {
@@ -2318,12 +3773,14 @@ export type AccountCreateWithoutComplaintSubmitsInput = {
   closedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  referralCode?: string | null
   workerProfile?: Prisma.WorkerProfileCreateNestedOneWithoutAccountInput
   employerProfile?: Prisma.EmployerProfileCreateNestedOneWithoutAccountInput
   sessions?: Prisma.SessionCreateNestedManyWithoutAccountInput
   pushTokens?: Prisma.PushTokenCreateNestedManyWithoutAccountInput
   kycSubmissions?: Prisma.KycSubmissionCreateNestedManyWithoutAccountInput
   kycDecisions?: Prisma.KycSubmissionCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationCreateNestedManyWithoutDecidedByInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
   sanctions?: Prisma.SanctionCreateNestedManyWithoutTargetInput
   auditActor?: Prisma.AuditLogCreateNestedManyWithoutActorInput
@@ -2336,6 +3793,13 @@ export type AccountCreateWithoutComplaintSubmitsInput = {
   idemKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutAccountInput
   matchLogs?: Prisma.MatchLogCreateNestedManyWithoutRequesterInput
   payRecorded?: Prisma.PaymentTransactionCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestCreateNestedManyWithoutDecidedByInput
+  referredBy?: Prisma.AccountCreateNestedOneWithoutReferredAccountsInput
+  referredAccounts?: Prisma.AccountCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerCreateNestedManyWithoutAccountInput
 }
 
 export type AccountUncheckedCreateWithoutComplaintSubmitsInput = {
@@ -2349,12 +3813,15 @@ export type AccountUncheckedCreateWithoutComplaintSubmitsInput = {
   closedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  referralCode?: string | null
+  referredByAccountId?: bigint | number | null
   workerProfile?: Prisma.WorkerProfileUncheckedCreateNestedOneWithoutAccountInput
   employerProfile?: Prisma.EmployerProfileUncheckedCreateNestedOneWithoutAccountInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutAccountInput
   pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutAccountInput
   kycSubmissions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutAccountInput
   kycDecisions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedCreateNestedManyWithoutDecidedByInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
   sanctions?: Prisma.SanctionUncheckedCreateNestedManyWithoutTargetInput
   auditActor?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
@@ -2367,6 +3834,12 @@ export type AccountUncheckedCreateWithoutComplaintSubmitsInput = {
   idemKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutAccountInput
   matchLogs?: Prisma.MatchLogUncheckedCreateNestedManyWithoutRequesterInput
   payRecorded?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutDecidedByInput
+  referredAccounts?: Prisma.AccountUncheckedCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerUncheckedCreateNestedManyWithoutAccountInput
 }
 
 export type AccountCreateOrConnectWithoutComplaintSubmitsInput = {
@@ -2385,12 +3858,14 @@ export type AccountCreateWithoutComplaintResolsInput = {
   closedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  referralCode?: string | null
   workerProfile?: Prisma.WorkerProfileCreateNestedOneWithoutAccountInput
   employerProfile?: Prisma.EmployerProfileCreateNestedOneWithoutAccountInput
   sessions?: Prisma.SessionCreateNestedManyWithoutAccountInput
   pushTokens?: Prisma.PushTokenCreateNestedManyWithoutAccountInput
   kycSubmissions?: Prisma.KycSubmissionCreateNestedManyWithoutAccountInput
   kycDecisions?: Prisma.KycSubmissionCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationCreateNestedManyWithoutDecidedByInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
   sanctions?: Prisma.SanctionCreateNestedManyWithoutTargetInput
   auditActor?: Prisma.AuditLogCreateNestedManyWithoutActorInput
@@ -2403,6 +3878,13 @@ export type AccountCreateWithoutComplaintResolsInput = {
   idemKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutAccountInput
   matchLogs?: Prisma.MatchLogCreateNestedManyWithoutRequesterInput
   payRecorded?: Prisma.PaymentTransactionCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestCreateNestedManyWithoutDecidedByInput
+  referredBy?: Prisma.AccountCreateNestedOneWithoutReferredAccountsInput
+  referredAccounts?: Prisma.AccountCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerCreateNestedManyWithoutAccountInput
 }
 
 export type AccountUncheckedCreateWithoutComplaintResolsInput = {
@@ -2416,12 +3898,15 @@ export type AccountUncheckedCreateWithoutComplaintResolsInput = {
   closedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  referralCode?: string | null
+  referredByAccountId?: bigint | number | null
   workerProfile?: Prisma.WorkerProfileUncheckedCreateNestedOneWithoutAccountInput
   employerProfile?: Prisma.EmployerProfileUncheckedCreateNestedOneWithoutAccountInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutAccountInput
   pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutAccountInput
   kycSubmissions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutAccountInput
   kycDecisions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedCreateNestedManyWithoutDecidedByInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
   sanctions?: Prisma.SanctionUncheckedCreateNestedManyWithoutTargetInput
   auditActor?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
@@ -2434,6 +3919,12 @@ export type AccountUncheckedCreateWithoutComplaintResolsInput = {
   idemKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutAccountInput
   matchLogs?: Prisma.MatchLogUncheckedCreateNestedManyWithoutRequesterInput
   payRecorded?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutDecidedByInput
+  referredAccounts?: Prisma.AccountUncheckedCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerUncheckedCreateNestedManyWithoutAccountInput
 }
 
 export type AccountCreateOrConnectWithoutComplaintResolsInput = {
@@ -2463,12 +3954,14 @@ export type AccountUpdateWithoutComplaintSubmitsInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   workerProfile?: Prisma.WorkerProfileUpdateOneWithoutAccountNestedInput
   employerProfile?: Prisma.EmployerProfileUpdateOneWithoutAccountNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutAccountNestedInput
   pushTokens?: Prisma.PushTokenUpdateManyWithoutAccountNestedInput
   kycSubmissions?: Prisma.KycSubmissionUpdateManyWithoutAccountNestedInput
   kycDecisions?: Prisma.KycSubmissionUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUpdateManyWithoutDecidedByNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
   sanctions?: Prisma.SanctionUpdateManyWithoutTargetNestedInput
   auditActor?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
@@ -2481,6 +3974,13 @@ export type AccountUpdateWithoutComplaintSubmitsInput = {
   idemKeys?: Prisma.IdempotencyKeyUpdateManyWithoutAccountNestedInput
   matchLogs?: Prisma.MatchLogUpdateManyWithoutRequesterNestedInput
   payRecorded?: Prisma.PaymentTransactionUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUpdateManyWithoutDecidedByNestedInput
+  referredBy?: Prisma.AccountUpdateOneWithoutReferredAccountsNestedInput
+  referredAccounts?: Prisma.AccountUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUpdateManyWithoutAccountNestedInput
 }
 
 export type AccountUncheckedUpdateWithoutComplaintSubmitsInput = {
@@ -2494,12 +3994,15 @@ export type AccountUncheckedUpdateWithoutComplaintSubmitsInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  referredByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   workerProfile?: Prisma.WorkerProfileUncheckedUpdateOneWithoutAccountNestedInput
   employerProfile?: Prisma.EmployerProfileUncheckedUpdateOneWithoutAccountNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutAccountNestedInput
   pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutAccountNestedInput
   kycSubmissions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutAccountNestedInput
   kycDecisions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedUpdateManyWithoutDecidedByNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
   sanctions?: Prisma.SanctionUncheckedUpdateManyWithoutTargetNestedInput
   auditActor?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
@@ -2512,6 +4015,12 @@ export type AccountUncheckedUpdateWithoutComplaintSubmitsInput = {
   idemKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutAccountNestedInput
   matchLogs?: Prisma.MatchLogUncheckedUpdateManyWithoutRequesterNestedInput
   payRecorded?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutDecidedByNestedInput
+  referredAccounts?: Prisma.AccountUncheckedUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUncheckedUpdateManyWithoutAccountNestedInput
 }
 
 export type AccountUpsertWithoutComplaintResolsInput = {
@@ -2536,12 +4045,14 @@ export type AccountUpdateWithoutComplaintResolsInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   workerProfile?: Prisma.WorkerProfileUpdateOneWithoutAccountNestedInput
   employerProfile?: Prisma.EmployerProfileUpdateOneWithoutAccountNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutAccountNestedInput
   pushTokens?: Prisma.PushTokenUpdateManyWithoutAccountNestedInput
   kycSubmissions?: Prisma.KycSubmissionUpdateManyWithoutAccountNestedInput
   kycDecisions?: Prisma.KycSubmissionUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUpdateManyWithoutDecidedByNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
   sanctions?: Prisma.SanctionUpdateManyWithoutTargetNestedInput
   auditActor?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
@@ -2554,6 +4065,13 @@ export type AccountUpdateWithoutComplaintResolsInput = {
   idemKeys?: Prisma.IdempotencyKeyUpdateManyWithoutAccountNestedInput
   matchLogs?: Prisma.MatchLogUpdateManyWithoutRequesterNestedInput
   payRecorded?: Prisma.PaymentTransactionUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUpdateManyWithoutDecidedByNestedInput
+  referredBy?: Prisma.AccountUpdateOneWithoutReferredAccountsNestedInput
+  referredAccounts?: Prisma.AccountUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUpdateManyWithoutAccountNestedInput
 }
 
 export type AccountUncheckedUpdateWithoutComplaintResolsInput = {
@@ -2567,12 +4085,15 @@ export type AccountUncheckedUpdateWithoutComplaintResolsInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  referredByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   workerProfile?: Prisma.WorkerProfileUncheckedUpdateOneWithoutAccountNestedInput
   employerProfile?: Prisma.EmployerProfileUncheckedUpdateOneWithoutAccountNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutAccountNestedInput
   pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutAccountNestedInput
   kycSubmissions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutAccountNestedInput
   kycDecisions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedUpdateManyWithoutDecidedByNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
   sanctions?: Prisma.SanctionUncheckedUpdateManyWithoutTargetNestedInput
   auditActor?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
@@ -2585,6 +4106,12 @@ export type AccountUncheckedUpdateWithoutComplaintResolsInput = {
   idemKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutAccountNestedInput
   matchLogs?: Prisma.MatchLogUncheckedUpdateManyWithoutRequesterNestedInput
   payRecorded?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutDecidedByNestedInput
+  referredAccounts?: Prisma.AccountUncheckedUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUncheckedUpdateManyWithoutAccountNestedInput
 }
 
 export type AccountCreateWithoutComplaintEventsInput = {
@@ -2598,12 +4125,14 @@ export type AccountCreateWithoutComplaintEventsInput = {
   closedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  referralCode?: string | null
   workerProfile?: Prisma.WorkerProfileCreateNestedOneWithoutAccountInput
   employerProfile?: Prisma.EmployerProfileCreateNestedOneWithoutAccountInput
   sessions?: Prisma.SessionCreateNestedManyWithoutAccountInput
   pushTokens?: Prisma.PushTokenCreateNestedManyWithoutAccountInput
   kycSubmissions?: Prisma.KycSubmissionCreateNestedManyWithoutAccountInput
   kycDecisions?: Prisma.KycSubmissionCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationCreateNestedManyWithoutDecidedByInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
   sanctions?: Prisma.SanctionCreateNestedManyWithoutTargetInput
   auditActor?: Prisma.AuditLogCreateNestedManyWithoutActorInput
@@ -2616,6 +4145,13 @@ export type AccountCreateWithoutComplaintEventsInput = {
   idemKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutAccountInput
   matchLogs?: Prisma.MatchLogCreateNestedManyWithoutRequesterInput
   payRecorded?: Prisma.PaymentTransactionCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestCreateNestedManyWithoutDecidedByInput
+  referredBy?: Prisma.AccountCreateNestedOneWithoutReferredAccountsInput
+  referredAccounts?: Prisma.AccountCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerCreateNestedManyWithoutAccountInput
 }
 
 export type AccountUncheckedCreateWithoutComplaintEventsInput = {
@@ -2629,12 +4165,15 @@ export type AccountUncheckedCreateWithoutComplaintEventsInput = {
   closedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  referralCode?: string | null
+  referredByAccountId?: bigint | number | null
   workerProfile?: Prisma.WorkerProfileUncheckedCreateNestedOneWithoutAccountInput
   employerProfile?: Prisma.EmployerProfileUncheckedCreateNestedOneWithoutAccountInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutAccountInput
   pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutAccountInput
   kycSubmissions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutAccountInput
   kycDecisions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedCreateNestedManyWithoutDecidedByInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
   sanctions?: Prisma.SanctionUncheckedCreateNestedManyWithoutTargetInput
   auditActor?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
@@ -2647,6 +4186,12 @@ export type AccountUncheckedCreateWithoutComplaintEventsInput = {
   idemKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutAccountInput
   matchLogs?: Prisma.MatchLogUncheckedCreateNestedManyWithoutRequesterInput
   payRecorded?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutDecidedByInput
+  referredAccounts?: Prisma.AccountUncheckedCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerUncheckedCreateNestedManyWithoutAccountInput
 }
 
 export type AccountCreateOrConnectWithoutComplaintEventsInput = {
@@ -2676,12 +4221,14 @@ export type AccountUpdateWithoutComplaintEventsInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   workerProfile?: Prisma.WorkerProfileUpdateOneWithoutAccountNestedInput
   employerProfile?: Prisma.EmployerProfileUpdateOneWithoutAccountNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutAccountNestedInput
   pushTokens?: Prisma.PushTokenUpdateManyWithoutAccountNestedInput
   kycSubmissions?: Prisma.KycSubmissionUpdateManyWithoutAccountNestedInput
   kycDecisions?: Prisma.KycSubmissionUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUpdateManyWithoutDecidedByNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
   sanctions?: Prisma.SanctionUpdateManyWithoutTargetNestedInput
   auditActor?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
@@ -2694,6 +4241,13 @@ export type AccountUpdateWithoutComplaintEventsInput = {
   idemKeys?: Prisma.IdempotencyKeyUpdateManyWithoutAccountNestedInput
   matchLogs?: Prisma.MatchLogUpdateManyWithoutRequesterNestedInput
   payRecorded?: Prisma.PaymentTransactionUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUpdateManyWithoutDecidedByNestedInput
+  referredBy?: Prisma.AccountUpdateOneWithoutReferredAccountsNestedInput
+  referredAccounts?: Prisma.AccountUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUpdateManyWithoutAccountNestedInput
 }
 
 export type AccountUncheckedUpdateWithoutComplaintEventsInput = {
@@ -2707,12 +4261,15 @@ export type AccountUncheckedUpdateWithoutComplaintEventsInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  referredByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   workerProfile?: Prisma.WorkerProfileUncheckedUpdateOneWithoutAccountNestedInput
   employerProfile?: Prisma.EmployerProfileUncheckedUpdateOneWithoutAccountNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutAccountNestedInput
   pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutAccountNestedInput
   kycSubmissions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutAccountNestedInput
   kycDecisions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedUpdateManyWithoutDecidedByNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
   sanctions?: Prisma.SanctionUncheckedUpdateManyWithoutTargetNestedInput
   auditActor?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
@@ -2725,6 +4282,12 @@ export type AccountUncheckedUpdateWithoutComplaintEventsInput = {
   idemKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutAccountNestedInput
   matchLogs?: Prisma.MatchLogUncheckedUpdateManyWithoutRequesterNestedInput
   payRecorded?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutDecidedByNestedInput
+  referredAccounts?: Prisma.AccountUncheckedUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUncheckedUpdateManyWithoutAccountNestedInput
 }
 
 export type AccountCreateWithoutNotificationPrefInput = {
@@ -2738,12 +4301,14 @@ export type AccountCreateWithoutNotificationPrefInput = {
   closedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  referralCode?: string | null
   workerProfile?: Prisma.WorkerProfileCreateNestedOneWithoutAccountInput
   employerProfile?: Prisma.EmployerProfileCreateNestedOneWithoutAccountInput
   sessions?: Prisma.SessionCreateNestedManyWithoutAccountInput
   pushTokens?: Prisma.PushTokenCreateNestedManyWithoutAccountInput
   kycSubmissions?: Prisma.KycSubmissionCreateNestedManyWithoutAccountInput
   kycDecisions?: Prisma.KycSubmissionCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationCreateNestedManyWithoutDecidedByInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
   sanctions?: Prisma.SanctionCreateNestedManyWithoutTargetInput
   auditActor?: Prisma.AuditLogCreateNestedManyWithoutActorInput
@@ -2756,6 +4321,13 @@ export type AccountCreateWithoutNotificationPrefInput = {
   idemKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutAccountInput
   matchLogs?: Prisma.MatchLogCreateNestedManyWithoutRequesterInput
   payRecorded?: Prisma.PaymentTransactionCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestCreateNestedManyWithoutDecidedByInput
+  referredBy?: Prisma.AccountCreateNestedOneWithoutReferredAccountsInput
+  referredAccounts?: Prisma.AccountCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerCreateNestedManyWithoutAccountInput
 }
 
 export type AccountUncheckedCreateWithoutNotificationPrefInput = {
@@ -2769,12 +4341,15 @@ export type AccountUncheckedCreateWithoutNotificationPrefInput = {
   closedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  referralCode?: string | null
+  referredByAccountId?: bigint | number | null
   workerProfile?: Prisma.WorkerProfileUncheckedCreateNestedOneWithoutAccountInput
   employerProfile?: Prisma.EmployerProfileUncheckedCreateNestedOneWithoutAccountInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutAccountInput
   pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutAccountInput
   kycSubmissions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutAccountInput
   kycDecisions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedCreateNestedManyWithoutDecidedByInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
   sanctions?: Prisma.SanctionUncheckedCreateNestedManyWithoutTargetInput
   auditActor?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
@@ -2787,6 +4362,12 @@ export type AccountUncheckedCreateWithoutNotificationPrefInput = {
   idemKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutAccountInput
   matchLogs?: Prisma.MatchLogUncheckedCreateNestedManyWithoutRequesterInput
   payRecorded?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutDecidedByInput
+  referredAccounts?: Prisma.AccountUncheckedCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerUncheckedCreateNestedManyWithoutAccountInput
 }
 
 export type AccountCreateOrConnectWithoutNotificationPrefInput = {
@@ -2816,12 +4397,14 @@ export type AccountUpdateWithoutNotificationPrefInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   workerProfile?: Prisma.WorkerProfileUpdateOneWithoutAccountNestedInput
   employerProfile?: Prisma.EmployerProfileUpdateOneWithoutAccountNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutAccountNestedInput
   pushTokens?: Prisma.PushTokenUpdateManyWithoutAccountNestedInput
   kycSubmissions?: Prisma.KycSubmissionUpdateManyWithoutAccountNestedInput
   kycDecisions?: Prisma.KycSubmissionUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUpdateManyWithoutDecidedByNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
   sanctions?: Prisma.SanctionUpdateManyWithoutTargetNestedInput
   auditActor?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
@@ -2834,6 +4417,13 @@ export type AccountUpdateWithoutNotificationPrefInput = {
   idemKeys?: Prisma.IdempotencyKeyUpdateManyWithoutAccountNestedInput
   matchLogs?: Prisma.MatchLogUpdateManyWithoutRequesterNestedInput
   payRecorded?: Prisma.PaymentTransactionUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUpdateManyWithoutDecidedByNestedInput
+  referredBy?: Prisma.AccountUpdateOneWithoutReferredAccountsNestedInput
+  referredAccounts?: Prisma.AccountUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUpdateManyWithoutAccountNestedInput
 }
 
 export type AccountUncheckedUpdateWithoutNotificationPrefInput = {
@@ -2847,12 +4437,15 @@ export type AccountUncheckedUpdateWithoutNotificationPrefInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  referredByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   workerProfile?: Prisma.WorkerProfileUncheckedUpdateOneWithoutAccountNestedInput
   employerProfile?: Prisma.EmployerProfileUncheckedUpdateOneWithoutAccountNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutAccountNestedInput
   pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutAccountNestedInput
   kycSubmissions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutAccountNestedInput
   kycDecisions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedUpdateManyWithoutDecidedByNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
   sanctions?: Prisma.SanctionUncheckedUpdateManyWithoutTargetNestedInput
   auditActor?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
@@ -2865,6 +4458,12 @@ export type AccountUncheckedUpdateWithoutNotificationPrefInput = {
   idemKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutAccountNestedInput
   matchLogs?: Prisma.MatchLogUncheckedUpdateManyWithoutRequesterNestedInput
   payRecorded?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutDecidedByNestedInput
+  referredAccounts?: Prisma.AccountUncheckedUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUncheckedUpdateManyWithoutAccountNestedInput
 }
 
 export type AccountCreateWithoutAuditActorInput = {
@@ -2878,12 +4477,14 @@ export type AccountCreateWithoutAuditActorInput = {
   closedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  referralCode?: string | null
   workerProfile?: Prisma.WorkerProfileCreateNestedOneWithoutAccountInput
   employerProfile?: Prisma.EmployerProfileCreateNestedOneWithoutAccountInput
   sessions?: Prisma.SessionCreateNestedManyWithoutAccountInput
   pushTokens?: Prisma.PushTokenCreateNestedManyWithoutAccountInput
   kycSubmissions?: Prisma.KycSubmissionCreateNestedManyWithoutAccountInput
   kycDecisions?: Prisma.KycSubmissionCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationCreateNestedManyWithoutDecidedByInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
   sanctions?: Prisma.SanctionCreateNestedManyWithoutTargetInput
   complaintSubmits?: Prisma.ComplaintCreateNestedManyWithoutSubmitterInput
@@ -2896,6 +4497,13 @@ export type AccountCreateWithoutAuditActorInput = {
   idemKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutAccountInput
   matchLogs?: Prisma.MatchLogCreateNestedManyWithoutRequesterInput
   payRecorded?: Prisma.PaymentTransactionCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestCreateNestedManyWithoutDecidedByInput
+  referredBy?: Prisma.AccountCreateNestedOneWithoutReferredAccountsInput
+  referredAccounts?: Prisma.AccountCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerCreateNestedManyWithoutAccountInput
 }
 
 export type AccountUncheckedCreateWithoutAuditActorInput = {
@@ -2909,12 +4517,15 @@ export type AccountUncheckedCreateWithoutAuditActorInput = {
   closedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  referralCode?: string | null
+  referredByAccountId?: bigint | number | null
   workerProfile?: Prisma.WorkerProfileUncheckedCreateNestedOneWithoutAccountInput
   employerProfile?: Prisma.EmployerProfileUncheckedCreateNestedOneWithoutAccountInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutAccountInput
   pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutAccountInput
   kycSubmissions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutAccountInput
   kycDecisions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedCreateNestedManyWithoutDecidedByInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
   sanctions?: Prisma.SanctionUncheckedCreateNestedManyWithoutTargetInput
   complaintSubmits?: Prisma.ComplaintUncheckedCreateNestedManyWithoutSubmitterInput
@@ -2927,6 +4538,12 @@ export type AccountUncheckedCreateWithoutAuditActorInput = {
   idemKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutAccountInput
   matchLogs?: Prisma.MatchLogUncheckedCreateNestedManyWithoutRequesterInput
   payRecorded?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutDecidedByInput
+  referredAccounts?: Prisma.AccountUncheckedCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerUncheckedCreateNestedManyWithoutAccountInput
 }
 
 export type AccountCreateOrConnectWithoutAuditActorInput = {
@@ -2956,12 +4573,14 @@ export type AccountUpdateWithoutAuditActorInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   workerProfile?: Prisma.WorkerProfileUpdateOneWithoutAccountNestedInput
   employerProfile?: Prisma.EmployerProfileUpdateOneWithoutAccountNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutAccountNestedInput
   pushTokens?: Prisma.PushTokenUpdateManyWithoutAccountNestedInput
   kycSubmissions?: Prisma.KycSubmissionUpdateManyWithoutAccountNestedInput
   kycDecisions?: Prisma.KycSubmissionUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUpdateManyWithoutDecidedByNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
   sanctions?: Prisma.SanctionUpdateManyWithoutTargetNestedInput
   complaintSubmits?: Prisma.ComplaintUpdateManyWithoutSubmitterNestedInput
@@ -2974,6 +4593,13 @@ export type AccountUpdateWithoutAuditActorInput = {
   idemKeys?: Prisma.IdempotencyKeyUpdateManyWithoutAccountNestedInput
   matchLogs?: Prisma.MatchLogUpdateManyWithoutRequesterNestedInput
   payRecorded?: Prisma.PaymentTransactionUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUpdateManyWithoutDecidedByNestedInput
+  referredBy?: Prisma.AccountUpdateOneWithoutReferredAccountsNestedInput
+  referredAccounts?: Prisma.AccountUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUpdateManyWithoutAccountNestedInput
 }
 
 export type AccountUncheckedUpdateWithoutAuditActorInput = {
@@ -2987,12 +4613,15 @@ export type AccountUncheckedUpdateWithoutAuditActorInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  referredByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   workerProfile?: Prisma.WorkerProfileUncheckedUpdateOneWithoutAccountNestedInput
   employerProfile?: Prisma.EmployerProfileUncheckedUpdateOneWithoutAccountNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutAccountNestedInput
   pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutAccountNestedInput
   kycSubmissions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutAccountNestedInput
   kycDecisions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedUpdateManyWithoutDecidedByNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
   sanctions?: Prisma.SanctionUncheckedUpdateManyWithoutTargetNestedInput
   complaintSubmits?: Prisma.ComplaintUncheckedUpdateManyWithoutSubmitterNestedInput
@@ -3005,6 +4634,12 @@ export type AccountUncheckedUpdateWithoutAuditActorInput = {
   idemKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutAccountNestedInput
   matchLogs?: Prisma.MatchLogUncheckedUpdateManyWithoutRequesterNestedInput
   payRecorded?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutDecidedByNestedInput
+  referredAccounts?: Prisma.AccountUncheckedUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUncheckedUpdateManyWithoutAccountNestedInput
 }
 
 export type AccountCreateWithoutSanctionsInput = {
@@ -3018,12 +4653,14 @@ export type AccountCreateWithoutSanctionsInput = {
   closedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  referralCode?: string | null
   workerProfile?: Prisma.WorkerProfileCreateNestedOneWithoutAccountInput
   employerProfile?: Prisma.EmployerProfileCreateNestedOneWithoutAccountInput
   sessions?: Prisma.SessionCreateNestedManyWithoutAccountInput
   pushTokens?: Prisma.PushTokenCreateNestedManyWithoutAccountInput
   kycSubmissions?: Prisma.KycSubmissionCreateNestedManyWithoutAccountInput
   kycDecisions?: Prisma.KycSubmissionCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationCreateNestedManyWithoutDecidedByInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
   auditActor?: Prisma.AuditLogCreateNestedManyWithoutActorInput
   complaintSubmits?: Prisma.ComplaintCreateNestedManyWithoutSubmitterInput
@@ -3036,6 +4673,13 @@ export type AccountCreateWithoutSanctionsInput = {
   idemKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutAccountInput
   matchLogs?: Prisma.MatchLogCreateNestedManyWithoutRequesterInput
   payRecorded?: Prisma.PaymentTransactionCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestCreateNestedManyWithoutDecidedByInput
+  referredBy?: Prisma.AccountCreateNestedOneWithoutReferredAccountsInput
+  referredAccounts?: Prisma.AccountCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerCreateNestedManyWithoutAccountInput
 }
 
 export type AccountUncheckedCreateWithoutSanctionsInput = {
@@ -3049,12 +4693,15 @@ export type AccountUncheckedCreateWithoutSanctionsInput = {
   closedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  referralCode?: string | null
+  referredByAccountId?: bigint | number | null
   workerProfile?: Prisma.WorkerProfileUncheckedCreateNestedOneWithoutAccountInput
   employerProfile?: Prisma.EmployerProfileUncheckedCreateNestedOneWithoutAccountInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutAccountInput
   pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutAccountInput
   kycSubmissions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutAccountInput
   kycDecisions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedCreateNestedManyWithoutDecidedByInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
   auditActor?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
   complaintSubmits?: Prisma.ComplaintUncheckedCreateNestedManyWithoutSubmitterInput
@@ -3067,6 +4714,12 @@ export type AccountUncheckedCreateWithoutSanctionsInput = {
   idemKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutAccountInput
   matchLogs?: Prisma.MatchLogUncheckedCreateNestedManyWithoutRequesterInput
   payRecorded?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutDecidedByInput
+  referredAccounts?: Prisma.AccountUncheckedCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerUncheckedCreateNestedManyWithoutAccountInput
 }
 
 export type AccountCreateOrConnectWithoutSanctionsInput = {
@@ -3085,12 +4738,14 @@ export type AccountCreateWithoutSanctionsIssuedInput = {
   closedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  referralCode?: string | null
   workerProfile?: Prisma.WorkerProfileCreateNestedOneWithoutAccountInput
   employerProfile?: Prisma.EmployerProfileCreateNestedOneWithoutAccountInput
   sessions?: Prisma.SessionCreateNestedManyWithoutAccountInput
   pushTokens?: Prisma.PushTokenCreateNestedManyWithoutAccountInput
   kycSubmissions?: Prisma.KycSubmissionCreateNestedManyWithoutAccountInput
   kycDecisions?: Prisma.KycSubmissionCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationCreateNestedManyWithoutDecidedByInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
   sanctions?: Prisma.SanctionCreateNestedManyWithoutTargetInput
   auditActor?: Prisma.AuditLogCreateNestedManyWithoutActorInput
@@ -3103,6 +4758,13 @@ export type AccountCreateWithoutSanctionsIssuedInput = {
   idemKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutAccountInput
   matchLogs?: Prisma.MatchLogCreateNestedManyWithoutRequesterInput
   payRecorded?: Prisma.PaymentTransactionCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestCreateNestedManyWithoutDecidedByInput
+  referredBy?: Prisma.AccountCreateNestedOneWithoutReferredAccountsInput
+  referredAccounts?: Prisma.AccountCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerCreateNestedManyWithoutAccountInput
 }
 
 export type AccountUncheckedCreateWithoutSanctionsIssuedInput = {
@@ -3116,12 +4778,15 @@ export type AccountUncheckedCreateWithoutSanctionsIssuedInput = {
   closedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  referralCode?: string | null
+  referredByAccountId?: bigint | number | null
   workerProfile?: Prisma.WorkerProfileUncheckedCreateNestedOneWithoutAccountInput
   employerProfile?: Prisma.EmployerProfileUncheckedCreateNestedOneWithoutAccountInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutAccountInput
   pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutAccountInput
   kycSubmissions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutAccountInput
   kycDecisions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedCreateNestedManyWithoutDecidedByInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
   sanctions?: Prisma.SanctionUncheckedCreateNestedManyWithoutTargetInput
   auditActor?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
@@ -3134,6 +4799,12 @@ export type AccountUncheckedCreateWithoutSanctionsIssuedInput = {
   idemKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutAccountInput
   matchLogs?: Prisma.MatchLogUncheckedCreateNestedManyWithoutRequesterInput
   payRecorded?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutDecidedByInput
+  referredAccounts?: Prisma.AccountUncheckedCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerUncheckedCreateNestedManyWithoutAccountInput
 }
 
 export type AccountCreateOrConnectWithoutSanctionsIssuedInput = {
@@ -3163,12 +4834,14 @@ export type AccountUpdateWithoutSanctionsInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   workerProfile?: Prisma.WorkerProfileUpdateOneWithoutAccountNestedInput
   employerProfile?: Prisma.EmployerProfileUpdateOneWithoutAccountNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutAccountNestedInput
   pushTokens?: Prisma.PushTokenUpdateManyWithoutAccountNestedInput
   kycSubmissions?: Prisma.KycSubmissionUpdateManyWithoutAccountNestedInput
   kycDecisions?: Prisma.KycSubmissionUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUpdateManyWithoutDecidedByNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
   auditActor?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
   complaintSubmits?: Prisma.ComplaintUpdateManyWithoutSubmitterNestedInput
@@ -3181,6 +4854,13 @@ export type AccountUpdateWithoutSanctionsInput = {
   idemKeys?: Prisma.IdempotencyKeyUpdateManyWithoutAccountNestedInput
   matchLogs?: Prisma.MatchLogUpdateManyWithoutRequesterNestedInput
   payRecorded?: Prisma.PaymentTransactionUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUpdateManyWithoutDecidedByNestedInput
+  referredBy?: Prisma.AccountUpdateOneWithoutReferredAccountsNestedInput
+  referredAccounts?: Prisma.AccountUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUpdateManyWithoutAccountNestedInput
 }
 
 export type AccountUncheckedUpdateWithoutSanctionsInput = {
@@ -3194,12 +4874,15 @@ export type AccountUncheckedUpdateWithoutSanctionsInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  referredByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   workerProfile?: Prisma.WorkerProfileUncheckedUpdateOneWithoutAccountNestedInput
   employerProfile?: Prisma.EmployerProfileUncheckedUpdateOneWithoutAccountNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutAccountNestedInput
   pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutAccountNestedInput
   kycSubmissions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutAccountNestedInput
   kycDecisions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedUpdateManyWithoutDecidedByNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
   auditActor?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
   complaintSubmits?: Prisma.ComplaintUncheckedUpdateManyWithoutSubmitterNestedInput
@@ -3212,6 +4895,12 @@ export type AccountUncheckedUpdateWithoutSanctionsInput = {
   idemKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutAccountNestedInput
   matchLogs?: Prisma.MatchLogUncheckedUpdateManyWithoutRequesterNestedInput
   payRecorded?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutDecidedByNestedInput
+  referredAccounts?: Prisma.AccountUncheckedUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUncheckedUpdateManyWithoutAccountNestedInput
 }
 
 export type AccountUpsertWithoutSanctionsIssuedInput = {
@@ -3236,12 +4925,14 @@ export type AccountUpdateWithoutSanctionsIssuedInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   workerProfile?: Prisma.WorkerProfileUpdateOneWithoutAccountNestedInput
   employerProfile?: Prisma.EmployerProfileUpdateOneWithoutAccountNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutAccountNestedInput
   pushTokens?: Prisma.PushTokenUpdateManyWithoutAccountNestedInput
   kycSubmissions?: Prisma.KycSubmissionUpdateManyWithoutAccountNestedInput
   kycDecisions?: Prisma.KycSubmissionUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUpdateManyWithoutDecidedByNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
   sanctions?: Prisma.SanctionUpdateManyWithoutTargetNestedInput
   auditActor?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
@@ -3254,6 +4945,13 @@ export type AccountUpdateWithoutSanctionsIssuedInput = {
   idemKeys?: Prisma.IdempotencyKeyUpdateManyWithoutAccountNestedInput
   matchLogs?: Prisma.MatchLogUpdateManyWithoutRequesterNestedInput
   payRecorded?: Prisma.PaymentTransactionUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUpdateManyWithoutDecidedByNestedInput
+  referredBy?: Prisma.AccountUpdateOneWithoutReferredAccountsNestedInput
+  referredAccounts?: Prisma.AccountUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUpdateManyWithoutAccountNestedInput
 }
 
 export type AccountUncheckedUpdateWithoutSanctionsIssuedInput = {
@@ -3267,12 +4965,15 @@ export type AccountUncheckedUpdateWithoutSanctionsIssuedInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  referredByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   workerProfile?: Prisma.WorkerProfileUncheckedUpdateOneWithoutAccountNestedInput
   employerProfile?: Prisma.EmployerProfileUncheckedUpdateOneWithoutAccountNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutAccountNestedInput
   pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutAccountNestedInput
   kycSubmissions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutAccountNestedInput
   kycDecisions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedUpdateManyWithoutDecidedByNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
   sanctions?: Prisma.SanctionUncheckedUpdateManyWithoutTargetNestedInput
   auditActor?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
@@ -3285,6 +4986,12 @@ export type AccountUncheckedUpdateWithoutSanctionsIssuedInput = {
   idemKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutAccountNestedInput
   matchLogs?: Prisma.MatchLogUncheckedUpdateManyWithoutRequesterNestedInput
   payRecorded?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutDecidedByNestedInput
+  referredAccounts?: Prisma.AccountUncheckedUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUncheckedUpdateManyWithoutAccountNestedInput
 }
 
 export type AccountCreateWithoutIdemKeysInput = {
@@ -3298,12 +5005,14 @@ export type AccountCreateWithoutIdemKeysInput = {
   closedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  referralCode?: string | null
   workerProfile?: Prisma.WorkerProfileCreateNestedOneWithoutAccountInput
   employerProfile?: Prisma.EmployerProfileCreateNestedOneWithoutAccountInput
   sessions?: Prisma.SessionCreateNestedManyWithoutAccountInput
   pushTokens?: Prisma.PushTokenCreateNestedManyWithoutAccountInput
   kycSubmissions?: Prisma.KycSubmissionCreateNestedManyWithoutAccountInput
   kycDecisions?: Prisma.KycSubmissionCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationCreateNestedManyWithoutDecidedByInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
   sanctions?: Prisma.SanctionCreateNestedManyWithoutTargetInput
   auditActor?: Prisma.AuditLogCreateNestedManyWithoutActorInput
@@ -3316,6 +5025,13 @@ export type AccountCreateWithoutIdemKeysInput = {
   notificationPref?: Prisma.NotificationPrefCreateNestedOneWithoutAccountInput
   matchLogs?: Prisma.MatchLogCreateNestedManyWithoutRequesterInput
   payRecorded?: Prisma.PaymentTransactionCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestCreateNestedManyWithoutDecidedByInput
+  referredBy?: Prisma.AccountCreateNestedOneWithoutReferredAccountsInput
+  referredAccounts?: Prisma.AccountCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerCreateNestedManyWithoutAccountInput
 }
 
 export type AccountUncheckedCreateWithoutIdemKeysInput = {
@@ -3329,12 +5045,15 @@ export type AccountUncheckedCreateWithoutIdemKeysInput = {
   closedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  referralCode?: string | null
+  referredByAccountId?: bigint | number | null
   workerProfile?: Prisma.WorkerProfileUncheckedCreateNestedOneWithoutAccountInput
   employerProfile?: Prisma.EmployerProfileUncheckedCreateNestedOneWithoutAccountInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutAccountInput
   pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutAccountInput
   kycSubmissions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutAccountInput
   kycDecisions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedCreateNestedManyWithoutDecidedByInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
   sanctions?: Prisma.SanctionUncheckedCreateNestedManyWithoutTargetInput
   auditActor?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
@@ -3347,6 +5066,12 @@ export type AccountUncheckedCreateWithoutIdemKeysInput = {
   notificationPref?: Prisma.NotificationPrefUncheckedCreateNestedOneWithoutAccountInput
   matchLogs?: Prisma.MatchLogUncheckedCreateNestedManyWithoutRequesterInput
   payRecorded?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutDecidedByInput
+  referredAccounts?: Prisma.AccountUncheckedCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerUncheckedCreateNestedManyWithoutAccountInput
 }
 
 export type AccountCreateOrConnectWithoutIdemKeysInput = {
@@ -3376,12 +5101,14 @@ export type AccountUpdateWithoutIdemKeysInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   workerProfile?: Prisma.WorkerProfileUpdateOneWithoutAccountNestedInput
   employerProfile?: Prisma.EmployerProfileUpdateOneWithoutAccountNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutAccountNestedInput
   pushTokens?: Prisma.PushTokenUpdateManyWithoutAccountNestedInput
   kycSubmissions?: Prisma.KycSubmissionUpdateManyWithoutAccountNestedInput
   kycDecisions?: Prisma.KycSubmissionUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUpdateManyWithoutDecidedByNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
   sanctions?: Prisma.SanctionUpdateManyWithoutTargetNestedInput
   auditActor?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
@@ -3394,6 +5121,13 @@ export type AccountUpdateWithoutIdemKeysInput = {
   notificationPref?: Prisma.NotificationPrefUpdateOneWithoutAccountNestedInput
   matchLogs?: Prisma.MatchLogUpdateManyWithoutRequesterNestedInput
   payRecorded?: Prisma.PaymentTransactionUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUpdateManyWithoutDecidedByNestedInput
+  referredBy?: Prisma.AccountUpdateOneWithoutReferredAccountsNestedInput
+  referredAccounts?: Prisma.AccountUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUpdateManyWithoutAccountNestedInput
 }
 
 export type AccountUncheckedUpdateWithoutIdemKeysInput = {
@@ -3407,12 +5141,15 @@ export type AccountUncheckedUpdateWithoutIdemKeysInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  referredByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   workerProfile?: Prisma.WorkerProfileUncheckedUpdateOneWithoutAccountNestedInput
   employerProfile?: Prisma.EmployerProfileUncheckedUpdateOneWithoutAccountNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutAccountNestedInput
   pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutAccountNestedInput
   kycSubmissions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutAccountNestedInput
   kycDecisions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedUpdateManyWithoutDecidedByNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
   sanctions?: Prisma.SanctionUncheckedUpdateManyWithoutTargetNestedInput
   auditActor?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
@@ -3425,6 +5162,12 @@ export type AccountUncheckedUpdateWithoutIdemKeysInput = {
   notificationPref?: Prisma.NotificationPrefUncheckedUpdateOneWithoutAccountNestedInput
   matchLogs?: Prisma.MatchLogUncheckedUpdateManyWithoutRequesterNestedInput
   payRecorded?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutDecidedByNestedInput
+  referredAccounts?: Prisma.AccountUncheckedUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUncheckedUpdateManyWithoutAccountNestedInput
 }
 
 export type AccountCreateWithoutMatchLogsInput = {
@@ -3438,12 +5181,14 @@ export type AccountCreateWithoutMatchLogsInput = {
   closedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  referralCode?: string | null
   workerProfile?: Prisma.WorkerProfileCreateNestedOneWithoutAccountInput
   employerProfile?: Prisma.EmployerProfileCreateNestedOneWithoutAccountInput
   sessions?: Prisma.SessionCreateNestedManyWithoutAccountInput
   pushTokens?: Prisma.PushTokenCreateNestedManyWithoutAccountInput
   kycSubmissions?: Prisma.KycSubmissionCreateNestedManyWithoutAccountInput
   kycDecisions?: Prisma.KycSubmissionCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationCreateNestedManyWithoutDecidedByInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
   sanctions?: Prisma.SanctionCreateNestedManyWithoutTargetInput
   auditActor?: Prisma.AuditLogCreateNestedManyWithoutActorInput
@@ -3456,6 +5201,13 @@ export type AccountCreateWithoutMatchLogsInput = {
   notificationPref?: Prisma.NotificationPrefCreateNestedOneWithoutAccountInput
   idemKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutAccountInput
   payRecorded?: Prisma.PaymentTransactionCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestCreateNestedManyWithoutDecidedByInput
+  referredBy?: Prisma.AccountCreateNestedOneWithoutReferredAccountsInput
+  referredAccounts?: Prisma.AccountCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerCreateNestedManyWithoutAccountInput
 }
 
 export type AccountUncheckedCreateWithoutMatchLogsInput = {
@@ -3469,12 +5221,15 @@ export type AccountUncheckedCreateWithoutMatchLogsInput = {
   closedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  referralCode?: string | null
+  referredByAccountId?: bigint | number | null
   workerProfile?: Prisma.WorkerProfileUncheckedCreateNestedOneWithoutAccountInput
   employerProfile?: Prisma.EmployerProfileUncheckedCreateNestedOneWithoutAccountInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutAccountInput
   pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutAccountInput
   kycSubmissions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutAccountInput
   kycDecisions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedCreateNestedManyWithoutDecidedByInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
   sanctions?: Prisma.SanctionUncheckedCreateNestedManyWithoutTargetInput
   auditActor?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
@@ -3487,6 +5242,12 @@ export type AccountUncheckedCreateWithoutMatchLogsInput = {
   notificationPref?: Prisma.NotificationPrefUncheckedCreateNestedOneWithoutAccountInput
   idemKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutAccountInput
   payRecorded?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutDecidedByInput
+  referredAccounts?: Prisma.AccountUncheckedCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerUncheckedCreateNestedManyWithoutAccountInput
 }
 
 export type AccountCreateOrConnectWithoutMatchLogsInput = {
@@ -3516,12 +5277,14 @@ export type AccountUpdateWithoutMatchLogsInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   workerProfile?: Prisma.WorkerProfileUpdateOneWithoutAccountNestedInput
   employerProfile?: Prisma.EmployerProfileUpdateOneWithoutAccountNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutAccountNestedInput
   pushTokens?: Prisma.PushTokenUpdateManyWithoutAccountNestedInput
   kycSubmissions?: Prisma.KycSubmissionUpdateManyWithoutAccountNestedInput
   kycDecisions?: Prisma.KycSubmissionUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUpdateManyWithoutDecidedByNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
   sanctions?: Prisma.SanctionUpdateManyWithoutTargetNestedInput
   auditActor?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
@@ -3534,6 +5297,13 @@ export type AccountUpdateWithoutMatchLogsInput = {
   notificationPref?: Prisma.NotificationPrefUpdateOneWithoutAccountNestedInput
   idemKeys?: Prisma.IdempotencyKeyUpdateManyWithoutAccountNestedInput
   payRecorded?: Prisma.PaymentTransactionUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUpdateManyWithoutDecidedByNestedInput
+  referredBy?: Prisma.AccountUpdateOneWithoutReferredAccountsNestedInput
+  referredAccounts?: Prisma.AccountUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUpdateManyWithoutAccountNestedInput
 }
 
 export type AccountUncheckedUpdateWithoutMatchLogsInput = {
@@ -3547,12 +5317,15 @@ export type AccountUncheckedUpdateWithoutMatchLogsInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  referredByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   workerProfile?: Prisma.WorkerProfileUncheckedUpdateOneWithoutAccountNestedInput
   employerProfile?: Prisma.EmployerProfileUncheckedUpdateOneWithoutAccountNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutAccountNestedInput
   pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutAccountNestedInput
   kycSubmissions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutAccountNestedInput
   kycDecisions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedUpdateManyWithoutDecidedByNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
   sanctions?: Prisma.SanctionUncheckedUpdateManyWithoutTargetNestedInput
   auditActor?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
@@ -3565,6 +5338,648 @@ export type AccountUncheckedUpdateWithoutMatchLogsInput = {
   notificationPref?: Prisma.NotificationPrefUncheckedUpdateOneWithoutAccountNestedInput
   idemKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutAccountNestedInput
   payRecorded?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutDecidedByNestedInput
+  referredAccounts?: Prisma.AccountUncheckedUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUncheckedUpdateManyWithoutAccountNestedInput
+}
+
+export type AccountCreateWithoutReferralRewardsGivenInput = {
+  id?: bigint | number
+  publicId?: string
+  phone: string
+  role?: string | null
+  status?: string
+  phoneVerifiedAt?: Date | string | null
+  lastLoginAt?: Date | string | null
+  closedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  referralCode?: string | null
+  workerProfile?: Prisma.WorkerProfileCreateNestedOneWithoutAccountInput
+  employerProfile?: Prisma.EmployerProfileCreateNestedOneWithoutAccountInput
+  sessions?: Prisma.SessionCreateNestedManyWithoutAccountInput
+  pushTokens?: Prisma.PushTokenCreateNestedManyWithoutAccountInput
+  kycSubmissions?: Prisma.KycSubmissionCreateNestedManyWithoutAccountInput
+  kycDecisions?: Prisma.KycSubmissionCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationCreateNestedManyWithoutDecidedByInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  sanctions?: Prisma.SanctionCreateNestedManyWithoutTargetInput
+  auditActor?: Prisma.AuditLogCreateNestedManyWithoutActorInput
+  complaintSubmits?: Prisma.ComplaintCreateNestedManyWithoutSubmitterInput
+  complaintResols?: Prisma.ComplaintCreateNestedManyWithoutResolverInput
+  complaintEvents?: Prisma.ComplaintEventCreateNestedManyWithoutActorInput
+  ratingsGiven?: Prisma.RatingCreateNestedManyWithoutRaterInput
+  ratingsReceived?: Prisma.RatingCreateNestedManyWithoutRateeInput
+  sanctionsIssued?: Prisma.SanctionCreateNestedManyWithoutIssuerInput
+  notificationPref?: Prisma.NotificationPrefCreateNestedOneWithoutAccountInput
+  idemKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutAccountInput
+  matchLogs?: Prisma.MatchLogCreateNestedManyWithoutRequesterInput
+  payRecorded?: Prisma.PaymentTransactionCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestCreateNestedManyWithoutDecidedByInput
+  referredBy?: Prisma.AccountCreateNestedOneWithoutReferredAccountsInput
+  referredAccounts?: Prisma.AccountCreateNestedManyWithoutReferredByInput
+  referralRewardsReceived?: Prisma.ReferralRewardCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerCreateNestedManyWithoutAccountInput
+}
+
+export type AccountUncheckedCreateWithoutReferralRewardsGivenInput = {
+  id?: bigint | number
+  publicId?: string
+  phone: string
+  role?: string | null
+  status?: string
+  phoneVerifiedAt?: Date | string | null
+  lastLoginAt?: Date | string | null
+  closedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  referralCode?: string | null
+  referredByAccountId?: bigint | number | null
+  workerProfile?: Prisma.WorkerProfileUncheckedCreateNestedOneWithoutAccountInput
+  employerProfile?: Prisma.EmployerProfileUncheckedCreateNestedOneWithoutAccountInput
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutAccountInput
+  pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutAccountInput
+  kycSubmissions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutAccountInput
+  kycDecisions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedCreateNestedManyWithoutDecidedByInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  sanctions?: Prisma.SanctionUncheckedCreateNestedManyWithoutTargetInput
+  auditActor?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
+  complaintSubmits?: Prisma.ComplaintUncheckedCreateNestedManyWithoutSubmitterInput
+  complaintResols?: Prisma.ComplaintUncheckedCreateNestedManyWithoutResolverInput
+  complaintEvents?: Prisma.ComplaintEventUncheckedCreateNestedManyWithoutActorInput
+  ratingsGiven?: Prisma.RatingUncheckedCreateNestedManyWithoutRaterInput
+  ratingsReceived?: Prisma.RatingUncheckedCreateNestedManyWithoutRateeInput
+  sanctionsIssued?: Prisma.SanctionUncheckedCreateNestedManyWithoutIssuerInput
+  notificationPref?: Prisma.NotificationPrefUncheckedCreateNestedOneWithoutAccountInput
+  idemKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutAccountInput
+  matchLogs?: Prisma.MatchLogUncheckedCreateNestedManyWithoutRequesterInput
+  payRecorded?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutDecidedByInput
+  referredAccounts?: Prisma.AccountUncheckedCreateNestedManyWithoutReferredByInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutRefereeInput
+  managedJobs?: Prisma.JobManagerUncheckedCreateNestedManyWithoutAccountInput
+}
+
+export type AccountCreateOrConnectWithoutReferralRewardsGivenInput = {
+  where: Prisma.AccountWhereUniqueInput
+  create: Prisma.XOR<Prisma.AccountCreateWithoutReferralRewardsGivenInput, Prisma.AccountUncheckedCreateWithoutReferralRewardsGivenInput>
+}
+
+export type AccountCreateWithoutReferralRewardsReceivedInput = {
+  id?: bigint | number
+  publicId?: string
+  phone: string
+  role?: string | null
+  status?: string
+  phoneVerifiedAt?: Date | string | null
+  lastLoginAt?: Date | string | null
+  closedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  referralCode?: string | null
+  workerProfile?: Prisma.WorkerProfileCreateNestedOneWithoutAccountInput
+  employerProfile?: Prisma.EmployerProfileCreateNestedOneWithoutAccountInput
+  sessions?: Prisma.SessionCreateNestedManyWithoutAccountInput
+  pushTokens?: Prisma.PushTokenCreateNestedManyWithoutAccountInput
+  kycSubmissions?: Prisma.KycSubmissionCreateNestedManyWithoutAccountInput
+  kycDecisions?: Prisma.KycSubmissionCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationCreateNestedManyWithoutDecidedByInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  sanctions?: Prisma.SanctionCreateNestedManyWithoutTargetInput
+  auditActor?: Prisma.AuditLogCreateNestedManyWithoutActorInput
+  complaintSubmits?: Prisma.ComplaintCreateNestedManyWithoutSubmitterInput
+  complaintResols?: Prisma.ComplaintCreateNestedManyWithoutResolverInput
+  complaintEvents?: Prisma.ComplaintEventCreateNestedManyWithoutActorInput
+  ratingsGiven?: Prisma.RatingCreateNestedManyWithoutRaterInput
+  ratingsReceived?: Prisma.RatingCreateNestedManyWithoutRateeInput
+  sanctionsIssued?: Prisma.SanctionCreateNestedManyWithoutIssuerInput
+  notificationPref?: Prisma.NotificationPrefCreateNestedOneWithoutAccountInput
+  idemKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutAccountInput
+  matchLogs?: Prisma.MatchLogCreateNestedManyWithoutRequesterInput
+  payRecorded?: Prisma.PaymentTransactionCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestCreateNestedManyWithoutDecidedByInput
+  referredBy?: Prisma.AccountCreateNestedOneWithoutReferredAccountsInput
+  referredAccounts?: Prisma.AccountCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardCreateNestedManyWithoutReferrerInput
+  managedJobs?: Prisma.JobManagerCreateNestedManyWithoutAccountInput
+}
+
+export type AccountUncheckedCreateWithoutReferralRewardsReceivedInput = {
+  id?: bigint | number
+  publicId?: string
+  phone: string
+  role?: string | null
+  status?: string
+  phoneVerifiedAt?: Date | string | null
+  lastLoginAt?: Date | string | null
+  closedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  referralCode?: string | null
+  referredByAccountId?: bigint | number | null
+  workerProfile?: Prisma.WorkerProfileUncheckedCreateNestedOneWithoutAccountInput
+  employerProfile?: Prisma.EmployerProfileUncheckedCreateNestedOneWithoutAccountInput
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutAccountInput
+  pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutAccountInput
+  kycSubmissions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutAccountInput
+  kycDecisions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedCreateNestedManyWithoutDecidedByInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  sanctions?: Prisma.SanctionUncheckedCreateNestedManyWithoutTargetInput
+  auditActor?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
+  complaintSubmits?: Prisma.ComplaintUncheckedCreateNestedManyWithoutSubmitterInput
+  complaintResols?: Prisma.ComplaintUncheckedCreateNestedManyWithoutResolverInput
+  complaintEvents?: Prisma.ComplaintEventUncheckedCreateNestedManyWithoutActorInput
+  ratingsGiven?: Prisma.RatingUncheckedCreateNestedManyWithoutRaterInput
+  ratingsReceived?: Prisma.RatingUncheckedCreateNestedManyWithoutRateeInput
+  sanctionsIssued?: Prisma.SanctionUncheckedCreateNestedManyWithoutIssuerInput
+  notificationPref?: Prisma.NotificationPrefUncheckedCreateNestedOneWithoutAccountInput
+  idemKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutAccountInput
+  matchLogs?: Prisma.MatchLogUncheckedCreateNestedManyWithoutRequesterInput
+  payRecorded?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutDecidedByInput
+  referredAccounts?: Prisma.AccountUncheckedCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutReferrerInput
+  managedJobs?: Prisma.JobManagerUncheckedCreateNestedManyWithoutAccountInput
+}
+
+export type AccountCreateOrConnectWithoutReferralRewardsReceivedInput = {
+  where: Prisma.AccountWhereUniqueInput
+  create: Prisma.XOR<Prisma.AccountCreateWithoutReferralRewardsReceivedInput, Prisma.AccountUncheckedCreateWithoutReferralRewardsReceivedInput>
+}
+
+export type AccountUpsertWithoutReferralRewardsGivenInput = {
+  update: Prisma.XOR<Prisma.AccountUpdateWithoutReferralRewardsGivenInput, Prisma.AccountUncheckedUpdateWithoutReferralRewardsGivenInput>
+  create: Prisma.XOR<Prisma.AccountCreateWithoutReferralRewardsGivenInput, Prisma.AccountUncheckedCreateWithoutReferralRewardsGivenInput>
+  where?: Prisma.AccountWhereInput
+}
+
+export type AccountUpdateToOneWithWhereWithoutReferralRewardsGivenInput = {
+  where?: Prisma.AccountWhereInput
+  data: Prisma.XOR<Prisma.AccountUpdateWithoutReferralRewardsGivenInput, Prisma.AccountUncheckedUpdateWithoutReferralRewardsGivenInput>
+}
+
+export type AccountUpdateWithoutReferralRewardsGivenInput = {
+  id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  publicId?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  phoneVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workerProfile?: Prisma.WorkerProfileUpdateOneWithoutAccountNestedInput
+  employerProfile?: Prisma.EmployerProfileUpdateOneWithoutAccountNestedInput
+  sessions?: Prisma.SessionUpdateManyWithoutAccountNestedInput
+  pushTokens?: Prisma.PushTokenUpdateManyWithoutAccountNestedInput
+  kycSubmissions?: Prisma.KycSubmissionUpdateManyWithoutAccountNestedInput
+  kycDecisions?: Prisma.KycSubmissionUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUpdateManyWithoutDecidedByNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  sanctions?: Prisma.SanctionUpdateManyWithoutTargetNestedInput
+  auditActor?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
+  complaintSubmits?: Prisma.ComplaintUpdateManyWithoutSubmitterNestedInput
+  complaintResols?: Prisma.ComplaintUpdateManyWithoutResolverNestedInput
+  complaintEvents?: Prisma.ComplaintEventUpdateManyWithoutActorNestedInput
+  ratingsGiven?: Prisma.RatingUpdateManyWithoutRaterNestedInput
+  ratingsReceived?: Prisma.RatingUpdateManyWithoutRateeNestedInput
+  sanctionsIssued?: Prisma.SanctionUpdateManyWithoutIssuerNestedInput
+  notificationPref?: Prisma.NotificationPrefUpdateOneWithoutAccountNestedInput
+  idemKeys?: Prisma.IdempotencyKeyUpdateManyWithoutAccountNestedInput
+  matchLogs?: Prisma.MatchLogUpdateManyWithoutRequesterNestedInput
+  payRecorded?: Prisma.PaymentTransactionUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUpdateManyWithoutDecidedByNestedInput
+  referredBy?: Prisma.AccountUpdateOneWithoutReferredAccountsNestedInput
+  referredAccounts?: Prisma.AccountUpdateManyWithoutReferredByNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUpdateManyWithoutAccountNestedInput
+}
+
+export type AccountUncheckedUpdateWithoutReferralRewardsGivenInput = {
+  id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  publicId?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  phoneVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  referredByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  workerProfile?: Prisma.WorkerProfileUncheckedUpdateOneWithoutAccountNestedInput
+  employerProfile?: Prisma.EmployerProfileUncheckedUpdateOneWithoutAccountNestedInput
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutAccountNestedInput
+  pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutAccountNestedInput
+  kycSubmissions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutAccountNestedInput
+  kycDecisions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedUpdateManyWithoutDecidedByNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  sanctions?: Prisma.SanctionUncheckedUpdateManyWithoutTargetNestedInput
+  auditActor?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
+  complaintSubmits?: Prisma.ComplaintUncheckedUpdateManyWithoutSubmitterNestedInput
+  complaintResols?: Prisma.ComplaintUncheckedUpdateManyWithoutResolverNestedInput
+  complaintEvents?: Prisma.ComplaintEventUncheckedUpdateManyWithoutActorNestedInput
+  ratingsGiven?: Prisma.RatingUncheckedUpdateManyWithoutRaterNestedInput
+  ratingsReceived?: Prisma.RatingUncheckedUpdateManyWithoutRateeNestedInput
+  sanctionsIssued?: Prisma.SanctionUncheckedUpdateManyWithoutIssuerNestedInput
+  notificationPref?: Prisma.NotificationPrefUncheckedUpdateOneWithoutAccountNestedInput
+  idemKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutAccountNestedInput
+  matchLogs?: Prisma.MatchLogUncheckedUpdateManyWithoutRequesterNestedInput
+  payRecorded?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutDecidedByNestedInput
+  referredAccounts?: Prisma.AccountUncheckedUpdateManyWithoutReferredByNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUncheckedUpdateManyWithoutAccountNestedInput
+}
+
+export type AccountUpsertWithoutReferralRewardsReceivedInput = {
+  update: Prisma.XOR<Prisma.AccountUpdateWithoutReferralRewardsReceivedInput, Prisma.AccountUncheckedUpdateWithoutReferralRewardsReceivedInput>
+  create: Prisma.XOR<Prisma.AccountCreateWithoutReferralRewardsReceivedInput, Prisma.AccountUncheckedCreateWithoutReferralRewardsReceivedInput>
+  where?: Prisma.AccountWhereInput
+}
+
+export type AccountUpdateToOneWithWhereWithoutReferralRewardsReceivedInput = {
+  where?: Prisma.AccountWhereInput
+  data: Prisma.XOR<Prisma.AccountUpdateWithoutReferralRewardsReceivedInput, Prisma.AccountUncheckedUpdateWithoutReferralRewardsReceivedInput>
+}
+
+export type AccountUpdateWithoutReferralRewardsReceivedInput = {
+  id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  publicId?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  phoneVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workerProfile?: Prisma.WorkerProfileUpdateOneWithoutAccountNestedInput
+  employerProfile?: Prisma.EmployerProfileUpdateOneWithoutAccountNestedInput
+  sessions?: Prisma.SessionUpdateManyWithoutAccountNestedInput
+  pushTokens?: Prisma.PushTokenUpdateManyWithoutAccountNestedInput
+  kycSubmissions?: Prisma.KycSubmissionUpdateManyWithoutAccountNestedInput
+  kycDecisions?: Prisma.KycSubmissionUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUpdateManyWithoutDecidedByNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  sanctions?: Prisma.SanctionUpdateManyWithoutTargetNestedInput
+  auditActor?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
+  complaintSubmits?: Prisma.ComplaintUpdateManyWithoutSubmitterNestedInput
+  complaintResols?: Prisma.ComplaintUpdateManyWithoutResolverNestedInput
+  complaintEvents?: Prisma.ComplaintEventUpdateManyWithoutActorNestedInput
+  ratingsGiven?: Prisma.RatingUpdateManyWithoutRaterNestedInput
+  ratingsReceived?: Prisma.RatingUpdateManyWithoutRateeNestedInput
+  sanctionsIssued?: Prisma.SanctionUpdateManyWithoutIssuerNestedInput
+  notificationPref?: Prisma.NotificationPrefUpdateOneWithoutAccountNestedInput
+  idemKeys?: Prisma.IdempotencyKeyUpdateManyWithoutAccountNestedInput
+  matchLogs?: Prisma.MatchLogUpdateManyWithoutRequesterNestedInput
+  payRecorded?: Prisma.PaymentTransactionUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUpdateManyWithoutDecidedByNestedInput
+  referredBy?: Prisma.AccountUpdateOneWithoutReferredAccountsNestedInput
+  referredAccounts?: Prisma.AccountUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUpdateManyWithoutReferrerNestedInput
+  managedJobs?: Prisma.JobManagerUpdateManyWithoutAccountNestedInput
+}
+
+export type AccountUncheckedUpdateWithoutReferralRewardsReceivedInput = {
+  id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  publicId?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  phoneVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  referredByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  workerProfile?: Prisma.WorkerProfileUncheckedUpdateOneWithoutAccountNestedInput
+  employerProfile?: Prisma.EmployerProfileUncheckedUpdateOneWithoutAccountNestedInput
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutAccountNestedInput
+  pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutAccountNestedInput
+  kycSubmissions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutAccountNestedInput
+  kycDecisions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedUpdateManyWithoutDecidedByNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  sanctions?: Prisma.SanctionUncheckedUpdateManyWithoutTargetNestedInput
+  auditActor?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
+  complaintSubmits?: Prisma.ComplaintUncheckedUpdateManyWithoutSubmitterNestedInput
+  complaintResols?: Prisma.ComplaintUncheckedUpdateManyWithoutResolverNestedInput
+  complaintEvents?: Prisma.ComplaintEventUncheckedUpdateManyWithoutActorNestedInput
+  ratingsGiven?: Prisma.RatingUncheckedUpdateManyWithoutRaterNestedInput
+  ratingsReceived?: Prisma.RatingUncheckedUpdateManyWithoutRateeNestedInput
+  sanctionsIssued?: Prisma.SanctionUncheckedUpdateManyWithoutIssuerNestedInput
+  notificationPref?: Prisma.NotificationPrefUncheckedUpdateOneWithoutAccountNestedInput
+  idemKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutAccountNestedInput
+  matchLogs?: Prisma.MatchLogUncheckedUpdateManyWithoutRequesterNestedInput
+  payRecorded?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutDecidedByNestedInput
+  referredAccounts?: Prisma.AccountUncheckedUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedUpdateManyWithoutReferrerNestedInput
+  managedJobs?: Prisma.JobManagerUncheckedUpdateManyWithoutAccountNestedInput
+}
+
+export type AccountCreateWithoutManagedJobsInput = {
+  id?: bigint | number
+  publicId?: string
+  phone: string
+  role?: string | null
+  status?: string
+  phoneVerifiedAt?: Date | string | null
+  lastLoginAt?: Date | string | null
+  closedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  referralCode?: string | null
+  workerProfile?: Prisma.WorkerProfileCreateNestedOneWithoutAccountInput
+  employerProfile?: Prisma.EmployerProfileCreateNestedOneWithoutAccountInput
+  sessions?: Prisma.SessionCreateNestedManyWithoutAccountInput
+  pushTokens?: Prisma.PushTokenCreateNestedManyWithoutAccountInput
+  kycSubmissions?: Prisma.KycSubmissionCreateNestedManyWithoutAccountInput
+  kycDecisions?: Prisma.KycSubmissionCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationCreateNestedManyWithoutDecidedByInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  sanctions?: Prisma.SanctionCreateNestedManyWithoutTargetInput
+  auditActor?: Prisma.AuditLogCreateNestedManyWithoutActorInput
+  complaintSubmits?: Prisma.ComplaintCreateNestedManyWithoutSubmitterInput
+  complaintResols?: Prisma.ComplaintCreateNestedManyWithoutResolverInput
+  complaintEvents?: Prisma.ComplaintEventCreateNestedManyWithoutActorInput
+  ratingsGiven?: Prisma.RatingCreateNestedManyWithoutRaterInput
+  ratingsReceived?: Prisma.RatingCreateNestedManyWithoutRateeInput
+  sanctionsIssued?: Prisma.SanctionCreateNestedManyWithoutIssuerInput
+  notificationPref?: Prisma.NotificationPrefCreateNestedOneWithoutAccountInput
+  idemKeys?: Prisma.IdempotencyKeyCreateNestedManyWithoutAccountInput
+  matchLogs?: Prisma.MatchLogCreateNestedManyWithoutRequesterInput
+  payRecorded?: Prisma.PaymentTransactionCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestCreateNestedManyWithoutDecidedByInput
+  referredBy?: Prisma.AccountCreateNestedOneWithoutReferredAccountsInput
+  referredAccounts?: Prisma.AccountCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardCreateNestedManyWithoutRefereeInput
+}
+
+export type AccountUncheckedCreateWithoutManagedJobsInput = {
+  id?: bigint | number
+  publicId?: string
+  phone: string
+  role?: string | null
+  status?: string
+  phoneVerifiedAt?: Date | string | null
+  lastLoginAt?: Date | string | null
+  closedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  referralCode?: string | null
+  referredByAccountId?: bigint | number | null
+  workerProfile?: Prisma.WorkerProfileUncheckedCreateNestedOneWithoutAccountInput
+  employerProfile?: Prisma.EmployerProfileUncheckedCreateNestedOneWithoutAccountInput
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutAccountInput
+  pushTokens?: Prisma.PushTokenUncheckedCreateNestedManyWithoutAccountInput
+  kycSubmissions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutAccountInput
+  kycDecisions?: Prisma.KycSubmissionUncheckedCreateNestedManyWithoutDecidedByInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedCreateNestedManyWithoutDecidedByInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  sanctions?: Prisma.SanctionUncheckedCreateNestedManyWithoutTargetInput
+  auditActor?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
+  complaintSubmits?: Prisma.ComplaintUncheckedCreateNestedManyWithoutSubmitterInput
+  complaintResols?: Prisma.ComplaintUncheckedCreateNestedManyWithoutResolverInput
+  complaintEvents?: Prisma.ComplaintEventUncheckedCreateNestedManyWithoutActorInput
+  ratingsGiven?: Prisma.RatingUncheckedCreateNestedManyWithoutRaterInput
+  ratingsReceived?: Prisma.RatingUncheckedCreateNestedManyWithoutRateeInput
+  sanctionsIssued?: Prisma.SanctionUncheckedCreateNestedManyWithoutIssuerInput
+  notificationPref?: Prisma.NotificationPrefUncheckedCreateNestedOneWithoutAccountInput
+  idemKeys?: Prisma.IdempotencyKeyUncheckedCreateNestedManyWithoutAccountInput
+  matchLogs?: Prisma.MatchLogUncheckedCreateNestedManyWithoutRequesterInput
+  payRecorded?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutRecorderInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutAccountInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedCreateNestedManyWithoutDecidedByInput
+  referredAccounts?: Prisma.AccountUncheckedCreateNestedManyWithoutReferredByInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutReferrerInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedCreateNestedManyWithoutRefereeInput
+}
+
+export type AccountCreateOrConnectWithoutManagedJobsInput = {
+  where: Prisma.AccountWhereUniqueInput
+  create: Prisma.XOR<Prisma.AccountCreateWithoutManagedJobsInput, Prisma.AccountUncheckedCreateWithoutManagedJobsInput>
+}
+
+export type AccountUpsertWithoutManagedJobsInput = {
+  update: Prisma.XOR<Prisma.AccountUpdateWithoutManagedJobsInput, Prisma.AccountUncheckedUpdateWithoutManagedJobsInput>
+  create: Prisma.XOR<Prisma.AccountCreateWithoutManagedJobsInput, Prisma.AccountUncheckedCreateWithoutManagedJobsInput>
+  where?: Prisma.AccountWhereInput
+}
+
+export type AccountUpdateToOneWithWhereWithoutManagedJobsInput = {
+  where?: Prisma.AccountWhereInput
+  data: Prisma.XOR<Prisma.AccountUpdateWithoutManagedJobsInput, Prisma.AccountUncheckedUpdateWithoutManagedJobsInput>
+}
+
+export type AccountUpdateWithoutManagedJobsInput = {
+  id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  publicId?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  phoneVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workerProfile?: Prisma.WorkerProfileUpdateOneWithoutAccountNestedInput
+  employerProfile?: Prisma.EmployerProfileUpdateOneWithoutAccountNestedInput
+  sessions?: Prisma.SessionUpdateManyWithoutAccountNestedInput
+  pushTokens?: Prisma.PushTokenUpdateManyWithoutAccountNestedInput
+  kycSubmissions?: Prisma.KycSubmissionUpdateManyWithoutAccountNestedInput
+  kycDecisions?: Prisma.KycSubmissionUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUpdateManyWithoutDecidedByNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  sanctions?: Prisma.SanctionUpdateManyWithoutTargetNestedInput
+  auditActor?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
+  complaintSubmits?: Prisma.ComplaintUpdateManyWithoutSubmitterNestedInput
+  complaintResols?: Prisma.ComplaintUpdateManyWithoutResolverNestedInput
+  complaintEvents?: Prisma.ComplaintEventUpdateManyWithoutActorNestedInput
+  ratingsGiven?: Prisma.RatingUpdateManyWithoutRaterNestedInput
+  ratingsReceived?: Prisma.RatingUpdateManyWithoutRateeNestedInput
+  sanctionsIssued?: Prisma.SanctionUpdateManyWithoutIssuerNestedInput
+  notificationPref?: Prisma.NotificationPrefUpdateOneWithoutAccountNestedInput
+  idemKeys?: Prisma.IdempotencyKeyUpdateManyWithoutAccountNestedInput
+  matchLogs?: Prisma.MatchLogUpdateManyWithoutRequesterNestedInput
+  payRecorded?: Prisma.PaymentTransactionUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUpdateManyWithoutDecidedByNestedInput
+  referredBy?: Prisma.AccountUpdateOneWithoutReferredAccountsNestedInput
+  referredAccounts?: Prisma.AccountUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUpdateManyWithoutRefereeNestedInput
+}
+
+export type AccountUncheckedUpdateWithoutManagedJobsInput = {
+  id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  publicId?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  phoneVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  referredByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  workerProfile?: Prisma.WorkerProfileUncheckedUpdateOneWithoutAccountNestedInput
+  employerProfile?: Prisma.EmployerProfileUncheckedUpdateOneWithoutAccountNestedInput
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutAccountNestedInput
+  pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutAccountNestedInput
+  kycSubmissions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutAccountNestedInput
+  kycDecisions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedUpdateManyWithoutDecidedByNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  sanctions?: Prisma.SanctionUncheckedUpdateManyWithoutTargetNestedInput
+  auditActor?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
+  complaintSubmits?: Prisma.ComplaintUncheckedUpdateManyWithoutSubmitterNestedInput
+  complaintResols?: Prisma.ComplaintUncheckedUpdateManyWithoutResolverNestedInput
+  complaintEvents?: Prisma.ComplaintEventUncheckedUpdateManyWithoutActorNestedInput
+  ratingsGiven?: Prisma.RatingUncheckedUpdateManyWithoutRaterNestedInput
+  ratingsReceived?: Prisma.RatingUncheckedUpdateManyWithoutRateeNestedInput
+  sanctionsIssued?: Prisma.SanctionUncheckedUpdateManyWithoutIssuerNestedInput
+  notificationPref?: Prisma.NotificationPrefUncheckedUpdateOneWithoutAccountNestedInput
+  idemKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutAccountNestedInput
+  matchLogs?: Prisma.MatchLogUncheckedUpdateManyWithoutRequesterNestedInput
+  payRecorded?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutDecidedByNestedInput
+  referredAccounts?: Prisma.AccountUncheckedUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedUpdateManyWithoutRefereeNestedInput
+}
+
+export type AccountCreateManyReferredByInput = {
+  id?: bigint | number
+  publicId?: string
+  phone: string
+  role?: string | null
+  status?: string
+  phoneVerifiedAt?: Date | string | null
+  lastLoginAt?: Date | string | null
+  closedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  referralCode?: string | null
+}
+
+export type AccountUpdateWithoutReferredByInput = {
+  id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  publicId?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  phoneVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workerProfile?: Prisma.WorkerProfileUpdateOneWithoutAccountNestedInput
+  employerProfile?: Prisma.EmployerProfileUpdateOneWithoutAccountNestedInput
+  sessions?: Prisma.SessionUpdateManyWithoutAccountNestedInput
+  pushTokens?: Prisma.PushTokenUpdateManyWithoutAccountNestedInput
+  kycSubmissions?: Prisma.KycSubmissionUpdateManyWithoutAccountNestedInput
+  kycDecisions?: Prisma.KycSubmissionUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUpdateManyWithoutDecidedByNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  sanctions?: Prisma.SanctionUpdateManyWithoutTargetNestedInput
+  auditActor?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
+  complaintSubmits?: Prisma.ComplaintUpdateManyWithoutSubmitterNestedInput
+  complaintResols?: Prisma.ComplaintUpdateManyWithoutResolverNestedInput
+  complaintEvents?: Prisma.ComplaintEventUpdateManyWithoutActorNestedInput
+  ratingsGiven?: Prisma.RatingUpdateManyWithoutRaterNestedInput
+  ratingsReceived?: Prisma.RatingUpdateManyWithoutRateeNestedInput
+  sanctionsIssued?: Prisma.SanctionUpdateManyWithoutIssuerNestedInput
+  notificationPref?: Prisma.NotificationPrefUpdateOneWithoutAccountNestedInput
+  idemKeys?: Prisma.IdempotencyKeyUpdateManyWithoutAccountNestedInput
+  matchLogs?: Prisma.MatchLogUpdateManyWithoutRequesterNestedInput
+  payRecorded?: Prisma.PaymentTransactionUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUpdateManyWithoutDecidedByNestedInput
+  referredAccounts?: Prisma.AccountUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUpdateManyWithoutAccountNestedInput
+}
+
+export type AccountUncheckedUpdateWithoutReferredByInput = {
+  id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  publicId?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  phoneVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  workerProfile?: Prisma.WorkerProfileUncheckedUpdateOneWithoutAccountNestedInput
+  employerProfile?: Prisma.EmployerProfileUncheckedUpdateOneWithoutAccountNestedInput
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutAccountNestedInput
+  pushTokens?: Prisma.PushTokenUncheckedUpdateManyWithoutAccountNestedInput
+  kycSubmissions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutAccountNestedInput
+  kycDecisions?: Prisma.KycSubmissionUncheckedUpdateManyWithoutDecidedByNestedInput
+  employerVerificationDecisions?: Prisma.EmployerVerificationUncheckedUpdateManyWithoutDecidedByNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  sanctions?: Prisma.SanctionUncheckedUpdateManyWithoutTargetNestedInput
+  auditActor?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
+  complaintSubmits?: Prisma.ComplaintUncheckedUpdateManyWithoutSubmitterNestedInput
+  complaintResols?: Prisma.ComplaintUncheckedUpdateManyWithoutResolverNestedInput
+  complaintEvents?: Prisma.ComplaintEventUncheckedUpdateManyWithoutActorNestedInput
+  ratingsGiven?: Prisma.RatingUncheckedUpdateManyWithoutRaterNestedInput
+  ratingsReceived?: Prisma.RatingUncheckedUpdateManyWithoutRateeNestedInput
+  sanctionsIssued?: Prisma.SanctionUncheckedUpdateManyWithoutIssuerNestedInput
+  notificationPref?: Prisma.NotificationPrefUncheckedUpdateOneWithoutAccountNestedInput
+  idemKeys?: Prisma.IdempotencyKeyUncheckedUpdateManyWithoutAccountNestedInput
+  matchLogs?: Prisma.MatchLogUncheckedUpdateManyWithoutRequesterNestedInput
+  payRecorded?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutRecorderNestedInput
+  roleChangeRequests?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutAccountNestedInput
+  roleChangeDecisions?: Prisma.RoleChangeRequestUncheckedUpdateManyWithoutDecidedByNestedInput
+  referredAccounts?: Prisma.AccountUncheckedUpdateManyWithoutReferredByNestedInput
+  referralRewardsGiven?: Prisma.ReferralRewardUncheckedUpdateManyWithoutReferrerNestedInput
+  referralRewardsReceived?: Prisma.ReferralRewardUncheckedUpdateManyWithoutRefereeNestedInput
+  managedJobs?: Prisma.JobManagerUncheckedUpdateManyWithoutAccountNestedInput
+}
+
+export type AccountUncheckedUpdateManyWithoutReferredByInput = {
+  id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  publicId?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  phoneVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referralCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 
@@ -3577,6 +5992,7 @@ export type AccountCountOutputType = {
   pushTokens: number
   kycSubmissions: number
   kycDecisions: number
+  employerVerificationDecisions: number
   notifications: number
   sanctions: number
   auditActor: number
@@ -3589,6 +6005,12 @@ export type AccountCountOutputType = {
   idemKeys: number
   matchLogs: number
   payRecorded: number
+  roleChangeRequests: number
+  roleChangeDecisions: number
+  referredAccounts: number
+  referralRewardsGiven: number
+  referralRewardsReceived: number
+  managedJobs: number
 }
 
 export type AccountCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -3596,6 +6018,7 @@ export type AccountCountOutputTypeSelect<ExtArgs extends runtime.Types.Extension
   pushTokens?: boolean | AccountCountOutputTypeCountPushTokensArgs
   kycSubmissions?: boolean | AccountCountOutputTypeCountKycSubmissionsArgs
   kycDecisions?: boolean | AccountCountOutputTypeCountKycDecisionsArgs
+  employerVerificationDecisions?: boolean | AccountCountOutputTypeCountEmployerVerificationDecisionsArgs
   notifications?: boolean | AccountCountOutputTypeCountNotificationsArgs
   sanctions?: boolean | AccountCountOutputTypeCountSanctionsArgs
   auditActor?: boolean | AccountCountOutputTypeCountAuditActorArgs
@@ -3608,6 +6031,12 @@ export type AccountCountOutputTypeSelect<ExtArgs extends runtime.Types.Extension
   idemKeys?: boolean | AccountCountOutputTypeCountIdemKeysArgs
   matchLogs?: boolean | AccountCountOutputTypeCountMatchLogsArgs
   payRecorded?: boolean | AccountCountOutputTypeCountPayRecordedArgs
+  roleChangeRequests?: boolean | AccountCountOutputTypeCountRoleChangeRequestsArgs
+  roleChangeDecisions?: boolean | AccountCountOutputTypeCountRoleChangeDecisionsArgs
+  referredAccounts?: boolean | AccountCountOutputTypeCountReferredAccountsArgs
+  referralRewardsGiven?: boolean | AccountCountOutputTypeCountReferralRewardsGivenArgs
+  referralRewardsReceived?: boolean | AccountCountOutputTypeCountReferralRewardsReceivedArgs
+  managedJobs?: boolean | AccountCountOutputTypeCountManagedJobsArgs
 }
 
 /**
@@ -3646,6 +6075,13 @@ export type AccountCountOutputTypeCountKycSubmissionsArgs<ExtArgs extends runtim
  */
 export type AccountCountOutputTypeCountKycDecisionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.KycSubmissionWhereInput
+}
+
+/**
+ * AccountCountOutputType without action
+ */
+export type AccountCountOutputTypeCountEmployerVerificationDecisionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.EmployerVerificationWhereInput
 }
 
 /**
@@ -3732,6 +6168,48 @@ export type AccountCountOutputTypeCountPayRecordedArgs<ExtArgs extends runtime.T
   where?: Prisma.PaymentTransactionWhereInput
 }
 
+/**
+ * AccountCountOutputType without action
+ */
+export type AccountCountOutputTypeCountRoleChangeRequestsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.RoleChangeRequestWhereInput
+}
+
+/**
+ * AccountCountOutputType without action
+ */
+export type AccountCountOutputTypeCountRoleChangeDecisionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.RoleChangeRequestWhereInput
+}
+
+/**
+ * AccountCountOutputType without action
+ */
+export type AccountCountOutputTypeCountReferredAccountsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.AccountWhereInput
+}
+
+/**
+ * AccountCountOutputType without action
+ */
+export type AccountCountOutputTypeCountReferralRewardsGivenArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ReferralRewardWhereInput
+}
+
+/**
+ * AccountCountOutputType without action
+ */
+export type AccountCountOutputTypeCountReferralRewardsReceivedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ReferralRewardWhereInput
+}
+
+/**
+ * AccountCountOutputType without action
+ */
+export type AccountCountOutputTypeCountManagedJobsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.JobManagerWhereInput
+}
+
 
 export type AccountSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -3744,12 +6222,15 @@ export type AccountSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   closedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  referralCode?: boolean
+  referredByAccountId?: boolean
   workerProfile?: boolean | Prisma.Account$workerProfileArgs<ExtArgs>
   employerProfile?: boolean | Prisma.Account$employerProfileArgs<ExtArgs>
   sessions?: boolean | Prisma.Account$sessionsArgs<ExtArgs>
   pushTokens?: boolean | Prisma.Account$pushTokensArgs<ExtArgs>
   kycSubmissions?: boolean | Prisma.Account$kycSubmissionsArgs<ExtArgs>
   kycDecisions?: boolean | Prisma.Account$kycDecisionsArgs<ExtArgs>
+  employerVerificationDecisions?: boolean | Prisma.Account$employerVerificationDecisionsArgs<ExtArgs>
   notifications?: boolean | Prisma.Account$notificationsArgs<ExtArgs>
   sanctions?: boolean | Prisma.Account$sanctionsArgs<ExtArgs>
   auditActor?: boolean | Prisma.Account$auditActorArgs<ExtArgs>
@@ -3763,6 +6244,13 @@ export type AccountSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   idemKeys?: boolean | Prisma.Account$idemKeysArgs<ExtArgs>
   matchLogs?: boolean | Prisma.Account$matchLogsArgs<ExtArgs>
   payRecorded?: boolean | Prisma.Account$payRecordedArgs<ExtArgs>
+  roleChangeRequests?: boolean | Prisma.Account$roleChangeRequestsArgs<ExtArgs>
+  roleChangeDecisions?: boolean | Prisma.Account$roleChangeDecisionsArgs<ExtArgs>
+  referredBy?: boolean | Prisma.Account$referredByArgs<ExtArgs>
+  referredAccounts?: boolean | Prisma.Account$referredAccountsArgs<ExtArgs>
+  referralRewardsGiven?: boolean | Prisma.Account$referralRewardsGivenArgs<ExtArgs>
+  referralRewardsReceived?: boolean | Prisma.Account$referralRewardsReceivedArgs<ExtArgs>
+  managedJobs?: boolean | Prisma.Account$managedJobsArgs<ExtArgs>
   _count?: boolean | Prisma.AccountCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["account"]>
 
@@ -3779,9 +6267,11 @@ export type AccountSelectScalar = {
   closedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  referralCode?: boolean
+  referredByAccountId?: boolean
 }
 
-export type AccountOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "publicId" | "phone" | "role" | "status" | "phoneVerifiedAt" | "lastLoginAt" | "closedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["account"]>
+export type AccountOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "publicId" | "phone" | "role" | "status" | "phoneVerifiedAt" | "lastLoginAt" | "closedAt" | "createdAt" | "updatedAt" | "referralCode" | "referredByAccountId", ExtArgs["result"]["account"]>
 export type AccountInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   workerProfile?: boolean | Prisma.Account$workerProfileArgs<ExtArgs>
   employerProfile?: boolean | Prisma.Account$employerProfileArgs<ExtArgs>
@@ -3789,6 +6279,7 @@ export type AccountInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs
   pushTokens?: boolean | Prisma.Account$pushTokensArgs<ExtArgs>
   kycSubmissions?: boolean | Prisma.Account$kycSubmissionsArgs<ExtArgs>
   kycDecisions?: boolean | Prisma.Account$kycDecisionsArgs<ExtArgs>
+  employerVerificationDecisions?: boolean | Prisma.Account$employerVerificationDecisionsArgs<ExtArgs>
   notifications?: boolean | Prisma.Account$notificationsArgs<ExtArgs>
   sanctions?: boolean | Prisma.Account$sanctionsArgs<ExtArgs>
   auditActor?: boolean | Prisma.Account$auditActorArgs<ExtArgs>
@@ -3802,6 +6293,13 @@ export type AccountInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs
   idemKeys?: boolean | Prisma.Account$idemKeysArgs<ExtArgs>
   matchLogs?: boolean | Prisma.Account$matchLogsArgs<ExtArgs>
   payRecorded?: boolean | Prisma.Account$payRecordedArgs<ExtArgs>
+  roleChangeRequests?: boolean | Prisma.Account$roleChangeRequestsArgs<ExtArgs>
+  roleChangeDecisions?: boolean | Prisma.Account$roleChangeDecisionsArgs<ExtArgs>
+  referredBy?: boolean | Prisma.Account$referredByArgs<ExtArgs>
+  referredAccounts?: boolean | Prisma.Account$referredAccountsArgs<ExtArgs>
+  referralRewardsGiven?: boolean | Prisma.Account$referralRewardsGivenArgs<ExtArgs>
+  referralRewardsReceived?: boolean | Prisma.Account$referralRewardsReceivedArgs<ExtArgs>
+  managedJobs?: boolean | Prisma.Account$managedJobsArgs<ExtArgs>
   _count?: boolean | Prisma.AccountCountOutputTypeDefaultArgs<ExtArgs>
 }
 
@@ -3814,6 +6312,7 @@ export type $AccountPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     pushTokens: Prisma.$PushTokenPayload<ExtArgs>[]
     kycSubmissions: Prisma.$KycSubmissionPayload<ExtArgs>[]
     kycDecisions: Prisma.$KycSubmissionPayload<ExtArgs>[]
+    employerVerificationDecisions: Prisma.$EmployerVerificationPayload<ExtArgs>[]
     notifications: Prisma.$NotificationPayload<ExtArgs>[]
     sanctions: Prisma.$SanctionPayload<ExtArgs>[]
     auditActor: Prisma.$AuditLogPayload<ExtArgs>[]
@@ -3827,6 +6326,13 @@ export type $AccountPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     idemKeys: Prisma.$IdempotencyKeyPayload<ExtArgs>[]
     matchLogs: Prisma.$MatchLogPayload<ExtArgs>[]
     payRecorded: Prisma.$PaymentTransactionPayload<ExtArgs>[]
+    roleChangeRequests: Prisma.$RoleChangeRequestPayload<ExtArgs>[]
+    roleChangeDecisions: Prisma.$RoleChangeRequestPayload<ExtArgs>[]
+    referredBy: Prisma.$AccountPayload<ExtArgs> | null
+    referredAccounts: Prisma.$AccountPayload<ExtArgs>[]
+    referralRewardsGiven: Prisma.$ReferralRewardPayload<ExtArgs>[]
+    referralRewardsReceived: Prisma.$ReferralRewardPayload<ExtArgs>[]
+    managedJobs: Prisma.$JobManagerPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: bigint
@@ -3839,6 +6345,8 @@ export type $AccountPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     closedAt: Date | null
     createdAt: Date
     updatedAt: Date
+    referralCode: string | null
+    referredByAccountId: bigint | null
   }, ExtArgs["result"]["account"]>
   composites: {}
 }
@@ -4185,6 +6693,7 @@ export interface Prisma__AccountClient<T, Null = never, ExtArgs extends runtime.
   pushTokens<T extends Prisma.Account$pushTokensArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Account$pushTokensArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PushTokenPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   kycSubmissions<T extends Prisma.Account$kycSubmissionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Account$kycSubmissionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$KycSubmissionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   kycDecisions<T extends Prisma.Account$kycDecisionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Account$kycDecisionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$KycSubmissionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  employerVerificationDecisions<T extends Prisma.Account$employerVerificationDecisionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Account$employerVerificationDecisionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$EmployerVerificationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   notifications<T extends Prisma.Account$notificationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Account$notificationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$NotificationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   sanctions<T extends Prisma.Account$sanctionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Account$sanctionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SanctionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   auditActor<T extends Prisma.Account$auditActorArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Account$auditActorArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AuditLogPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -4198,6 +6707,13 @@ export interface Prisma__AccountClient<T, Null = never, ExtArgs extends runtime.
   idemKeys<T extends Prisma.Account$idemKeysArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Account$idemKeysArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$IdempotencyKeyPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   matchLogs<T extends Prisma.Account$matchLogsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Account$matchLogsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MatchLogPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   payRecorded<T extends Prisma.Account$payRecordedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Account$payRecordedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PaymentTransactionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  roleChangeRequests<T extends Prisma.Account$roleChangeRequestsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Account$roleChangeRequestsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RoleChangeRequestPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  roleChangeDecisions<T extends Prisma.Account$roleChangeDecisionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Account$roleChangeDecisionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RoleChangeRequestPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  referredBy<T extends Prisma.Account$referredByArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Account$referredByArgs<ExtArgs>>): Prisma.Prisma__AccountClient<runtime.Types.Result.GetResult<Prisma.$AccountPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  referredAccounts<T extends Prisma.Account$referredAccountsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Account$referredAccountsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AccountPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  referralRewardsGiven<T extends Prisma.Account$referralRewardsGivenArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Account$referralRewardsGivenArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ReferralRewardPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  referralRewardsReceived<T extends Prisma.Account$referralRewardsReceivedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Account$referralRewardsReceivedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ReferralRewardPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  managedJobs<T extends Prisma.Account$managedJobsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Account$managedJobsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$JobManagerPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -4237,6 +6753,8 @@ export interface AccountFieldRefs {
   readonly closedAt: Prisma.FieldRef<"Account", 'DateTime'>
   readonly createdAt: Prisma.FieldRef<"Account", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Account", 'DateTime'>
+  readonly referralCode: Prisma.FieldRef<"Account", 'String'>
+  readonly referredByAccountId: Prisma.FieldRef<"Account", 'BigInt'>
 }
     
 
@@ -4719,6 +7237,30 @@ export type Account$kycDecisionsArgs<ExtArgs extends runtime.Types.Extensions.In
 }
 
 /**
+ * Account.employerVerificationDecisions
+ */
+export type Account$employerVerificationDecisionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the EmployerVerification
+   */
+  select?: Prisma.EmployerVerificationSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the EmployerVerification
+   */
+  omit?: Prisma.EmployerVerificationOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.EmployerVerificationInclude<ExtArgs> | null
+  where?: Prisma.EmployerVerificationWhereInput
+  orderBy?: Prisma.EmployerVerificationOrderByWithRelationInput | Prisma.EmployerVerificationOrderByWithRelationInput[]
+  cursor?: Prisma.EmployerVerificationWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.EmployerVerificationScalarFieldEnum | Prisma.EmployerVerificationScalarFieldEnum[]
+}
+
+/**
  * Account.notifications
  */
 export type Account$notificationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -5023,6 +7565,169 @@ export type Account$payRecordedArgs<ExtArgs extends runtime.Types.Extensions.Int
   take?: number
   skip?: number
   distinct?: Prisma.PaymentTransactionScalarFieldEnum | Prisma.PaymentTransactionScalarFieldEnum[]
+}
+
+/**
+ * Account.roleChangeRequests
+ */
+export type Account$roleChangeRequestsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the RoleChangeRequest
+   */
+  select?: Prisma.RoleChangeRequestSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the RoleChangeRequest
+   */
+  omit?: Prisma.RoleChangeRequestOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.RoleChangeRequestInclude<ExtArgs> | null
+  where?: Prisma.RoleChangeRequestWhereInput
+  orderBy?: Prisma.RoleChangeRequestOrderByWithRelationInput | Prisma.RoleChangeRequestOrderByWithRelationInput[]
+  cursor?: Prisma.RoleChangeRequestWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.RoleChangeRequestScalarFieldEnum | Prisma.RoleChangeRequestScalarFieldEnum[]
+}
+
+/**
+ * Account.roleChangeDecisions
+ */
+export type Account$roleChangeDecisionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the RoleChangeRequest
+   */
+  select?: Prisma.RoleChangeRequestSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the RoleChangeRequest
+   */
+  omit?: Prisma.RoleChangeRequestOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.RoleChangeRequestInclude<ExtArgs> | null
+  where?: Prisma.RoleChangeRequestWhereInput
+  orderBy?: Prisma.RoleChangeRequestOrderByWithRelationInput | Prisma.RoleChangeRequestOrderByWithRelationInput[]
+  cursor?: Prisma.RoleChangeRequestWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.RoleChangeRequestScalarFieldEnum | Prisma.RoleChangeRequestScalarFieldEnum[]
+}
+
+/**
+ * Account.referredBy
+ */
+export type Account$referredByArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Account
+   */
+  select?: Prisma.AccountSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Account
+   */
+  omit?: Prisma.AccountOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.AccountInclude<ExtArgs> | null
+  where?: Prisma.AccountWhereInput
+}
+
+/**
+ * Account.referredAccounts
+ */
+export type Account$referredAccountsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Account
+   */
+  select?: Prisma.AccountSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Account
+   */
+  omit?: Prisma.AccountOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.AccountInclude<ExtArgs> | null
+  where?: Prisma.AccountWhereInput
+  orderBy?: Prisma.AccountOrderByWithRelationInput | Prisma.AccountOrderByWithRelationInput[]
+  cursor?: Prisma.AccountWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.AccountScalarFieldEnum | Prisma.AccountScalarFieldEnum[]
+}
+
+/**
+ * Account.referralRewardsGiven
+ */
+export type Account$referralRewardsGivenArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ReferralReward
+   */
+  select?: Prisma.ReferralRewardSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ReferralReward
+   */
+  omit?: Prisma.ReferralRewardOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ReferralRewardInclude<ExtArgs> | null
+  where?: Prisma.ReferralRewardWhereInput
+  orderBy?: Prisma.ReferralRewardOrderByWithRelationInput | Prisma.ReferralRewardOrderByWithRelationInput[]
+  cursor?: Prisma.ReferralRewardWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ReferralRewardScalarFieldEnum | Prisma.ReferralRewardScalarFieldEnum[]
+}
+
+/**
+ * Account.referralRewardsReceived
+ */
+export type Account$referralRewardsReceivedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ReferralReward
+   */
+  select?: Prisma.ReferralRewardSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ReferralReward
+   */
+  omit?: Prisma.ReferralRewardOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ReferralRewardInclude<ExtArgs> | null
+  where?: Prisma.ReferralRewardWhereInput
+  orderBy?: Prisma.ReferralRewardOrderByWithRelationInput | Prisma.ReferralRewardOrderByWithRelationInput[]
+  cursor?: Prisma.ReferralRewardWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ReferralRewardScalarFieldEnum | Prisma.ReferralRewardScalarFieldEnum[]
+}
+
+/**
+ * Account.managedJobs
+ */
+export type Account$managedJobsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the JobManager
+   */
+  select?: Prisma.JobManagerSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the JobManager
+   */
+  omit?: Prisma.JobManagerOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.JobManagerInclude<ExtArgs> | null
+  where?: Prisma.JobManagerWhereInput
+  orderBy?: Prisma.JobManagerOrderByWithRelationInput | Prisma.JobManagerOrderByWithRelationInput[]
+  cursor?: Prisma.JobManagerWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.JobManagerScalarFieldEnum | Prisma.JobManagerScalarFieldEnum[]
 }
 
 /**

@@ -3,18 +3,23 @@ import { readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import type { Response } from 'express';
 
+import { Public } from '../common/guards.js';
+
 /**
- * GET /files/:key — serves locally stored profile photos to AUTHENTICATED
- * callers (§14 file rules). Key is sanitized to a bare filename (no path
- * traversal) AND allowlisted to the profile-photo key shape only
- * (`${randomUUID()}.${ext}` — see ProfilesService.savePhoto). KYC documents
- * (`kyc-*` keys) share UPLOAD_DIR but are served only through the stricter,
- * logged KYC route (admin-kyc.controller) — never here.
+ * GET /files/:key — serves locally stored profile photos. Public by design:
+ * the key is an unguessable UUID and the URL already travels to other users
+ * (employers see applicant photos). React Native's <Image> cannot send an
+ * Authorization header, so guarding this route made every avatar 401.
+ * Key is sanitized to a bare filename (no path traversal) AND allowlisted to
+ * the profile-photo key shape only (`${randomUUID()}.${ext}` — see
+ * ProfilesService.savePhoto). KYC documents (`kyc-*` keys) share UPLOAD_DIR but
+ * are served only through the stricter, logged KYC route — never here.
  */
 const PHOTO_KEY_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.[a-z0-9]{2,5}$/;
 
 @Controller('files')
 export class FilesController {
+  @Public()
   @Get(':key')
   async serve(@Param('key') key: string, @Res() res: Response): Promise<void> {
     if (!key || key !== basename(key) || key.includes('..') || !PHOTO_KEY_RE.test(key)) {

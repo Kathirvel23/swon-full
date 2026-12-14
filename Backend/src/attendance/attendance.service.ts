@@ -1,4 +1,7 @@
-import { Injectable, OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { join } from 'node:path';
 
 import { ApiError } from '../common/api-error.js';
 import { minutesOfDayIst, todayIst } from '../common/ist.js';
@@ -6,6 +9,9 @@ import { hmacish, randomToken, safeEqualHex } from '../common/crypto.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { DispatcherService } from '../notifications/dispatcher.service.js';
 import { PaymentsService } from '../payments/payments.service.js';
+import { ReferralsService } from '../referrals/referrals.service.js';
+import { BackfillService } from '../backfill/backfill.service.js';
+import { haversineKm } from '../matching/matching.domain.js';
 import {
   approveEligible,
   assertCheckInWindow,
@@ -35,6 +41,28 @@ const GRACE_MIN = 60; // early check-in / auto-checkout after day end
 const CUTOFF_MIN = 120; // late check-in cutoff / NO_SHOW trigger after day end
 const TOKEN_TTL_SEC = 60;
 const ROTATE_EVERY_SEC = 30;
+
+/** Proof-of-work photo gate. Default ON: money cannot be approved for a shift
+ *  with no verified photo. Flip with ATTENDANCE_PROOF_REQUIRED=false. */
+const proofRequired = (): boolean => (process.env.ATTENDANCE_PROOF_REQUIRED ?? 'true').toLowerCase() !== 'false';
+
+const EXT_BY_MIME: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/jpg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/heic': 'heic',
+};
+
+const MIME_BY_EXT: Record<string, string> = {
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+  heic: 'image/heic',
+};
+
+const uploadDir = (): string => process.env.UPLOAD_DIR ?? join(process.cwd(), 'uploads');
 
 const secret = (): string => {
   const s = process.env.ATTENDANCE_TOKEN_SECRET ?? process.env.JWT_ACCESS_SECRET ?? '';
@@ -73,7 +101,11 @@ export class AttendanceService implements OnModuleInit {
     private readonly prisma: PrismaService,
     private readonly dispatcher: DispatcherService,
     private readonly payments: PaymentsService,
+    private readonly referrals: ReferralsService,
+    private readonly backfill: BackfillService,
   ) {}
+
+  private readonly log = new Logger(AttendanceService.name);
 
   onModuleInit(): void {
     if (process.env.NODE_ENV === 'test') return;
@@ -140,6 +172,36 @@ export class AttendanceService implements OnModuleInit {
     return job as unknown as JobRelations;
   }
 
+  /** Job ids this account supervises as a venue manager (revoked links ignored). */
+  private async managedJobIds(accountId: bigint): Promise<bigint[]> {
+    const rows = await this.prisma.jobManager.findMany({
+      where: { accountId, revokedAt: null },
+      select: { jobId: true },
+    });
+    return rows.map((r) => r.jobId);
+  }
+
+  /**
+   * Read access to a job's roster: the employer who owns it, or a manager they
+   * invited to it. Anything else is a flat "not found" — a supervisor must not
+   * be able to probe whether another venue's job exists.
+   */
+  private async jobForViewer(accountId: bigint, jobPublicId: string): Promise<JobRelations> {
+    const job = await this.prisma.job.findUnique({
+      where: { publicId: jobPublicId },
+      include: { workDays: { orderBy: { workDate: 'asc' } } },
+    });
+    if (!job) throw new ApiError('NOT_FOUND', 'Job not found');
+    const profile = await this.prisma.employerProfile.findUnique({ where: { accountId } });
+    if (profile && job.employerProfileId === profile.id) return job as unknown as JobRelations;
+    const link = await this.prisma.jobManager.findFirst({
+      where: { jobId: job.id, accountId, revokedAt: null },
+      select: { id: true },
+    });
+    if (!link) throw new ApiError('NOT_FOUND', 'Job not found');
+    return job as unknown as JobRelations;
+  }
+
   private windowOf(workDay: { startTime: Date; endTime: Date }): DayWindow {
     return {
       start: minutesOfDay(workDay.startTime),
@@ -171,6 +233,10 @@ export class AttendanceService implements OnModuleInit {
     checkOutAt: Date | null;
     checkSource: string | null;
     durationMinutes: number | null;
+    proofStorageKey?: string | null;
+    proofCapturedAt?: Date | null;
+    proofLat?: unknown;
+    proofLng?: unknown;
     correctionReason: string | null;
     worker: { publicId: string; fullName: string };
     jobPublicId?: string;
@@ -183,6 +249,8 @@ export class AttendanceService implements OnModuleInit {
       checkOutAt: r.checkOutAt?.toISOString() ?? null,
       checkSource: r.checkSource as 'SCAN' | 'EMPLOYER' | 'CORRECTED' | null,
       durationMinutes: r.durationMinutes,
+      hasProof: Boolean(r.proofStorageKey),
+      proofCapturedAt: r.proofCapturedAt?.toISOString() ?? null,
       worker: { publicId: r.worker.publicId, fullName: r.worker.fullName, photoUrl: null },
       jobPublicId,
       correctionReason: r.correctionReason,
@@ -358,7 +426,7 @@ export class AttendanceService implements OnModuleInit {
   // ------------------------------------------------------------------ roster
 
   async roster(accountId: bigint, jobPublicId: string, date?: string) {
-    const job = await this.jobOwned(accountId, jobPublicId);
+    const job = await this.jobForViewer(accountId, jobPublicId);
     const day = date ?? (job.workDays.some((w) => isoDate(w.workDate) === todayIst()) ? todayIst() : isoDate(job.workDays[0]?.workDate ?? new Date()));
     const workDay = job.workDays.find((w) => isoDate(w.workDate) === day);
     if (!workDay) throw new ApiError('VALIDATION_FAILED', 'That date is not a work day for this job');
@@ -391,6 +459,105 @@ export class AttendanceService implements OnModuleInit {
     return { date: day, rows };
   }
 
+  // ------------------------------------------------------------ proof photo
+
+  /**
+   * Worker-side proof-of-work photo, taken at the venue at check-out. Stored
+   * like KYC documents (private dir, opaque UUID key, never a public URL) and
+   * only served back through the ownership-checked route below. The employer
+   * cannot approve the shift (and therefore cannot release money) without it.
+   */
+  async saveProof(
+    accountId: bigint,
+    recordId: string,
+    file: { mimetype: string; size: number; buffer: Buffer },
+    lat?: number,
+    lng?: number,
+  ) {
+    const record = await this.prisma.attendanceRecord.findUnique({
+      where: { publicId: recordId },
+      include: { worker: { select: { accountId: true } } },
+    });
+    if (!record || record.worker.accountId !== accountId) throw new ApiError('NOT_FOUND', 'Record not found');
+    if (!['CHECKED_IN', 'CHECKED_OUT'].includes(record.status)) {
+      throw new ApiError('STATE_INVALID', `Cannot attach a proof photo to a ${record.status} record`);
+    }
+    const ext = EXT_BY_MIME[file.mimetype];
+    if (!ext) throw new ApiError('VALIDATION_FAILED', 'Proof photo must be a JPEG, PNG, HEIC or WebP image');
+
+    const dir = uploadDir();
+    await mkdir(dir, { recursive: true });
+    const storageKey = `proof-${randomUUID()}.${ext}`;
+    await writeFile(join(dir, storageKey), file.buffer);
+
+    const updated = await this.prisma.attendanceRecord.update({
+      where: { id: record.id },
+      data: {
+        proofStorageKey: storageKey,
+        proofCapturedAt: new Date(),
+        proofLat: lat ?? record.sourceLat,
+        proofLng: lng ?? record.sourceLng,
+      },
+      include: { workDay: true, worker: { select: { publicId: true, fullName: true } }, job: { select: { publicId: true } } },
+    });
+    await this.audit(accountId, 'WORKER', 'ATTENDANCE_PROOF_UPLOADED', record.publicId, { hasProof: Boolean(record.proofStorageKey) }, { storageKey });
+    return this.dto(updated as never, updated.job.publicId);
+  }
+
+  /**
+   * Read a proof photo back for whoever may act on it: the worker who took it,
+   * the hiring employer, or an admin. Returned inline as a data URL because the
+   * mobile client shows it in an <Image> without header plumbing.
+   */
+  async proof(accountId: bigint, role: string, recordId: string) {
+    const record = await this.prisma.attendanceRecord.findUnique({
+      where: { publicId: recordId },
+      include: {
+        worker: { select: { accountId: true, publicId: true, fullName: true } },
+        job: { select: { id: true, employerProfileId: true, lat: true, lng: true, title: true, publicId: true } },
+      },
+    });
+    if (!record) throw new ApiError('NOT_FOUND', 'Record not found');
+    if (role === 'worker' && record.worker.accountId !== accountId) throw new ApiError('NOT_FOUND', 'Record not found');
+    if (role === 'employer' || role === 'manager') {
+      const profile = await this.prisma.employerProfile.findUnique({ where: { accountId } });
+      const owns = profile !== null && profile.id === record.job.employerProfileId;
+      if (!owns) {
+        // A venue manager owns no organisation — their access is the invite row.
+        const link = await this.prisma.jobManager.findFirst({
+          where: { jobId: record.job.id, accountId, revokedAt: null },
+          select: { id: true },
+        });
+        if (!link) throw new ApiError('NOT_FOUND', 'Record not found');
+      }
+    }
+    if (!record.proofStorageKey) throw new ApiError('NOT_FOUND', 'No proof photo on this record');
+
+    let buffer: Buffer;
+    try {
+      buffer = await readFile(join(uploadDir(), record.proofStorageKey));
+    } catch {
+      throw new ApiError('NOT_FOUND', 'Proof photo file is missing');
+    }
+    const ext = record.proofStorageKey.split('.').pop()?.toLowerCase() ?? 'jpg';
+    const lat = record.proofLat == null ? null : Number(record.proofLat);
+    const lng = record.proofLng == null ? null : Number(record.proofLng);
+    const jobLat = record.job.lat == null ? null : Number(record.job.lat);
+    const jobLng = record.job.lng == null ? null : Number(record.job.lng);
+    const distanceKm =
+      lat != null && lng != null && jobLat != null && jobLng != null ? haversineKm(lat, lng, jobLat, jobLng) : null;
+
+    await this.audit(accountId, role.toUpperCase(), 'ATTENDANCE_PROOF_VIEWED', record.publicId);
+    return {
+      recordId: record.publicId,
+      worker: { publicId: record.worker.publicId, fullName: record.worker.fullName },
+      job: { publicId: record.job.publicId, title: record.job.title },
+      capturedAt: record.proofCapturedAt?.toISOString() ?? null,
+      distanceKm,
+      dataUrl: `data:${MIME_BY_EXT[ext] ?? 'image/jpeg'};base64,${buffer.toString('base64')}`,
+    };
+  }
+
   // ---------------------------------------------------------------- approve
 
   /** T3: bulk approve CHECKED_OUT records for the employer's own job. */
@@ -404,21 +571,46 @@ export class AttendanceService implements OnModuleInit {
       throw new ApiError('VALIDATION_FAILED', 'Duplicate record ids in request');
     }
     const profile = await this.prisma.employerProfile.findUnique({ where: { accountId } });
-    if (!profile) throw new ApiError('PROFILE_INCOMPLETE', 'Complete your organisation profile first');
+    // A venue manager has no employer profile: their writ comes from job_manager.
+    const managed = profile ? [] : await this.managedJobIds(accountId);
+    if (!profile && managed.length === 0) {
+      throw new ApiError('PROFILE_INCOMPLETE', 'Complete your organisation profile first');
+    }
     const records = await this.prisma.attendanceRecord.findMany({
       where: { publicId: { in: recordIds } },
-      include: { job: { select: { employerProfileId: true, publicId: true } }, worker: { select: { accountId: true } } },
+      include: {
+        job: { select: { id: true, employerProfileId: true, publicId: true } },
+        worker: { select: { accountId: true } },
+      },
     });
     if (records.length !== recordIds.length) throw new ApiError('NOT_FOUND', 'Some records were not found');
     for (const r of records) {
-      if (r.job.employerProfileId !== profile.id) throw new ApiError('NOT_FOUND', 'Some records were not found');
+      const mine = profile
+        ? r.job.employerProfileId === profile.id
+        : managed.some((jobId) => jobId === r.job.id);
+      if (!mine) throw new ApiError('NOT_FOUND', 'Some records were not found');
       approveEligible(r.status as AttendanceStatus);
+      if (proofRequired() && !r.proofStorageKey) {
+        throw new ApiError(
+          'STATE_INVALID',
+          'Proof-of-work photo is missing — the worker must add it at check-out before this shift can be approved',
+        );
+      }
     }
     await this.prisma.attendanceRecord.updateMany({
       where: { publicId: { in: recordIds }, status: 'CHECKED_OUT' },
       data: { status: 'APPROVED' },
     });
-    await this.audit(accountId, 'EMPLOYER', 'ATTENDANCE_APPROVED', records[0].job.publicId);
+    await this.audit(accountId, profile ? 'EMPLOYER' : 'MANAGER', 'ATTENDANCE_APPROVED', records[0].job.publicId);
+    // Referral money turns real on the invited worker's first approved shift.
+    // Best-effort: a referral hiccup must never fail a legitimate approval.
+    for (const workerAccountId of [...new Set(records.map((r) => r.worker.accountId))]) {
+      try {
+        await this.referrals.onShiftApproved(workerAccountId);
+      } catch (e) {
+        this.log.warn(`referral grant failed for account ${workerAccountId}: ${String(e)}`);
+      }
+    }
     await this.dispatcher.enqueue({
       eventKey: 'ATTENDANCE_APPROVED',
       recipientAccountIds: [...new Set(records.map((r) => r.worker.accountId))],
@@ -543,6 +735,9 @@ export class AttendanceService implements OnModuleInit {
         data: { status: 'NO_SHOW' },
       });
       await this.audit(null, 'SYSTEM', 'ATTENDANCE_NO_SHOW', r.publicId);
+      // A hole in the crew: offer the shift to nearby available workers,
+      // first accept wins. Best-effort — see BackfillService.
+      await this.backfill.onNoShow(r.jobId, r.workDayId, r.workerProfileId);
       await this.dispatcher.enqueue({
         eventKey: 'ATTENDANCE_NO_SHOW',
         recipientAccountIds: [r.worker.accountId, r.job.employerProfileId ? (await this.prisma.employerProfile.findUnique({ where: { id: r.job.employerProfileId }, select: { accountId: true } }))?.accountId ?? 0n : 0n].filter((x) => x !== 0n),

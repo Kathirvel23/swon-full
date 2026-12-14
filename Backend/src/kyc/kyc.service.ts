@@ -44,6 +44,9 @@ const EXT_BY_MIME: Record<string, string> = {
  * local private storage for documents (vendor = decision #14), consent
  * snapshots (DPDP), and dispatcher hand-off for KYC_SUBMITTED/KYC_DECISION.
  */
+/** Every submission must carry all three photos. */
+const KYC_REQUIRED_DOCS = ['ID_FRONT', 'ID_BACK', 'SELFIE'] as const;
+
 @Injectable()
 export class KycService {
   constructor(
@@ -92,6 +95,10 @@ export class KycService {
         uploadedAt: d.createdAt.toISOString(),
         sizeBytes: d.sizeBytes,
         mime: d.mime,
+        // A ticket creates the row before the bytes arrive. When the worker never
+        // finishes the PUT the row exists with no file — reviewers must be told
+        // that, instead of the console firing a request that 404s.
+        uploaded: Boolean(d.storageKey) && d.sizeBytes > 0,
       })),
       submittedAt: sub.submittedAt?.toISOString() ?? null,
       decidedAt: sub.decidedAt?.toISOString() ?? null,
@@ -123,11 +130,22 @@ export class KycService {
       this.maxAttempts(),
     );
 
-    const hash = idNumberHmac(input.idNumber, this.secret());
-    if (existing && existing.idNumberHash !== hash) {
+    // Aadhaar: only the last 4 digits are collected. The full number never reaches
+    // this server, so it can be neither stored nor used for cross-account matches.
+    const isMaskedId = input.idType === 'AADHAAR';
+    if (isMaskedId && !/^\d{4}$/.test(input.idNumber)) {
+      throw new ApiError('VALIDATION_FAILED', 'Enter the last 4 digits of your Aadhaar number');
+    }
+    const storedIdNumber = isMaskedId ? `XXXX XXXX ${input.idNumber}` : input.idNumber;
+
+    const hash = idNumberHmac(storedIdNumber, this.secret());
+    // A DRAFT has never been reviewed, so the worker may still correct a typo.
+    // Only a resubmission after a decision is locked to the same ID number.
+    const isDraftEdit = existing?.status === 'DRAFT';
+    if (existing && existing.idNumberHash !== hash && !isDraftEdit) {
       throw new ApiError('VALIDATION_FAILED', 'Resubmission must use the same ID number');
     }
-    if (!existing) {
+    if (!existing && !isMaskedId) {
       const dup = await this.prisma.kycSubmission.findFirst({
         where: { idNumberHash: hash, accountId: { not: accountId } },
         select: { publicId: true },
@@ -137,7 +155,7 @@ export class KycService {
       }
     }
 
-    const enc = encryptIdNumber(input.idNumber, this.secret());
+    const enc = encryptIdNumber(storedIdNumber, this.secret());
     const ipHash = meta.ip ? sha256Hex(meta.ip) : null;
     const snapshot = {
       version: input.consentVersion,
@@ -184,7 +202,10 @@ export class KycService {
         data: {
           status: 'DRAFT',
           idType: input.idType,
-          attempts: existing.attempts + 1,
+          ...(isDraftEdit ? { idNumberEnc: enc, idNumberHash: hash } : {}),
+          // Editing a draft is not a new attempt — counting it would burn the
+          // worker's three tries on typos.
+          attempts: isDraftEdit ? existing.attempts : existing.attempts + 1,
           rejectionReason: null,
           submittedAt: null,
           decidedAt: null,
@@ -215,9 +236,16 @@ export class KycService {
       throw new ApiError('KYC_SUBMISSION_ACTIVE', 'Documents can only change while the submission is a draft');
     }
     const expiresSec = 600;
-    const doc = await this.prisma.kycDocument.create({
-      data: { submissionId: sub.id, docType, storageKey: '', contentSha: '', mime: '', sizeBytes: 0 },
-    });
+    // Reuse the row for this doc type if one exists — a ticket that is never
+    // followed by a PUT must not leave a second empty row behind.
+    const doc =
+      (await this.prisma.kycDocument.findFirst({
+        where: { submissionId: sub.id, docType },
+        orderBy: { id: 'asc' },
+      })) ??
+      (await this.prisma.kycDocument.create({
+        data: { submissionId: sub.id, docType, storageKey: '', contentSha: '', mime: '', sizeBytes: 0 },
+      }));
     const body = Buffer.from(
       JSON.stringify({
         a: accountId.toString(),
@@ -298,9 +326,18 @@ export class KycService {
     const sub = await this.rawLatest(accountId);
     if (!sub) throw new ApiError('NOT_FOUND', 'Start identity verification first');
     const consent = await this.prisma.kycConsent.findUnique({ where: { submissionId: sub.id } });
+    // Count STORED FILES, not rows: issuing an upload ticket creates the row
+    // before the bytes arrive, so a row count let empty submissions through.
+    const storedDocs = sub.documents.filter((d) => Boolean(d.storageKey) && d.sizeBytes > 0);
+    // The documented flow requires all three: front, back and a selfie. A worker
+    // who sends fewer gets told exactly what is missing.
+    const missing = KYC_REQUIRED_DOCS.filter((docType) => !storedDocs.some((d) => d.docType === docType));
+    if (missing.length > 0) {
+      throw new ApiError('DOCUMENT_REQUIRED', `Add the missing photos: ${missing.join(', ')}`);
+    }
     assertSubmittable({
       status: sub.status as KycStatus,
-      docCount: sub.documents.length,
+      docCount: storedDocs.length,
       consentGranted: !!consent,
       attempts: sub.attempts,
       maxAttempts: this.maxAttempts(),
@@ -467,7 +504,15 @@ export class KycService {
       throw new ApiError('STATE_INVALID', 'Nothing to review — submission is still a draft');
     }
     const doc = row.documents.find((d) => d.docType === docType && d.storageKey);
-    if (!doc) throw new ApiError('NOT_FOUND', 'Document not found');
+    if (!doc) {
+      const rowExists = row.documents.some((d) => d.docType === docType);
+      throw new ApiError(
+        'NOT_FOUND',
+        rowExists
+          ? 'No file was uploaded for this document — the worker never finished the upload'
+          : 'Document not found',
+      );
+    }
 
     const { readFile } = await import('node:fs/promises');
     const dir = process.env.UPLOAD_DIR ?? join(process.cwd(), 'uploads');

@@ -159,10 +159,10 @@ export default () => {
     payoutsRequested &&
     paymentProvider !== 'disabled' &&
     (paymentProvider !== 'razorpay' || razorpayAccountNumber.length > 0);
-  const payoutMaxPaise = parsePositiveInt(process.env.PAYOUT_MAX_PAISE, 5_000_000, 'PAYOUT_MAX_PAISE');
+  const payoutMaxPaise = parsePositiveInt(process.env.PAYOUT_MAX_PAISE, 500_000, 'PAYOUT_MAX_PAISE');
   const payoutDailyMaxPaise = parsePositiveInt(
     process.env.PAYOUT_DAILY_MAX_PAISE,
-    20_000_000,
+    5_000_000,
     'PAYOUT_DAILY_MAX_PAISE',
   );
   const payoutWorkerEnabled = (process.env.PAYOUT_WORKER_ENABLED ?? 'true') !== 'false';
@@ -210,6 +210,9 @@ export default () => {
       cooldownSec: intEnv('OTP_COOLDOWN_SEC', 60), // SEED platform_config
       ttlSec: intEnv('OTP_TTL_SEC', 120),
       maxAttempts: intEnv('OTP_MAX_ATTEMPTS', 5),
+      // MSG91 plans/templates are registered for a fixed length (4 or 6);
+      // the generated code must match the template or the carrier drops it.
+      length: Math.min(8, Math.max(4, intEnv('OTP_LENGTH', 6))),
       sim: otpSim,
     },
     kyc: {
@@ -232,9 +235,28 @@ export default () => {
         trustProxy: boolEnv('KYC_RATE_TRUST_PROXY', false),
       },
     },
-    admin: { phones: adminPhones },
+    admin: {
+      phones: adminPhones,
+      /**
+       * Break-glass only: when the SMS/WhatsApp channel is down, an ADMIN_PHONES
+       * number can complete login with this code instead of an SMS OTP. Empty
+       * string disables the path entirely.
+       */
+      recoveryCode: (process.env.ADMIN_RECOVERY_CODE ?? '').trim(),
+      /**
+       * Console sign-in gate: nginx injects this shared secret on `/api/` only
+       * after the browser has passed HTTP basic auth on admin.swon.in, so the
+       * console opens with the password the operator already knows when the
+       * SMS channel is down. Empty string disables the entry point.
+       */
+      consoleSecret: (process.env.ADMIN_CONSOLE_SECRET ?? '').trim(),
+    },
     msg91: {
       authkey: msg91Authkey,
+      /** OTP widget (WhatsApp channel) — same credentials the mobile app ships. */
+      widgetId: (process.env.MSG91_WIDGET_ID ?? '').trim(),
+      widgetToken: (process.env.MSG91_WIDGET_TOKEN ?? '').trim(),
+      widgetBaseUrl: process.env.MSG91_WIDGET_BASE_URL ?? 'https://control.msg91.com/api/v5/widget',
       baseUrl: msg91BaseUrl,
       otpTemplateId: msg91OtpTemplateId,
       useDefaultTemplate: (process.env.MSG91_USE_DEFAULT_TEMPLATE ?? 'false').toLowerCase() === 'true',

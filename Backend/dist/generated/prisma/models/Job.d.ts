@@ -372,6 +372,7 @@ export type JobWhereInput = {
     cancelReason?: Prisma.StringNullableFilter<"Job"> | string | null;
     createdAt?: Prisma.DateTimeFilter<"Job"> | Date | string;
     updatedAt?: Prisma.DateTimeFilter<"Job"> | Date | string;
+    managers?: Prisma.JobManagerListRelationFilter;
     employer?: Prisma.XOR<Prisma.EmployerProfileScalarRelationFilter, Prisma.EmployerProfileWhereInput>;
     category?: Prisma.XOR<Prisma.JobCategoryScalarRelationFilter, Prisma.JobCategoryWhereInput>;
     area?: Prisma.XOR<Prisma.AreaScalarRelationFilter, Prisma.AreaWhereInput>;
@@ -421,6 +422,7 @@ export type JobOrderByWithRelationInput = {
     cancelReason?: Prisma.SortOrderInput | Prisma.SortOrder;
     createdAt?: Prisma.SortOrder;
     updatedAt?: Prisma.SortOrder;
+    managers?: Prisma.JobManagerOrderByRelationAggregateInput;
     employer?: Prisma.EmployerProfileOrderByWithRelationInput;
     category?: Prisma.JobCategoryOrderByWithRelationInput;
     area?: Prisma.AreaOrderByWithRelationInput;
@@ -474,6 +476,7 @@ export type JobWhereUniqueInput = Prisma.AtLeast<{
     cancelReason?: Prisma.StringNullableFilter<"Job"> | string | null;
     createdAt?: Prisma.DateTimeFilter<"Job"> | Date | string;
     updatedAt?: Prisma.DateTimeFilter<"Job"> | Date | string;
+    managers?: Prisma.JobManagerListRelationFilter;
     employer?: Prisma.XOR<Prisma.EmployerProfileScalarRelationFilter, Prisma.EmployerProfileWhereInput>;
     category?: Prisma.XOR<Prisma.JobCategoryScalarRelationFilter, Prisma.JobCategoryWhereInput>;
     area?: Prisma.XOR<Prisma.AreaScalarRelationFilter, Prisma.AreaWhereInput>;
@@ -596,6 +599,7 @@ export type JobCreateInput = {
     cancelReason?: string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
+    managers?: Prisma.JobManagerCreateNestedManyWithoutJobInput;
     employer: Prisma.EmployerProfileCreateNestedOneWithoutJobsInput;
     category: Prisma.JobCategoryCreateNestedOneWithoutJobsInput;
     area: Prisma.AreaCreateNestedOneWithoutJobsInput;
@@ -645,6 +649,7 @@ export type JobUncheckedCreateInput = {
     cancelReason?: string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
+    managers?: Prisma.JobManagerUncheckedCreateNestedManyWithoutJobInput;
     workDays?: Prisma.JobWorkDayUncheckedCreateNestedManyWithoutJobInput;
     skills?: Prisma.JobSkillUncheckedCreateNestedManyWithoutJobInput;
     welfare?: Prisma.JobWelfareUncheckedCreateNestedManyWithoutJobInput;
@@ -688,6 +693,7 @@ export type JobUpdateInput = {
     cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    managers?: Prisma.JobManagerUpdateManyWithoutJobNestedInput;
     employer?: Prisma.EmployerProfileUpdateOneRequiredWithoutJobsNestedInput;
     category?: Prisma.JobCategoryUpdateOneRequiredWithoutJobsNestedInput;
     area?: Prisma.AreaUpdateOneRequiredWithoutJobsNestedInput;
@@ -737,6 +743,7 @@ export type JobUncheckedUpdateInput = {
     cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    managers?: Prisma.JobManagerUncheckedUpdateManyWithoutJobNestedInput;
     workDays?: Prisma.JobWorkDayUncheckedUpdateManyWithoutJobNestedInput;
     skills?: Prisma.JobSkillUncheckedUpdateManyWithoutJobNestedInput;
     welfare?: Prisma.JobWelfareUncheckedUpdateManyWithoutJobNestedInput;
@@ -1258,6 +1265,18 @@ export type JobUpdateOneRequiredWithoutMatchLogsNestedInput = {
     connect?: Prisma.JobWhereUniqueInput;
     update?: Prisma.XOR<Prisma.XOR<Prisma.JobUpdateToOneWithWhereWithoutMatchLogsInput, Prisma.JobUpdateWithoutMatchLogsInput>, Prisma.JobUncheckedUpdateWithoutMatchLogsInput>;
 };
+export type JobCreateNestedOneWithoutManagersInput = {
+    create?: Prisma.XOR<Prisma.JobCreateWithoutManagersInput, Prisma.JobUncheckedCreateWithoutManagersInput>;
+    connectOrCreate?: Prisma.JobCreateOrConnectWithoutManagersInput;
+    connect?: Prisma.JobWhereUniqueInput;
+};
+export type JobUpdateOneRequiredWithoutManagersNestedInput = {
+    create?: Prisma.XOR<Prisma.JobCreateWithoutManagersInput, Prisma.JobUncheckedCreateWithoutManagersInput>;
+    connectOrCreate?: Prisma.JobCreateOrConnectWithoutManagersInput;
+    upsert?: Prisma.JobUpsertWithoutManagersInput;
+    connect?: Prisma.JobWhereUniqueInput;
+    update?: Prisma.XOR<Prisma.XOR<Prisma.JobUpdateToOneWithWhereWithoutManagersInput, Prisma.JobUpdateWithoutManagersInput>, Prisma.JobUncheckedUpdateWithoutManagersInput>;
+};
 export type JobCreateWithoutEmployerInput = {
     id?: bigint | number;
     publicId?: string;
@@ -1288,6 +1307,7 @@ export type JobCreateWithoutEmployerInput = {
     cancelReason?: string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
+    managers?: Prisma.JobManagerCreateNestedManyWithoutJobInput;
     category: Prisma.JobCategoryCreateNestedOneWithoutJobsInput;
     area: Prisma.AreaCreateNestedOneWithoutJobsInput;
     workDays?: Prisma.JobWorkDayCreateNestedManyWithoutJobInput;
@@ -1335,6 +1355,7 @@ export type JobUncheckedCreateWithoutEmployerInput = {
     cancelReason?: string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
+    managers?: Prisma.JobManagerUncheckedCreateNestedManyWithoutJobInput;
     workDays?: Prisma.JobWorkDayUncheckedCreateNestedManyWithoutJobInput;
     skills?: Prisma.JobSkillUncheckedCreateNestedManyWithoutJobInput;
     welfare?: Prisma.JobWelfareUncheckedCreateNestedManyWithoutJobInput;
@@ -1436,6 +1457,7 @@ export type JobCreateWithoutAreaInput = {
     cancelReason?: string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
+    managers?: Prisma.JobManagerCreateNestedManyWithoutJobInput;
     employer: Prisma.EmployerProfileCreateNestedOneWithoutJobsInput;
     category: Prisma.JobCategoryCreateNestedOneWithoutJobsInput;
     workDays?: Prisma.JobWorkDayCreateNestedManyWithoutJobInput;
@@ -1483,6 +1505,7 @@ export type JobUncheckedCreateWithoutAreaInput = {
     cancelReason?: string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
+    managers?: Prisma.JobManagerUncheckedCreateNestedManyWithoutJobInput;
     workDays?: Prisma.JobWorkDayUncheckedCreateNestedManyWithoutJobInput;
     skills?: Prisma.JobSkillUncheckedCreateNestedManyWithoutJobInput;
     welfare?: Prisma.JobWelfareUncheckedCreateNestedManyWithoutJobInput;
@@ -1547,6 +1570,7 @@ export type JobCreateWithoutCategoryInput = {
     cancelReason?: string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
+    managers?: Prisma.JobManagerCreateNestedManyWithoutJobInput;
     employer: Prisma.EmployerProfileCreateNestedOneWithoutJobsInput;
     area: Prisma.AreaCreateNestedOneWithoutJobsInput;
     workDays?: Prisma.JobWorkDayCreateNestedManyWithoutJobInput;
@@ -1594,6 +1618,7 @@ export type JobUncheckedCreateWithoutCategoryInput = {
     cancelReason?: string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
+    managers?: Prisma.JobManagerUncheckedCreateNestedManyWithoutJobInput;
     workDays?: Prisma.JobWorkDayUncheckedCreateNestedManyWithoutJobInput;
     skills?: Prisma.JobSkillUncheckedCreateNestedManyWithoutJobInput;
     welfare?: Prisma.JobWelfareUncheckedCreateNestedManyWithoutJobInput;
@@ -1658,6 +1683,7 @@ export type JobCreateWithoutWorkDaysInput = {
     cancelReason?: string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
+    managers?: Prisma.JobManagerCreateNestedManyWithoutJobInput;
     employer: Prisma.EmployerProfileCreateNestedOneWithoutJobsInput;
     category: Prisma.JobCategoryCreateNestedOneWithoutJobsInput;
     area: Prisma.AreaCreateNestedOneWithoutJobsInput;
@@ -1706,6 +1732,7 @@ export type JobUncheckedCreateWithoutWorkDaysInput = {
     cancelReason?: string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
+    managers?: Prisma.JobManagerUncheckedCreateNestedManyWithoutJobInput;
     skills?: Prisma.JobSkillUncheckedCreateNestedManyWithoutJobInput;
     welfare?: Prisma.JobWelfareUncheckedCreateNestedManyWithoutJobInput;
     applications?: Prisma.ApplicationUncheckedCreateNestedManyWithoutJobInput;
@@ -1761,6 +1788,7 @@ export type JobUpdateWithoutWorkDaysInput = {
     cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    managers?: Prisma.JobManagerUpdateManyWithoutJobNestedInput;
     employer?: Prisma.EmployerProfileUpdateOneRequiredWithoutJobsNestedInput;
     category?: Prisma.JobCategoryUpdateOneRequiredWithoutJobsNestedInput;
     area?: Prisma.AreaUpdateOneRequiredWithoutJobsNestedInput;
@@ -1809,6 +1837,7 @@ export type JobUncheckedUpdateWithoutWorkDaysInput = {
     cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    managers?: Prisma.JobManagerUncheckedUpdateManyWithoutJobNestedInput;
     skills?: Prisma.JobSkillUncheckedUpdateManyWithoutJobNestedInput;
     welfare?: Prisma.JobWelfareUncheckedUpdateManyWithoutJobNestedInput;
     applications?: Prisma.ApplicationUncheckedUpdateManyWithoutJobNestedInput;
@@ -1851,6 +1880,7 @@ export type JobCreateWithoutSkillsInput = {
     cancelReason?: string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
+    managers?: Prisma.JobManagerCreateNestedManyWithoutJobInput;
     employer: Prisma.EmployerProfileCreateNestedOneWithoutJobsInput;
     category: Prisma.JobCategoryCreateNestedOneWithoutJobsInput;
     area: Prisma.AreaCreateNestedOneWithoutJobsInput;
@@ -1899,6 +1929,7 @@ export type JobUncheckedCreateWithoutSkillsInput = {
     cancelReason?: string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
+    managers?: Prisma.JobManagerUncheckedCreateNestedManyWithoutJobInput;
     workDays?: Prisma.JobWorkDayUncheckedCreateNestedManyWithoutJobInput;
     welfare?: Prisma.JobWelfareUncheckedCreateNestedManyWithoutJobInput;
     applications?: Prisma.ApplicationUncheckedCreateNestedManyWithoutJobInput;
@@ -1954,6 +1985,7 @@ export type JobUpdateWithoutSkillsInput = {
     cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    managers?: Prisma.JobManagerUpdateManyWithoutJobNestedInput;
     employer?: Prisma.EmployerProfileUpdateOneRequiredWithoutJobsNestedInput;
     category?: Prisma.JobCategoryUpdateOneRequiredWithoutJobsNestedInput;
     area?: Prisma.AreaUpdateOneRequiredWithoutJobsNestedInput;
@@ -2002,6 +2034,7 @@ export type JobUncheckedUpdateWithoutSkillsInput = {
     cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    managers?: Prisma.JobManagerUncheckedUpdateManyWithoutJobNestedInput;
     workDays?: Prisma.JobWorkDayUncheckedUpdateManyWithoutJobNestedInput;
     welfare?: Prisma.JobWelfareUncheckedUpdateManyWithoutJobNestedInput;
     applications?: Prisma.ApplicationUncheckedUpdateManyWithoutJobNestedInput;
@@ -2044,6 +2077,7 @@ export type JobCreateWithoutWelfareInput = {
     cancelReason?: string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
+    managers?: Prisma.JobManagerCreateNestedManyWithoutJobInput;
     employer: Prisma.EmployerProfileCreateNestedOneWithoutJobsInput;
     category: Prisma.JobCategoryCreateNestedOneWithoutJobsInput;
     area: Prisma.AreaCreateNestedOneWithoutJobsInput;
@@ -2092,6 +2126,7 @@ export type JobUncheckedCreateWithoutWelfareInput = {
     cancelReason?: string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
+    managers?: Prisma.JobManagerUncheckedCreateNestedManyWithoutJobInput;
     workDays?: Prisma.JobWorkDayUncheckedCreateNestedManyWithoutJobInput;
     skills?: Prisma.JobSkillUncheckedCreateNestedManyWithoutJobInput;
     applications?: Prisma.ApplicationUncheckedCreateNestedManyWithoutJobInput;
@@ -2147,6 +2182,7 @@ export type JobUpdateWithoutWelfareInput = {
     cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    managers?: Prisma.JobManagerUpdateManyWithoutJobNestedInput;
     employer?: Prisma.EmployerProfileUpdateOneRequiredWithoutJobsNestedInput;
     category?: Prisma.JobCategoryUpdateOneRequiredWithoutJobsNestedInput;
     area?: Prisma.AreaUpdateOneRequiredWithoutJobsNestedInput;
@@ -2195,6 +2231,7 @@ export type JobUncheckedUpdateWithoutWelfareInput = {
     cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    managers?: Prisma.JobManagerUncheckedUpdateManyWithoutJobNestedInput;
     workDays?: Prisma.JobWorkDayUncheckedUpdateManyWithoutJobNestedInput;
     skills?: Prisma.JobSkillUncheckedUpdateManyWithoutJobNestedInput;
     applications?: Prisma.ApplicationUncheckedUpdateManyWithoutJobNestedInput;
@@ -2237,6 +2274,7 @@ export type JobCreateWithoutApplicationsInput = {
     cancelReason?: string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
+    managers?: Prisma.JobManagerCreateNestedManyWithoutJobInput;
     employer: Prisma.EmployerProfileCreateNestedOneWithoutJobsInput;
     category: Prisma.JobCategoryCreateNestedOneWithoutJobsInput;
     area: Prisma.AreaCreateNestedOneWithoutJobsInput;
@@ -2285,6 +2323,7 @@ export type JobUncheckedCreateWithoutApplicationsInput = {
     cancelReason?: string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
+    managers?: Prisma.JobManagerUncheckedCreateNestedManyWithoutJobInput;
     workDays?: Prisma.JobWorkDayUncheckedCreateNestedManyWithoutJobInput;
     skills?: Prisma.JobSkillUncheckedCreateNestedManyWithoutJobInput;
     welfare?: Prisma.JobWelfareUncheckedCreateNestedManyWithoutJobInput;
@@ -2340,6 +2379,7 @@ export type JobUpdateWithoutApplicationsInput = {
     cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    managers?: Prisma.JobManagerUpdateManyWithoutJobNestedInput;
     employer?: Prisma.EmployerProfileUpdateOneRequiredWithoutJobsNestedInput;
     category?: Prisma.JobCategoryUpdateOneRequiredWithoutJobsNestedInput;
     area?: Prisma.AreaUpdateOneRequiredWithoutJobsNestedInput;
@@ -2388,6 +2428,7 @@ export type JobUncheckedUpdateWithoutApplicationsInput = {
     cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    managers?: Prisma.JobManagerUncheckedUpdateManyWithoutJobNestedInput;
     workDays?: Prisma.JobWorkDayUncheckedUpdateManyWithoutJobNestedInput;
     skills?: Prisma.JobSkillUncheckedUpdateManyWithoutJobNestedInput;
     welfare?: Prisma.JobWelfareUncheckedUpdateManyWithoutJobNestedInput;
@@ -2430,6 +2471,7 @@ export type JobCreateWithoutOffersInput = {
     cancelReason?: string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
+    managers?: Prisma.JobManagerCreateNestedManyWithoutJobInput;
     employer: Prisma.EmployerProfileCreateNestedOneWithoutJobsInput;
     category: Prisma.JobCategoryCreateNestedOneWithoutJobsInput;
     area: Prisma.AreaCreateNestedOneWithoutJobsInput;
@@ -2478,6 +2520,7 @@ export type JobUncheckedCreateWithoutOffersInput = {
     cancelReason?: string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
+    managers?: Prisma.JobManagerUncheckedCreateNestedManyWithoutJobInput;
     workDays?: Prisma.JobWorkDayUncheckedCreateNestedManyWithoutJobInput;
     skills?: Prisma.JobSkillUncheckedCreateNestedManyWithoutJobInput;
     welfare?: Prisma.JobWelfareUncheckedCreateNestedManyWithoutJobInput;
@@ -2533,6 +2576,7 @@ export type JobUpdateWithoutOffersInput = {
     cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    managers?: Prisma.JobManagerUpdateManyWithoutJobNestedInput;
     employer?: Prisma.EmployerProfileUpdateOneRequiredWithoutJobsNestedInput;
     category?: Prisma.JobCategoryUpdateOneRequiredWithoutJobsNestedInput;
     area?: Prisma.AreaUpdateOneRequiredWithoutJobsNestedInput;
@@ -2581,6 +2625,7 @@ export type JobUncheckedUpdateWithoutOffersInput = {
     cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    managers?: Prisma.JobManagerUncheckedUpdateManyWithoutJobNestedInput;
     workDays?: Prisma.JobWorkDayUncheckedUpdateManyWithoutJobNestedInput;
     skills?: Prisma.JobSkillUncheckedUpdateManyWithoutJobNestedInput;
     welfare?: Prisma.JobWelfareUncheckedUpdateManyWithoutJobNestedInput;
@@ -2623,6 +2668,7 @@ export type JobCreateWithoutCrewInput = {
     cancelReason?: string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
+    managers?: Prisma.JobManagerCreateNestedManyWithoutJobInput;
     employer: Prisma.EmployerProfileCreateNestedOneWithoutJobsInput;
     category: Prisma.JobCategoryCreateNestedOneWithoutJobsInput;
     area: Prisma.AreaCreateNestedOneWithoutJobsInput;
@@ -2671,6 +2717,7 @@ export type JobUncheckedCreateWithoutCrewInput = {
     cancelReason?: string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
+    managers?: Prisma.JobManagerUncheckedCreateNestedManyWithoutJobInput;
     workDays?: Prisma.JobWorkDayUncheckedCreateNestedManyWithoutJobInput;
     skills?: Prisma.JobSkillUncheckedCreateNestedManyWithoutJobInput;
     welfare?: Prisma.JobWelfareUncheckedCreateNestedManyWithoutJobInput;
@@ -2726,6 +2773,7 @@ export type JobUpdateWithoutCrewInput = {
     cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    managers?: Prisma.JobManagerUpdateManyWithoutJobNestedInput;
     employer?: Prisma.EmployerProfileUpdateOneRequiredWithoutJobsNestedInput;
     category?: Prisma.JobCategoryUpdateOneRequiredWithoutJobsNestedInput;
     area?: Prisma.AreaUpdateOneRequiredWithoutJobsNestedInput;
@@ -2774,6 +2822,7 @@ export type JobUncheckedUpdateWithoutCrewInput = {
     cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    managers?: Prisma.JobManagerUncheckedUpdateManyWithoutJobNestedInput;
     workDays?: Prisma.JobWorkDayUncheckedUpdateManyWithoutJobNestedInput;
     skills?: Prisma.JobSkillUncheckedUpdateManyWithoutJobNestedInput;
     welfare?: Prisma.JobWelfareUncheckedUpdateManyWithoutJobNestedInput;
@@ -2816,6 +2865,7 @@ export type JobCreateWithoutStaffAssignmentsInput = {
     cancelReason?: string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
+    managers?: Prisma.JobManagerCreateNestedManyWithoutJobInput;
     employer: Prisma.EmployerProfileCreateNestedOneWithoutJobsInput;
     category: Prisma.JobCategoryCreateNestedOneWithoutJobsInput;
     area: Prisma.AreaCreateNestedOneWithoutJobsInput;
@@ -2864,6 +2914,7 @@ export type JobUncheckedCreateWithoutStaffAssignmentsInput = {
     cancelReason?: string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
+    managers?: Prisma.JobManagerUncheckedCreateNestedManyWithoutJobInput;
     workDays?: Prisma.JobWorkDayUncheckedCreateNestedManyWithoutJobInput;
     skills?: Prisma.JobSkillUncheckedCreateNestedManyWithoutJobInput;
     welfare?: Prisma.JobWelfareUncheckedCreateNestedManyWithoutJobInput;
@@ -2919,6 +2970,7 @@ export type JobUpdateWithoutStaffAssignmentsInput = {
     cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    managers?: Prisma.JobManagerUpdateManyWithoutJobNestedInput;
     employer?: Prisma.EmployerProfileUpdateOneRequiredWithoutJobsNestedInput;
     category?: Prisma.JobCategoryUpdateOneRequiredWithoutJobsNestedInput;
     area?: Prisma.AreaUpdateOneRequiredWithoutJobsNestedInput;
@@ -2967,6 +3019,7 @@ export type JobUncheckedUpdateWithoutStaffAssignmentsInput = {
     cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    managers?: Prisma.JobManagerUncheckedUpdateManyWithoutJobNestedInput;
     workDays?: Prisma.JobWorkDayUncheckedUpdateManyWithoutJobNestedInput;
     skills?: Prisma.JobSkillUncheckedUpdateManyWithoutJobNestedInput;
     welfare?: Prisma.JobWelfareUncheckedUpdateManyWithoutJobNestedInput;
@@ -3009,6 +3062,7 @@ export type JobCreateWithoutAttendancesInput = {
     cancelReason?: string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
+    managers?: Prisma.JobManagerCreateNestedManyWithoutJobInput;
     employer: Prisma.EmployerProfileCreateNestedOneWithoutJobsInput;
     category: Prisma.JobCategoryCreateNestedOneWithoutJobsInput;
     area: Prisma.AreaCreateNestedOneWithoutJobsInput;
@@ -3057,6 +3111,7 @@ export type JobUncheckedCreateWithoutAttendancesInput = {
     cancelReason?: string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
+    managers?: Prisma.JobManagerUncheckedCreateNestedManyWithoutJobInput;
     workDays?: Prisma.JobWorkDayUncheckedCreateNestedManyWithoutJobInput;
     skills?: Prisma.JobSkillUncheckedCreateNestedManyWithoutJobInput;
     welfare?: Prisma.JobWelfareUncheckedCreateNestedManyWithoutJobInput;
@@ -3112,6 +3167,7 @@ export type JobUpdateWithoutAttendancesInput = {
     cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    managers?: Prisma.JobManagerUpdateManyWithoutJobNestedInput;
     employer?: Prisma.EmployerProfileUpdateOneRequiredWithoutJobsNestedInput;
     category?: Prisma.JobCategoryUpdateOneRequiredWithoutJobsNestedInput;
     area?: Prisma.AreaUpdateOneRequiredWithoutJobsNestedInput;
@@ -3160,6 +3216,7 @@ export type JobUncheckedUpdateWithoutAttendancesInput = {
     cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    managers?: Prisma.JobManagerUncheckedUpdateManyWithoutJobNestedInput;
     workDays?: Prisma.JobWorkDayUncheckedUpdateManyWithoutJobNestedInput;
     skills?: Prisma.JobSkillUncheckedUpdateManyWithoutJobNestedInput;
     welfare?: Prisma.JobWelfareUncheckedUpdateManyWithoutJobNestedInput;
@@ -3202,6 +3259,7 @@ export type JobCreateWithoutEarningsInput = {
     cancelReason?: string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
+    managers?: Prisma.JobManagerCreateNestedManyWithoutJobInput;
     employer: Prisma.EmployerProfileCreateNestedOneWithoutJobsInput;
     category: Prisma.JobCategoryCreateNestedOneWithoutJobsInput;
     area: Prisma.AreaCreateNestedOneWithoutJobsInput;
@@ -3250,6 +3308,7 @@ export type JobUncheckedCreateWithoutEarningsInput = {
     cancelReason?: string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
+    managers?: Prisma.JobManagerUncheckedCreateNestedManyWithoutJobInput;
     workDays?: Prisma.JobWorkDayUncheckedCreateNestedManyWithoutJobInput;
     skills?: Prisma.JobSkillUncheckedCreateNestedManyWithoutJobInput;
     welfare?: Prisma.JobWelfareUncheckedCreateNestedManyWithoutJobInput;
@@ -3305,6 +3364,7 @@ export type JobUpdateWithoutEarningsInput = {
     cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    managers?: Prisma.JobManagerUpdateManyWithoutJobNestedInput;
     employer?: Prisma.EmployerProfileUpdateOneRequiredWithoutJobsNestedInput;
     category?: Prisma.JobCategoryUpdateOneRequiredWithoutJobsNestedInput;
     area?: Prisma.AreaUpdateOneRequiredWithoutJobsNestedInput;
@@ -3353,6 +3413,7 @@ export type JobUncheckedUpdateWithoutEarningsInput = {
     cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    managers?: Prisma.JobManagerUncheckedUpdateManyWithoutJobNestedInput;
     workDays?: Prisma.JobWorkDayUncheckedUpdateManyWithoutJobNestedInput;
     skills?: Prisma.JobSkillUncheckedUpdateManyWithoutJobNestedInput;
     welfare?: Prisma.JobWelfareUncheckedUpdateManyWithoutJobNestedInput;
@@ -3395,6 +3456,7 @@ export type JobCreateWithoutPaymentTransactionsInput = {
     cancelReason?: string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
+    managers?: Prisma.JobManagerCreateNestedManyWithoutJobInput;
     employer: Prisma.EmployerProfileCreateNestedOneWithoutJobsInput;
     category: Prisma.JobCategoryCreateNestedOneWithoutJobsInput;
     area: Prisma.AreaCreateNestedOneWithoutJobsInput;
@@ -3443,6 +3505,7 @@ export type JobUncheckedCreateWithoutPaymentTransactionsInput = {
     cancelReason?: string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
+    managers?: Prisma.JobManagerUncheckedCreateNestedManyWithoutJobInput;
     workDays?: Prisma.JobWorkDayUncheckedCreateNestedManyWithoutJobInput;
     skills?: Prisma.JobSkillUncheckedCreateNestedManyWithoutJobInput;
     welfare?: Prisma.JobWelfareUncheckedCreateNestedManyWithoutJobInput;
@@ -3498,6 +3561,7 @@ export type JobUpdateWithoutPaymentTransactionsInput = {
     cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    managers?: Prisma.JobManagerUpdateManyWithoutJobNestedInput;
     employer?: Prisma.EmployerProfileUpdateOneRequiredWithoutJobsNestedInput;
     category?: Prisma.JobCategoryUpdateOneRequiredWithoutJobsNestedInput;
     area?: Prisma.AreaUpdateOneRequiredWithoutJobsNestedInput;
@@ -3546,6 +3610,7 @@ export type JobUncheckedUpdateWithoutPaymentTransactionsInput = {
     cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    managers?: Prisma.JobManagerUncheckedUpdateManyWithoutJobNestedInput;
     workDays?: Prisma.JobWorkDayUncheckedUpdateManyWithoutJobNestedInput;
     skills?: Prisma.JobSkillUncheckedUpdateManyWithoutJobNestedInput;
     welfare?: Prisma.JobWelfareUncheckedUpdateManyWithoutJobNestedInput;
@@ -3588,6 +3653,7 @@ export type JobCreateWithoutRatingsInput = {
     cancelReason?: string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
+    managers?: Prisma.JobManagerCreateNestedManyWithoutJobInput;
     employer: Prisma.EmployerProfileCreateNestedOneWithoutJobsInput;
     category: Prisma.JobCategoryCreateNestedOneWithoutJobsInput;
     area: Prisma.AreaCreateNestedOneWithoutJobsInput;
@@ -3636,6 +3702,7 @@ export type JobUncheckedCreateWithoutRatingsInput = {
     cancelReason?: string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
+    managers?: Prisma.JobManagerUncheckedCreateNestedManyWithoutJobInput;
     workDays?: Prisma.JobWorkDayUncheckedCreateNestedManyWithoutJobInput;
     skills?: Prisma.JobSkillUncheckedCreateNestedManyWithoutJobInput;
     welfare?: Prisma.JobWelfareUncheckedCreateNestedManyWithoutJobInput;
@@ -3691,6 +3758,7 @@ export type JobUpdateWithoutRatingsInput = {
     cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    managers?: Prisma.JobManagerUpdateManyWithoutJobNestedInput;
     employer?: Prisma.EmployerProfileUpdateOneRequiredWithoutJobsNestedInput;
     category?: Prisma.JobCategoryUpdateOneRequiredWithoutJobsNestedInput;
     area?: Prisma.AreaUpdateOneRequiredWithoutJobsNestedInput;
@@ -3739,6 +3807,7 @@ export type JobUncheckedUpdateWithoutRatingsInput = {
     cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    managers?: Prisma.JobManagerUncheckedUpdateManyWithoutJobNestedInput;
     workDays?: Prisma.JobWorkDayUncheckedUpdateManyWithoutJobNestedInput;
     skills?: Prisma.JobSkillUncheckedUpdateManyWithoutJobNestedInput;
     welfare?: Prisma.JobWelfareUncheckedUpdateManyWithoutJobNestedInput;
@@ -3781,6 +3850,7 @@ export type JobCreateWithoutMatchLogsInput = {
     cancelReason?: string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
+    managers?: Prisma.JobManagerCreateNestedManyWithoutJobInput;
     employer: Prisma.EmployerProfileCreateNestedOneWithoutJobsInput;
     category: Prisma.JobCategoryCreateNestedOneWithoutJobsInput;
     area: Prisma.AreaCreateNestedOneWithoutJobsInput;
@@ -3829,6 +3899,7 @@ export type JobUncheckedCreateWithoutMatchLogsInput = {
     cancelReason?: string | null;
     createdAt?: Date | string;
     updatedAt?: Date | string;
+    managers?: Prisma.JobManagerUncheckedCreateNestedManyWithoutJobInput;
     workDays?: Prisma.JobWorkDayUncheckedCreateNestedManyWithoutJobInput;
     skills?: Prisma.JobSkillUncheckedCreateNestedManyWithoutJobInput;
     welfare?: Prisma.JobWelfareUncheckedCreateNestedManyWithoutJobInput;
@@ -3884,6 +3955,7 @@ export type JobUpdateWithoutMatchLogsInput = {
     cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    managers?: Prisma.JobManagerUpdateManyWithoutJobNestedInput;
     employer?: Prisma.EmployerProfileUpdateOneRequiredWithoutJobsNestedInput;
     category?: Prisma.JobCategoryUpdateOneRequiredWithoutJobsNestedInput;
     area?: Prisma.AreaUpdateOneRequiredWithoutJobsNestedInput;
@@ -3932,6 +4004,7 @@ export type JobUncheckedUpdateWithoutMatchLogsInput = {
     cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    managers?: Prisma.JobManagerUncheckedUpdateManyWithoutJobNestedInput;
     workDays?: Prisma.JobWorkDayUncheckedUpdateManyWithoutJobNestedInput;
     skills?: Prisma.JobSkillUncheckedUpdateManyWithoutJobNestedInput;
     welfare?: Prisma.JobWelfareUncheckedUpdateManyWithoutJobNestedInput;
@@ -3942,6 +4015,203 @@ export type JobUncheckedUpdateWithoutMatchLogsInput = {
     attendances?: Prisma.AttendanceRecordUncheckedUpdateManyWithoutJobNestedInput;
     earnings?: Prisma.EarningUncheckedUpdateManyWithoutJobNestedInput;
     ratings?: Prisma.RatingUncheckedUpdateManyWithoutJobNestedInput;
+    paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutJobNestedInput;
+};
+export type JobCreateWithoutManagersInput = {
+    id?: bigint | number;
+    publicId?: string;
+    title: string;
+    description: string;
+    city: string;
+    addressLine: string;
+    lat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null;
+    lng?: runtime.Decimal | runtime.DecimalJsLike | number | string | null;
+    timezone?: string;
+    startsOn: Date | string;
+    endsOn: Date | string;
+    dayStartTime: Date | string;
+    dayEndTime: Date | string;
+    payType: string;
+    payAmountPaise: bigint | number;
+    currency?: string;
+    headcountRequired: number;
+    hiredCount?: number;
+    applicationCount?: number;
+    status?: string;
+    minExperienceYears?: number | null;
+    requirementsNote?: string | null;
+    publishedAt?: Date | string | null;
+    hiddenAt?: Date | string | null;
+    hiddenReason?: string | null;
+    cancelledAt?: Date | string | null;
+    cancelReason?: string | null;
+    createdAt?: Date | string;
+    updatedAt?: Date | string;
+    employer: Prisma.EmployerProfileCreateNestedOneWithoutJobsInput;
+    category: Prisma.JobCategoryCreateNestedOneWithoutJobsInput;
+    area: Prisma.AreaCreateNestedOneWithoutJobsInput;
+    workDays?: Prisma.JobWorkDayCreateNestedManyWithoutJobInput;
+    skills?: Prisma.JobSkillCreateNestedManyWithoutJobInput;
+    welfare?: Prisma.JobWelfareCreateNestedManyWithoutJobInput;
+    applications?: Prisma.ApplicationCreateNestedManyWithoutJobInput;
+    offers?: Prisma.QuickMatchOfferCreateNestedManyWithoutJobInput;
+    crew?: Prisma.CrewMemberCreateNestedManyWithoutJobInput;
+    staffAssignments?: Prisma.JobStaffAssignmentCreateNestedManyWithoutJobInput;
+    attendances?: Prisma.AttendanceRecordCreateNestedManyWithoutJobInput;
+    earnings?: Prisma.EarningCreateNestedManyWithoutJobInput;
+    ratings?: Prisma.RatingCreateNestedManyWithoutJobInput;
+    matchLogs?: Prisma.MatchLogCreateNestedManyWithoutJobInput;
+    paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutJobInput;
+};
+export type JobUncheckedCreateWithoutManagersInput = {
+    id?: bigint | number;
+    publicId?: string;
+    employerProfileId: bigint | number;
+    title: string;
+    description: string;
+    categoryId: bigint | number;
+    city: string;
+    areaId: bigint | number;
+    addressLine: string;
+    lat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null;
+    lng?: runtime.Decimal | runtime.DecimalJsLike | number | string | null;
+    timezone?: string;
+    startsOn: Date | string;
+    endsOn: Date | string;
+    dayStartTime: Date | string;
+    dayEndTime: Date | string;
+    payType: string;
+    payAmountPaise: bigint | number;
+    currency?: string;
+    headcountRequired: number;
+    hiredCount?: number;
+    applicationCount?: number;
+    status?: string;
+    minExperienceYears?: number | null;
+    requirementsNote?: string | null;
+    publishedAt?: Date | string | null;
+    hiddenAt?: Date | string | null;
+    hiddenReason?: string | null;
+    cancelledAt?: Date | string | null;
+    cancelReason?: string | null;
+    createdAt?: Date | string;
+    updatedAt?: Date | string;
+    workDays?: Prisma.JobWorkDayUncheckedCreateNestedManyWithoutJobInput;
+    skills?: Prisma.JobSkillUncheckedCreateNestedManyWithoutJobInput;
+    welfare?: Prisma.JobWelfareUncheckedCreateNestedManyWithoutJobInput;
+    applications?: Prisma.ApplicationUncheckedCreateNestedManyWithoutJobInput;
+    offers?: Prisma.QuickMatchOfferUncheckedCreateNestedManyWithoutJobInput;
+    crew?: Prisma.CrewMemberUncheckedCreateNestedManyWithoutJobInput;
+    staffAssignments?: Prisma.JobStaffAssignmentUncheckedCreateNestedManyWithoutJobInput;
+    attendances?: Prisma.AttendanceRecordUncheckedCreateNestedManyWithoutJobInput;
+    earnings?: Prisma.EarningUncheckedCreateNestedManyWithoutJobInput;
+    ratings?: Prisma.RatingUncheckedCreateNestedManyWithoutJobInput;
+    matchLogs?: Prisma.MatchLogUncheckedCreateNestedManyWithoutJobInput;
+    paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutJobInput;
+};
+export type JobCreateOrConnectWithoutManagersInput = {
+    where: Prisma.JobWhereUniqueInput;
+    create: Prisma.XOR<Prisma.JobCreateWithoutManagersInput, Prisma.JobUncheckedCreateWithoutManagersInput>;
+};
+export type JobUpsertWithoutManagersInput = {
+    update: Prisma.XOR<Prisma.JobUpdateWithoutManagersInput, Prisma.JobUncheckedUpdateWithoutManagersInput>;
+    create: Prisma.XOR<Prisma.JobCreateWithoutManagersInput, Prisma.JobUncheckedCreateWithoutManagersInput>;
+    where?: Prisma.JobWhereInput;
+};
+export type JobUpdateToOneWithWhereWithoutManagersInput = {
+    where?: Prisma.JobWhereInput;
+    data: Prisma.XOR<Prisma.JobUpdateWithoutManagersInput, Prisma.JobUncheckedUpdateWithoutManagersInput>;
+};
+export type JobUpdateWithoutManagersInput = {
+    id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
+    publicId?: Prisma.StringFieldUpdateOperationsInput | string;
+    title?: Prisma.StringFieldUpdateOperationsInput | string;
+    description?: Prisma.StringFieldUpdateOperationsInput | string;
+    city?: Prisma.StringFieldUpdateOperationsInput | string;
+    addressLine?: Prisma.StringFieldUpdateOperationsInput | string;
+    lat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null;
+    lng?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null;
+    timezone?: Prisma.StringFieldUpdateOperationsInput | string;
+    startsOn?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    endsOn?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    dayStartTime?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    dayEndTime?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    payType?: Prisma.StringFieldUpdateOperationsInput | string;
+    payAmountPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
+    currency?: Prisma.StringFieldUpdateOperationsInput | string;
+    headcountRequired?: Prisma.IntFieldUpdateOperationsInput | number;
+    hiredCount?: Prisma.IntFieldUpdateOperationsInput | number;
+    applicationCount?: Prisma.IntFieldUpdateOperationsInput | number;
+    status?: Prisma.StringFieldUpdateOperationsInput | string;
+    minExperienceYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+    requirementsNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    hiddenAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    hiddenReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    employer?: Prisma.EmployerProfileUpdateOneRequiredWithoutJobsNestedInput;
+    category?: Prisma.JobCategoryUpdateOneRequiredWithoutJobsNestedInput;
+    area?: Prisma.AreaUpdateOneRequiredWithoutJobsNestedInput;
+    workDays?: Prisma.JobWorkDayUpdateManyWithoutJobNestedInput;
+    skills?: Prisma.JobSkillUpdateManyWithoutJobNestedInput;
+    welfare?: Prisma.JobWelfareUpdateManyWithoutJobNestedInput;
+    applications?: Prisma.ApplicationUpdateManyWithoutJobNestedInput;
+    offers?: Prisma.QuickMatchOfferUpdateManyWithoutJobNestedInput;
+    crew?: Prisma.CrewMemberUpdateManyWithoutJobNestedInput;
+    staffAssignments?: Prisma.JobStaffAssignmentUpdateManyWithoutJobNestedInput;
+    attendances?: Prisma.AttendanceRecordUpdateManyWithoutJobNestedInput;
+    earnings?: Prisma.EarningUpdateManyWithoutJobNestedInput;
+    ratings?: Prisma.RatingUpdateManyWithoutJobNestedInput;
+    matchLogs?: Prisma.MatchLogUpdateManyWithoutJobNestedInput;
+    paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutJobNestedInput;
+};
+export type JobUncheckedUpdateWithoutManagersInput = {
+    id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
+    publicId?: Prisma.StringFieldUpdateOperationsInput | string;
+    employerProfileId?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
+    title?: Prisma.StringFieldUpdateOperationsInput | string;
+    description?: Prisma.StringFieldUpdateOperationsInput | string;
+    categoryId?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
+    city?: Prisma.StringFieldUpdateOperationsInput | string;
+    areaId?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
+    addressLine?: Prisma.StringFieldUpdateOperationsInput | string;
+    lat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null;
+    lng?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null;
+    timezone?: Prisma.StringFieldUpdateOperationsInput | string;
+    startsOn?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    endsOn?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    dayStartTime?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    dayEndTime?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    payType?: Prisma.StringFieldUpdateOperationsInput | string;
+    payAmountPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number;
+    currency?: Prisma.StringFieldUpdateOperationsInput | string;
+    headcountRequired?: Prisma.IntFieldUpdateOperationsInput | number;
+    hiredCount?: Prisma.IntFieldUpdateOperationsInput | number;
+    applicationCount?: Prisma.IntFieldUpdateOperationsInput | number;
+    status?: Prisma.StringFieldUpdateOperationsInput | string;
+    minExperienceYears?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+    requirementsNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    hiddenAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    hiddenReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    workDays?: Prisma.JobWorkDayUncheckedUpdateManyWithoutJobNestedInput;
+    skills?: Prisma.JobSkillUncheckedUpdateManyWithoutJobNestedInput;
+    welfare?: Prisma.JobWelfareUncheckedUpdateManyWithoutJobNestedInput;
+    applications?: Prisma.ApplicationUncheckedUpdateManyWithoutJobNestedInput;
+    offers?: Prisma.QuickMatchOfferUncheckedUpdateManyWithoutJobNestedInput;
+    crew?: Prisma.CrewMemberUncheckedUpdateManyWithoutJobNestedInput;
+    staffAssignments?: Prisma.JobStaffAssignmentUncheckedUpdateManyWithoutJobNestedInput;
+    attendances?: Prisma.AttendanceRecordUncheckedUpdateManyWithoutJobNestedInput;
+    earnings?: Prisma.EarningUncheckedUpdateManyWithoutJobNestedInput;
+    ratings?: Prisma.RatingUncheckedUpdateManyWithoutJobNestedInput;
+    matchLogs?: Prisma.MatchLogUncheckedUpdateManyWithoutJobNestedInput;
     paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutJobNestedInput;
 };
 export type JobCreateManyEmployerInput = {
@@ -4007,6 +4277,7 @@ export type JobUpdateWithoutEmployerInput = {
     cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    managers?: Prisma.JobManagerUpdateManyWithoutJobNestedInput;
     category?: Prisma.JobCategoryUpdateOneRequiredWithoutJobsNestedInput;
     area?: Prisma.AreaUpdateOneRequiredWithoutJobsNestedInput;
     workDays?: Prisma.JobWorkDayUpdateManyWithoutJobNestedInput;
@@ -4054,6 +4325,7 @@ export type JobUncheckedUpdateWithoutEmployerInput = {
     cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    managers?: Prisma.JobManagerUncheckedUpdateManyWithoutJobNestedInput;
     workDays?: Prisma.JobWorkDayUncheckedUpdateManyWithoutJobNestedInput;
     skills?: Prisma.JobSkillUncheckedUpdateManyWithoutJobNestedInput;
     welfare?: Prisma.JobWelfareUncheckedUpdateManyWithoutJobNestedInput;
@@ -4163,6 +4435,7 @@ export type JobUpdateWithoutAreaInput = {
     cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    managers?: Prisma.JobManagerUpdateManyWithoutJobNestedInput;
     employer?: Prisma.EmployerProfileUpdateOneRequiredWithoutJobsNestedInput;
     category?: Prisma.JobCategoryUpdateOneRequiredWithoutJobsNestedInput;
     workDays?: Prisma.JobWorkDayUpdateManyWithoutJobNestedInput;
@@ -4210,6 +4483,7 @@ export type JobUncheckedUpdateWithoutAreaInput = {
     cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    managers?: Prisma.JobManagerUncheckedUpdateManyWithoutJobNestedInput;
     workDays?: Prisma.JobWorkDayUncheckedUpdateManyWithoutJobNestedInput;
     skills?: Prisma.JobSkillUncheckedUpdateManyWithoutJobNestedInput;
     welfare?: Prisma.JobWelfareUncheckedUpdateManyWithoutJobNestedInput;
@@ -4319,6 +4593,7 @@ export type JobUpdateWithoutCategoryInput = {
     cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    managers?: Prisma.JobManagerUpdateManyWithoutJobNestedInput;
     employer?: Prisma.EmployerProfileUpdateOneRequiredWithoutJobsNestedInput;
     area?: Prisma.AreaUpdateOneRequiredWithoutJobsNestedInput;
     workDays?: Prisma.JobWorkDayUpdateManyWithoutJobNestedInput;
@@ -4366,6 +4641,7 @@ export type JobUncheckedUpdateWithoutCategoryInput = {
     cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    managers?: Prisma.JobManagerUncheckedUpdateManyWithoutJobNestedInput;
     workDays?: Prisma.JobWorkDayUncheckedUpdateManyWithoutJobNestedInput;
     skills?: Prisma.JobSkillUncheckedUpdateManyWithoutJobNestedInput;
     welfare?: Prisma.JobWelfareUncheckedUpdateManyWithoutJobNestedInput;
@@ -4413,6 +4689,7 @@ export type JobUncheckedUpdateManyWithoutCategoryInput = {
     updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 };
 export type JobCountOutputType = {
+    managers: number;
     workDays: number;
     skills: number;
     welfare: number;
@@ -4427,6 +4704,7 @@ export type JobCountOutputType = {
     paymentTransactions: number;
 };
 export type JobCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+    managers?: boolean | JobCountOutputTypeCountManagersArgs;
     workDays?: boolean | JobCountOutputTypeCountWorkDaysArgs;
     skills?: boolean | JobCountOutputTypeCountSkillsArgs;
     welfare?: boolean | JobCountOutputTypeCountWelfareArgs;
@@ -4442,6 +4720,9 @@ export type JobCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.In
 };
 export type JobCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
     select?: Prisma.JobCountOutputTypeSelect<ExtArgs> | null;
+};
+export type JobCountOutputTypeCountManagersArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+    where?: Prisma.JobManagerWhereInput;
 };
 export type JobCountOutputTypeCountWorkDaysArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
     where?: Prisma.JobWorkDayWhereInput;
@@ -4512,6 +4793,7 @@ export type JobSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = ru
     cancelReason?: boolean;
     createdAt?: boolean;
     updatedAt?: boolean;
+    managers?: boolean | Prisma.Job$managersArgs<ExtArgs>;
     employer?: boolean | Prisma.EmployerProfileDefaultArgs<ExtArgs>;
     category?: boolean | Prisma.JobCategoryDefaultArgs<ExtArgs>;
     area?: boolean | Prisma.AreaDefaultArgs<ExtArgs>;
@@ -4565,6 +4847,7 @@ export type JobSelectScalar = {
 };
 export type JobOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "publicId" | "employerProfileId" | "title" | "description" | "categoryId" | "city" | "areaId" | "addressLine" | "lat" | "lng" | "timezone" | "startsOn" | "endsOn" | "dayStartTime" | "dayEndTime" | "payType" | "payAmountPaise" | "currency" | "headcountRequired" | "hiredCount" | "applicationCount" | "status" | "minExperienceYears" | "requirementsNote" | "publishedAt" | "hiddenAt" | "hiddenReason" | "cancelledAt" | "cancelReason" | "createdAt" | "updatedAt", ExtArgs["result"]["job"]>;
 export type JobInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+    managers?: boolean | Prisma.Job$managersArgs<ExtArgs>;
     employer?: boolean | Prisma.EmployerProfileDefaultArgs<ExtArgs>;
     category?: boolean | Prisma.JobCategoryDefaultArgs<ExtArgs>;
     area?: boolean | Prisma.AreaDefaultArgs<ExtArgs>;
@@ -4585,6 +4868,7 @@ export type JobInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
 export type $JobPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
     name: "Job";
     objects: {
+        managers: Prisma.$JobManagerPayload<ExtArgs>[];
         employer: Prisma.$EmployerProfilePayload<ExtArgs>;
         category: Prisma.$JobCategoryPayload<ExtArgs>;
         area: Prisma.$AreaPayload<ExtArgs>;
@@ -4684,6 +4968,7 @@ export interface JobDelegate<ExtArgs extends runtime.Types.Extensions.InternalAr
 }
 export interface Prisma__JobClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
     readonly [Symbol.toStringTag]: "PrismaPromise";
+    managers<T extends Prisma.Job$managersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Job$managersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$JobManagerPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>;
     employer<T extends Prisma.EmployerProfileDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.EmployerProfileDefaultArgs<ExtArgs>>): Prisma.Prisma__EmployerProfileClient<runtime.Types.Result.GetResult<Prisma.$EmployerProfilePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>;
     category<T extends Prisma.JobCategoryDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.JobCategoryDefaultArgs<ExtArgs>>): Prisma.Prisma__JobCategoryClient<runtime.Types.Result.GetResult<Prisma.$JobCategoryPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>;
     area<T extends Prisma.AreaDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.AreaDefaultArgs<ExtArgs>>): Prisma.Prisma__AreaClient<runtime.Types.Result.GetResult<Prisma.$AreaPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>;
@@ -4821,6 +5106,17 @@ export type JobDeleteArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs 
 export type JobDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
     where?: Prisma.JobWhereInput;
     limit?: number;
+};
+export type Job$managersArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+    select?: Prisma.JobManagerSelect<ExtArgs> | null;
+    omit?: Prisma.JobManagerOmit<ExtArgs> | null;
+    include?: Prisma.JobManagerInclude<ExtArgs> | null;
+    where?: Prisma.JobManagerWhereInput;
+    orderBy?: Prisma.JobManagerOrderByWithRelationInput | Prisma.JobManagerOrderByWithRelationInput[];
+    cursor?: Prisma.JobManagerWhereUniqueInput;
+    take?: number;
+    skip?: number;
+    distinct?: Prisma.JobManagerScalarFieldEnum | Prisma.JobManagerScalarFieldEnum[];
 };
 export type Job$workDaysArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
     select?: Prisma.JobWorkDaySelect<ExtArgs> | null;

@@ -1,9 +1,11 @@
+import { todayIst } from '../common/ist.js';
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 
 import { ApiError } from '../common/api-error.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { PaymentsService } from '../payments/payments.service.js';
 import { DispatcherService } from '../notifications/dispatcher.service.js';
+import { EmployerVerificationService } from '../profiles/employer-verification.service.js';
 import {
   assertJobAction,
   deriveWorkDays,
@@ -130,6 +132,7 @@ export class JobsService implements OnModuleInit {
     private readonly prisma: PrismaService,
     private readonly dispatcher: DispatcherService,
     private readonly payments: PaymentsService,
+    private readonly employerVerification: EmployerVerificationService,
   ) {}
 
   onModuleInit(): void {
@@ -238,6 +241,11 @@ export class JobsService implements OnModuleInit {
       area: { publicId: job.area.publicId, name: job.area.name },
       addressLine: canSeeAddress ? job.addressLine : '',
       coordinatesAvailable: canSeeAddress && job.lat !== null && job.lng !== null,
+      // Post-hire only (same rule as addressLine, §18): the worker navigates to
+      // the pin. Before hire only the area name travels.
+      ...(canSeeAddress && job.lat !== null && job.lng !== null
+        ? { lat: dec(job.lat) as number, lng: dec(job.lng) as number }
+        : {}),
       startsOn: isoDate(job.startsOn),
       endsOn: isoDate(job.endsOn),
       dayStartTime: hhmm(job.dayStartTime),
@@ -517,6 +525,103 @@ export class JobsService implements OnModuleInit {
     return { data: items, meta: { next: hasMore ? `o:${skip + limit}` : null, count: total } };
   }
 
+  /**
+   * Employer home summary — the honest numbers for the dashboard.
+   *
+   * The home screen used to fan out to the first three crew jobs, so "ready to
+   * approve" and the attendance banner silently ignored every other job. This
+   * aggregates over ALL live jobs for the caller's own employer profile, in one
+   * round trip: seats, applications, earnings awaiting approval, and today's
+   * attendance exceptions (with the names of who has not checked in).
+   */
+  async employerSummary(accountId: bigint) {
+    const profile = await this.employerProfile(accountId);
+    const live = await this.prisma.job.findMany({
+      where: {
+        employerProfileId: profile.id,
+        status: { in: ['OPEN', 'HIRING', 'FILLED', 'IN_PROGRESS'] },
+      },
+      select: {
+        id: true,
+        publicId: true,
+        title: true,
+        hiredCount: true,
+        headcountRequired: true,
+        applicationCount: true,
+      },
+    });
+
+    const seatsFilled = live.reduce((sum, job) => sum + job.hiredCount, 0);
+    const seatsRequired = live.reduce((sum, job) => sum + job.headcountRequired, 0);
+    const openSeats = live.reduce(
+      (sum, job) => sum + Math.max(0, job.headcountRequired - job.hiredCount),
+      0,
+    );
+    const applicationsWaiting = live.reduce((sum, job) => sum + job.applicationCount, 0);
+
+    const empty = {
+      seatsFilled,
+      seatsRequired,
+      openSeats,
+      applicationsWaiting,
+      earningsReadyToApprove: { paise: 0, count: 0 },
+      attendanceToday: { checkedIn: 0, expected: 0, absent: [] as { jobPublicId: string; jobTitle: string; names: string[] }[] },
+    };
+    if (live.length === 0) return { data: empty };
+
+    const jobIds = live.map((job) => job.id);
+    const today = todayIst();
+    const [earnings, attendance] = await Promise.all([
+      this.prisma.earning.findMany({
+        where: { jobId: { in: jobIds }, status: 'ELIGIBLE' },
+        select: { amountPaise: true, adjustmentPaise: true },
+      }),
+      this.prisma.attendanceRecord.findMany({
+        where: {
+          jobId: { in: jobIds },
+          workDay: { workDate: new Date(`${today}T00:00:00.000Z`) },
+        },
+        select: {
+          status: true,
+          job: { select: { publicId: true, title: true } },
+          worker: { select: { fullName: true } },
+        },
+      }),
+    ]);
+
+    const PRESENT = new Set(['CHECKED_IN', 'CHECKED_OUT', 'APPROVED']);
+    const absentByJob = new Map<string, { jobPublicId: string; jobTitle: string; names: string[] }>();
+    let checkedIn = 0;
+    for (const row of attendance) {
+      if (PRESENT.has(row.status)) {
+        checkedIn += 1;
+        continue;
+      }
+      const key = row.job.publicId;
+      const entry = absentByJob.get(key) ?? { jobPublicId: key, jobTitle: row.job.title, names: [] };
+      entry.names.push(row.worker.fullName);
+      absentByJob.set(key, entry);
+    }
+
+    return {
+      data: {
+        seatsFilled,
+        seatsRequired,
+        openSeats,
+        applicationsWaiting,
+        earningsReadyToApprove: {
+          paise: earnings.reduce((sum, row) => sum + Number(row.amountPaise) + Number(row.adjustmentPaise), 0),
+          count: earnings.length,
+        },
+        attendanceToday: {
+          checkedIn,
+          expected: attendance.length,
+          absent: [...absentByJob.values()],
+        },
+      },
+    };
+  }
+
   async publish(accountId: bigint, publicId: string) {
     const profile = await this.employerProfile(accountId);
     const job = await this.prisma.job.findUnique({ where: { publicId }, include: { _count: { select: { welfare: true } } } });
@@ -526,6 +631,14 @@ export class JobsService implements OnModuleInit {
     }
     const kyc = await this.kycStatusOf(accountId);
     assertJobAction(job.status as JobStatus, 'PUBLISH', 'EMPLOYER', { kycStatus: kyc });
+    // Verify-to-hire (§36a #10): the hirer must ALSO clear MSME (Udyam) review.
+    // Signup and browsing stay open — only publishing is gated.
+    if (!(await this.employerVerification.canHire(accountId))) {
+      throw new ApiError(
+        'KYC_REQUIRED',
+        'Finish KYC and MSME verification before publishing a job',
+      );
+    }
 
     await this.prisma.$transaction([
       this.prisma.job.update({

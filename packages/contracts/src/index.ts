@@ -12,6 +12,7 @@ export * from './events.js';
 export * from './auth.js';
 export * from './profiles.js';
 export * from './kyc.js';
+export * from './employerVerification.js';
 export * from './jobs.js';
 export * from './applications.js';
 export * from './crew.js';

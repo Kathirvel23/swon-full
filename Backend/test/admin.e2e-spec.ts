@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/bootstrap.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
+import { verifyEmployerByPhone } from './support/verify-employer.js';
 
 /**
  * Admin oversight (the console's backing API):
@@ -25,6 +26,11 @@ const PHONES = {
   worker: '+919000100997',
   stranger: '+919000100998',
 };
+
+/** Throwaway target for the admin-only delete test (never reused elsewhere). */
+const VICTIM_PHONE = '+919999000111';
+/** Second throwaway target — bulk delete + broadcast audience. */
+const VICTIM2_PHONE = '+919999000112';
 
 let app: INestApplication;
 let prisma: PrismaService;
@@ -50,6 +56,9 @@ async function register(phone: string): Promise<{ access: string; refresh: strin
 }
 
 beforeAll(async () => {
+  // These scenarios predate the proof-photo gate; the gate itself is proven
+  // in test/attendance.e2e-spec.ts, so keep the legacy flow unblocked here.
+  process.env.ATTENDANCE_PROOF_REQUIRED = 'false';
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
   app = moduleRef.createNestApplication();
   configureApp(app);
@@ -59,7 +68,7 @@ beforeAll(async () => {
   adminPhone = (process.env.ADMIN_PHONES ?? '').split(',')[0].trim();
   expect(adminPhone).not.toBe('');
 
-  const phones = [...Object.values(PHONES), adminPhone].map((p) => `'${p}'`).join(',');
+  const phones = [...Object.values(PHONES), VICTIM_PHONE, VICTIM2_PHONE, adminPhone].map((p) => `'${p}'`).join(',');
   await prisma.$transaction(async (tx) => {
     await tx.$executeRawUnsafe('SET FOREIGN_KEY_CHECKS=0');
     for (const tbl of ['job_work_day', 'job_skill', 'job_welfare', 'application', 'crew_member', 'attendance_record', 'earning']) {
@@ -73,6 +82,8 @@ beforeAll(async () => {
     await tx.$executeRawUnsafe(`DELETE FROM idempotency_key WHERE \`key\` LIKE 'admin-%'`);
     await tx.$executeRawUnsafe(`DELETE s FROM sanction s JOIN account a ON a.id = s.account_id WHERE a.phone IN (${phones})`);
     await tx.$executeRawUnsafe(`DELETE FROM account WHERE phone IN (${phones})`);
+    // Tombstoned rows from previous runs of the delete test (phone ⇒ deleted+<publicId>@swon.invalid)
+    await tx.$executeRawUnsafe(`DELETE FROM account WHERE phone LIKE 'deleted+%@swon.invalid'`);
     await tx.$executeRawUnsafe(`DELETE FROM otp_challenge WHERE phone IN (${phones})`);
     await tx.$executeRawUnsafe('SET FOREIGN_KEY_CHECKS=1');
   });
@@ -107,8 +118,21 @@ beforeAll(async () => {
     .set('Authorization', `Bearer ${st0.access}`)
     .send({ role: 'worker', fullName: 'Adminfix Crew', city: 'Coimbatore', areaId, bio: 'Admin fixture 2', experienceYears: 1 })
     .expect(201);
+  const vi0 = await register(VICTIM_PHONE);
+  await http()
+    .post('/api/v1/me/onboarding')
+    .set('Authorization', `Bearer ${vi0.access}`)
+    .send({ role: 'worker', fullName: 'Adminfix Victim', city: 'Coimbatore', areaId, bio: 'Delete fixture', experienceYears: 1 })
+    .expect(201);
+  const vi2 = await register(VICTIM2_PHONE);
+  await http()
+    .post('/api/v1/me/onboarding')
+    .set('Authorization', `Bearer ${vi2.access}`)
+    .send({ role: 'worker', fullName: 'Adminfix Batch', city: 'Coimbatore', areaId, bio: 'Bulk fixture', experienceYears: 1 })
+    .expect(201);
 
   empToken = (await register(PHONES.emp)).access;
+  await verifyEmployerByPhone(prisma, PHONES.emp);
   workerToken = (await register(PHONES.worker)).access;
   adminToken = (await register(adminPhone)).access;
 
@@ -394,5 +418,189 @@ describe('admin oversight console API', () => {
     await http().get('/api/v1/admin/accounts').set('Authorization', `Bearer ${empToken}`).expect(403);
     await http().get('/api/v1/admin/payments/overview').set('Authorization', `Bearer ${workerToken}`).expect(403);
     await http().get('/api/v1/admin/audit').expect(401);
+  });
+
+  it('delete: admin alone may delete a user — phone freed, sessions killed, history kept', async () => {
+    const victim = await prisma.account.findUniqueOrThrow({ where: { phone: VICTIM_PHONE } });
+    const adminAcc = await prisma.account.findUniqueOrThrow({ where: { phone: adminPhone } });
+    const url = `/api/v1/admin/accounts/${victim.publicId}`;
+
+    // Nobody else may delete — worker, employer, and anonymous callers are refused.
+    await http().delete(url).set('Authorization', `Bearer ${workerToken}`).expect(403);
+    await http().delete(url).set('Authorization', `Bearer ${empToken}`).expect(403);
+    await http().delete(url).expect(401);
+    expect((await prisma.account.findUniqueOrThrow({ where: { id: victim.id } })).status).not.toBe('CLOSED');
+
+    // Even an admin cannot delete themselves or another admin.
+    await http().delete(`/api/v1/admin/accounts/${adminAcc.publicId}`).set('Authorization', `Bearer ${adminToken}`).expect(403);
+    await prisma.account.update({ where: { id: victim.id }, data: { role: 'admin' } });
+    await http().delete(url).set('Authorization', `Bearer ${adminToken}`).expect(403);
+    await prisma.account.update({ where: { id: victim.id }, data: { role: 'worker' } });
+
+    // The admin can: account closed, phone tombstoned, sessions revoked, audit row written.
+    const del = await http().delete(url).set('Authorization', `Bearer ${adminToken}`).expect(200);
+    expect(del.body.data.phoneReleased).toBe(true);
+    expect(del.body.data.alreadyDeleted).toBe(false);
+
+    const after = await prisma.account.findUniqueOrThrow({ where: { id: victim.id } });
+    expect(after.status).toBe('CLOSED');
+    expect(after.closedAt).not.toBeNull();
+    expect(after.phone).not.toBe(VICTIM_PHONE);
+    expect(await prisma.session.count({ where: { accountId: victim.id, revokedAt: null } })).toBe(0);
+    expect(
+      await prisma.auditLog.findFirst({ where: { action: 'ACCOUNT_DELETED', entityPublicId: victim.publicId } }),
+    ).not.toBeNull();
+
+    // Repeat is a safe no-op, and the freed number belongs to nobody any more.
+    const again = await http().delete(url).set('Authorization', `Bearer ${adminToken}`).expect(200);
+    expect(again.body.data.alreadyDeleted).toBe(true);
+    expect(await prisma.account.count({ where: { phone: VICTIM_PHONE } })).toBe(0);
+  });
+});
+
+describe('admin growth, safety and reach', () => {
+  it('analytics: overview aggregates are plain numbers and the range filter applies', async () => {
+    const res = await http()
+      .get('/api/v1/admin/analytics/overview')
+      .query({ days: 7 })
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    const d = res.body.data;
+    expect(d.rangeDays).toBe(7);
+    for (const k of [
+      'collectedPaise',
+      'commissionPaise',
+      'collectedCount',
+      'refundedPaise',
+      'payoutsPaidPaise',
+      'wagesApprovedPaise',
+      'wagesHeldPaise',
+      'jobsPosted',
+      'jobsPublished',
+      'jobsOpen',
+    ]) {
+      expect(typeof d[k]).toBe('number');
+    }
+    expect(Array.isArray(d.signupsByDay)).toBe(true);
+    expect(Array.isArray(d.byCity)).toBe(true);
+    expect(Array.isArray(d.byCategory)).toBe(true);
+    // a bad range falls back to 30 days rather than failing the page
+    const fallback = await http()
+      .get('/api/v1/admin/analytics/overview')
+      .query({ days: 999 })
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    expect(fallback.body.data.rangeDays).toBe(30);
+
+    await http().get('/api/v1/admin/analytics/overview').set('Authorization', `Bearer ${workerToken}`).expect(403);
+  });
+
+  it('export: CSV carries the same rows as the search filters', async () => {
+    const search = await http()
+      .get('/api/v1/admin/accounts')
+      .query({ query: '9999000112' })
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    expect(search.body.data).toHaveLength(1);
+
+    const res = await http()
+      .get('/api/v1/admin/accounts/export')
+      .query({ query: '9999000112' })
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    const lines = (res.body.data.csv as string).split('\n');
+    expect(lines[0]).toBe('public_id,phone,role,status,name,created_at,last_login_at');
+    expect(res.body.data.rows).toBe(1);
+    expect(lines).toHaveLength(2);
+    expect(lines[1]).toContain(VICTIM2_PHONE);
+    expect(lines[1]).toContain('Adminfix Batch');
+
+    await http().get('/api/v1/admin/accounts/export').set('Authorization', `Bearer ${workerToken}`).expect(403);
+  });
+
+  it('bulk delete: cap enforced, admins refused, valid rows deleted', async () => {
+    const tooMany = Array.from({ length: 51 }, (_, i) => `acct_${i}`);
+    await http()
+      .post('/api/v1/admin/accounts/bulk-delete')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ publicIds: tooMany })
+      .expect(422);
+
+    const victim2 = await prisma.account.findUniqueOrThrow({ where: { phone: VICTIM2_PHONE } });
+    const adminAcc = await prisma.account.findUniqueOrThrow({ where: { phone: adminPhone } });
+
+    await http()
+      .post('/api/v1/admin/accounts/bulk-delete')
+      .set('Authorization', `Bearer ${workerToken}`)
+      .send({ publicIds: [victim2.publicId] })
+      .expect(403);
+
+    const res = await http()
+      .post('/api/v1/admin/accounts/bulk-delete')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ publicIds: [victim2.publicId, adminAcc.publicId] })
+      .expect(200);
+    expect(res.body.data.requested).toBe(2);
+    expect(res.body.data.deleted).toBe(1);
+    expect(res.body.data.refused).toHaveLength(1);
+    expect(res.body.data.refused[0].publicId).toBe(adminAcc.publicId);
+    expect(
+      (await prisma.account.findUniqueOrThrow({ where: { id: victim2.id } })).status,
+    ).toBe('CLOSED');
+  });
+
+  it('trust: signals endpoint returns the three behaviour lists', async () => {
+    const res = await http()
+      .get('/api/v1/admin/trust/signals')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    expect(Array.isArray(res.body.data.lowRatings)).toBe(true);
+    expect(Array.isArray(res.body.data.noShows)).toBe(true);
+    expect(Array.isArray(res.body.data.referrals)).toBe(true);
+
+    // dismissing is audited and idempotent for the caller
+    const dismissed = await http()
+      .post('/api/v1/admin/trust/dismiss')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ kind: 'NO_SHOW', publicId: 'acct_dismiss_test', note: 'checked, false alarm' })
+      .expect(200);
+    expect(dismissed.body.data.dismissed).toBe(true);
+    const audit = await prisma.auditLog.findFirst({
+      where: { action: 'TRUST_SIGNAL_DISMISSED', entityPublicId: 'acct_dismiss_test' },
+    });
+    expect(audit).not.toBeNull();
+  });
+
+  it('broadcast: preview count is authoritative, stale confirms are refused, send lands', async () => {
+    const preview = await http()
+      .post('/api/v1/admin/notifications/broadcast/preview')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ audience: 'ROLE', role: 'worker' })
+      .expect(200);
+    const recipients = preview.body.data.recipients as number;
+    expect(recipients).toBeGreaterThanOrEqual(1);
+    // masked sample never leaks a full number
+    for (const p of preview.body.data.sample as string[]) expect(p).toContain('••');
+
+    await http()
+      .post('/api/v1/admin/notifications/broadcast')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ audience: 'ROLE', role: 'worker', message: 'Smoke broadcast', expectedRecipients: recipients - 1 })
+      .expect(409);
+
+    const sent = await http()
+      .post('/api/v1/admin/notifications/broadcast')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ audience: 'ROLE', role: 'worker', message: 'Smoke broadcast', expectedRecipients: recipients })
+      .expect(200);
+    expect(sent.body.data.sent).toBe(recipients);
+    const stored = await prisma.notification.count({ where: { eventKey: 'ADMIN_ANNOUNCEMENT' } });
+    expect(stored).toBeGreaterThanOrEqual(recipients);
+
+    await http()
+      .post('/api/v1/admin/notifications/broadcast')
+      .set('Authorization', `Bearer ${workerToken}`)
+      .send({ audience: 'ALL', message: 'Nope from a worker', expectedRecipients: 1 })
+      .expect(403);
   });
 });

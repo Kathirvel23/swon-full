@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SWON progress report, 8 to 12 December 2026</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #101828; background: #F3F6F9; font-size: 9.1pt; line-height: 1.38;
+  }
+  .page { width: 210mm; height: 297mm; position: relative; overflow: hidden; background: #F3F6F9; page-break-after: always; }
+  .page:last-child { page-break-after: auto; }
+  .pad { padding: 11mm 13mm 15mm 13mm; }
+
+  .band { background: linear-gradient(135deg, #0A162D 0%, #0F1E3D 58%, #14315C 100%); color: #fff; padding: 9mm 13mm 7.5mm 13mm; }
+  .band-top { display: flex; justify-content: space-between; align-items: flex-start; }
+  .logo { font-size: 20pt; font-weight: 800; letter-spacing: 5px; }
+  .logo b { color: #14B8A6; font-weight: 800; }
+  .logo-sub { font-size: 6.4pt; letter-spacing: 1.9px; color: rgba(255,255,255,.5); margin-top: 2px; }
+  .doc-meta { text-align: right; font-size: 7.4pt; color: rgba(255,255,255,.72); line-height: 1.7; }
+  .doc-meta .tag { display: inline-block; background: rgba(20,184,166,.16); color: #7FE7D6; border: 1px solid rgba(20,184,166,.45);
+                   border-radius: 20px; padding: 2px 9px; font-size: 6.6pt; letter-spacing: 1.2px; font-weight: 700; }
+  h1 { font-size: 16.5pt; line-height: 1.14; margin: 5mm 0 0 0; font-weight: 700; letter-spacing: -.2px; }
+  .band .period { color: rgba(255,255,255,.74); font-size: 8.6pt; margin-top: 3mm; line-height: 1.5; }
+  .band-rule { height: 3px; background: #14B8A6; width: 34mm; margin-top: 4mm; }
+
+  .kpis { display: flex; gap: 2.6mm; margin: 5mm 13mm 0 13mm; }
+  .kpi { flex: 1; background: #fff; border: 1px solid #E9EDF3; border-radius: 2.6mm; padding: 3mm 3.4mm 2.6mm 3.4mm; box-shadow: 0 1px 2px rgba(16,24,40,.04); }
+  .kpi .fig { font-size: 15pt; font-weight: 700; color: #0F1E3D; letter-spacing: -.6px; line-height: 1; }
+  .kpi .fig span { font-size: 8.6pt; color: #667085; font-weight: 600; letter-spacing: 0; }
+  .kpi .lab { font-size: 7.2pt; letter-spacing: 0; color: #667085; margin-top: 1.4mm; font-weight: 500; }
+
+  h2 { font-size: 9.8pt; margin: 0 0 2mm 0; color: #0F1E3D; font-weight: 700; }
+  h2 .num { display: inline-block; width: 5.2mm; height: 5.2mm; border-radius: 1.4mm; background: #E8FBF5; color: #0F766E;
+            font-size: 7.4pt; text-align: center; line-height: 5.2mm; margin-right: 2mm; font-weight: 700; vertical-align: 1px; }
+  p { margin: 0 0 2.4mm 0; font-size: 8.9pt; color: #344054; }
+  p.strong { color: #101828; }
+  .sec { margin: 0 13mm 4mm 13mm; }
+  .track { background: #fff; border: 1px solid #E9EDF3; border-radius: 2.6mm; padding: 3mm 3.6mm; margin-bottom: 2.4mm; }
+  .track-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.6mm; }
+  .track-name { font-size: 9.8pt; font-weight: 700; color: #0F1E3D; }
+  .track-name small { display: block; font-size: 7.6pt; color: #667085; font-weight: 500; margin-top: .6mm; }
+  .pill { font-size: 6.8pt; font-weight: 700; letter-spacing: 1px; padding: 1.5mm 3mm; border-radius: 20px; text-transform: uppercase; white-space: nowrap; }
+  .pill.done { background: #ECFDF3; color: #15803D; border: 1px solid #A6E7C3; }
+  .pill.prog { background: #FDF3E7; color: #B45309; border: 1px solid #F0CFA6; }
+  .track p { margin: 0; font-size: 8.6pt; }
+  .track p + p { margin-top: 1.6mm; }
+
+  .callout { background: #FDF3E7; border-left: 3px solid #B45309; border-radius: 1.5mm; padding: 3mm 3.4mm; }
+  .callout h3 { margin: 0 0 1.2mm 0; font-size: 9pt; color: #7C4A06; }
+  .callout p { margin: 0; font-size: 8.4pt; color: #5B3A08; }
+  .callout.mint { background: #E8FBF5; border-left-color: #14B8A6; }
+  .callout.mint h3 { color: #0F766E; } .callout.mint p { color: #115E59; }
+
+  table { width: 100%; border-collapse: collapse; }
+  table.data td, table.data th { font-size: 8.2pt; padding: 1.7mm 2mm; text-align: left; vertical-align: top; border-bottom: 1px solid #E9EDF3; }
+  table.data th { font-size: 6.9pt; letter-spacing: .9px; text-transform: uppercase; color: #667085; border-bottom: 1px solid #D5DCE6; font-weight: 700; }
+  table.data tr:last-child td { border-bottom: none; }
+  table.data td.n { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; color: #0F1E3D; }
+  table.data td.d { color: #4A5567; }
+  table.data td b { color: #101828; }
+  .card { background: #fff; border: 1px solid #E9EDF3; border-radius: 2.6mm; padding: 2.6mm 3.4mm; }
+
+  .foot { position: absolute; bottom: 8mm; left: 13mm; right: 13mm; display: flex; justify-content: space-between;
+          font-size: 6.9pt; color: #98A2B3; letter-spacing: .4px; border-top: 1px solid #E9EDF3; padding-top: 2.4mm; }
+  .foot b { color: #0F1E3D; letter-spacing: 1.4px; }
+  .sign { display: flex; gap: 8mm; margin-top: 3mm; }
+  .sign div { flex: 1; border-top: 1px solid #98A2B3; padding-top: 1.6mm; font-size: 6.9pt; color: #667085; }
+  .p2 .sec { margin: 0 13mm 1.85mm 13mm !important; }
+  .p2 table.data td, .p2 table.data th { padding: 1.25mm 2mm; }
+  .p2 .callout { padding: 2.6mm 3.2mm; }
+  .p2 .card { padding: 2mm 3mm; }
+  .p2 .pad { padding-bottom: 9mm; }
+  .p2 h2 { margin-bottom: 1.5mm; }
+  .p2 p { font-size: 8.45pt; line-height: 1.32; margin-bottom: 1.9mm; }
+  .p2 .track p { font-size: 8.5pt; }
+  .p2 table.data td, .p2 table.data th { font-size: 8pt; }
+</style>
+</head>
+<body>
+
+<!-- ================= PAGE 1 ================= -->
+<div class="page">
+  <div class="band">
+    <div class="band-top">
+      <div>
+        <div class="logo">SW<b>O</b>N</div>
+        <div class="logo-sub">TEMPORARY WORKFORCE &nbsp;·&nbsp; COIMBATORE &amp; TIRUPPUR</div>
+      </div>
+      <div class="doc-meta">
+        <span class="tag">CLIENT COPY</span><br>
+        12 December 2026<br>
+        From the SWON development team
+      </div>
+    </div>
+    <h1>Where SWON stands this week</h1>
+    <div class="period">Covers 8 to 12 December. Admin console, worker app and the hiring partner app,
+      plus the payments question that keeps coming up.</div>
+    <div class="band-rule"></div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="fig">442</div><div class="lab">backend tests, all passing</div></div>
+    <div class="kpi"><div class="fig">99</div><div class="lab">app tests, all passing</div></div>
+    <div class="kpi"><div class="fig">163</div><div class="lab">endpoints in service</div></div>
+    <div class="kpi"><div class="fig">2 <span>of 3</span></div><div class="lab">sides signed off</div></div>
+  </div>
+
+  <div class="sec" style="margin-top:4.5mm">
+    <h2><span class="num">1</span>The short version</h2>
+    <p class="strong">Two of the three sides are closed out. The hiring partner app has one day of work left on it.
+      Payments are the only thing standing between us and a real launch.</p>
+    <p>The admin console and the worker app were checked this week, both by our test suites and by walking every
+      screen on handsets against the live API. The hiring partner app is mid-redesign and lands tomorrow, Saturday
+      the 13th. Nothing here is an estimate dressed up as a result: the test counts come from runs we did this week,
+      and the only things marked done are things we actually went through.</p>
+  </div>
+
+  <div class="sec">
+    <h2><span class="num">2</span>What we finished</h2>
+
+    <div class="track">
+      <div class="track-head">
+        <div class="track-name">Admin console<small>The operations and trust desk</small></div>
+        <div class="pill done">Done</div>
+      </div>
+      <p>Closed out. KYC review, hirer (MSME) verification, user sanctions, job moderation, complaint handling,
+        payments and finance, platform configuration and the audit trail all work against the live API. Fourteen
+        sections, admin-only, and every state change writes a before-and-after entry to the audit log, so a mis-click
+        leaves a trail instead of disappearing.</p>
+      <p>One thing we would rather say than hide: this console has no automated test suite. It is checked by hand.
+        It is the one part of the product where "tested" means a person clicked through it.</p>
+    </div>
+
+    <div class="track">
+      <div class="track-head">
+        <div class="track-name">Worker app<small>Android, three languages</small></div>
+        <div class="pill done">Done, payments aside</div>
+      </div>
+      <p>Closed out except for payments. Phone OTP sign-in, job discovery and filters, applying and withdrawing,
+        QR check-in and check-out, the earnings view, ratings, complaints, referrals and all three languages were
+        walked through on handsets. The signed build from Saturday carries all of it, and we opened the bundle to
+        confirm rather than trusting the build log.</p>
+      <p>This week also fixed something workers were actually seeing. The app called the people who hire them
+        "employer" in English, Hindi and Tamil. Sixty-seven strings later everyone is a Hiring Partner, in the worker
+        app as well as the hiring app, because a worker should not meet two names for the same person.</p>
+    </div>
+
+    <div class="track">
+      <div class="track-head">
+        <div class="track-name">Hiring partner app<small>The app you asked us to simplify</small></div>
+        <div class="pill prog">Open, due 13 Dec</div>
+      </div>
+      <p>Still open, and it is where most of the week went. Landed: the rename, a home screen with the clutter taken
+        out, a job list that sorts itself into needs you now, live, finished and drafts so urgent jobs rise to the top
+        without anyone filtering, and a rebuilt post-a-job flow that shows the running daily total while you type
+        instead of asking you to add it up in your head.</p>
+      <p>What is left is the part you asked for. One home screen that only shows what needs attention, and one Manage
+        Job screen holding hiring, attendance, day approval and payment together instead of scattering them across
+        five. That is tomorrow's work, then a device pass.</p>
+    </div>
+  </div>
+
+  <div class="foot"><span><b>SWON</b> &nbsp;·&nbsp; Progress report, 8 to 12 December 2026</span><span>Page 1 of 2</span></div>
+</div>
+
+<!-- ================= PAGE 2 ================= -->
+<div class="page p2">
+  <div class="pad">
+    <div class="sec">
+      <h2><span class="num">3</span>What is still open</h2>
+      <div class="callout">
+        <h3>Payments: built and proven, not yet connected</h3>
+        <p>The chain is complete. Earnings are priced from approved hours, commission is computed and versioned, the
+          hirer approves, a payment order is created, money is allocated to each worker, payouts and refunds are
+          recorded, and reconciliation runs against the books. All of it works today against a simulated provider that
+          calls back through the same webhook a real one will use, which is how the logic counts as proven while no
+          real money has moved. Connecting a live provider is the last blocker.</p>
+      </div>
+      <p style="margin-top:2.4mm">Two figures on the new home screen need a small backend addition first: days waiting for
+        approval across all jobs, and which jobs have payments pending or failed. Until that lands those rows appear
+        without a count. A guess would be worse than a blank, and a dashboard nobody trusts is worse than none.</p>
+      <p>The audit also turned up two gaps worth closing before launch. A hirer cannot rate a worker once a job ends, and
+        there is no way to repeat a past job to bring the same crew back. Both are small, and the second is the sort of
+        thing a regular hirer asks for in week two.</p>
+    </div>
+
+    <div class="sec">
+      <h2><span class="num">4</span>How we checked it</h2>
+      <div class="card">
+        <table class="data">
+          <tr><th style="width:28%">Method</th><th>What it covered</th></tr>
+          <tr><td><b>Automated, backend</b></td><td class="d">442 tests across 36 suites, run this week. Job lifecycle, applications and hiring, attendance rules, earnings and commission, the payment state walls, permissions, idempotency and reconciliation. One test is skipped on purpose.</td></tr>
+          <tr><td><b>Automated, app</b></td><td class="d">99 tests across 10 suites, plus a type-check and lint pass. Screens render, navigation works, the API contracts match.</td></tr>
+          <tr><td><b>By hand, on handsets</b></td><td class="d">Admin console, worker app, and the hiring partner screens finished so far, all against the live API rather than a demo build.</td></tr>
+          <tr><td><b>The build itself</b></td><td class="d">Signed Android release, 73 MB, 64-bit and 32-bit, built Saturday. We unzipped it and confirmed this week's changes are inside, so nobody is testing a stale bundle.</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h2><span class="num">5</span>What happens next</h2>
+      <div class="card">
+        <table class="data">
+          <tr><th style="width:15%">Date</th><th style="width:43%">Work</th><th>What you get</th></tr>
+          <tr><td><b>13 Dec</b></td><td>Hiring partner app, final four screens</td><td class="d">Home alerts, Jobs list, Manage Job, Profile, handed over for review</td></tr>
+          <tr><td><b>14 to 15 Dec</b></td><td>Device pass on the hiring partner app</td><td class="d">Tested on handsets, fixes folded in, new signed build</td></tr>
+          <tr><td><b>16 to 18 Dec</b></td><td>Live payment provider</td><td class="d">Real collection and worker payout, end to end</td></tr>
+          <tr><td><b>19 to 20 Dec</b></td><td>Full regression, all three sides</td><td class="d">Launch readiness note with the final numbers</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h2><span class="num">6</span>Other numbers, if you need them</h2>
+      <p>163 API endpoints across 23 controllers, 61 database tables, 44 screens in the app, 14 admin console sections.
+        The schema is untouched this week.</p>
+    </div>
+
+    <div class="sec" style="margin-bottom:2.5mm">
+      <h2><span class="num">7</span>What we are not claiming</h2>
+      <div class="callout mint">
+        <h3>Worth reading before you forward this</h3>
+        <p>No real money has moved. The hiring partner app is unfinished until tomorrow. Two home screen figures will
+          show without numbers until a small backend change lands. The admin console is verified by hand only. And the
+          redesign has not touched the backend: no API changes, no schema changes, no database edits this week, which is
+          deliberate. If a screen looks different on Monday, the data and the rules underneath are the same.</p>
+      </div>
+    </div>
+
+    <div class="foot"><span><b>SWON</b> &nbsp;·&nbsp; Progress report, 8 to 12 December 2026 &nbsp;·&nbsp; written by the development team</span><span>Page 2 of 2</span></div>
+  </div>
+</div>
+
+</body>
+</html>

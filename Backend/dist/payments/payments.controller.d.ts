@@ -1,3 +1,5 @@
+import type { RawBodyRequest } from '@nestjs/common';
+import type { Request } from 'express';
 import type { ApproveEarnings, MarkPaid, PaymentOrderCreate } from '@workbridge/contracts';
 import { type AuthenticatedRequest } from '../common/guards.js';
 import { PaymentsService } from './payments.service.js';
@@ -13,7 +15,7 @@ export declare class PaymentsController {
     }): Promise<{
         data: {
             publicId: string;
-            status: "PENDING" | "CANCELLED" | "PAID" | "FAILED" | "PROCESSING" | "ELIGIBLE" | "APPROVED" | "ON_HOLD";
+            status: "FAILED" | "PENDING" | "APPROVED" | "PAID" | "CANCELLED" | "PROCESSING" | "ELIGIBLE" | "ON_HOLD";
             amountPaise: number;
             adjustmentPaise: number;
             currency: "INR";
@@ -33,6 +35,10 @@ export declare class PaymentsController {
             approvedAt?: string | null | undefined;
             paidAt?: string | null | undefined;
             holdReason?: string | null | undefined;
+            grossPaise?: number | null | undefined;
+            commissionPaise?: number | null | undefined;
+            netPaise?: number | null | undefined;
+            commissionRateBp?: number | null | undefined;
         }[];
         meta: {
             nextCursor: string | null;
@@ -46,7 +52,7 @@ export declare class PaymentsController {
     }): Promise<{
         data: {
             publicId: string;
-            status: "PENDING" | "CANCELLED" | "PAID" | "FAILED" | "PROCESSING" | "ELIGIBLE" | "APPROVED" | "ON_HOLD";
+            status: "FAILED" | "PENDING" | "APPROVED" | "PAID" | "CANCELLED" | "PROCESSING" | "ELIGIBLE" | "ON_HOLD";
             amountPaise: number;
             adjustmentPaise: number;
             currency: "INR";
@@ -66,6 +72,10 @@ export declare class PaymentsController {
             approvedAt?: string | null | undefined;
             paidAt?: string | null | undefined;
             holdReason?: string | null | undefined;
+            grossPaise?: number | null | undefined;
+            commissionPaise?: number | null | undefined;
+            netPaise?: number | null | undefined;
+            commissionRateBp?: number | null | undefined;
         }[];
         meta: {
             nextCursor: string | null;
@@ -80,7 +90,7 @@ export declare class PaymentsController {
     paid(req: AuthenticatedRequest, body: MarkPaid, key?: string): Promise<{
         data: {
             publicId: string;
-            status: "PAID" | "FAILED" | "PROCESSING";
+            status: "FAILED" | "PAID" | "PROCESSING";
             reference: string;
             amountPaise: number;
             currency: "INR";
@@ -132,7 +142,7 @@ export declare class PaymentsController {
         data: {
             publicId: string;
             kind: "COLLECTION";
-            status: "PENDING" | "CANCELLED" | "PAID" | "FAILED" | "PROCESSING" | "CREATED" | "EXPIRED" | "REFUNDED";
+            status: "FAILED" | "PENDING" | "PAID" | "REFUNDED" | "CANCELLED" | "PROCESSING" | "CREATED" | "EXPIRED";
             jobPublicId: string;
             jobTitle: string;
             grossPaise: number;
@@ -157,7 +167,7 @@ export declare class PaymentsController {
             failureReason?: string | null | undefined;
             payouts?: {
                 publicId: string;
-                status: "PENDING" | "PAID" | "FAILED" | "PROCESSING" | "REVERSED";
+                status: "FAILED" | "PENDING" | "REVERSED" | "PAID" | "PROCESSING";
                 amountPaise: number;
                 failureReason?: string | null | undefined;
                 providerTransferId?: string | null | undefined;
@@ -169,7 +179,7 @@ export declare class PaymentsController {
         data: {
             publicId: string;
             kind: "COLLECTION";
-            status: "PENDING" | "CANCELLED" | "PAID" | "FAILED" | "PROCESSING" | "CREATED" | "EXPIRED" | "REFUNDED";
+            status: "FAILED" | "PENDING" | "PAID" | "REFUNDED" | "CANCELLED" | "PROCESSING" | "CREATED" | "EXPIRED";
             jobPublicId: string;
             jobTitle: string;
             grossPaise: number;
@@ -194,7 +204,7 @@ export declare class PaymentsController {
             failureReason?: string | null | undefined;
             payouts?: {
                 publicId: string;
-                status: "PENDING" | "PAID" | "FAILED" | "PROCESSING" | "REVERSED";
+                status: "FAILED" | "PENDING" | "REVERSED" | "PAID" | "PROCESSING";
                 amountPaise: number;
                 failureReason?: string | null | undefined;
                 providerTransferId?: string | null | undefined;
@@ -206,7 +216,7 @@ export declare class PaymentsController {
         data: {
             publicId: string;
             kind: "COLLECTION";
-            status: "PENDING" | "CANCELLED" | "PAID" | "FAILED" | "PROCESSING" | "CREATED" | "EXPIRED" | "REFUNDED";
+            status: "FAILED" | "PENDING" | "PAID" | "REFUNDED" | "CANCELLED" | "PROCESSING" | "CREATED" | "EXPIRED";
             jobPublicId: string;
             jobTitle: string;
             grossPaise: number;
@@ -231,7 +241,7 @@ export declare class PaymentsController {
             failureReason?: string | null | undefined;
             payouts?: {
                 publicId: string;
-                status: "PENDING" | "PAID" | "FAILED" | "PROCESSING" | "REVERSED";
+                status: "FAILED" | "PENDING" | "REVERSED" | "PAID" | "PROCESSING";
                 amountPaise: number;
                 failureReason?: string | null | undefined;
                 providerTransferId?: string | null | undefined;
@@ -242,7 +252,7 @@ export declare class PaymentsController {
     payouts(req: AuthenticatedRequest, status?: string): Promise<{
         data: {
             publicId: string;
-            status: "PENDING" | "PAID" | "FAILED" | "PROCESSING" | "REVERSED";
+            status: "FAILED" | "PENDING" | "REVERSED" | "PAID" | "PROCESSING";
             amountPaise: number;
             currency: "INR";
             jobPublicId: string;
@@ -254,7 +264,7 @@ export declare class PaymentsController {
             paidAt?: string | null | undefined;
         }[];
     }>;
-    webhook(provider: string, headers: Record<string, string | string[] | undefined>, body: unknown): Promise<{
+    webhook(provider: string, headers: Record<string, string | string[] | undefined>, req: RawBodyRequest<Request>, body: unknown): Promise<{
         ok: true;
         duplicate?: boolean;
         ignored?: boolean;

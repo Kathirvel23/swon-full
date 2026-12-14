@@ -26,10 +26,17 @@ function build(account: {
   };
   const dispatcher = { enqueue: vi.fn(async () => undefined) };
   const phase1 = {};
+  const payoutQueue = {
+    gate: vi.fn(async () => 'RUN'),
+    isPaused: vi.fn(async () => false),
+    listJobs: vi.fn(async () => []),
+    reconcile: vi.fn(async () => 'STILL_UNKNOWN'),
+  };
   const service = new AdminService(
     prisma as unknown as PrismaService,
     dispatcher as never,
     phase1 as never,
+    payoutQueue as never,
   );
   return { service, tx, prisma };
 }

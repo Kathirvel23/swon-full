@@ -153,6 +153,7 @@ let MatchingService = class MatchingService {
                 id: true,
                 publicId: true,
                 accountId: true,
+                fullName: true,
                 city: true,
                 openToWork: true,
                 avgRatingMilli: true,
@@ -161,7 +162,7 @@ let MatchingService = class MatchingService {
                 attendanceRateMilli: true,
                 experienceYears: true,
                 area: { select: { lat: true, lng: true, city: true } },
-                skills: { select: { skillId: true } },
+                skills: { select: { skillId: true, skill: { select: { name: true } } } },
             },
             take: 500,
         }));
@@ -176,6 +177,19 @@ let MatchingService = class MatchingService {
                 distanceBand: s.distanceBand,
                 signals: s.signals,
                 reasonCodes: s.reasonCodes,
+                worker: {
+                    publicId: wp.publicId,
+                    fullName: wp.fullName ?? 'Worker',
+                    photoUrl: null,
+                    avgRatingMilli: wp.avgRatingMilli,
+                    ratingsCount: wp.ratingsCount,
+                    jobsDoneCount: wp.jobsDoneCount,
+                    experienceYears: wp.experienceYears,
+                    skills: wp.skills.map((sk) => ({
+                        skillId: sk.skillId.toString(),
+                        name: sk.skill?.name ?? 'Skill',
+                    })),
+                },
             };
             return candidate;
         });

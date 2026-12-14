@@ -1,0 +1,33 @@
+STAGE 2 of 5 — APP FILES AND CONFIG. Read-only. Change nothing.
+Target: root@NEW_SERVER over SSH, working on /var/www/swon.
+Rule: run each command, paste its real output. If a command fails, write "unknown" — never guess.
+
+1. ls -la /var/www/swon
+2. du -sh /var/www/swon/* 2>/dev/null
+3. ls -la /var/www/swon/Backend/dist/main.js
+4. find /var/www/swon/Backend/src -type f -newer /var/www/swon/Backend/dist/main.js | head -5
+   (any file listed = source newer than the build)
+5. ls /var/www/swon/Backend/prisma/schema.prisma && ls -d /var/www/swon/Backend/prisma/migrations/*/ | wc -l
+6. ls -d /var/www/swon/packages/contracts/dist 2>/dev/null && echo contracts-built
+7. find /var/www/swon -maxdepth 2 -name index.html -path "*dmin*" | head -3
+8. du -sh /var/www/swon/Backend/uploads 2>/dev/null ; find /var/www/swon/Backend/uploads -type f | wc -l
+9. cut -d= -f1 /var/www/swon/Backend/.env | grep -v "^#" | grep -v "^$" | sort | tr "\n" " "
+   Then state which of these are PRESENT or MISSING: DATABASE_URL, JWT or SESSION secret,
+   KYC_ID_SECRET, ADMIN_PHONES, PAYMENT_PROVIDER, NODE_ENV, SMS/provider keys, upload/storage path
+10. grep -m1 '^KYC_ID_SECRET=' /var/www/swon/Backend/.env | cut -d= -f2- | wc -c
+    (that count includes the trailing newline, so >= 33 means a 32-char secret; report the number only)
+11. stat -c "%a %U:%G %n" /var/www/swon/Backend/.env /var/www/swon/Backend
+12. nginx -T 2>/dev/null | grep -nE "client_max_body_size|proxy_pass" | head -8
+    (state which of those lines sit inside the api.swon.in server block)
+13. grep -rn "201.18.212.164" /var/www/swon /etc/nginx 2>/dev/null | head -5 ; echo "old-ip-hits-above (empty = good)"
+
+OUTPUT FORMAT
+ A table: CHECK | ACTUAL | PASS/FAIL, for:
+  app folders present / dist/main.js exists + mtime / dist newer than src /
+  migrations folder count / contracts built / admin build present /
+  uploads dir + file count / required env keys complete (list missing) /
+  KYC_ID_SECRET length >= 32 / .env mode 600 or 640 / body limit ~12m on api vhost /
+  no hardcoded old IP
+ Then: MISSING OR WRONG — one line each.
+ Then: one line — "STAGE 2: PASS" or "STAGE 2: PARTIAL — <what>".
+ NEVER print any .env value. Key names and lengths only.

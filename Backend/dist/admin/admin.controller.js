@@ -12,6 +12,8 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 };
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query, Req } from '@nestjs/common';
 import { Roles, authOf } from '../common/guards.js';
+import { ZodBody } from '../common/zod.js';
+import { roleChangeDecisionSchema } from '@workbridge/contracts';
 import { AdminService } from './admin.service.js';
 let AdminController = class AdminController {
     admin;
@@ -30,6 +32,27 @@ let AdminController = class AdminController {
     }
     async accounts(query, status, role) {
         return { data: await this.admin.searchAccounts(query, status, role) };
+    }
+    async exportAccounts(query, status, role) {
+        return { data: await this.admin.exportAccountsCsv(query, status, role) };
+    }
+    async bulkDelete(req, body) {
+        return { data: await this.admin.bulkDeleteAccounts(this.caller(req), body?.publicIds) };
+    }
+    async analytics(days) {
+        return { data: await this.admin.analyticsOverview(days) };
+    }
+    async trustSignals() {
+        return { data: await this.admin.trustSignals() };
+    }
+    async dismissSignal(req, body) {
+        return { data: await this.admin.dismissSignal(this.caller(req), { kind: body?.kind ?? '', publicId: body?.publicId ?? '', note: body?.note }) };
+    }
+    async broadcastPreview(body) {
+        return { data: await this.admin.broadcastPreview(body ?? {}) };
+    }
+    async broadcast(req, body) {
+        return { data: await this.admin.broadcast(this.caller(req), (body ?? {})) };
     }
     async accountDetail(publicId) {
         return { data: await this.admin.accountDetail(publicId) };
@@ -89,8 +112,31 @@ let AdminController = class AdminController {
     async failPayout(req, publicId, body) {
         return { data: await this.admin.forceFailPayout(this.caller(req), publicId, body.reason ?? '') };
     }
+    async reversePayout(req, publicId, body) {
+        return { data: await this.admin.reversePayout(this.caller(req), publicId, body.reason ?? '') };
+    }
+    async payoutJobs(status, limit) {
+        return this.admin.payoutJobs(status, Number(limit) || undefined);
+    }
+    async pausePayouts(req, body) {
+        return {
+            data: await this.admin.setPayoutPause(this.caller(req), body.paused === true, body.reason ?? ''),
+        };
+    }
+    async reconcilePayout(req, publicId) {
+        return { data: await this.admin.reconcilePayout(this.caller(req), publicId) };
+    }
+    async reconcileRefund(req, publicId) {
+        return { data: await this.admin.reconcileRefundOrder(this.caller(req), publicId) };
+    }
     async configSet(req, key, body) {
         return { data: await this.admin.configSet(this.caller(req), key, body.value) };
+    }
+    async roleChanges() {
+        return { data: await this.admin.roleChangeQueue() };
+    }
+    async decideRoleChange(req, publicId, body) {
+        return { data: await this.admin.decideRoleChange(this.caller(req), publicId, body) };
     }
 };
 __decorate([
@@ -122,6 +168,70 @@ __decorate([
     __metadata("design:paramtypes", [String, String, String]),
     __metadata("design:returntype", Promise)
 ], AdminController.prototype, "accounts", null);
+__decorate([
+    Get('accounts/export'),
+    Roles('admin'),
+    __param(0, Query('query')),
+    __param(1, Query('status')),
+    __param(2, Query('role')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, String, String]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "exportAccounts", null);
+__decorate([
+    Post('accounts/bulk-delete'),
+    HttpCode(200),
+    Roles('admin'),
+    __param(0, Req()),
+    __param(1, Body()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "bulkDelete", null);
+__decorate([
+    Get('analytics/overview'),
+    Roles('admin'),
+    __param(0, Query('days')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "analytics", null);
+__decorate([
+    Get('trust/signals'),
+    Roles('admin'),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", []),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "trustSignals", null);
+__decorate([
+    Post('trust/dismiss'),
+    HttpCode(200),
+    Roles('admin'),
+    __param(0, Req()),
+    __param(1, Body()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "dismissSignal", null);
+__decorate([
+    Post('notifications/broadcast/preview'),
+    HttpCode(200),
+    Roles('admin'),
+    __param(0, Body()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "broadcastPreview", null);
+__decorate([
+    Post('notifications/broadcast'),
+    HttpCode(200),
+    Roles('admin'),
+    __param(0, Req()),
+    __param(1, Body()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "broadcast", null);
 __decorate([
     Get('accounts/:publicId'),
     Roles('admin'),
@@ -271,6 +381,56 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], AdminController.prototype, "failPayout", null);
 __decorate([
+    Post('payments/payouts/:publicId/reverse'),
+    HttpCode(200),
+    Roles('admin'),
+    __param(0, Req()),
+    __param(1, Param('publicId')),
+    __param(2, Body()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, Object]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "reversePayout", null);
+__decorate([
+    Get('payments/payout-jobs'),
+    Roles('admin'),
+    __param(0, Query('status')),
+    __param(1, Query('limit')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, String]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "payoutJobs", null);
+__decorate([
+    Post('payments/payouts/pause'),
+    HttpCode(200),
+    Roles('admin'),
+    __param(0, Req()),
+    __param(1, Body()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "pausePayouts", null);
+__decorate([
+    Post('payments/payouts/:publicId/reconcile'),
+    HttpCode(200),
+    Roles('admin'),
+    __param(0, Req()),
+    __param(1, Param('publicId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "reconcilePayout", null);
+__decorate([
+    Post('payments/orders/:publicId/refund/reconcile'),
+    HttpCode(200),
+    Roles('admin'),
+    __param(0, Req()),
+    __param(1, Param('publicId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "reconcileRefund", null);
+__decorate([
     Put('config/:key'),
     Roles('admin'),
     __param(0, Req()),
@@ -280,6 +440,24 @@ __decorate([
     __metadata("design:paramtypes", [Object, String, Object]),
     __metadata("design:returntype", Promise)
 ], AdminController.prototype, "configSet", null);
+__decorate([
+    Get('role-changes'),
+    Roles('admin'),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", []),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "roleChanges", null);
+__decorate([
+    Post('role-changes/:publicId/decide'),
+    HttpCode(200),
+    Roles('admin'),
+    __param(0, Req()),
+    __param(1, Param('publicId')),
+    __param(2, ZodBody(roleChangeDecisionSchema)),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, Object]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "decideRoleChange", null);
 AdminController = __decorate([
     Controller('admin'),
     __metadata("design:paramtypes", [AdminService])

@@ -8,8 +8,8 @@ export declare class AdminKycController {
         data: {
             submission: {
                 publicId: string;
-                status: "DRAFT" | "REJECTED" | "SUBMITTED" | "UNDER_REVIEW" | "VERIFIED";
-                idType: "PAN" | "VOTER" | "DRIVING" | "PASSPORT";
+                status: "VERIFIED" | "DRAFT" | "REJECTED" | "SUBMITTED" | "UNDER_REVIEW";
+                idType: "AADHAAR" | "PAN" | "VOTER" | "DRIVING" | "PASSPORT";
                 idNumberMasked: string;
                 attempts: number;
                 maxAttempts: number;
@@ -44,8 +44,8 @@ export declare class AdminKycController {
         data: {
             submission: {
                 publicId: string;
-                status: "DRAFT" | "REJECTED" | "SUBMITTED" | "UNDER_REVIEW" | "VERIFIED";
-                idType: "PAN" | "VOTER" | "DRIVING" | "PASSPORT";
+                status: "VERIFIED" | "DRAFT" | "REJECTED" | "SUBMITTED" | "UNDER_REVIEW";
+                idType: "AADHAAR" | "PAN" | "VOTER" | "DRIVING" | "PASSPORT";
                 idNumberMasked: string;
                 attempts: number;
                 maxAttempts: number;
@@ -75,8 +75,8 @@ export declare class AdminKycController {
         data: {
             submission: {
                 publicId: string;
-                status: "DRAFT" | "REJECTED" | "SUBMITTED" | "UNDER_REVIEW" | "VERIFIED";
-                idType: "PAN" | "VOTER" | "DRIVING" | "PASSPORT";
+                status: "VERIFIED" | "DRAFT" | "REJECTED" | "SUBMITTED" | "UNDER_REVIEW";
+                idType: "AADHAAR" | "PAN" | "VOTER" | "DRIVING" | "PASSPORT";
                 idNumberMasked: string;
                 attempts: number;
                 maxAttempts: number;

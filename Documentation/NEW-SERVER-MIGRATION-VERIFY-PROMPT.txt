@@ -1,0 +1,104 @@
+TASK: Verify that the migration to the NEW SWON server is complete and correct. STRICTLY READ-ONLY:
+do not restart services, deploy, run migrations, write to the DB, or edit any file. Report only what
+commands actually return — if a command errors, write "unknown", never guess a number.
+
+ACCESS: root over SSH to the new server. Confirm first: hostname, public IP, OS version, and that the
+system clock says Asia/Kolkata and is synchronised.
+CONTEXT: the old server is no longer reachable, so there is NOTHING to compare against. Judge
+completeness against the app's own expectations (prisma/, the built dist, disk, live behaviour) and say
+so in the report. Known from outside: api.swon.in resolves to 201.18.204.161; when last reachable it
+answered /api/v1/health 200 with db "up"; TLS SAN covers admin/api/swon/www.swon.in, valid to 2027-01-27.
+
+Run every check below. For each one print: check name, expected, ACTUAL value, PASS/FAIL, and the exact
+command used.
+
+SERVICES AND BOOT
+ 1. systemctl status swon-backend nginx mysql (or mariadb): active? Print MainPID, uptime, restart count.
+ 2. systemctl cat swon-backend: does ExecStart point at /var/www/swon/Backend/dist/main.js and is
+    WorkingDirectory /var/www/swon/Backend? Does EnvironmentFile point at the real .env?
+ 3. systemctl is-enabled swon-backend nginx mysql — all must be "enabled" (survives a reboot).
+ 4. systemctl --failed — list anything failed.
+
+FILES
+ 5. ls -la /var/www/swon and du -sh per top-level dir. Expect Admin (or admin-site), Backend, Database,
+    Documentation, Mobile App, packages, scripts.
+ 6. /var/www/swon/Backend/dist/main.js exists; print its mtime. Compare with newest file in src/
+    (a dist older than src means the build was not re-made after the last edit).
+ 7. prisma/: schema.prisma present, and count of directories in prisma/migrations/ (call it M).
+ 8. packages/contracts/dist exists (the backend typechecks and runs against the built contracts).
+ 9. The admin console build exists and is non-empty (index.html + hashed assets count).
+
+ENV (KEY NAMES ONLY — never print a value)
+10. List the key names in /var/www/swon/Backend/.env (cut -d= -f1). Confirm each of these is present:
+    DATABASE_URL, a session/JWT secret, KYC_ID_SECRET, ADMIN_PHONES, PAYMENT_PROVIDER, NODE_ENV,
+    a storage/upload path if one is configured, and the SMS/provider keys. Report which are MISSING.
+11. Length only (not the value) of KYC_ID_SECRET — must be >= 32 characters, or the backend crash-loops.
+12. Owner and mode of .env and of the Backend directory (must not be world-readable).
+
+DATABASE — STRUCTURE
+13. Databases present (show databases). Expected swon_production. MySQL/MariaDB version — state it.
+14. Total table count in swon_production, and the 10 largest tables by rows.
+15. In /var/www/swon/Backend run: npx prisma migrate status. Expect "No pending migrations" / up to date.
+16. SELECT COUNT(*) FROM _prisma_migrations. It must equal M from check 7. List names present in the
+    migrations folder but missing in the table, and vice versa.
+17. Every model in prisma/schema.prisma must have a table. List any @@map/model without a matching table.
+18. SHOW TRIGGERS — the ledger append-only trigger must exist (name contains "ledger"). Also count
+    views, routines and events; report any that the schema defines but the DB lacks.
+
+DATABASE — DATA
+19. Row counts for the core tables (account, job, job_work_day, application, crew_member, attendance_record,
+    earning, payment_transaction, ledger_entry, ledger_event, kyc_document, notification, audit_log).
+    Flag any that is 0 — a migrated database with empty money/ledger tables is not migrated.
+20. MAX(created_at) per core table: proves recent data came across, not only old data. Also print the
+    highest id in account and job.
+21. AUTO_INCREMENT of account, job, earning, payment_transaction vs MAX(id) in each. An auto_increment
+    below max(id) means the next insert will collide.
+22. Money integrity: SUM(debit_paise) vs SUM(credit_paise) on ledger_entry (must be equal), and any row
+    where debit_paise <> credit_paise in ledger_event. Report both totals.
+
+UPLOADED FILES (the classic migration gap)
+23. du -sh and file count of /var/www/swon/Backend/uploads (or whatever the storage path is). Report
+    both numbers.
+24. Take 20 random rows from kyc_document where storage_key is not empty, resolve each to its file on
+    disk, and report "N of 20 files missing" plus up to five example keys that are missing.
+
+WEB AND TLS
+25. ls /etc/nginx/sites-enabled; nginx -t result.
+26. In the api.swon.in vhost: proxy_pass target/port, and client_max_body_size (needs about 12m — without
+    it real camera photos fail as 413). Print both values.
+27. From OUTSIDE the box (not from the server itself): for api.swon.in, admin.swon.in, www.swon.in and the
+    bare swon.in — resolved IP, HTTPS status code, and whether http:// redirects to https.
+28. TLS: issuer, SAN list, expiry; certbot renew --dry-run result; the renewal timer is enabled.
+
+RUNTIME
+29. curl -s https://api.swon.in/api/v1/health → status + db field.
+30. A route that only the CURRENT backend serves, requested with no token from outside: it must answer
+    401 (route exists), not 404 (old build running) and not 502.
+31. journalctl -u swon-backend --since "24 hours ago" | grep -E " 5[0-9][0-9] " and the nginx error log:
+    any 5xx or proxied 502/504 since boot? Print counts and one example.
+
+OPS AND DURABILITY
+32. crontab -l, ls /etc/cron.d, systemctl list-timers: are the nightly backup and the integrity sweep
+    scheduled here? Name each job and its schedule.
+33. Newest database dump on disk: path, size, age. Then PROVE it: restore that dump into a throwaway
+    schema (e.g. swon_restore_check), compare table count and _prisma_migrations count against
+    swon_production, then drop the throwaway schema.
+34. Free disk, swap present or not, ufw/firewall status: only 22/80/443 open; port 3306 NOT reachable
+    from outside.
+35. grep -rn "201.18.212.164" /var/www/swon /etc/nginx 2>/dev/null — must return 0 hits (no hardcoded
+    old-server IP left in configs or code).
+
+OUTPUT — exactly in this order
+ 1. VERDICT: PASS / PARTIAL / FAIL, plus one sentence.
+ 2. A table of all 35 checks: # | check | actual | verdict.
+ 3. "Missing or broken": one line per FAIL — what is missing, the evidence, and the smallest fix.
+    Do not fix anything yourself.
+ 4. Numbers summary: tables, total rows, ledger debit total, uploads (files + MB), DB size, newest
+    backup age, dist mtime vs src mtime.
+ 5. Not verified, and why.
+
+RULES
+ - Never print .env values, passwords, tokens, API keys, phone numbers or private keys. Key names only.
+ - Matching counts are not enough: checks 22 (ledger balance) and 24 (files exist) must also pass before
+   you say the data is complete.
+ - If something cannot be checked because it needs a credential or a second host, say "unknown — reason".

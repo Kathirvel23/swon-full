@@ -1,31 +1,35 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { errorMessage } from '@/api/client';
-import { APP_ENV } from '@/config/env';
-import { paymentsApi, type EarningRow } from '@/api/attendance';
+import { useMoneyCapabilities } from '@/api/capabilities';
+import { pageRows, paymentsApi, type EarningRow } from '@/api/attendance';
 import { MoneyDisplay } from '@/components/marketplace';
 import { Button, Screen } from '@/components/screen';
 import { Avatar, StatusChip, TextField } from '@/components/ui';
-import { Colors, Elevation, Fonts, Gradients, Radius, Spacing, TypeScale, statusColors } from '@/constants/theme';
+import { Colors, Elevation, Fonts, Radius, Spacing, TypeScale, statusColors } from '@/constants/theme';
 import { activeMessages as en, useT } from '@/i18n';
 import { showAlert } from '@/lib/alert';
+import { rupees } from '@/lib/format';
 
 /**
  * V3 host earnings / approval detail (prototype #e-pay): money hero with the
- * green delta pills, the approve state card, the external payment recording
- * form and the full row list carrying paid / hold state chips. Approve and
- * payout keep their exact payloads (client-echoed total, server
- * reconciliation, Idempotency-Key generated inside paymentsApi) — V1 stays
- * record-only: no gateway, no money movement.
+ * delta pills, the approve state card, the external payment recording form and
+ * the full row list carrying paid / hold state chips. Approve and payout keep
+ * their exact payloads (client-echoed total, server reconciliation,
+ * Idempotency-Key generated inside paymentsApi) — V1 stays record-only: no
+ * gateway, no money movement.
+ *
+ * Presentation pass (Navy + Mint): white cards on restrained borders, money
+ * through `MoneyDisplay`, status chips from `StatusChip`, 16 px card padding
+ * and a 24 px rhythm between blocks. No amount, handler or query changed.
  */
 
 function EarningLine({ row }: { row: EarningRow }) {
   useT();
-  const amount = row.amountPaise + row.adjustmentPaise;
+  const amountPaise = row.amountPaise + row.adjustmentPaise;
   const name = row.worker?.fullName ?? row.job.title;
   return (
     <View style={s.row}>
@@ -34,13 +38,18 @@ function EarningLine({ row }: { row: EarningRow }) {
         <Text numberOfLines={1} style={s.rowName}>
           {name}
         </Text>
-        <Text style={s.rowMeta}>{`${en.payments.minutes}: ${row.attendanceMinutes}`}</Text>
+        <Text numberOfLines={1} style={s.rowMeta}>{`${en.payments.minutes}: ${row.attendanceMinutes}`}</Text>
+        {(row.commissionPaise ?? 0) > 0 ? (
+          <Text numberOfLines={2} style={s.rowMeta}>
+            {`${en.payments.commission(String(Math.round((row.commissionRateBp ?? 0) / 100)))} ${rupees(row.commissionPaise ?? 0)} · ${en.payments.net} ${rupees(row.netPaise ?? row.amountPaise)}`}
+          </Text>
+        ) : null}
         {row.paidAt ? (
-          <Text style={s.paidOn}>{`Paid ${new Date(row.paidAt).toLocaleDateString('en-IN')}`}</Text>
+          <Text numberOfLines={1} style={s.paidOn}>{`Paid ${new Date(row.paidAt).toLocaleDateString('en-IN')}`}</Text>
         ) : null}
       </View>
       <View style={s.rowRight}>
-        <MoneyDisplay amount={amount} size="sm" />
+        <MoneyDisplay amountPaise={amountPaise} size="sm" />
         <StatusChip status={row.status} size="sm" />
       </View>
     </View>
@@ -51,7 +60,7 @@ export default function EmployerEarningsScreen() {
   useT();
   // Online payments are mock-only until Phase 2: never offer the checkout in a
   // store build (the production API answers 503 on payment routes by design).
-  const paymentsLive = APP_ENV !== 'production';
+  const { paymentsLive } = useMoneyCapabilities();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { publicId } = useLocalSearchParams<{ publicId: string }>();
@@ -67,14 +76,14 @@ export default function EmployerEarningsScreen() {
     await queryClient.invalidateQueries({ queryKey: ['job-earnings', publicId] });
   };
 
-  const rows = list.data?.data ?? [];
+  const rows = pageRows(list.data);
   const eligible = rows.filter((r) => r.status === 'ELIGIBLE');
   const approved = rows.filter((r) => r.status === 'APPROVED');
   const paid = rows.filter((r) => r.status === 'PAID');
   const held = rows.filter((r) => r.status === 'ON_HOLD' || r.status === 'FAILED');
   const totalPaise = approved.reduce((a, r) => a + r.amountPaise + r.adjustmentPaise, 0);
+  const grossPaise = approved.reduce((a, r) => a + (r.grossPaise ?? r.amountPaise) + r.adjustmentPaise, 0);
   const eligiblePaise = eligible.reduce((a, r) => a + r.amountPaise + r.adjustmentPaise, 0);
-  const rupees = (paise: number): string => `₹${Math.round(paise / 100).toLocaleString('en-IN')}`;
 
   const approveAll = () => {
     if (eligible.length === 0) {
@@ -130,13 +139,17 @@ export default function EmployerEarningsScreen() {
 
   return (
     <Screen title={en.payments.jobEarnings}>
-      {list.isError ? <Text style={s.error}>{errorMessage(list.error)}</Text> : null}
+      {list.isError ? (
+        <View style={s.errorBox}>
+          <Text style={s.error}>{errorMessage(list.error)}</Text>
+        </View>
+      ) : null}
 
-      {/* money hero — real totals + prototype `.delta` pills */}
+      {/* money hero — real totals + delta pills */}
       <View style={s.hero}>
         <Text style={s.heroKicker}>{en.payments.totalPaid}</Text>
         <View style={s.heroRow}>
-          <MoneyDisplay amount={rupees(totalPaise)} size="lg" />
+          <MoneyDisplay amountPaise={totalPaise} size="lg" />
           <View style={s.deltaRow}>
             {eligible.length > 0 ? (
               <View style={s.delta}>
@@ -155,6 +168,12 @@ export default function EmployerEarningsScreen() {
             ) : null}
           </View>
         </View>
+        {grossPaise > totalPaise ? (
+          <Text style={s.heroNote}>
+            {`${en.payments.gross}: ${rupees(grossPaise)} · ${en.payments.net}: ${rupees(totalPaise)}`}
+          </Text>
+        ) : null}
+        <View style={s.heroDivider} />
         <Text style={s.heroNote}>
           {`${en.payments.minutes}: ${rows.reduce((a, r) => a + r.attendanceMinutes, 0)}`}
         </Text>
@@ -163,12 +182,7 @@ export default function EmployerEarningsScreen() {
       {/* state A — ready to approve */}
       {eligible.length > 0 ? (
         <>
-          <LinearGradient
-            colors={[Colors.light.tint, statusColors('PAID').bg]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={s.stateReady}
-          >
+          <View style={s.stateApprove}>
             <Text style={s.stateKicker}>READY TO APPROVE</Text>
             <View style={s.stateRow}>
               <Text accessibilityLabel={rupees(eligiblePaise)} style={s.stateAmount}>
@@ -181,7 +195,7 @@ export default function EmployerEarningsScreen() {
             <Text style={s.stateNote}>
               {`${en.payments.minutes}: ${eligible.reduce((a, r) => a + r.attendanceMinutes, 0)}`}
             </Text>
-          </LinearGradient>
+          </View>
           <Button label={en.payments.approveEarnings} variant="primary" onPress={approveAll} />
         </>
       ) : null}
@@ -189,25 +203,20 @@ export default function EmployerEarningsScreen() {
       {/* state B — payment to record (external, V1 record-only) */}
       {approved.length > 0 ? (
         <>
-          <LinearGradient
-            colors={[...Gradients.deep]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={s.stateRecord}
-          >
-            <Text style={s.stateKickerDark}>PAYMENT TO RECORD</Text>
+          <View style={s.stateRecord}>
+            <Text style={s.stateRecordKicker}>PAYMENT TO RECORD</Text>
             <View style={s.stateRow}>
-              <Text accessibilityLabel={rupees(totalPaise)} style={s.stateAmountDark}>
+              <Text accessibilityLabel={rupees(totalPaise)} style={s.stateAmount}>
                 {rupees(totalPaise)}
               </Text>
-              <View style={s.pillUrgent}>
-                <Text style={s.pillUrgentText}>{`${approved.length} earnings`}</Text>
+              <View style={s.pillNeutral}>
+                <Text style={s.pillNeutralText}>{`${approved.length} earnings`}</Text>
               </View>
             </View>
-            <Text style={s.stateNoteDark}>
+            <Text style={s.stateNote}>
               Approved · paid outside SWON — record the reference so the worker sees Paid
             </Text>
-          </LinearGradient>
+          </View>
 
           {/* external payment recording form (V1 — record only, no gateway) */}
           <TextField
@@ -278,6 +287,12 @@ const s = StyleSheet.create({
     ...TypeScale.bodySm,
     color: Colors.light.textMuted,
   },
+  errorBox: {
+    backgroundColor: Colors.light.dangerSoft,
+    borderRadius: Radius.md,
+    paddingHorizontal: Spacing.mid,
+    paddingVertical: Spacing.two,
+  },
   error: {
     ...TypeScale.bodySm,
     color: Colors.light.danger,
@@ -290,18 +305,19 @@ const s = StyleSheet.create({
     flex: 1,
   },
 
-  // --- money hero + `.delta` pills ---
+  // --- money hero ---
   hero: {
     gap: Spacing.two,
     backgroundColor: Colors.light.card,
     borderWidth: 1,
-    borderColor: Colors.light.line,
+    borderColor: Colors.light.border,
     borderRadius: Radius.lg,
     padding: Spacing.three,
     ...Elevation.card,
   },
   heroKicker: {
     ...TypeScale.caption,
+    fontSize: 11,
     fontFamily: Fonts.bodyExtra,
     letterSpacing: 1.2,
     textTransform: 'uppercase',
@@ -316,53 +332,56 @@ const s = StyleSheet.create({
   },
   deltaRow: {
     flexDirection: 'row',
-    gap: Spacing.half,
+    gap: Spacing.one,
     flexWrap: 'wrap',
   },
   delta: {
-    borderWidth: 1,
-    borderColor: `${Colors.light.success}66`,
-    backgroundColor: statusColors('PAID').bg,
+    backgroundColor: Colors.light.successSoft,
     borderRadius: Radius.pill,
     paddingVertical: 3,
-    paddingHorizontal: Spacing.two,
+    paddingHorizontal: Spacing.two + 1,
   },
   deltaText: {
     ...TypeScale.caption,
-    fontSize: 11.5,
+    fontSize: 11,
     fontFamily: Fonts.bodyExtra,
     color: Colors.light.success,
   },
   deltaSoft: {
-    borderWidth: 1,
-    borderColor: Colors.light.primaryLight,
-    backgroundColor: Colors.light.tint,
+    backgroundColor: Colors.light.accentTint,
     borderRadius: Radius.pill,
     paddingVertical: 3,
-    paddingHorizontal: Spacing.two,
+    paddingHorizontal: Spacing.two + 1,
   },
   deltaSoftText: {
     ...TypeScale.caption,
-    fontSize: 11.5,
+    fontSize: 11,
     fontFamily: Fonts.bodyExtra,
-    color: Colors.light.primaryDeep,
+    color: Colors.light.accentInk,
   },
   heroNote: {
     ...TypeScale.caption,
     color: Colors.light.textMuted,
   },
+  heroDivider: {
+    height: 1,
+    backgroundColor: Colors.light.border,
+    marginTop: Spacing.half,
+  },
 
-  // --- state A ---
-  stateReady: {
+  // --- state A (ready to approve) ---
+  stateApprove: {
     gap: Spacing.two,
+    backgroundColor: Colors.light.card,
     borderWidth: 1,
-    borderColor: `${Colors.light.green}66`,
+    borderColor: Colors.light.border,
     borderRadius: Radius.lg,
     padding: Spacing.three,
     ...Elevation.card,
   },
   stateKicker: {
     ...TypeScale.caption,
+    fontSize: 11,
     fontFamily: Fonts.bodyExtra,
     letterSpacing: 1.2,
     color: Colors.light.success,
@@ -375,21 +394,19 @@ const s = StyleSheet.create({
     flexWrap: 'wrap',
   },
   stateAmount: {
-    ...TypeScale.heroAmount,
+    ...TypeScale.display,
     fontFamily: Fonts.display,
-    color: Colors.light.success,
+    color: Colors.light.primary,
   },
   pillGreen: {
-    borderWidth: 1,
-    borderColor: `${Colors.light.success}66`,
-    backgroundColor: statusColors('PAID').bg,
+    backgroundColor: Colors.light.successSoft,
     borderRadius: Radius.pill,
     paddingVertical: 3,
-    paddingHorizontal: Spacing.two,
+    paddingHorizontal: Spacing.two + 1,
   },
   pillGreenText: {
     ...TypeScale.caption,
-    fontSize: 11.5,
+    fontSize: 11,
     fontFamily: Fonts.bodyExtra,
     color: Colors.light.success,
   },
@@ -398,52 +415,45 @@ const s = StyleSheet.create({
     color: Colors.light.textMuted,
   },
 
-  // --- state B ---
+  // --- state B (payment to record) ---
   stateRecord: {
-    gap: Spacing.mid,
+    gap: Spacing.two,
+    backgroundColor: Colors.light.card,
+    borderWidth: 1,
+    borderColor: Colors.light.border,
     borderRadius: Radius.lg,
     padding: Spacing.three,
-    ...Elevation.lift,
+    ...Elevation.card,
   },
-  stateKickerDark: {
+  stateRecordKicker: {
     ...TypeScale.caption,
+    fontSize: 11,
     fontFamily: Fonts.bodyExtra,
     letterSpacing: 1.2,
-    color: Colors.light.onPrimarySoft,
+    color: Colors.light.warning,
   },
-  stateAmountDark: {
-    ...TypeScale.heroAmount,
-    fontFamily: Fonts.display,
-    color: Colors.light.yellow,
-  },
-  pillUrgent: {
-    backgroundColor: Colors.light.orange,
+  pillNeutral: {
+    backgroundColor: Colors.light.neutralSoft,
     borderRadius: Radius.pill,
     paddingVertical: 3,
-    paddingHorizontal: Spacing.two,
+    paddingHorizontal: Spacing.two + 1,
   },
-  pillUrgentText: {
+  pillNeutralText: {
     ...TypeScale.caption,
-    fontSize: 11.5,
+    fontSize: 11,
     fontFamily: Fonts.bodyExtra,
-    color: Colors.light.onPrimary,
-  },
-  stateNoteDark: {
-    ...TypeScale.caption,
-    fontFamily: Fonts.bodySemi,
-    color: Colors.light.onPrimarySoft,
+    color: Colors.light.text,
   },
   stateFoot: {
     ...TypeScale.caption,
     color: Colors.light.textMuted,
-    textAlign: 'center',
   },
 
   // --- hold ---
   holdNote: {
     backgroundColor: statusColors('ON_HOLD').bg,
     borderWidth: 1,
-    borderColor: `${statusColors('ON_HOLD').fg}66`,
+    borderColor: `${statusColors('ON_HOLD').fg}33`,
     borderRadius: Radius.md,
     padding: Spacing.mid,
   },
@@ -453,7 +463,7 @@ const s = StyleSheet.create({
     color: statusColors('ON_HOLD').fg,
   },
 
-  // --- state C ---
+  // --- state C (all settled) ---
   stateBox: {
     alignItems: 'center',
     gap: Spacing.two,
@@ -461,23 +471,21 @@ const s = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     backgroundColor: Colors.light.card,
     borderWidth: 1,
-    borderColor: Colors.light.line,
+    borderColor: Colors.light.border,
     borderRadius: Radius.lg,
     ...Elevation.card,
   },
   stateArt: {
-    width: 92,
-    height: 92,
-    borderRadius: Radius.xxl,
-    backgroundColor: statusColors('PAID').bg,
-    borderWidth: 1.5,
-    borderColor: `${Colors.light.success}66`,
+    width: 72,
+    height: 72,
+    borderRadius: Radius.pill,
+    backgroundColor: Colors.light.successSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
   stateArtText: {
-    fontSize: 40,
-    lineHeight: 46,
+    fontSize: 32,
+    lineHeight: 38,
     fontFamily: Fonts.display,
     color: Colors.light.success,
   },
@@ -503,7 +511,7 @@ const s = StyleSheet.create({
     gap: Spacing.mid,
     backgroundColor: Colors.light.card,
     borderWidth: 1,
-    borderColor: Colors.light.line,
+    borderColor: Colors.light.border,
     borderRadius: Radius.lg,
     padding: Spacing.three,
     ...Elevation.card,
@@ -521,6 +529,7 @@ const s = StyleSheet.create({
   rowMeta: {
     ...TypeScale.caption,
     color: Colors.light.textMuted,
+    flexShrink: 1,
   },
   paidOn: {
     ...TypeScale.caption,
@@ -529,6 +538,6 @@ const s = StyleSheet.create({
   },
   rowRight: {
     alignItems: 'flex-end',
-    gap: Spacing.half,
+    gap: Spacing.one,
   },
 });

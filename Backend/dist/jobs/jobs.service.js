@@ -8,11 +8,13 @@ var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
 var JobsService_1;
+import { todayIst } from '../common/ist.js';
 import { Injectable, Logger } from '@nestjs/common';
 import { ApiError } from '../common/api-error.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { PaymentsService } from '../payments/payments.service.js';
 import { DispatcherService } from '../notifications/dispatcher.service.js';
+import { EmployerVerificationService } from '../profiles/employer-verification.service.js';
 import { assertJobAction, deriveWorkDays, payLabel, } from './jobs.domain.js';
 const JOB_INCLUDE = {
     category: true,
@@ -50,12 +52,14 @@ let JobsService = JobsService_1 = class JobsService {
     prisma;
     dispatcher;
     payments;
+    employerVerification;
     logger = new Logger(JobsService_1.name);
     timer;
-    constructor(prisma, dispatcher, payments) {
+    constructor(prisma, dispatcher, payments, employerVerification) {
         this.prisma = prisma;
         this.dispatcher = dispatcher;
         this.payments = payments;
+        this.employerVerification = employerVerification;
     }
     onModuleInit() {
         if (process.env.NODE_ENV === 'test')
@@ -142,6 +146,9 @@ let JobsService = JobsService_1 = class JobsService {
             area: { publicId: job.area.publicId, name: job.area.name },
             addressLine: canSeeAddress ? job.addressLine : '',
             coordinatesAvailable: canSeeAddress && job.lat !== null && job.lng !== null,
+            ...(canSeeAddress && job.lat !== null && job.lng !== null
+                ? { lat: dec(job.lat), lng: dec(job.lng) }
+                : {}),
             startsOn: isoDate(job.startsOn),
             endsOn: isoDate(job.endsOn),
             dayStartTime: hhmm(job.dayStartTime),
@@ -395,6 +402,86 @@ let JobsService = JobsService_1 = class JobsService {
         const items = await Promise.all(page.map((j) => this.toDto(j, { ...viewer, isOwner: true }, null, false)));
         return { data: items, meta: { next: hasMore ? `o:${skip + limit}` : null, count: total } };
     }
+    async employerSummary(accountId) {
+        const profile = await this.employerProfile(accountId);
+        const live = await this.prisma.job.findMany({
+            where: {
+                employerProfileId: profile.id,
+                status: { in: ['OPEN', 'HIRING', 'FILLED', 'IN_PROGRESS'] },
+            },
+            select: {
+                id: true,
+                publicId: true,
+                title: true,
+                hiredCount: true,
+                headcountRequired: true,
+                applicationCount: true,
+            },
+        });
+        const seatsFilled = live.reduce((sum, job) => sum + job.hiredCount, 0);
+        const seatsRequired = live.reduce((sum, job) => sum + job.headcountRequired, 0);
+        const openSeats = live.reduce((sum, job) => sum + Math.max(0, job.headcountRequired - job.hiredCount), 0);
+        const applicationsWaiting = live.reduce((sum, job) => sum + job.applicationCount, 0);
+        const empty = {
+            seatsFilled,
+            seatsRequired,
+            openSeats,
+            applicationsWaiting,
+            earningsReadyToApprove: { paise: 0, count: 0 },
+            attendanceToday: { checkedIn: 0, expected: 0, absent: [] },
+        };
+        if (live.length === 0)
+            return { data: empty };
+        const jobIds = live.map((job) => job.id);
+        const today = todayIst();
+        const [earnings, attendance] = await Promise.all([
+            this.prisma.earning.findMany({
+                where: { jobId: { in: jobIds }, status: 'ELIGIBLE' },
+                select: { amountPaise: true, adjustmentPaise: true },
+            }),
+            this.prisma.attendanceRecord.findMany({
+                where: {
+                    jobId: { in: jobIds },
+                    workDay: { workDate: new Date(`${today}T00:00:00.000Z`) },
+                },
+                select: {
+                    status: true,
+                    job: { select: { publicId: true, title: true } },
+                    worker: { select: { fullName: true } },
+                },
+            }),
+        ]);
+        const PRESENT = new Set(['CHECKED_IN', 'CHECKED_OUT', 'APPROVED']);
+        const absentByJob = new Map();
+        let checkedIn = 0;
+        for (const row of attendance) {
+            if (PRESENT.has(row.status)) {
+                checkedIn += 1;
+                continue;
+            }
+            const key = row.job.publicId;
+            const entry = absentByJob.get(key) ?? { jobPublicId: key, jobTitle: row.job.title, names: [] };
+            entry.names.push(row.worker.fullName);
+            absentByJob.set(key, entry);
+        }
+        return {
+            data: {
+                seatsFilled,
+                seatsRequired,
+                openSeats,
+                applicationsWaiting,
+                earningsReadyToApprove: {
+                    paise: earnings.reduce((sum, row) => sum + Number(row.amountPaise) + Number(row.adjustmentPaise), 0),
+                    count: earnings.length,
+                },
+                attendanceToday: {
+                    checkedIn,
+                    expected: attendance.length,
+                    absent: [...absentByJob.values()],
+                },
+            },
+        };
+    }
     async publish(accountId, publicId) {
         const profile = await this.employerProfile(accountId);
         const job = await this.prisma.job.findUnique({ where: { publicId }, include: { _count: { select: { welfare: true } } } });
@@ -405,6 +492,9 @@ let JobsService = JobsService_1 = class JobsService {
         }
         const kyc = await this.kycStatusOf(accountId);
         assertJobAction(job.status, 'PUBLISH', 'EMPLOYER', { kycStatus: kyc });
+        if (!(await this.employerVerification.canHire(accountId))) {
+            throw new ApiError('KYC_REQUIRED', 'Finish KYC and MSME verification before publishing a job');
+        }
         await this.prisma.$transaction([
             this.prisma.job.update({
                 where: { id: job.id },
@@ -625,7 +715,8 @@ JobsService = JobsService_1 = __decorate([
     Injectable(),
     __metadata("design:paramtypes", [PrismaService,
         DispatcherService,
-        PaymentsService])
+        PaymentsService,
+        EmployerVerificationService])
 ], JobsService);
 export { JobsService };
 //# sourceMappingURL=jobs.service.js.map

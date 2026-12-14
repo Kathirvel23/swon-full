@@ -10,7 +10,8 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 var __param = (this && this.__param) || function (paramIndex, decorator) {
     return function (target, key) { decorator(target, key, paramIndex); }
 };
-import { Inject, Injectable } from '@nestjs/common';
+import { createHash, timingSafeEqual } from 'node:crypto';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ApiError } from '../common/api-error.js';
 import { maskPhone, sha256Hex } from '../common/crypto.js';
@@ -27,6 +28,7 @@ let AuthService = class AuthService {
     sms;
     msg91;
     config;
+    logger = new Logger('AUTH');
     rateBuckets = new Map();
     constructor(prisma, otp, tokens, sms, msg91, config) {
         this.prisma = prisma;
@@ -36,13 +38,75 @@ let AuthService = class AuthService {
         this.msg91 = msg91;
         this.config = config;
     }
+    isAdminPhone(phone) {
+        return (this.config.get('admin.phones') ?? []).includes(phone);
+    }
+    recoveryCode() {
+        const code = (this.config.get('admin.recoveryCode') ?? '').trim();
+        return code.length >= 16 ? code : '';
+    }
+    matchesRecoveryCode(code) {
+        const expected = this.recoveryCode();
+        if (!expected)
+            return false;
+        const a = createHash('sha256').update(code).digest();
+        const b = createHash('sha256').update(expected).digest();
+        return timingSafeEqual(a, b);
+    }
+    async consoleLogin(secret, meta) {
+        const expected = (this.config.get('admin.consoleSecret') ?? '').trim();
+        const provided = (secret ?? '').trim();
+        if (expected.length < 16 || provided.length === 0) {
+            throw new ApiError('UNAUTHENTICATED', 'Console password sign-in is not enabled on this server');
+        }
+        const a = createHash('sha256').update(provided).digest();
+        const b = createHash('sha256').update(expected).digest();
+        if (!timingSafeEqual(a, b)) {
+            throw new ApiError('UNAUTHENTICATED', 'Console sign-in is not allowed from this entry point');
+        }
+        const phone = (this.config.get('admin.phones') ?? [])[0];
+        if (!phone)
+            throw new ApiError('SERVICE_UNAVAILABLE', 'No admin phone is configured');
+        this.logger.warn(`Console password sign-in for ${maskPhone(phone)}`);
+        return this.completeLogin(phone, meta);
+    }
     async requestOtp(phone, meta) {
         this.checkRate(meta.ip ?? 'unknown');
-        return this.otp.request(phone, (code) => this.sms.sendOtp(phone, code));
+        try {
+            return await this.otp.request(phone, (code) => this.sms.sendOtp(phone, code));
+        }
+        catch (error) {
+            if (!this.isAdminPhone(phone) || !this.recoveryCode())
+                throw error;
+            const active = await this.otp.store.findActiveByPhone(phone, 'LOGIN');
+            if (!active)
+                throw error;
+            this.logger.warn(`SMS delivery unavailable for admin ${maskPhone(phone)} — recovery code path open`);
+            return {
+                challengeId: active.id,
+                cooldownSec: 0,
+                expiresSec: Math.max(0, Math.ceil((active.expiresAt.getTime() - Date.now()) / 1000)),
+            };
+        }
     }
     async verifyOtp(challengeId, code, meta) {
         const challenge = await this.otp.store.findById(challengeId);
         this.checkRate(`${meta.ip ?? 'unknown'}|${challenge?.phone ?? challengeId}`);
+        if (challenge && this.isAdminPhone(challenge.phone) && this.matchesRecoveryCode(code)) {
+            await this.otp.store.update(challengeId, { consumedAt: new Date() }).catch(() => undefined);
+            await this.prisma.auditLog
+                .create({
+                data: {
+                    actorRole: 'ADMIN',
+                    action: 'ADMIN_RECOVERY_LOGIN',
+                    entityType: 'ACCOUNT',
+                    entityPublicId: challenge.phone,
+                },
+            })
+                .catch(() => undefined);
+            this.logger.warn(`Admin recovery login used for ${maskPhone(challenge.phone)}`);
+            return this.completeLogin(challenge.phone, meta);
+        }
         const { phone } = await this.otp.verify(challengeId, code);
         return this.completeLogin(phone, meta);
     }
@@ -88,6 +152,24 @@ let AuthService = class AuthService {
                 data: { lastLoginAt: new Date(), phoneVerifiedAt: account.phoneVerifiedAt ?? new Date(), ...grant },
             });
             account = { ...account, lastLoginAt: new Date(), ...grant };
+        }
+        if (account.role == null) {
+            const tail = (phone ?? '').replace(/\D/g, '').slice(-10);
+            const invite = await this.prisma.jobManager.findFirst({
+                where: { phone: tail, revokedAt: null },
+                select: { id: true },
+            });
+            if (invite) {
+                await this.prisma.jobManager.updateMany({
+                    where: { phone: tail, accountId: null },
+                    data: { accountId: account.id },
+                });
+                await this.prisma.account.update({
+                    where: { id: account.id },
+                    data: { role: 'employer', status: 'ACTIVE' },
+                });
+                account = { ...account, role: 'employer', status: 'ACTIVE' };
+            }
         }
         await this.prisma.auditLog.create({
             data: {
@@ -192,18 +274,26 @@ let AuthService = class AuthService {
         });
         if (!account)
             throw new ApiError('NOT_FOUND', 'Account not found');
-        let profileCompletePct = 0;
-        if (account.workerProfile) {
-            profileCompletePct = account.workerProfile.profileCompletePct;
-        }
-        else if (account.employerProfile) {
-            profileCompletePct = computeEmployerCompletePct(account.employerProfile);
-        }
         const kyc = await this.prisma.kycSubmission.findFirst({
             where: { accountId: account.id },
             orderBy: { createdAt: 'desc' },
             select: { status: true },
         });
+        let profileCompletePct = 0;
+        if (account.workerProfile) {
+            profileCompletePct = account.workerProfile.profileCompletePct;
+        }
+        else if (account.employerProfile) {
+            const msme = await this.prisma.employerVerification.findFirst({
+                where: { employerProfileId: account.employerProfile.id, kind: 'MSME' },
+                select: { status: true },
+            });
+            profileCompletePct = computeEmployerCompletePct({
+                ...account.employerProfile,
+                kycStatus: kyc?.status ?? null,
+                msmeStatus: msme?.status ?? null,
+            });
+        }
         return {
             publicId: account.publicId,
             role: account.role ?? null,

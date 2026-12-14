@@ -17,8 +17,27 @@ export declare class AuthService {
     private readonly sms;
     private readonly msg91;
     private readonly config;
+    private readonly logger;
     private readonly rateBuckets;
     constructor(prisma: PrismaService, otp: OtpService, tokens: TokenService, sms: SmsPort, msg91: Msg91VerifierPort, config: ConfigService);
+    private isAdminPhone;
+    private recoveryCode;
+    private matchesRecoveryCode;
+    consoleLogin(secret: string | null, meta: RequestMeta): Promise<{
+        accessToken: string;
+        refreshToken: string;
+        tokenType: "Bearer";
+        expiresInSec: number;
+        account: {
+            publicId: string;
+            role: "worker" | "employer" | "admin" | null;
+            status: "ACTIVE" | "PENDING_VERIFICATION" | "SUSPENDED" | "CLOSED";
+            phoneMasked: string;
+            isNewAccount: boolean;
+            profileCompletePct: number;
+            kycStatus: "VERIFIED" | "DRAFT" | "REJECTED" | "SUBMITTED" | "UNDER_REVIEW" | "NONE";
+        };
+    }>;
     requestOtp(phone: string, meta: RequestMeta): Promise<{
         challengeId: string;
         cooldownSec: number;
@@ -33,11 +52,11 @@ export declare class AuthService {
         account: {
             publicId: string;
             role: "worker" | "employer" | "admin" | null;
-            status: "PENDING_VERIFICATION" | "ACTIVE" | "SUSPENDED" | "CLOSED";
+            status: "ACTIVE" | "PENDING_VERIFICATION" | "SUSPENDED" | "CLOSED";
             phoneMasked: string;
             isNewAccount: boolean;
             profileCompletePct: number;
-            kycStatus: "DRAFT" | "REJECTED" | "SUBMITTED" | "UNDER_REVIEW" | "VERIFIED" | "NONE";
+            kycStatus: "VERIFIED" | "DRAFT" | "REJECTED" | "SUBMITTED" | "UNDER_REVIEW" | "NONE";
         };
     }>;
     verifyMsg91(accessToken: string, meta: RequestMeta): Promise<{
@@ -48,11 +67,11 @@ export declare class AuthService {
         account: {
             publicId: string;
             role: "worker" | "employer" | "admin" | null;
-            status: "PENDING_VERIFICATION" | "ACTIVE" | "SUSPENDED" | "CLOSED";
+            status: "ACTIVE" | "PENDING_VERIFICATION" | "SUSPENDED" | "CLOSED";
             phoneMasked: string;
             isNewAccount: boolean;
             profileCompletePct: number;
-            kycStatus: "DRAFT" | "REJECTED" | "SUBMITTED" | "UNDER_REVIEW" | "VERIFIED" | "NONE";
+            kycStatus: "VERIFIED" | "DRAFT" | "REJECTED" | "SUBMITTED" | "UNDER_REVIEW" | "NONE";
         };
     }>;
     private completeLogin;

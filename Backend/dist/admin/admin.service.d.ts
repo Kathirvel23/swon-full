@@ -1,6 +1,8 @@
+import type { RoleChangeDecisionInput } from '@workbridge/contracts';
 import { DispatcherService } from '../notifications/dispatcher.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { Phase1PaymentsService } from '../payments/phase1-payments.service.js';
+import { PayoutQueueService } from '../payments/payout-queue.service.js';
 interface Caller {
     accountId: bigint;
     role: 'worker' | 'employer' | 'admin' | null;
@@ -13,7 +15,8 @@ export declare class AdminService {
     private readonly prisma;
     private readonly dispatcher;
     private readonly phase1;
-    constructor(prisma: PrismaService, dispatcher: DispatcherService, phase1: Phase1PaymentsService);
+    private readonly payoutQueue;
+    constructor(prisma: PrismaService, dispatcher: DispatcherService, phase1: Phase1PaymentsService, payoutQueue: PayoutQueueService);
     stats(): Promise<{
         accounts: number;
         workers: number;
@@ -354,7 +357,7 @@ export declare class AdminService {
     refundOrder(caller: Caller, orderPublicId: string, reason: string): Promise<{
         publicId: string;
         kind: "COLLECTION";
-        status: "PENDING" | "CANCELLED" | "PAID" | "FAILED" | "PROCESSING" | "CREATED" | "EXPIRED" | "REFUNDED";
+        status: "FAILED" | "PENDING" | "PAID" | "REFUNDED" | "CANCELLED" | "PROCESSING" | "CREATED" | "EXPIRED";
         jobPublicId: string;
         jobTitle: string;
         grossPaise: number;
@@ -379,7 +382,7 @@ export declare class AdminService {
         failureReason?: string | null | undefined;
         payouts?: {
             publicId: string;
-            status: "PENDING" | "PAID" | "FAILED" | "PROCESSING" | "REVERSED";
+            status: "FAILED" | "PENDING" | "REVERSED" | "PAID" | "PROCESSING";
             amountPaise: number;
             failureReason?: string | null | undefined;
             providerTransferId?: string | null | undefined;
@@ -390,9 +393,178 @@ export declare class AdminService {
         publicId: string;
         retried: boolean;
     }>;
+    reversePayout(caller: Caller, payoutPublicId: string, reason: string): Promise<{
+        publicId: string;
+        status: string;
+    }>;
     forceFailPayout(caller: Caller, payoutPublicId: string, reason: string): Promise<{
         publicId: string;
         status: string;
+    }>;
+    payoutJobs(status?: string, limit?: number): Promise<{
+        data: {
+            publicId: string;
+            status: string;
+            attempts: number;
+            nextAttemptAt: string;
+            lastError: string | null;
+            payoutPublicId: string;
+            payoutStatus: string;
+            amountPaise: number;
+        }[];
+        meta: {
+            gate: import("../payments/payout-policy.js").PayoutGateDecision;
+        };
+    }>;
+    setPayoutPause(caller: Caller, paused: boolean, reason: string): Promise<{
+        paused: boolean;
+        gate: import("../payments/payout-policy.js").PayoutGateDecision;
+    }>;
+    reconcilePayout(caller: Caller, payoutPublicId: string): Promise<{
+        publicId: string;
+        outcome: "PAID" | "RETRYABLE" | "UNSUPPORTED" | "STILL_UNKNOWN";
+    }>;
+    reconcileRefundOrder(caller: Caller, orderPublicId: string): Promise<{
+        publicId: string;
+        outcome: "REFUNDED" | "RETRYABLE" | "UNSUPPORTED" | "STILL_UNKNOWN";
+    }>;
+    roleChangeQueue(): Promise<{
+        publicId: string;
+        fromRole: string;
+        toRole: string;
+        reason: string;
+        workType: string | null;
+        status: string;
+        createdAt: string;
+        account: {
+            publicId: string;
+            phone: string;
+            role: string | null;
+            status: string;
+            name: string | null;
+            city: string | null;
+            targetProfileReady: boolean;
+            blocked: boolean;
+        };
+    }[]>;
+    decideRoleChange(caller: Caller, publicId: string, input: RoleChangeDecisionInput): Promise<{
+        publicId: string;
+        status: "REJECTED" | "APPROVED";
+    }>;
+    analyticsOverview(daysRaw?: string): Promise<{
+        rangeDays: number;
+        collectedPaise: number;
+        commissionPaise: number;
+        collectedCount: number;
+        refundedPaise: number;
+        refundedCount: number;
+        payoutsPaidPaise: number;
+        payoutsPaidCount: number;
+        wagesApprovedPaise: number;
+        wagesApprovedCount: number;
+        wagesHeldPaise: number;
+        wagesHeldCount: number;
+        signupsByDay: {
+            date: string;
+            workers: number;
+            employers: number;
+            other: number;
+        }[];
+        jobsPosted: number;
+        jobsPublished: number;
+        jobsOpen: number;
+        byCity: {
+            city: string;
+            jobs: number;
+        }[];
+        byCategory: {
+            name: string;
+            code: string;
+            jobs: number;
+        }[];
+    }>;
+    trustSignals(): Promise<{
+        lowRatings: {
+            kind: string;
+            id: string;
+            label: string;
+            detail: string;
+            phone: string;
+            role: string | null;
+            at: string;
+            jobPublicId: string;
+        }[];
+        noShows: {
+            kind: string;
+            id: string;
+            label: string;
+            detail: string;
+            phone: string;
+            role: string | null;
+            at: string;
+            jobPublicId: string | null;
+        }[];
+        referrals: {
+            kind: string;
+            id: string;
+            label: string;
+            detail: string;
+            phone: string;
+            role: string | null;
+            at: string;
+            jobPublicId: string | null;
+        }[];
+    }>;
+    dismissSignal(caller: Caller, input: {
+        kind: string;
+        publicId: string;
+        note?: string;
+    }): Promise<{
+        kind: string;
+        publicId: string;
+        dismissed: boolean;
+    }>;
+    bulkDeleteAccounts(caller: Caller, publicIds: unknown): Promise<{
+        requested: number;
+        deleted: number;
+        refused: {
+            publicId: string;
+            ok: boolean;
+            reason?: string;
+        }[];
+    }>;
+    exportAccountsCsv(query?: string, status?: string, role?: string): Promise<{
+        filename: string;
+        rows: number;
+        csv: string;
+    }>;
+    private broadcastAudience;
+    private static maskPhone;
+    broadcastPreview(input: {
+        audience?: string;
+        city?: string;
+        role?: string;
+    }): Promise<{
+        audience: string;
+        city: string | null;
+        role: string | null;
+        recipients: number;
+        workers: number;
+        employers: number;
+        sample: string[];
+        cap: number;
+    }>;
+    broadcast(caller: Caller, input: {
+        audience?: string;
+        city?: string;
+        role?: string;
+        message?: string;
+        expectedRecipients?: number;
+    }): Promise<{
+        sent: number;
+        audience: string;
+        city: string | null;
+        role: string | null;
     }>;
 }
 export {};

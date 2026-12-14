@@ -23,6 +23,19 @@ export declare class MatchingController {
                     overlapMilli: number;
                 };
                 reasonCodes: string[];
+                worker?: {
+                    publicId: string;
+                    fullName: string;
+                    avgRatingMilli: number;
+                    ratingsCount: number;
+                    jobsDoneCount: number;
+                    skills: {
+                        skillId: string;
+                        name: string;
+                    }[];
+                    photoUrl?: string | null | undefined;
+                    experienceYears?: number | null | undefined;
+                } | undefined;
             }[];
             ignoredCount: number;
             takenMs: number;

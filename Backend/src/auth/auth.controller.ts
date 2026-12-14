@@ -12,6 +12,7 @@ import {
 import type { Request } from 'express';
 import { z } from 'zod';
 
+import { ApiError } from '../common/api-error.js';
 import { authOf, Public, type AuthenticatedRequest } from '../common/guards.js';
 import { ZodBody, ZodParams } from '../common/zod.js';
 import { AuthService } from './auth.service.js';
@@ -45,6 +46,28 @@ export class AuthController {
     const data: Record<string, unknown> = sim ? out : { ...out, devCode: undefined };
     if (!sim) delete data.devCode;
     return { data };
+  }
+
+  @Public()
+  @Post('admin/console-login')
+  async consoleLogin(
+    @Req() req: Request,
+  ): Promise<{ data: Record<string, unknown> }> {
+    // The browser never sends this header — nginx adds it after basic auth.
+    const secret = req.headers['x-console-secret'];
+    // Custom header = CSRF guard: a cross-site form post cannot set it.
+    if (req.headers['x-requested-with'] !== 'swon-admin') {
+      throw new ApiError('UNAUTHENTICATED', 'Console sign-in is not allowed from this entry point');
+    }
+    const out = await this.auth.consoleLogin(
+      typeof secret === 'string' ? secret : null,
+      {
+        ip: req.ip ?? null,
+        userAgent: req.headers['user-agent'] ?? null,
+        requestId: (req as Request & { requestId?: string }).requestId ?? null,
+      },
+    );
+    return { data: out };
   }
 
   @Public()

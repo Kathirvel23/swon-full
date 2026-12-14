@@ -1,10 +1,19 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  FadeInDown,
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { IconButton } from '@/components/ui';
 import { ProgressRing } from '@/components/marketplace';
-import { Colors, Elevation, Fonts, Radius, Spacing, TypeScale } from '@/constants/theme';
+import { Colors, Elevation, Fonts, Motion, Radius, Spacing, TypeScale } from '@/constants/theme';
 
 /**
  * Feedback & data-viz set (UI_UX_DESIGN.md §3, batch U3c): Sheet (bottom
@@ -12,7 +21,14 @@ import { Colors, Elevation, Fonts, Radius, Spacing, TypeScale } from '@/constant
  * colours — the five loading/empty/offline states land in U8.
  */
 
-/** Design §3 Sheet — modal bottom sheet, rounded top, grab handle. */
+/**
+ * Design §3 Sheet — modal bottom sheet, rounded top, grab handle.
+ *
+ * Reanimated rather than RN's `animationType="slide"` (which slid the whole
+ * window and snapped the backdrop): the card springs up, the scrim fades, the
+ * content scrolls inside a capped height, and the card keeps clear of the
+ * gesture bar and of the keyboard.
+ */
 export function Sheet({
   visible,
   onClose,
@@ -24,19 +40,68 @@ export function Sheet({
   title?: string;
   children: ReactNode;
 }) {
+  const insets = useSafeAreaInsets();
+  const [mounted, setMounted] = useState(visible);
+  const translateY = useSharedValue(640);
+  const scrim = useSharedValue(0);
+
+  useEffect(() => {
+    if (visible) {
+      setMounted(true);
+      scrim.value = withTiming(1, { duration: 180 });
+      translateY.value = withSpring(0, { damping: 26, stiffness: 260, mass: 0.9 });
+      return;
+    }
+    if (mounted) {
+      scrim.value = withTiming(0, { duration: 150 });
+      translateY.value = withTiming(640, { duration: 180 }, (finished) => {
+        if (finished) runOnJS(setMounted)(false);
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible]);
+
+  const scrimStyle = useAnimatedStyle(() => ({ opacity: scrim.value }));
+  const cardStyle = useAnimatedStyle(() => ({ transform: [{ translateY: translateY.value }] }));
+
+  if (!mounted) return null;
+
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close sheet" />
-      <View style={styles.sheet} accessibilityViewIsModal>
-        <View style={styles.grab} />
-        {title ? (
-          <View style={styles.sheetHead}>
-            <Text style={styles.sheetTitle}>{title}</Text>
-            <IconButton name="close" accessibilityLabel="Close" onPress={onClose} size={20} />
-          </View>
-        ) : null}
-        <View style={styles.sheetBody}>{children}</View>
-      </View>
+    <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={onClose}>
+      <KeyboardAvoidingView
+        style={styles.fill}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <Animated.View style={[styles.backdrop, scrimStyle]}>
+          <Pressable
+            style={styles.fill}
+            onPress={onClose}
+            accessibilityRole="button"
+            accessibilityLabel="Close sheet"
+          />
+        </Animated.View>
+        <Animated.View
+          style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, Spacing.three) + Spacing.two }, cardStyle]}
+          accessibilityViewIsModal
+        >
+          <View style={styles.grab} />
+          {title ? (
+            <View style={styles.sheetHead}>
+              <Text style={styles.sheetTitle}>{title}</Text>
+              <IconButton name="close" accessibilityLabel="Close" onPress={onClose} size={20} />
+            </View>
+          ) : null}
+          <ScrollView
+            style={styles.sheetScroll}
+            contentContainerStyle={styles.sheetBody}
+            keyboardShouldPersistTaps="handled"
+            automaticallyAdjustKeyboardInsets
+            showsVerticalScrollIndicator={false}
+          >
+            {children}
+          </ScrollView>
+        </Animated.View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -56,7 +121,8 @@ export function Toast({
   const bg = tone === 'green' ? Colors.light.success : tone === 'coral' ? Colors.light.danger : Colors.light.info;
   const border = tone === 'green' ? Colors.light.green : tone === 'coral' ? Colors.light.coral : Colors.light.blue;
   return (
-    <View
+    <Animated.View
+      entering={FadeInDown.duration(Motion.base)}
       accessibilityRole="alert"
       accessibilityLabel={message}
       style={[styles.toast, { backgroundColor: `${bg}14`, borderColor: border }]}
@@ -67,7 +133,7 @@ export function Toast({
           <Text style={[styles.toastActionText, { color: border }]}>{actionLabel}</Text>
         </Pressable>
       ) : null}
-    </View>
+    </Animated.View>
   );
 }
 
@@ -175,6 +241,9 @@ export function useToastTimer(ms = 2600): {
 }
 
 const styles = StyleSheet.create({
+  fill: {
+    flex: 1,
+  },
   backdrop: {
     position: 'absolute',
     left: 0,
@@ -188,14 +257,17 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
+    maxHeight: '88%',
     backgroundColor: Colors.light.card,
     borderTopLeftRadius: Radius.xl,
     borderTopRightRadius: Radius.xl,
     paddingHorizontal: Spacing.three,
-    paddingBottom: Spacing.four,
     paddingTop: Spacing.one,
     gap: Spacing.two,
     ...Elevation.lift,
+  },
+  sheetScroll: {
+    flexGrow: 0,
   },
   grab: {
     alignSelf: 'center',
@@ -261,7 +333,7 @@ const styles = StyleSheet.create({
   tlLine: {
     flex: 1,
     width: 2,
-    backgroundColor: Colors.light.line,
+    backgroundColor: Colors.light.border,
     marginVertical: 2,
   },
   tlContent: {
@@ -317,12 +389,10 @@ const styles = StyleSheet.create({
     ...TypeScale.caption,
     fontFamily: Fonts.bodyBold,
     color: Colors.light.textMuted,
-    fontSize: 10,
   },
   chartLabel: {
     ...TypeScale.caption,
     color: Colors.light.textMuted,
-    fontSize: 11,
   },
   chartLabelToday: {
     color: Colors.light.blue,

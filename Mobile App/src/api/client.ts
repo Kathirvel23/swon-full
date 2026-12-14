@@ -17,8 +17,12 @@ export type AppErrorKind =
   | 'not_found'
   | 'conflict'
   | 'rate_limit'
+  | 'too_large'
+  | 'timeout'
   | 'server'
   | 'unknown';
+
+import { friendlyMessage } from '@/lib/errorCopy';
 
 export class AppError extends Error {
   readonly kind: AppErrorKind;
@@ -50,6 +54,7 @@ function kindForStatus(status: number): AppErrorKind {
   if (status === 401) return 'auth';
   if (status === 403) return 'permission';
   if (status === 404) return 'not_found';
+  if (status === 413) return 'too_large';
   if (status === 409) return 'conflict';
   if (status === 429) return 'rate_limit';
   if (status >= 500) return 'server';
@@ -211,6 +216,76 @@ async function request<T>(path: string, method: string, options: RequestOptions 
   return payload as T;
 }
 
+/**
+ * Multipart PUT over XHR — the fallback for RN's fetch.
+ *
+ * React Native reports EVERY local body failure (an unreadable file part, a
+ * rejected multipart body) as "Network request failed", with no status and no
+ * server log line. The XHR path drives the same networking module differently
+ * and does land where fetch throws before a byte leaves the device. Same
+ * envelope unwrapping and the same AppError taxonomy as `request`.
+ */
+function requestXhr<T>(path: string, method: string, formData: FormData): Promise<T> {
+  const url = `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`;
+  const token = useSession.getState().accessToken;
+
+  return new Promise<T>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(method, url);
+    xhr.setRequestHeader('accept', 'application/json');
+    if (token) xhr.setRequestHeader('authorization', `Bearer ${token}`);
+    xhr.timeout = 60_000;
+
+    xhr.onload = () => {
+      let payload: unknown = null;
+      try {
+        payload = JSON.parse(xhr.responseText);
+      } catch {
+        payload = null;
+      }
+      if (xhr.status >= 200 && xhr.status < 300) {
+        if (
+          payload !== null &&
+          typeof payload === 'object' &&
+          !Array.isArray(payload) &&
+          'data' in payload
+        ) {
+          resolve((payload as { data: T }).data);
+          return;
+        }
+        resolve(payload as T);
+        return;
+      }
+      const envelope = (payload ?? {}) as ErrorEnvelope;
+      reject(
+        new AppError({
+          kind: kindForStatus(xhr.status),
+          message:
+            envelope.error?.message ?? `Request failed (${xhr.status}). Please try again.`,
+          code: envelope.error?.code,
+          status: xhr.status,
+          requestId: envelope.error?.requestId,
+        }),
+      );
+    };
+    xhr.onerror = () =>
+      reject(
+        new AppError({
+          kind: 'network',
+          message: 'Network request failed. Check your connection and try again.',
+        }),
+      );
+    xhr.ontimeout = () =>
+      reject(
+        new AppError({
+          kind: 'timeout',
+          message: 'The upload took too long. Try a smaller photo or a better connection.',
+        }),
+      );
+    xhr.send(formData);
+  });
+}
+
 /** Typed transport for /api/v1. Endpoint helpers are added as modules are built. */
 export const api = {
   get: <T>(path: string): Promise<T> => request<T>(path, 'GET'),
@@ -222,21 +297,29 @@ export const api = {
   /** Multipart POST (photo upload etc.) — Authorization injected, no JSON content-type. */
   upload: <T>(path: string, formData: FormData): Promise<T> =>
     request<T>(path, 'POST', { formData }),
+  /** Same POST over XHR — used when fetch throws before sending (see requestXhr). */
+  uploadXhr: <T>(path: string, formData: FormData): Promise<T> =>
+    requestXhr<T>(path, 'POST', formData),
   /** Multipart PUT (KYC presigned upload target — §20 direct-to-storage flow). */
   uploadPut: <T>(path: string, formData: FormData): Promise<T> =>
     request<T>(path, 'PUT', { formData }),
+  /** Same PUT over XHR — used when fetch throws before sending (see requestXhr). */
+  uploadPutXhr: <T>(path: string, formData: FormData): Promise<T> =>
+    requestXhr<T>(path, 'PUT', formData),
 };
 
 /** User-facing message for any thrown value (AppError → server copy, else generic). */
 export function errorMessage(error: unknown): string {
   if (error instanceof AppError) {
-    // Server failures hide internals by design; append the catalog code + request
-    // id so support/first-line diagnosis can locate the exact server log entry.
-    if (error.status != null && error.status >= 500) {
-      const ref = error.requestId ? ` · ref ${error.requestId}` : '';
-      return `${error.message} [${error.code ?? `HTTP_${error.status}`}${ref}]`;
-    }
-    return error.message;
+    // Every screen shows this sentence, so the translation to plain language
+    // lives in one place (lib/errorCopy). Technical codes stay in the logs.
+    return friendlyMessage({
+      message: error.message,
+      status: error.status,
+      kind: error.kind,
+      details: error.details,
+    });
   }
+  if (error instanceof Error) return friendlyMessage({ message: error.message });
   return 'Something went wrong. Please try again.';
 }

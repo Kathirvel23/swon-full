@@ -19,6 +19,20 @@ export type MatchCandidate = {
   distanceBand: string;
   signals: Signals;
   reasonCodes: string[];
+  /**
+   * Display summary. Optional on purpose: the API only started returning it in
+   * this pass, so an older server still renders the card (name → "Worker #N").
+   */
+  worker?: {
+    publicId: string;
+    fullName: string;
+    photoUrl?: string | null;
+    avgRatingMilli: number;
+    ratingsCount: number;
+    jobsDoneCount: number;
+    experienceYears?: number | null;
+    skills: { skillId: string; name: string }[];
+  } | null;
 };
 
 export type MatchResult = {

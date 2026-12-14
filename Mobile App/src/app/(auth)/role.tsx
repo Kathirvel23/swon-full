@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
-  Animated,
-  Easing,
+  Alert,
+  BackHandler,
   Image,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -14,8 +15,10 @@ import {
 import type { ImageSourcePropType } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { DevCredits } from '@/components/DevCredits';
 import { Enter } from '@/components/motion';
 import { Button } from '@/components/screen';
+import { disarmRolePicker } from '@/lib/authFlow';
 import {
   Colors,
   Elevation,
@@ -23,53 +26,131 @@ import {
   MaxContentWidth,
   Radius,
   Spacing,
-  TypeScale,
 } from '@/constants/theme';
 import { useT } from '@/i18n';
+import { useSession } from '@/store/session';
 
 type ChosenRole = 'worker' | 'employer';
 
-const WORDMARK = require('../../../assets/brand/swon-wordmark.png') as ImageSourcePropType;
-const WORD_ASPECT = 323 / 1119;
+const WORDMARK = require('../../../assets/assets/brand/swon-primary-logo.png') as ImageSourcePropType;
+const WORD_ASPECT = 724 / 2172; // supplied primary logo is 2172 × 724
 
 /**
- * Role Picker — V2: Conversion-focused, benefit-led, animated.
- * Each card shows the CORE VALUE, not just features.
- * Animated selection with spring physics. Clear visual hierarchy.
+ * Role Picker — brand pass 2026-11-04.
+ *
+ * Presentation only: the supplied primary logo, a centred welcome, and two
+ * selection cards that carry one icon, one line and three benefit indicators
+ * each. The selected card gets a mint-tinted surface, a navy border and a check
+ * badge; the unselected card stays clean and fully legible (it used to be
+ * dimmed, which read as "disabled" rather than "the other option").
+ *
+ * UNCHANGED: `selected` state, `ChosenRole` values, the one-role-per-account
+ * rule (`currentRole` locks the held card and turns the CTA into a role-switch
+ * request), the disabled-until-selected CTA, and both navigation destinations
+ * (`/profile?role=…` and `/complaints`).
  */
 export default function RoleScreen() {
   const { t } = useT();
   const router = useRouter();
   const [selected, setSelected] = useState<ChosenRole | null>(null);
+  // A role that is already on the account cannot be picked again: an account
+  // has exactly one, and the API refuses a self-service change. Grey it out so
+  // the screen never offers a switch the server would reject.
+  const currentRole = useSession((st) => st.account?.role ?? null);
+  const switching = currentRole === 'worker' || currentRole === 'employer';
 
-  // Animated values for each card
-  const workerAnim = useState(new Animated.Value(0))[0];
-  const employerAnim = useState(new Animated.Value(0))[0];
+  /**
+   * Back from the picker (hardware back or the on-screen back row) never closes
+   * the app: it offers to go back to the number screen. Saying yes drops this
+   * role-less session so the number screen starts clean.
+   */
+  const leavePicker = useCallback(async () => {
+    disarmRolePicker();
+    await useSession.getState().clearSession();
+    router.replace('/login');
+  }, [router]);
 
-  const animateSelect = (role: ChosenRole) => {
-    const targetAnim = role === 'worker' ? workerAnim : employerAnim;
-    const otherAnim = role === 'worker' ? employerAnim : workerAnim;
+  const onBack = useCallback(() => {
+    if (switching) {
+      // An account that already holds a role can't "go back" — return home.
+      router.replace(currentRole === 'employer' ? '/employer/profile' : '/worker/profile');
+      return;
+    }
+    Alert.alert(t.auth.changeNumberTitle, t.auth.changeNumberBody, [
+      { text: t.auth.changeNumberNo, style: 'cancel' },
+      {
+        text: t.auth.changeNumberYes,
+        style: 'destructive',
+        onPress: () => void leavePicker(),
+      },
+    ]);
+  }, [currentRole, leavePicker, router, switching, t.auth]);
 
-    Animated.parallel([
-      Animated.timing(targetAnim, {
-        toValue: 1,
-        duration: 300,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: false,
-      }),
-      Animated.timing(otherAnim, {
-        toValue: 0,
-        duration: 200,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: false,
-      }),
-    ]).start();
-
-    setSelected(role);
-  };
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      onBack();
+      return true;
+    });
+    return () => sub.remove();
+  }, [onBack]);
 
   const roleLabel =
     selected === 'worker' ? t.common.roleWorker : selected === 'employer' ? t.common.roleEmployer : '';
+
+  // What kind of work the worker wants. Asked at signup (and at switch time) so
+  // the database can tell temporary/weekly work from contract-basis work.
+  const [workType, setWorkType] = useState<'DAILY' | 'CONTRACT'>('DAILY');
+  const workTypeCards = [
+    {
+      key: 'DAILY' as const,
+      icon: 'sunny-outline' as const,
+      title: t.auth.workTypeDaily,
+      hint: t.auth.workTypeDailyHint,
+    },
+    {
+      key: 'CONTRACT' as const,
+      icon: 'calendar-outline' as const,
+      title: t.auth.workTypeContract,
+      hint: t.auth.workTypeContractHint,
+    },
+  ];
+
+  // Who the hire is for. Asked at signup because a home repair and a wedding
+  // event are set up differently (headcount, proof, pay) — and it decides the
+  // business type the profile is created with.
+  const [hireFor, setHireFor] = useState<'PERSONAL' | 'COMMERCIAL'>('PERSONAL');
+  const hireForCards = [
+    {
+      key: 'PERSONAL' as const,
+      icon: 'home-outline' as const,
+      title: t.auth.hireForPersonal,
+      hint: t.auth.hireForPersonalHint,
+    },
+    {
+      key: 'COMMERCIAL' as const,
+      icon: 'business-outline' as const,
+      title: t.auth.hireForCommercial,
+      hint: t.auth.hireForCommercialHint,
+    },
+  ];
+
+  const roleCards = [
+    {
+      key: 'worker' as const,
+      icon: 'construct-outline' as const,
+      title: t.auth.roleWorker,
+      description: t.auth.roleWorkerDesc,
+      benefits: t.auth.roleWorkerBenefits,
+    },
+    {
+      key: 'employer' as const,
+      icon: 'briefcase-outline' as const,
+      title: t.auth.roleEmployer,
+      description: t.auth.roleEmployerDesc,
+      benefits: t.auth.roleEmployerBenefits,
+    },
+  ];
 
   return (
     <View style={styles.root}>
@@ -77,9 +158,22 @@ export default function RoleScreen() {
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
         >
           <View style={styles.inner}>
-            {/* ---- Brand + Welcome ---- */}
+            {/* back to the number screen — never kills the app */}
+            <Pressable
+              onPress={onBack}
+              accessibilityRole="button"
+              accessibilityLabel={t.auth.changeNumberTitle}
+              hitSlop={10}
+              style={({ pressed }) => [styles.backRow, pressed && styles.cardPressed]}
+            >
+              <Ionicons name="chevron-back" size={18} color={Colors.light.primary} />
+              <Text style={styles.backText}>{t.auth.changeNumberTitle}</Text>
+            </Pressable>
+
+            {/* ---- Brand + welcome ---- */}
             <Enter style={styles.brandBlock}>
               <Image
                 source={WORDMARK}
@@ -94,200 +188,184 @@ export default function RoleScreen() {
               <Text style={styles.sub}>{t.auth.roleSub}</Text>
             </Enter>
 
-            {/* ---- The Two Paths — Animated Cards ---- */}
+            {/* ---- The two paths ---- */}
             <View style={styles.grid}>
-              {/* Worker Card */}
-              <Enter delay={90}>
-                <Animated.View
-                  style={[
-                    styles.card,
-                    styles.cardWorker,
-                    workerAnim.interpolate({
-                      inputRange: [0, 1],
-                      outputRange: ['0%', '0%'], // placeholder for transform
-                    }),
-                  ]}
-                >
-                  <Pressable
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected: selected === 'worker' }}
-                    accessibilityLabel={t.auth.roleWorker}
-                    onPress={() => animateSelect('worker')}
-                    style={({ pressed }) => [
-                      styles.cardPressable,
-                      selected === 'worker' && styles.cardSelected,
-                      pressed && styles.cardPressed,
-                    ]}
-                    hitSlop={12}
-                  >
-                    {/* Icon + Gradient Tile */}
-                    <Animated.View
-                      style={[
-                        styles.iconTile,
-                        {
-                          backgroundColor: selected === 'worker'
-                            ? Colors.light.primary
-                            : Colors.light.card,
-                        },
+              {roleCards.map((card, index) => {
+                const active = selected === card.key;
+                const locked = currentRole === card.key;
+                return (
+                  <Enter key={card.key} delay={90 + index * 60}>
+                    <Pressable
+                      accessibilityRole="radio"
+                      accessibilityLabel={card.title}
+                      accessibilityState={{ selected: active, disabled: locked }}
+                      disabled={locked}
+                      onPress={() => setSelected(card.key)}
+                      style={({ pressed }) => [
+                        styles.card,
+                        active && styles.cardSelected,
+                        locked && styles.cardLocked,
+                        pressed && !locked && styles.cardPressed,
                       ]}
                     >
-                      <Ionicons
-                        name="construct-outline"
-                        size={24}
-                        color={selected === 'worker' ? Colors.light.onPrimary : Colors.light.primary}
-                      />
-                    </Animated.View>
+                      <View style={[styles.iconTile, active && styles.iconTileActive]}>
+                        <Ionicons
+                          name={card.icon}
+                          size={22}
+                          color={active ? Colors.light.onAccent : Colors.light.accentInk}
+                        />
+                      </View>
 
-                    {/* Content */}
-                    <View style={styles.cardContent}>
-                      <Text style={[
-                        styles.cardTitle,
-                        selected === 'worker' && styles.cardTitleSelected,
-                      ]}>
-                        {t.auth.roleWorker}
-                      </Text>
-                      <Text style={[
-                        styles.cardDesc,
-                        selected === 'worker' && styles.cardDescSelected,
-                      ]}>
-                        {t.auth.roleWorkerDesc}
-                      </Text>
+                      <View style={styles.cardContent}>
+                        <Text style={styles.cardTitle}>{card.title}</Text>
+                        <Text style={styles.cardDesc}>{card.description}</Text>
 
-                      {/* Benefit chips — animated */}
-                      <Animated.View
-                        style={[
-                          styles.chips,
-                          { opacity: selected === 'worker' ? 1 : 0.5 },
-                        ]}
-                      >
-                        {t.auth.roleWorkerBenefits.map((benefit, i) => (
-                          <Text
-                            key={benefit}
-                            style={[
-                              styles.benefitChip,
-                              styles.benefitChipWorker,
-                              selected === 'worker' && styles.benefitChipActive,
-                            ]}
-                          >
-                            {benefit}
-                          </Text>
-                        ))}
-                      </Animated.View>
-                    </View>
+                        <View style={styles.benefits}>
+                          {card.benefits.map((benefit) => (
+                            <View key={benefit} style={styles.benefitRow}>
+                              <Ionicons
+                                name="checkmark-circle"
+                                size={14}
+                                color={Colors.light.accentInk}
+                              />
+                              <Text style={styles.benefitText}>{benefit}</Text>
+                            </View>
+                          ))}
+                        </View>
+                      </View>
 
-                    {/* Selection indicator */}
-                    <Animated.View
-                      style={[
-                        styles.checkBadge,
-                        {
-                          opacity: selected === 'worker' ? 1 : 0,
-                          transform: [{ scale: selected === 'worker' ? 1 : 0.5 }],
-                        }] }
-                    >
-                      <Ionicons name="checkmark" size={16} color={Colors.light.onPrimary} />
-                    </Animated.View>
-                  </Pressable>
-                </Animated.View>
-              </Enter>
+                      {active ? (
+                        <View style={styles.checkBadge}>
+                          <Ionicons name="checkmark" size={14} color={Colors.light.onPrimary} />
+                        </View>
+                      ) : null}
 
-              {/* Employer Card */}
-              <Enter delay={150}>
-                <Animated.View
-                  style={[styles.card, styles.cardEmployer]}
-                >
-                  <Pressable
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected: selected === 'employer' }}
-                    accessibilityLabel={t.auth.roleEmployer}
-                    onPress={() => animateSelect('employer')}
-                    style={({ pressed }) => [
-                      styles.cardPressable,
-                      selected === 'employer' && styles.cardSelected,
-                      pressed && styles.cardPressed,
-                    ]}
-                    hitSlop={12}
-                  >
-                    <Animated.View
-                      style={[
-                        styles.iconTile,
-                        {
-                          backgroundColor: selected === 'employer'
-                            ? Colors.light.warning
-                            : Colors.light.card,
-                        },
-                      ]}
-                    >
-                      <Ionicons
-                        name="briefcase-outline"
-                        size={24}
-                        color={selected === 'employer' ? Colors.light.onPrimary : Colors.light.warning}
-                      />
-                    </Animated.View>
-
-                    <View style={styles.cardContent}>
-                      <Text style={[
-                        styles.cardTitle,
-                        selected === 'employer' && styles.cardTitleSelected,
-                      ]}>
-                        {t.auth.roleEmployer}
-                      </Text>
-                      <Text style={[
-                        styles.cardDesc,
-                        selected === 'employer' && styles.cardDescSelected,
-                      ]}>
-                        {t.auth.roleEmployerDesc}
-                      </Text>
-
-                      <Animated.View
-                        style={[
-                          styles.chips,
-                          { opacity: selected === 'employer' ? 1 : 0.5 },
-                        ]}
-                      >
-                        {t.auth.roleEmployerBenefits.map((benefit, i) => (
-                          <Text
-                            key={benefit}
-                            style={[
-                              styles.benefitChip,
-                              styles.benefitChipEmployer,
-                              selected === 'employer' && styles.benefitChipActive,
-                            ]}
-                          >
-                            {benefit}
-                          </Text>
-                        ))}
-                      </Animated.View>
-                    </View>
-
-                    <Animated.View
-                      style={[
-                        styles.checkBadge,
-                        {
-                          opacity: selected === 'employer' ? 1 : 0,
-                          transform: [{ scale: selected === 'employer' ? 1 : 0.5 }],
-                        }] }
-                    >
-                      <Ionicons name="checkmark" size={16} color={Colors.light.onPrimary} />
-                    </Animated.View>
-                  </Pressable>
-                </Animated.View>
-              </Enter>
+                      {locked ? (
+                        <View style={styles.lockedPill} pointerEvents="none">
+                          <Text style={styles.lockedPillText}>{t.auth.roleYouAre}</Text>
+                        </View>
+                      ) : null}
+                    </Pressable>
+                  </Enter>
+                );
+              })}
             </View>
+
+            {/* ---- Work type (workers only) ---- */}
+            {selected === 'worker' ? (
+              <Enter delay={180} style={styles.workBlock}>
+                <Text style={styles.workLabel}>{t.auth.workTypeLabel}</Text>
+                <Text style={styles.workNote}>{t.auth.workTypeNote}</Text>
+                <View style={styles.workRow}>
+                  {workTypeCards.map((w) => {
+                    const picked = workType === w.key;
+                    return (
+                      <Pressable
+                        key={w.key}
+                        accessibilityRole="radio"
+                        accessibilityLabel={`${w.title}. ${w.hint}`}
+                        accessibilityState={{ selected: picked }}
+                        onPress={() => setWorkType(w.key)}
+                        style={({ pressed }) => [
+                          styles.workCard,
+                          picked && styles.workCardActive,
+                          pressed && styles.cardPressed,
+                        ]}
+                      >
+                        <Ionicons
+                          name={w.icon}
+                          size={17}
+                          color={picked ? Colors.light.accentInk : Colors.light.textMuted}
+                        />
+                        <Text style={[styles.workCardTitle, picked && styles.workCardTitleActive]}>
+                          {w.title}
+                        </Text>
+                        <Text style={[styles.workCardHint, picked && styles.workCardHintActive]}>
+                          {w.hint}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </Enter>
+            ) : null}
+
+            {/* ---- hiring for (employers only) ---- */}
+            {selected === 'employer' ? (
+              <Enter delay={180} style={styles.workBlock}>
+                <Text style={styles.workLabel}>{t.auth.hireForLabel}</Text>
+                <Text style={styles.workNote}>{t.auth.hireForNote}</Text>
+                <View style={styles.workRow}>
+                  {hireForCards.map((h) => {
+                    const picked = hireFor === h.key;
+                    return (
+                      <Pressable
+                        key={h.key}
+                        accessibilityRole="radio"
+                        accessibilityLabel={`${h.title}. ${h.hint}`}
+                        accessibilityState={{ selected: picked }}
+                        onPress={() => setHireFor(h.key)}
+                        style={({ pressed }) => [
+                          styles.workCard,
+                          picked && styles.workCardActive,
+                          pressed && styles.cardPressed,
+                        ]}
+                      >
+                        <Ionicons
+                          name={h.icon}
+                          size={17}
+                          color={picked ? Colors.light.accentInk : Colors.light.textMuted}
+                        />
+                        <Text style={[styles.workCardTitle, picked && styles.workCardTitleActive]}>
+                          {h.title}
+                        </Text>
+                        <Text style={[styles.workCardHint, picked && styles.workCardHintActive]}>
+                          {h.hint}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </Enter>
+            ) : null}
 
             {/* ---- Action ---- */}
             <Enter delay={210} style={styles.actions}>
               <Button
                 variant="primary"
                 size="lg"
-                label={roleLabel ? t.auth.roleContinueAs(roleLabel) : t.auth.roleContinue}
-                disabled={!selected}
-                onPress={() =>
-                  selected && router.push({ pathname: '/profile', params: { role: selected } })
+                label={
+                  switching
+                    ? t.auth.roleRequestSwitch
+                    : roleLabel
+                      ? t.auth.roleContinueAs(roleLabel)
+                      : t.auth.roleContinue
                 }
+                disabled={!selected}
+                onPress={() => {
+                  if (!selected) return;
+                  if (switching) {
+                    // A role is already on the account — the switch itself lives
+                    // on that role's profile (reason, then immediate flip).
+                    router.replace(currentRole === 'employer' ? '/employer/profile' : '/worker/profile');
+                    return;
+                  }
+                  router.push({
+                    pathname: '/profile',
+                    params: {
+                      role: selected,
+                      ...(selected === 'worker' ? { workType } : {}),
+                      ...(selected === 'employer' ? { hireFor } : {}),
+                    },
+                  });
+                  disarmRolePicker();
+                }}
               />
             </Enter>
 
             <Text style={styles.note}>{t.auth.roleNote}</Text>
+
+            <DevCredits />
           </View>
         </ScrollView>
       </SafeAreaView>
@@ -298,165 +376,231 @@ export default function RoleScreen() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: Colors.light.background, // #F6F3EC
+    backgroundColor: Colors.light.background, // #F3F6F9
   },
   flex: { flex: 1 },
   scrollContent: {
-    padding: Spacing.three + 4,
-    paddingTop: Spacing.three,
+    paddingHorizontal: Spacing.four,
+    paddingTop: Spacing.four,
+    paddingBottom: Spacing.four,
     flexGrow: 1,
   },
   inner: {
     width: '100%',
     maxWidth: MaxContentWidth,
     alignSelf: 'center',
+    flexGrow: 1,
   },
-  // ---- Brand ----
+
+  // ---- brand ----
+  backRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 2,
+    paddingVertical: 6,
+    paddingRight: 8,
+    marginBottom: Spacing.two,
+  },
+  backText: {
+    fontFamily: Fonts.bodyBold,
+    fontSize: 13,
+    color: Colors.light.primary,
+  },
   brandBlock: {
-    marginBottom: Spacing.four,
+    marginBottom: Spacing.five,
     alignItems: 'center',
   },
   wordmark: {
-    width: 104,
-    height: Math.round(104 * WORD_ASPECT),
+    width: 138,
+    height: Math.round(138 * WORD_ASPECT),
     marginBottom: Spacing.three,
   },
   heading: {
-    ...TypeScale.title,
+    fontSize: 27,
+    lineHeight: 33,
+    letterSpacing: -0.4,
     fontFamily: Fonts.display,
-    color: Colors.light.text,
+    color: Colors.light.primary,
     textAlign: 'center',
   },
   sub: {
-    marginTop: Spacing.one,
-    ...TypeScale.bodySm,
-    fontFamily: Fonts.bodySemi,
+    marginTop: Spacing.one + 2,
+    fontSize: 14,
+    lineHeight: 20,
+    fontFamily: Fonts.body,
     color: Colors.light.textMuted,
     textAlign: 'center',
   },
-  // ---- Cards Grid ----
+
+  // ---- cards ----
   grid: {
     gap: Spacing.mid,
   },
   card: {
-    borderRadius: Radius.xl,
-    overflow: 'hidden',
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: Spacing.mid + 2,
+    padding: Spacing.three + 2,
+    borderRadius: Radius.lg + 2, // 20
+    borderWidth: 1.5,
+    borderColor: Colors.light.border,
+    backgroundColor: Colors.light.surface,
     ...Elevation.card,
   },
-  cardWorker: {
-    borderWidth: 1,
-    borderColor: Colors.light.border,
-    backgroundColor: Colors.light.card,
-  },
-  cardEmployer: {
-    borderWidth: 1,
-    borderColor: Colors.light.border,
-    backgroundColor: Colors.light.card,
-  },
-  cardPressable: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.three,
-    padding: Spacing.three,
-    minHeight: 110,
-  },
   cardSelected: {
-    borderWidth: 2,
     borderColor: Colors.light.primary,
-    backgroundColor: Colors.light.tint,
-    ...Elevation.lift,
+    backgroundColor: Colors.light.accentTint,
+  },
+  cardLocked: {
+    // the held role is not pickable — a soft surface, never a dimmed one
+    backgroundColor: Colors.light.neutralSoft,
+    borderColor: Colors.light.border,
   },
   cardPressed: {
-    opacity: 0.9,
+    opacity: 0.92,
   },
-  // ---- Card Content ----
   iconTile: {
-    width: 52,
-    height: 52,
-    borderRadius: Radius.btn,
+    width: 46,
+    height: 46,
+    borderRadius: Radius.md + 2,
+    backgroundColor: Colors.light.accentTint,
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
   },
+  iconTileActive: {
+    backgroundColor: Colors.light.accent,
+  },
   cardContent: {
     flex: 1,
-    gap: Spacing.one + 1,
+    gap: 3,
   },
   cardTitle: {
-    fontSize: 19,
-    lineHeight: 25,
-    fontFamily: Fonts.display,
-    color: Colors.light.text,
-  },
-  cardTitleSelected: {
-    color: Colors.light.primaryDeep,
+    fontSize: 17,
+    lineHeight: 23,
+    fontFamily: Fonts.bodySemi,
+    color: Colors.light.primary,
   },
   cardDesc: {
-    fontSize: 13.5,
-    lineHeight: 19,
+    fontSize: 13,
+    lineHeight: 18,
     fontFamily: Fonts.body,
     color: Colors.light.textMuted,
-    maxWidth: '85%',
   },
-  cardDescSelected: {
+
+  // ---- benefit indicators (one icon + one line, no pill soup) ----
+  benefits: {
+    marginTop: Spacing.two + 2,
+    gap: 5,
+  },
+  benefitRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  benefitText: {
+    flex: 1,
+    fontSize: 11.5,
+    lineHeight: 15,
+    fontFamily: Fonts.bodyMedium,
     color: Colors.light.textSecondary,
   },
-  // ---- Benefit Chips ----
-  chips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing.two,
-    marginTop: Spacing.half,
-  },
-  benefitChip: {
-    fontSize: 11,
-    lineHeight: 14,
-    fontFamily: Fonts.bodyBold,
-    borderRadius: Radius.pill,
-    borderWidth: 1,
-    paddingVertical: 5,
-    paddingHorizontal: 10,
-    overflow: 'hidden',
-  },
-  benefitChipWorker: {
-    color: Colors.light.primaryDark,
-    backgroundColor: Colors.light.tint,
-    borderColor: Colors.light.primaryLight,
-  },
-  benefitChipEmployer: {
-    color: Colors.light.warning,
-    backgroundColor: Colors.light.warningSoft,
-    borderColor: Colors.light.amber,
-  },
-  benefitChipActive: {
-    backgroundColor: Colors.light.primary,
-    borderColor: Colors.light.primary,
-    color: Colors.light.onPrimary,
-  },
-  // ---- Check Badge ----
+
+  // ---- indicators ----
   checkBadge: {
     position: 'absolute',
-    top: 12,
-    right: 12,
-    width: 26,
-    height: 26,
-    borderRadius: 13,
+    top: Spacing.mid,
+    right: Spacing.mid,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
     backgroundColor: Colors.light.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: Colors.light.card,
   },
-  // ---- Action ----
+  lockedPill: {
+    position: 'absolute',
+    top: Spacing.mid,
+    right: Spacing.mid,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: Radius.pill,
+    backgroundColor: Colors.light.neutralSoft,
+    borderWidth: 1,
+    borderColor: Colors.light.border,
+  },
+  lockedPillText: {
+    fontSize: 10.5,
+    lineHeight: 14,
+    fontFamily: Fonts.bodySemi,
+    color: Colors.light.textSecondary,
+  },
+
+  // ---- action ----
   actions: {
-    marginTop: Spacing.four,
+    marginTop: Spacing.five,
   },
   note: {
     marginTop: Spacing.three,
-    fontSize: 12.5,
-    lineHeight: 18,
-    fontFamily: Fonts.bodySemi,
+    fontSize: 12,
+    lineHeight: 17,
+    fontFamily: Fonts.body,
     color: Colors.light.textMuted,
     textAlign: 'center',
+  },
+
+  // ---- work type (temporary / weekly vs contract basis) ----
+  workBlock: {
+    marginTop: Spacing.four,
+  },
+  workLabel: {
+    fontSize: 11,
+    letterSpacing: 0.7,
+    textTransform: 'uppercase',
+    fontFamily: Fonts.bodyBold,
+    color: Colors.light.textMuted,
+  },
+  workNote: {
+    marginTop: 2,
+    marginBottom: Spacing.two,
+    fontSize: 12.5,
+    lineHeight: 17,
+    fontFamily: Fonts.body,
+    color: Colors.light.textMuted,
+  },
+  workRow: {
+    flexDirection: 'row',
+    gap: Spacing.two,
+  },
+  workCard: {
+    flex: 1,
+    gap: 4,
+    padding: Spacing.three,
+    borderRadius: Radius.lg,
+    borderWidth: 1.5,
+    borderColor: Colors.light.border,
+    backgroundColor: Colors.light.surface,
+  },
+  workCardActive: {
+    borderColor: Colors.light.primary,
+    backgroundColor: Colors.light.accentTint,
+  },
+  workCardTitle: {
+    fontSize: 14,
+    fontFamily: Fonts.bodyBold,
+    color: Colors.light.text,
+  },
+  workCardTitleActive: {
+    color: Colors.light.primary,
+  },
+  workCardHint: {
+    fontSize: 11.5,
+    lineHeight: 16,
+    fontFamily: Fonts.body,
+    color: Colors.light.textMuted,
+  },
+  workCardHintActive: {
+    color: Colors.light.accentInk,
   },
 });

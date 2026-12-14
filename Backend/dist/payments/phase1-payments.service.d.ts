@@ -2,13 +2,17 @@ import { ConfigService } from '@nestjs/config';
 import type { PaymentOrderCreate, PaymentOrderDto, PaymentOrderPreview, WorkerPayout } from '@workbridge/contracts';
 import { DispatcherService } from '../notifications/dispatcher.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { type PaymentGatewayPort, type PayoutSimulation } from './payment-gateway.port.js';
+import { type PaymentGatewayPort } from './payment-gateway.port.js';
+import { LedgerService } from '../ledger/ledger.service.js';
+import { PayoutQueueService } from './payout-queue.service.js';
 export declare class Phase1PaymentsService {
     private readonly prisma;
     private readonly dispatcher;
     private readonly gateway;
     private readonly config;
-    constructor(prisma: PrismaService, dispatcher: DispatcherService, gateway: PaymentGatewayPort, config: ConfigService);
+    private readonly payoutQueue;
+    private readonly ledger;
+    constructor(prisma: PrismaService, dispatcher: DispatcherService, gateway: PaymentGatewayPort, config: ConfigService, payoutQueue: PayoutQueueService, ledger: LedgerService);
     private idem;
     private get nodeEnv();
     private get mockEnabled();
@@ -21,7 +25,7 @@ export declare class Phase1PaymentsService {
     createCollection(accountId: bigint, input: PaymentOrderCreate, idempotencyKey?: string): Promise<{
         publicId: string;
         kind: "COLLECTION";
-        status: "PENDING" | "CANCELLED" | "PAID" | "FAILED" | "PROCESSING" | "CREATED" | "EXPIRED" | "REFUNDED";
+        status: "FAILED" | "PENDING" | "PAID" | "REFUNDED" | "CANCELLED" | "PROCESSING" | "CREATED" | "EXPIRED";
         jobPublicId: string;
         jobTitle: string;
         grossPaise: number;
@@ -46,7 +50,7 @@ export declare class Phase1PaymentsService {
         failureReason?: string | null | undefined;
         payouts?: {
             publicId: string;
-            status: "PENDING" | "PAID" | "FAILED" | "PROCESSING" | "REVERSED";
+            status: "FAILED" | "PENDING" | "REVERSED" | "PAID" | "PROCESSING";
             amountPaise: number;
             failureReason?: string | null | undefined;
             providerTransferId?: string | null | undefined;
@@ -60,12 +64,12 @@ export declare class Phase1PaymentsService {
         duplicate?: boolean;
         ignored?: boolean;
     }>;
-    processPayout(payoutId: bigint, simulation?: PayoutSimulation): Promise<void>;
-    private notifyWorkerPayout;
-    private audit;
     myPayouts(accountId: bigint, status?: string): Promise<WorkerPayout[]>;
     refundCollection(adminId: bigint, orderPublicId: string, reason: string): Promise<PaymentOrderDto>;
+    private applyRefundSuccess;
+    reconcileRefund(adminId: bigint, orderPublicId: string): Promise<'REFUNDED' | 'RETRYABLE' | 'UNSUPPORTED' | 'STILL_UNKNOWN'>;
     retryPayout(adminId: bigint, payoutPublicId: string): Promise<void>;
+    reversePayout(adminId: bigint, payoutPublicId: string, reason: string): Promise<void>;
     failPayout(adminId: bigint, payoutPublicId: string, reason: string): Promise<void>;
     private toOrderDto;
 }

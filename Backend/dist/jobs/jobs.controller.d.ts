@@ -9,7 +9,7 @@ export declare class JobsController {
             publicId: string;
             title: string;
             description: string;
-            status: "CLOSED" | "DRAFT" | "CANCELLED" | "IN_PROGRESS" | "EXPIRED" | "COMPLETED" | "OPEN" | "HIRING" | "FILLED";
+            status: "CLOSED" | "DRAFT" | "OPEN" | "CANCELLED" | "IN_PROGRESS" | "EXPIRED" | "COMPLETED" | "HIRING" | "FILLED";
             category: {
                 publicId: string;
                 code: string;
@@ -56,6 +56,8 @@ export declare class JobsController {
                 kycBadge: boolean;
             };
             createdAt: string;
+            lat?: number | undefined;
+            lng?: number | undefined;
             minExperienceYears?: number | null | undefined;
             requirementsNote?: string | null | undefined;
             publishedAt?: string | null | undefined;
@@ -79,7 +81,7 @@ export declare class JobsController {
             publicId: string;
             title: string;
             description: string;
-            status: "CLOSED" | "DRAFT" | "CANCELLED" | "IN_PROGRESS" | "EXPIRED" | "COMPLETED" | "OPEN" | "HIRING" | "FILLED";
+            status: "CLOSED" | "DRAFT" | "OPEN" | "CANCELLED" | "IN_PROGRESS" | "EXPIRED" | "COMPLETED" | "HIRING" | "FILLED";
             category: {
                 publicId: string;
                 code: string;
@@ -126,6 +128,8 @@ export declare class JobsController {
                 kycBadge: boolean;
             };
             createdAt: string;
+            lat?: number | undefined;
+            lng?: number | undefined;
             minExperienceYears?: number | null | undefined;
             requirementsNote?: string | null | undefined;
             publishedAt?: string | null | undefined;
@@ -149,7 +153,7 @@ export declare class JobsController {
             publicId: string;
             title: string;
             description: string;
-            status: "CLOSED" | "DRAFT" | "CANCELLED" | "IN_PROGRESS" | "EXPIRED" | "COMPLETED" | "OPEN" | "HIRING" | "FILLED";
+            status: "CLOSED" | "DRAFT" | "OPEN" | "CANCELLED" | "IN_PROGRESS" | "EXPIRED" | "COMPLETED" | "HIRING" | "FILLED";
             category: {
                 publicId: string;
                 code: string;
@@ -196,6 +200,8 @@ export declare class JobsController {
                 kycBadge: boolean;
             };
             createdAt: string;
+            lat?: number | undefined;
+            lng?: number | undefined;
             minExperienceYears?: number | null | undefined;
             requirementsNote?: string | null | undefined;
             publishedAt?: string | null | undefined;
@@ -216,6 +222,27 @@ export declare class JobsController {
         meta: {
             next: string | null;
             count: number;
+        };
+    }>;
+    summary(req: AuthenticatedRequest): Promise<{
+        data: {
+            seatsFilled: number;
+            seatsRequired: number;
+            openSeats: number;
+            applicationsWaiting: number;
+            earningsReadyToApprove: {
+                paise: number;
+                count: number;
+            };
+            attendanceToday: {
+                checkedIn: number;
+                expected: number;
+                absent: {
+                    jobPublicId: string;
+                    jobTitle: string;
+                    names: string[];
+                }[];
+            };
         };
     }>;
     publish(req: AuthenticatedRequest, publicId: string): Promise<{
@@ -251,7 +278,7 @@ export declare class JobsController {
             publicId: string;
             title: string;
             description: string;
-            status: "CLOSED" | "DRAFT" | "CANCELLED" | "IN_PROGRESS" | "EXPIRED" | "COMPLETED" | "OPEN" | "HIRING" | "FILLED";
+            status: "CLOSED" | "DRAFT" | "OPEN" | "CANCELLED" | "IN_PROGRESS" | "EXPIRED" | "COMPLETED" | "HIRING" | "FILLED";
             category: {
                 publicId: string;
                 code: string;
@@ -298,6 +325,8 @@ export declare class JobsController {
                 kycBadge: boolean;
             };
             createdAt: string;
+            lat?: number | undefined;
+            lng?: number | undefined;
             minExperienceYears?: number | null | undefined;
             requirementsNote?: string | null | undefined;
             publishedAt?: string | null | undefined;
@@ -325,7 +354,7 @@ export declare class JobsController {
             publicId: string;
             title: string;
             description: string;
-            status: "CLOSED" | "DRAFT" | "CANCELLED" | "IN_PROGRESS" | "EXPIRED" | "COMPLETED" | "OPEN" | "HIRING" | "FILLED";
+            status: "CLOSED" | "DRAFT" | "OPEN" | "CANCELLED" | "IN_PROGRESS" | "EXPIRED" | "COMPLETED" | "HIRING" | "FILLED";
             category: {
                 publicId: string;
                 code: string;
@@ -372,6 +401,8 @@ export declare class JobsController {
                 kycBadge: boolean;
             };
             createdAt: string;
+            lat?: number | undefined;
+            lng?: number | undefined;
             minExperienceYears?: number | null | undefined;
             requirementsNote?: string | null | undefined;
             publishedAt?: string | null | undefined;

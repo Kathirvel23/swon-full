@@ -5,7 +5,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/bootstrap.js';
+import { PayoutQueueService } from '../src/payments/payout-queue.service.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
+import { verifyEmployerByPhone } from './support/verify-employer.js';
 
 /**
  * Phase 1 payment lifecycle (mock adapters only — no money, no network).
@@ -145,6 +147,9 @@ function order(jobPublicId: string, key: string, simulation?: unknown) {
 }
 
 beforeAll(async () => {
+  // These scenarios predate the proof-photo gate; the gate itself is proven
+  // in test/attendance.e2e-spec.ts, so keep the legacy flow unblocked here.
+  process.env.ATTENDANCE_PROOF_REQUIRED = 'false';
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
   app = moduleRef.createNestApplication();
   configureApp(app);
@@ -219,6 +224,7 @@ beforeAll(async () => {
   welfareCode = welfare.body.data[0].code;
 
   employerToken = await register(P.employer);
+  await verifyEmployerByPhone(prisma, P.employer);
   await http()
     .post('/api/v1/me/onboarding')
     .set('Authorization', `Bearer ${employerToken}`)
@@ -283,19 +289,41 @@ describe('Phase 1 — commission and collection', () => {
       .set('Authorization', `Bearer ${employerToken}`)
       .expect(201);
     expect(confirmed.body.data.status).toBe('PAID');
-    expect(confirmed.body.data.payouts?.[0]?.status).toBe('PAID');
+    // P0-3: the webhook only records work — no transfer runs inside the request.
+    expect(confirmed.body.data.payouts?.[0]?.status).toBe('PENDING');
 
     const earning = await prisma.earning.findFirstOrThrow({
       where: { job: { publicId: job1.jobPublicId } },
     });
-    expect(earning.status).toBe('PAID');
+    expect(earning.status).toBe('PROCESSING'); // not paid until the queue runs
     expect(earning.commissionPaise?.toString()).toBe('5000');
     expect(earning.netPayablePaise?.toString()).toBe('95000');
 
     const payouts = await prisma.payout.findMany({ where: { earningId: earning.id } });
     expect(payouts).toHaveLength(1);
     expect(payouts[0].amountPaise.toString()).toBe('95000');
-    expect(payouts[0].status).toBe('PAID');
+    expect(payouts[0].status).toBe('PENDING');
+    expect(payouts[0].idempotencyKey).toBe(`po_${payouts[0].publicId}`);
+    // The work item exists and is durable before any provider call.
+    const queued = await prisma.payoutJob.findUniqueOrThrow({ where: { payoutId: payouts[0].id } });
+    expect(queued.status).toBe('PENDING');
+
+    // Drive the processor the way the deployment does.
+    const queue = app.get(PayoutQueueService);
+    await queue.tick();
+
+    const paid = await prisma.payout.findFirstOrThrow({ where: { earningId: earning.id } });
+    expect(paid.status).toBe('PAID');
+    expect(paid.reconcileRequired).toBe(false);
+    expect((await prisma.earning.findFirstOrThrow({ where: { id: earning.id } })).status).toBe('PAID');
+
+    // Duplicate webhook delivery cannot create duplicate work: the unique
+    // payout_job.payout_id is what enforces it, exercised here against real SQL.
+    expect(await prisma.payout.count({ where: { earningId: earning.id } })).toBe(1);
+    expect(await prisma.payoutJob.count({ where: { payoutId: paid.id } })).toBe(1);
+    const replayInserted = await queue.enqueueInTransaction(prisma as never, [paid.id]);
+    expect(replayInserted).toBe(0);
+    expect(await prisma.payoutJob.count({ where: { payoutId: paid.id } })).toBe(1);
 
     // A second successful collection for the same job is refused.
     await order(job1.jobPublicId, 'phase1-job1-order-2').expect(409);
@@ -377,12 +405,15 @@ describe('Phase 1 — failures, refunds, authorization', () => {
     const payout = await prisma.payout.findFirstOrThrow({ where: { earningId: earning.id } });
     expect(payout.status).toBe('REVERSED');
 
-    // A second refund is refused.
-    await http()
+    // A repeat of the same refund is idempotent: the caller gets the existing
+    // result instead of a second provider call (P0-2).
+    const repeat = await http()
       .post(`/api/v1/admin/payments/orders/${created.body.data.publicId}/refund`)
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ reason: 'Phase 1 duplicate refund' })
-      .expect(409);
+      .expect(201);
+    expect(repeat.body.data.status).toBe('REFUNDED');
+    expect(await prisma.paymentRefund.count({ where: { transaction: { publicId: created.body.data.publicId } } })).toBe(1);
   });
 
   it('refuses to refund a collection whose payout is already PAID', async () => {
@@ -392,6 +423,8 @@ describe('Phase 1 — failures, refunds, authorization', () => {
       .post(`/api/v1/payments/orders/${created.body.data.publicId}/mock-confirm`)
       .set('Authorization', `Bearer ${employerToken}`)
       .expect(201);
+    // The transfer happens in the queue, not in the webhook request.
+    await app.get(PayoutQueueService).tick();
     await http()
       .post(`/api/v1/admin/payments/orders/${created.body.data.publicId}/refund`)
       .set('Authorization', `Bearer ${adminToken}`)
@@ -450,5 +483,494 @@ describe('Phase 1 — commission configuration', () => {
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ value: { rateBp: 20_000, effectiveFrom: new Date().toISOString() } })
       .expect(422);
+  });
+});
+
+describe('Phase 2 — ledger and settlement reconciliation', () => {
+  let ledgerRef = '';
+
+  it('books the collection, the payout and the refund as balanced events', async () => {
+    const job = await makeJob('ledger', '2026-11-25');
+    const created = await order(job.jobPublicId, 'phase2-ledger-order').expect(201);
+    await http()
+      .post(`/api/v1/payments/orders/${created.body.data.publicId}/mock-confirm`)
+      .set('Authorization', `Bearer ${employerToken}`)
+      .expect(201);
+    await app.get(PayoutQueueService).tick();
+
+    ledgerRef = created.body.data.publicId;
+    const collection = await prisma.ledgerEvent.findUniqueOrThrow({
+      where: { eventKey: `COLLECTION_CONFIRMED:${ledgerRef}` },
+      include: { entries: true },
+    });
+    expect(collection.debitPaise).toBe(collection.creditPaise);
+    expect(collection.entries).toHaveLength(3);
+
+    const payout = await prisma.payout.findFirstOrThrow({
+      where: { transaction: { publicId: ledgerRef } },
+    });
+    const payoutEvent = await prisma.ledgerEvent.findUniqueOrThrow({
+      where: { eventKey: `PAYOUT_PAID:${payout.publicId}` },
+    });
+    expect(payoutEvent.debitPaise).toBe(payoutEvent.creditPaise);
+
+    // The ledger is append-only at the database level.
+    await expect(
+      prisma.$executeRawUnsafe(`UPDATE ledger_entry SET amount_paise = 1 WHERE event_id = ${collection.id}`),
+    ).rejects.toThrow();
+
+    // Explorer view
+    const explorer = await http()
+      .get(`/api/v1/admin/ledger?reference=${ledgerRef}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    expect(explorer.body.data).toHaveLength(1);
+    expect(explorer.body.data[0].balanced).toBe(true);
+  });
+
+  it('imports a settlement, matches it, and refuses a duplicate import', async () => {
+    const transaction = await prisma.paymentTransaction.findFirstOrThrow({
+      where: { publicId: ledgerRef },
+      select: { providerPaymentId: true, amountPaise: true },
+    });
+    const header =
+      'settlement_id,settlement_date,utr,provider_transaction_id,gross_paise,fee_paise,tax_paise,net_paise,currency';
+    // Unique per run: the suite is re-runnable against the same database.
+    const settlementId = `stl_e2e_${Date.now()}`;
+    const utr = `UTR-${Date.now()}`;
+    const csv = [
+      header,
+      `${settlementId},2026-10-20,${utr},${transaction.providerPaymentId},${transaction.amountPaise},0,0,${transaction.amountPaise},INR`,
+      `${settlementId},2026-10-20,${utr},pay_never_seen,50000,0,0,50000,INR`,
+    ].join('\n');
+
+    const imported = await http()
+      .post('/api/v1/admin/reconciliation/imports')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ provider: 'mock', csv, fileName: 'e2e.csv' })
+      .expect(201);
+    expect(imported.body.data.duplicate).toBe(false);
+
+    const items = await http()
+      .get('/api/v1/admin/reconciliation/items?limit=10')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    const statuses = new Set(items.body.data.map((i: { status: string }) => i.status));
+    expect(statuses.has('MATCHED')).toBe(true);
+    expect(statuses.has('UNMATCHED_INTERNAL')).toBe(true);
+
+    const repeat = await http()
+      .post('/api/v1/admin/reconciliation/imports')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ provider: 'mock', csv, fileName: 'e2e.csv' })
+      .expect(201);
+    expect(repeat.body.data.duplicate).toBe(true);
+
+    const summary = await http()
+      .get('/api/v1/admin/reconciliation/summary')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    expect(summary.body.data.provider.batches).toBeGreaterThanOrEqual(1);
+    expect(summary.body.data.internal.collections).toBeGreaterThanOrEqual(1);
+  });
+
+  it('keeps imports and resolutions admin-only and requires a reason', async () => {
+    const header =
+      'settlement_id,settlement_date,utr,provider_transaction_id,gross_paise,fee_paise,tax_paise,net_paise,currency';
+    const csv = `${header}\nstl_e2e_${Date.now()},2026-10-21,,pay_x,1000,0,0,1000,INR`;
+
+    await http()
+      .post('/api/v1/admin/reconciliation/imports')
+      .set('Authorization', `Bearer ${employerToken}`)
+      .send({ provider: 'mock', csv })
+      .expect(403);
+
+    const items = await http()
+      .get('/api/v1/admin/reconciliation/items?status=UNMATCHED_INTERNAL&limit=1')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    const target = items.body.data[0];
+    expect(target).toBeDefined();
+
+    await http()
+      .post(`/api/v1/admin/reconciliation/items/${target.publicId}/resolve`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ resolution: 'ACCEPTED', note: 'no' })
+      .expect(422);
+
+    await http()
+      .post(`/api/v1/admin/reconciliation/items/${target.publicId}/resolve`)
+      .set('Authorization', `Bearer ${workerToken}`)
+      .send({ resolution: 'ACCEPTED', note: 'worker trying to resolve' })
+      .expect(403);
+
+    const ok = await http()
+      .post(`/api/v1/admin/reconciliation/items/${target.publicId}/resolve`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ resolution: 'ACCEPTED', note: 'Provider settled a test order — reviewed' })
+      .expect(200);
+    expect(ok.body.data.resolution).toBe('ACCEPTED');
+  });
+});
+
+describe('Phase 3 — adjustments, integrity sweep and monthly close', () => {
+  it('posts a small adjustment through the API, idempotently, and refuses other roles', async () => {
+    const key = `adj-e2e-${Date.now()}`;
+    const payload = {
+      type: 'EMPLOYER_RECEIVABLE_COLLECTED',
+      amountPaise: '17500',
+      referencePublicId: 'txn_manual_e2e',
+      reason: 'Employer remitted the outstanding commission by bank transfer',
+      idempotencyKey: key,
+    };
+
+    const created = await http()
+      .post('/api/v1/admin/adjustments')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send(payload)
+      .expect(201);
+    expect(created.body.data.adjustment.status).toBe('POSTED');
+
+    const event = await prisma.ledgerEvent.findUniqueOrThrow({
+      where: { eventKey: `ADJUSTMENT:${key}` },
+      include: { entries: true },
+    });
+    expect(event.debitPaise).toBe(event.creditPaise);
+    expect(event.entries).toHaveLength(2);
+
+    const replay = await http()
+      .post('/api/v1/admin/adjustments')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send(payload)
+      .expect(201);
+    expect(replay.body.data.duplicate).toBe(true);
+    expect(await prisma.ledgerEvent.count({ where: { eventKey: `ADJUSTMENT:${key}` } })).toBe(1);
+
+    await http()
+      .post('/api/v1/admin/adjustments')
+      .set('Authorization', `Bearer ${workerToken}`)
+      .send({ ...payload, idempotencyKey: `${key}-w` })
+      .expect(403);
+  });
+
+  it('runs the integrity sweep, stores the run and leaves the ledger untouched', async () => {
+    const before = await prisma.ledgerEntry.count();
+    const res = await http()
+      .post('/api/v1/admin/ledger-integrity/check')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ dryRun: false })
+      .expect(200);
+    expect(res.body.data.issueCount).toBe(0);
+    expect(await prisma.ledgerEntry.count()).toBe(before);
+
+    const latest = await http()
+      .get('/api/v1/admin/ledger-integrity/latest')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    expect(latest.body.data.status).toBe('OK');
+  });
+
+  it('closes a past month, is idempotent, and exports a balanced CSV', async () => {
+    const closed = await http()
+      .post('/api/v1/admin/periods/2026-09/close')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    expect(closed.body.data.status).toBe('CLOSED');
+
+    const again = await http()
+      .post('/api/v1/admin/periods/2026-09/close')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    expect(again.body.data.idempotent).toBe(true);
+
+    const csv = await http()
+      .get('/api/v1/admin/periods/2026-09/export.csv')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    expect(csv.text).toContain('TOTAL,0,');
+    expect(csv.text).toContain('Asia/Kolkata');
+  });
+});
+
+describe('Phase 11 QA — independent probes', () => {
+  const FINANCE_ROUTES: Array<[string, string]> = [
+    ['get', '/api/v1/admin/ledger'],
+    ['get', '/api/v1/admin/finance/overview'],
+    ['get', '/api/v1/admin/periods'],
+    ['get', '/api/v1/admin/adjustments'],
+    ['get', '/api/v1/admin/reconciliation/items'],
+    ['get', '/api/v1/admin/ops-alerts'],
+  ];
+
+  it('denies finance reads to anonymous, worker and employer callers', async () => {
+    for (const [method, path] of FINANCE_ROUTES) {
+      await (http() as unknown as Record<string, (p: string) => request.Test>)[method]!(path).expect(401);
+      await (http() as unknown as Record<string, (p: string) => request.Test>)[method]!(path)
+        .set('Authorization', `Bearer ${workerToken}`)
+        .expect(403);
+      await (http() as unknown as Record<string, (p: string) => request.Test>)[method]!(path)
+        .set('Authorization', `Bearer ${employerToken}`)
+        .expect(403);
+    }
+  });
+
+  it('rejects a malformed date filter instead of silently ignoring it', async () => {
+    await http()
+      .get('/api/v1/admin/ledger?from=not-a-date')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(422);
+  });
+
+  it('applies the overview date range to every figure it reports', async () => {
+    const future = await http()
+      .get('/api/v1/admin/finance/overview?from=2030-01-01')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    expect(future.body.data.collections.count).toBe(0);
+    // A range with no transactions cannot report paid payouts.
+    expect(future.body.data.payouts.totalPaise).toBe('0');
+  });
+
+  it('reports the real count of collections missing from any statement', async () => {
+    const res = await http()
+      .get('/api/v1/admin/periods/2026-10')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    // The suite imported a statement containing an unmatched provider row and
+    // collections exist, so this figure must be computed, never hardcoded.
+    expect(typeof res.body.data.exceptions.unmatchedInternalCollections).toBe('number');
+    expect(res.body.data.exceptions.unmatchedInternalCollections).toBeGreaterThan(0);
+  });
+
+  it('keeps every posted ledger event internally consistent', async () => {
+    const events = await prisma.ledgerEvent.findMany({ include: { entries: true } });
+    expect(events.length).toBeGreaterThan(0);
+    for (const event of events) {
+      expect(event.debitPaise).toBe(event.creditPaise);
+      expect(event.entries.length).toBe(event.entryCount);
+      const debits = event.entries
+        .filter((e) => e.direction === 'DEBIT')
+        .reduce((sum, e) => sum + e.amountPaise, 0n);
+      expect(debits).toBe(event.debitPaise);
+      for (const entry of event.entries) expect(entry.amountPaise).toBeGreaterThan(0n);
+    }
+  });
+
+  it('collapses two concurrent adjustment requests with one idempotency key', async () => {
+    const key = `qa-race-${Date.now()}`;
+    const payload = {
+      type: 'EMPLOYER_RECEIVABLE_COLLECTED',
+      amountPaise: '600000', // above threshold → stays pending, no posting race
+      referencePublicId: 'txn_qa_race',
+      reason: 'Concurrent request probe for idempotency behaviour',
+      idempotencyKey: key,
+    };
+    const [a, b] = await Promise.all([
+      http().post('/api/v1/admin/adjustments').set('Authorization', `Bearer ${adminToken}`).send(payload),
+      http().post('/api/v1/admin/adjustments').set('Authorization', `Bearer ${adminToken}`).send(payload),
+    ]);
+    expect([a.status, b.status].every((s) => s === 201)).toBe(true);
+    expect(await prisma.financialAdjustment.count({ where: { idempotencyKey: key } })).toBe(1);
+    expect(await prisma.ledgerEvent.count({ where: { eventKey: `ADJUSTMENT:${key}` } })).toBe(0);
+  });
+
+  it('refuses a malformed statement without creating a batch', async () => {
+    const before = await prisma.providerSettlement.count();
+    await http()
+      .post('/api/v1/admin/reconciliation/imports')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        provider: 'mock',
+        csv: 'settlement_id,settlement_date\nstl_bad,2026-10-20',
+      })
+      .expect(422);
+    expect(await prisma.providerSettlement.count()).toBe(before);
+  });
+});
+
+describe('Phase 12 — two-person adjustment approval over HTTP', () => {
+  const ADMIN_B = '+919000000112';
+  let adminBToken = '';
+  let adminBAccountId = 0n;
+
+  beforeAll(async () => {
+    adminBToken = await register(ADMIN_B);
+    const account = await prisma.account.findUniqueOrThrow({ where: { phone: ADMIN_B } });
+    adminBAccountId = account.id;
+    expect(account.role).toBe('admin');
+  });
+
+  const requestAdjustment = (token: string, key: string, amountPaise = '600000') =>
+    http()
+      .post('/api/v1/admin/adjustments')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        type: 'EMPLOYER_RECEIVABLE_COLLECTED',
+        amountPaise,
+        referencePublicId: 'txn_phase12',
+        reason: 'Employer remitted outstanding commission — two-person approval probe',
+        idempotencyKey: key,
+      });
+
+  it('posts only after a different admin approves, and records everything', async () => {
+    const key = `p12-${Date.now()}`;
+    const created = await requestAdjustment(adminToken, key).expect(201);
+    expect(created.body.data.adjustment.status).toBe('PENDING_APPROVAL');
+    const publicId = created.body.data.adjustment.publicId;
+
+    // No ledger event exists while the request is pending.
+    expect(await prisma.ledgerEvent.count({ where: { eventKey: `ADJUSTMENT:${key}` } })).toBe(0);
+
+    // The requester cannot approve their own adjustment.
+    const self = await http()
+      .post(`/api/v1/admin/adjustments/${publicId}/approve`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ note: 'approving myself' });
+    expect(self.status).toBe(403);
+
+    // A different admin can.
+    const approved = await http()
+      .post(`/api/v1/admin/adjustments/${publicId}/approve`)
+      .set('Authorization', `Bearer ${adminBToken}`)
+      .send({ note: 'Checked the bank statement — approved' })
+      .expect(200);
+    expect(approved.body.data.status).toBe('POSTED');
+
+    const row = await prisma.financialAdjustment.findFirstOrThrow({ where: { idempotencyKey: key } });
+    expect(row.approvedByAccountId).toBe(adminBAccountId);
+    expect(row.postedAt).not.toBeNull();
+
+    const event = await prisma.ledgerEvent.findUniqueOrThrow({
+      where: { eventKey: `ADJUSTMENT:${key}` },
+      include: { entries: { orderBy: { id: 'asc' } } },
+    });
+    expect(event.debitPaise).toBe(event.creditPaise);
+    expect(event.debitPaise).toBe(600_000n);
+    expect(event.entries.map((e) => `${e.direction}:${e.accountCode}`)).toEqual([
+      'DEBIT:PLATFORM_CLEARING',
+      'CREDIT:EMPLOYER_RECEIVABLE',
+    ]);
+    expect(event.entries.every((e) => e.amountPaise === 600_000n)).toBe(true);
+
+    const audit = await prisma.auditLog.count({
+      where: { entityType: 'ADJUSTMENT', entityPublicId: publicId, action: 'ADJUSTMENT_POSTED' },
+    });
+    expect(audit).toBe(1);
+
+    // Re-approving a posted adjustment is refused and posts nothing new.
+    await http()
+      .post(`/api/v1/admin/adjustments/${publicId}/approve`)
+      .set('Authorization', `Bearer ${adminBToken}`)
+      .send({ note: 'again' })
+      .expect(409);
+    expect(await prisma.ledgerEvent.count({ where: { eventKey: `ADJUSTMENT:${key}` } })).toBe(1);
+  });
+
+  it('settles a concurrent approval race with exactly one posting', async () => {
+    const key = `p12-race-${Date.now()}`;
+    const created = await requestAdjustment(adminToken, key).expect(201);
+    const publicId = created.body.data.adjustment.publicId;
+
+    const [a, b] = await Promise.all([
+      http()
+        .post(`/api/v1/admin/adjustments/${publicId}/approve`)
+        .set('Authorization', `Bearer ${adminBToken}`)
+        .send({ note: 'race A' }),
+      http()
+        .post(`/api/v1/admin/adjustments/${publicId}/approve`)
+        .set('Authorization', `Bearer ${adminBToken}`)
+        .send({ note: 'race B' }),
+    ]);
+    const statuses = [a.status, b.status].sort((x, y) => x - y);
+    expect(statuses).toEqual([200, 409]);
+    expect(await prisma.ledgerEvent.count({ where: { eventKey: `ADJUSTMENT:${key}` } })).toBe(1);
+  });
+
+  it('rejects approval attempts from non-admins and keeps the request pending', async () => {
+    const key = `p12-authz-${Date.now()}`;
+    const created = await requestAdjustment(adminToken, key).expect(201);
+    const publicId = created.body.data.adjustment.publicId;
+
+    await http()
+      .post(`/api/v1/admin/adjustments/${publicId}/approve`)
+      .set('Authorization', `Bearer ${employerToken}`)
+      .send({ note: 'employer trying to approve' })
+      .expect(403);
+    await http()
+      .post(`/api/v1/admin/adjustments/${publicId}/approve`)
+      .set('Authorization', `Bearer ${workerToken}`)
+      .send({ note: 'worker trying to approve' })
+      .expect(403);
+
+    const row = await prisma.financialAdjustment.findFirstOrThrow({ where: { idempotencyKey: key } });
+    expect(row.status).toBe('PENDING_APPROVAL');
+    expect(await prisma.ledgerEvent.count({ where: { eventKey: `ADJUSTMENT:${key}` } })).toBe(0);
+  });
+
+  it('measures the read paths at a modest synthetic volume (single client)', async () => {
+    // Seed read-path data directly: this measures query/report cost, not posting.
+    const existing = await prisma.ledgerEvent.count();
+    if (existing < 150) {
+      // A month the close test never touches, and references unique per run, so
+      // seeding can neither change period totals nor create duplicate-event noise.
+      const day = new Date('2025-06-15T06:00:00Z');
+      const runRef = `perf_${Date.now()}`;
+      for (let i = 0; i < 120; i += 1) {
+        await prisma.ledgerEvent.create({
+          data: {
+            eventKey: `PERF_PROBE:${Date.now()}:${i}`,
+            eventType: 'COLLECTION_CONFIRMED',
+            referenceType: 'PAYMENT',
+            referencePublicId: `${runRef}_${i}`,
+            debitPaise: 100_000n,
+            creditPaise: 100_000n,
+            entryCount: 2,
+            source: 'BACKFILL',
+            occurredAt: day,
+            entries: {
+              create: [
+                { accountCode: 'PLATFORM_CLEARING', direction: 'DEBIT', amountPaise: 100_000n },
+                { accountCode: 'WORKER_PAYABLE', direction: 'CREDIT', amountPaise: 100_000n },
+              ],
+            },
+          },
+        });
+      }
+    }
+
+    const samples: Array<{ label: string; ms: number; events: number }> = [];
+    const timed = async (label: string, run: () => Promise<unknown>) => {
+      const started = Date.now();
+      await run();
+      const ms = Date.now() - started;
+      samples.push({ label, ms, events: await prisma.ledgerEvent.count() });
+      return ms;
+    };
+
+    const ledgerMs = await timed('ledger_list', () =>
+      http().get('/api/v1/admin/ledger?limit=25').set('Authorization', `Bearer ${adminToken}`).expect(200),
+    );
+    const overviewMs = await timed('overview', () =>
+      http().get('/api/v1/admin/finance/overview').set('Authorization', `Bearer ${adminToken}`).expect(200),
+    );
+    const reconMs = await timed('reconciliation_list', () =>
+      http().get('/api/v1/admin/reconciliation/items?limit=25').set('Authorization', `Bearer ${adminToken}`).expect(200),
+    );
+    const sweepMs = await timed('integrity_sweep', () =>
+      http().post('/api/v1/admin/ledger-integrity/check').set('Authorization', `Bearer ${adminToken}`).send({ dryRun: true }).expect(200),
+    );
+
+    // Loose sanity ceilings only — this is not a capacity claim.
+    for (const ms of [ledgerMs, overviewMs, reconMs, sweepMs]) expect(ms).toBeLessThan(10_000);
+
+    // Persist the measurements so the QA report can quote real numbers rather than
+    // relying on console capture.
+    const { writeFileSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const path = await import('node:path');
+    writeFileSync(
+      path.join(tmpdir(), 'swon-phase12-perf.json'),
+      JSON.stringify({ at: new Date().toISOString(), samples }, null, 2),
+    );
   });
 });

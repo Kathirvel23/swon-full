@@ -1,12 +1,14 @@
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
-import { Image, Platform, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
 import { Avatar, type AccentTone } from '@/components/ui';
+import { PressableScale } from '@/components/motion';
 import { Colors, Elevation, Fonts, Gradients, Radius, Spacing, TypeScale } from '@/constants/theme';
 import { activeMessages as en, useT } from '@/i18n';
+import { rupees } from '@/lib/format';
 
 /**
  * Marketplace content set (UI_UX_DESIGN.md §3, batch U3b) — the V3
@@ -42,26 +44,28 @@ function tileGradient(tone: AccentTone): readonly [string, string] {
   }
 }
 
-/** Prototype card shadow = --shadow-card + the deeper `.opp` tail (web). */
-const cardShadow: ViewStyle = Platform.select({
-  web: {
-    boxShadow: '0 1px 3px rgba(16,32,30,.10), 0 10px 22px -18px rgba(16,32,30,.50)',
-  },
-  default: {},
-}) as ViewStyle;
-
-/** Design §3 MoneyDisplay — prototype `.money` (17) / `.md` (21) / `.hero` (29) / `.mega` (34). */
+/**
+ * Design §3 MoneyDisplay — money, stated in PAISE.
+ *
+ * `amountPaise` is the API/DB unit and is the only input this component accepts:
+ * there is deliberately no rupee-number or pre-formatted-string overload, because
+ * the old `number | string` contract let screens pass `Math.round(paise/100)` and
+ * silently drop paise. Formatting is delegated to `rupees()` in `@/lib/format`,
+ * which never divides in floating point and renders `—` for a missing or invalid
+ * value. This component performs no arithmetic.
+ */
 export function MoneyDisplay({
-  amount,
+  amountPaise,
   suffix,
   size = 'md',
 }: {
-  amount: number | string;
+  /** integer paise; `null`/`undefined`/non-finite renders an em dash */
+  amountPaise: number | null | undefined;
   suffix?: string;
   size?: 'sm' | 'md' | 'lg' | 'hero';
 }) {
   useT();
-  const text = typeof amount === 'number' ? `₹${amount.toLocaleString('en-IN')}` : amount;
+  const text = rupees(amountPaise);
   return (
     <View style={styles.moneyRow}>
       <Text
@@ -76,6 +80,34 @@ export function MoneyDisplay({
         {text}
       </Text>
       {suffix ? <Text style={styles.moneySuffix}>{suffix}</Text> : null}
+    </View>
+  );
+}
+
+/**
+ * Design §3 PayLabel — a pay string ("₹450/day") split into the figure and its
+ * unit, so the number carries the display face and the unit stays quiet.
+ *
+ * Consolidates three byte-identical private copies (host home, host job list,
+ * quick hire). `size="sm"` is quick-hire's denser row; both variants are the
+ * original measurements, not new ones. The label is produced by `rupees()` in
+ * `@/lib/format`, so paise survive the trip to the screen.
+ */
+export function PayLabel({ label, size = 'md' }: { label: string; size?: 'md' | 'sm' }) {
+  const cut = label.indexOf('/');
+  const amount = cut > 0 ? label.slice(0, cut).trim() : label;
+  const unit = cut > 0 ? label.slice(cut) : null;
+  return (
+    <View style={styles.pay}>
+      <Text
+        accessibilityLabel={label}
+        style={[styles.payAmount, size === 'sm' && styles.payAmountSm]}
+      >
+        {amount}
+      </Text>
+      {unit ? (
+        <Text style={[styles.payUnit, size === 'sm' && styles.payUnitSm]}>{unit}</Text>
+      ) : null}
     </View>
   );
 }
@@ -180,7 +212,7 @@ export function WhiteWingBadge({ size = 'md' }: { size?: 'sm' | 'md' }) {
   useT();
   return (
     <View
-      accessibilityLabel="WhiteWing verified"
+      accessibilityLabel="ID verified"
       style={[styles.wingBadge, size === 'sm' && styles.wingBadgeSm]}
     >
       <MaterialCommunityIcons
@@ -189,7 +221,7 @@ export function WhiteWingBadge({ size = 'md' }: { size?: 'sm' | 'md' }) {
         color={Colors.light.primaryDeep}
       />
       <Text style={[styles.wingText, size === 'sm' && styles.wingTextSm]}>
-        WhiteWing verified
+        ID verified
       </Text>
     </View>
   );
@@ -306,7 +338,7 @@ export function OpportunityCard({
   host,
   location,
   time,
-  payAmount,
+  payAmountPaise,
   paySuffix = '/ day',
   matchPercent,
   urgent,
@@ -330,7 +362,7 @@ export function OpportunityCard({
   host: string;
   location: string;
   time: string;
-  payAmount: number | string;
+  payAmountPaise: number | null | undefined;
   paySuffix?: string;
   matchPercent?: number;
   urgent?: boolean;
@@ -479,7 +511,7 @@ export function OpportunityCard({
           ) : null}
         </View>
         <View style={styles.payRow}>
-          <MoneyDisplay amount={payAmount} suffix={paySuffix} size="md" />
+          <MoneyDisplay amountPaise={payAmountPaise} suffix={paySuffix} size="md" />
           {seatsText != null ? (
             <View style={styles.seatsPill}>
               <Text style={styles.seatsPillText}>{seatsText}</Text>
@@ -523,14 +555,16 @@ export function OpportunityCard({
 
   if (onPress) {
     return (
-      <Pressable
+      <PressableScale
         onPress={onPress}
+        scale={0.985}
         accessibilityRole={Platform.OS === 'web' ? undefined : 'button'}
-        accessibilityLabel={`${title}, ${location}, pay ${payAmount}`}
-        style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+        accessibilityLabel={`${title}, ${location}, pay ${rupees(payAmountPaise)}`}
+        style={[styles.card]}
+        pressedStyle={styles.pressed}
       >
         {body}
-      </Pressable>
+      </PressableScale>
     );
   }
   return <View style={styles.card}>{body}</View>;
@@ -539,12 +573,39 @@ export function OpportunityCard({
 const styles = StyleSheet.create({
   pressed: {
     opacity: 0.94,
-    transform: [{ scale: 0.995 }],
   },
   moneyRow: {
     flexDirection: 'row',
     alignItems: 'baseline',
     gap: Spacing.half,
+  },
+  /** PayLabel — figure in the display face, unit quiet beside it. */
+  pay: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: Spacing.one,
+  },
+  payAmount: {
+    fontFamily: Fonts.display,
+    fontSize: 17,
+    lineHeight: 20,
+    letterSpacing: -0.17,
+    color: Colors.light.text,
+  },
+  payAmountSm: {
+    fontSize: 16,
+    lineHeight: 19,
+    letterSpacing: 0,
+  },
+  payUnit: {
+    fontSize: 14,
+    lineHeight: 18,
+    fontFamily: Fonts.bodySemi,
+    color: Colors.light.textMuted,
+  },
+  payUnitSm: {
+    fontSize: 13,
+    lineHeight: 17,
   },
   money: {
     fontFamily: Fonts.display,
@@ -711,12 +772,11 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: Colors.light.card,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: Colors.light.border,
-    borderRadius: 20,
+    borderRadius: Radius.lg,
     overflow: 'hidden',
     ...Elevation.card,
-    ...cardShadow,
   },
   media: {
     height: 148, // prototype .opp .o-media

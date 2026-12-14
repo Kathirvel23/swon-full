@@ -15,23 +15,25 @@
  */
 
 export const Colors = {
-  // --- surfaces (V3 warm canvas) ---
-  text: '#10201E', // V3 ink
-  background: '#F6F3EC', // V3 warm canvas
+  // --- surfaces (matches the app's light canvas) ---
+  text: '#101828', // ink
+  background: '#F3F6F9', // canvas
   backgroundElement: '#FFFFFF', // legacy: raised surface (= card)
-  backgroundSelected: '#EAE4D7', // warm pressed/selected fill
+  backgroundSelected: '#EEF3F8', // pressed/selected fill
   card: '#FFFFFF',
-  border: '#E4DDD0', // input/chip border
-  line: '#EFEAE0', // card hairline
-  textMuted: '#4F5F5C', // V3 muted
-  textSecondary: '#4F5F5C',
+  border: '#E9EDF3', // hairline / input edge
+  line: '#F3F6FA', // card hairline
+  textMuted: '#667085', // muted
+  textSecondary: '#667085',
 
-  // --- brand ---
-  primary: '#0F766E', // teal-700 — AA on white
-  primaryDark: '#115E59',
-  primaryDeep: '#0B4540', // V3 deep teal — gradients
-  primaryLight: '#CCFBF1',
-  tint: '#EFFCF9', // V3 tint — soft teal fills
+  // --- brand (app light palette) ---
+  primary: '#0F1E3D', // navy — AA on white
+  primaryDark: '#1E3A8A', // secondary blue
+  primaryDeep: '#0A162D', // deepest navy — gradients
+  primaryLight: '#A7F3D0', // mint fill
+  tint: '#ECFDF5', // pale mint surface
+  accent: '#14B8A6', // mint accent (fills/indicators only)
+  secondary: '#1E3A8A',
   onPrimary: '#FFFFFF',
 
   // --- semantic ---
@@ -54,25 +56,25 @@ export const Colors = {
     DRAFT: { fg: '#475569', bg: '#F1F5F9' },
     OPEN: { fg: '#15803D', bg: '#DCFCE7' },
     HIRING: { fg: '#B45309', bg: '#FEF3C7' },
-    FILLED: { fg: '#115E59', bg: '#CCFBF1' },
+    FILLED: { fg: '#0F1E3D', bg: '#A7F3D0' },
     CANCELLED: { fg: '#B91C1C', bg: '#FEE2E2' },
     COMPLETED: { fg: '#1D4ED8', bg: '#DBEAFE' },
     PENDING: { fg: '#475569', bg: '#F1F5F9' },
     ACTIVE: { fg: '#15803D', bg: '#DCFCE7' },
-    ELIGIBLE: { fg: '#115E59', bg: '#CCFBF1' },
+    ELIGIBLE: { fg: '#0F1E3D', bg: '#A7F3D0' },
     PAID: { fg: '#15803D', bg: '#DCFCE7' },
     REJECTED: { fg: '#B91C1C', bg: '#FEE2E2' },
     NO_SHOW: { fg: '#B91C1C', bg: '#FEE2E2' },
     WARNED: { fg: '#B45309', bg: '#FEF3C7' },
     SUSPENDED: { fg: '#B91C1C', bg: '#FEE2E2' },
     BANNED: { fg: '#FFFFFF', bg: '#B91C1C' },
-    APPLIED: { fg: '#0B4540', bg: '#CCFBF1' },
+    APPLIED: { fg: '#1E3A8A', bg: '#DBEAFE' },
     SHORTLISTED: { fg: '#2563EB', bg: '#DBEAFE' },
     WAITLISTED: { fg: '#B45309', bg: '#FEF3C7' },
     HIRED: { fg: '#15803D', bg: '#DCFCE7' },
-    WITHDRAWN: { fg: '#4F5F5C', bg: '#EFEAE0' },
-    EXPIRED: { fg: '#4F5F5C', bg: '#EFEAE0' },
-    RELEASED: { fg: '#4F5F5C', bg: '#EFEAE0' },
+    WITHDRAWN: { fg: '#667085', bg: '#F3F6FA' },
+    EXPIRED: { fg: '#667085', bg: '#F3F6FA' },
+    RELEASED: { fg: '#667085', bg: '#F3F6FA' },
     NOT_STARTED: { fg: '#B45309', bg: '#FEF3C7' },
     NONE: { fg: '#B45309', bg: '#FEF3C7' },
     CHECKED_IN: { fg: '#15803D', bg: '#DCFCE7' },
@@ -111,12 +113,11 @@ export function statusColors(status: string): { fg: string; bg: string } {
 }
 
 /**
- * V3 typography (§0.4). Both faces are loaded in `index.html` from Google Fonts
- * ("Bricolage Grotesque" display face, "Manrope" body face) — same identities
- * the mobile app bundles via @expo-google-fonts.
+ * Typography — same faces the app bundles (Quicksand display, Manrope body),
+ * loaded in `index.html` from Google Fonts.
  */
 export const Fonts = {
-  display: '"Bricolage Grotesque", "Manrope", system-ui, sans-serif', // headings, money
+  display: '"Quicksand", "Manrope", system-ui, sans-serif', // headings, money
   body: '"Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif', // body
   mono: 'ui-monospace, "Cascadia Mono", "Segoe UI Mono", Menlo, monospace',
 } as const;
@@ -141,20 +142,20 @@ export const TypeScale = {
 /** Motion (ms) — matches mobile Motion. */
 export const Motion = { fast: 140, base: 220, enter: 250, count: 750, easing: 'cubic-bezier(0.22, 0.8, 0.36, 1)' } as const;
 
-/** Elevation — matches mobile Elevation web values. */
+/** Elevation — matches mobile Elevation web values (navy-tinted). */
 export const Elevation = {
-  card: '0 1px 3px rgba(16, 32, 30, 0.10)',
-  lift: '0 12px 26px -14px rgba(16, 32, 30, 0.35)',
-  btn: '0 8px 18px -8px rgba(15, 118, 110, 0.55)',
-  pop: '0 18px 40px -16px rgba(11, 69, 64, 0.55)',
+  card: '0 1px 3px rgba(16, 24, 40, 0.10)',
+  lift: '0 12px 26px -14px rgba(16, 24, 40, 0.35)',
+  btn: '0 8px 18px -8px rgba(15, 30, 61, 0.55)',
+  pop: '0 18px 40px -16px rgba(10, 22, 45, 0.55)',
 } as const;
 
 /** Gradients (matches mobile Gradients). */
 export const Gradients = {
-  teal: 'linear-gradient(135deg, #0F766E 0%, #0B4540 100%)',
+  teal: 'linear-gradient(135deg, #1E3A8A 0%, #0A162D 100%)',
   warm: 'linear-gradient(135deg, #F97316 0%, #F59E0B 100%)',
-  money: 'linear-gradient(135deg, #16A34A 0%, #0F766E 100%)',
-  deep: 'linear-gradient(160deg, #0B4540 0%, #10201E 120%)',
+  money: 'linear-gradient(135deg, #16A34A 0%, #0F1E3D 100%)',
+  deep: 'linear-gradient(160deg, #0A162D 0%, #101828 120%)',
 } as const;
 
 /** Minimum tactile target (design principle 1): 48px. */

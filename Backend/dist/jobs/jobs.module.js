@@ -7,6 +7,7 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 import { Module } from '@nestjs/common';
 import { NotificationsModule } from '../notifications/notifications.module.js';
 import { PaymentsModule } from '../payments/payments.module.js';
+import { ProfilesModule } from '../profiles/profiles.module.js';
 import { AdminJobsController, JobsController } from './jobs.controller.js';
 import { JobsService } from './jobs.service.js';
 import { WelfareController } from '../welfare/welfare.controller.js';
@@ -15,7 +16,7 @@ let JobsModule = class JobsModule {
 };
 JobsModule = __decorate([
     Module({
-        imports: [NotificationsModule, PaymentsModule],
+        imports: [NotificationsModule, PaymentsModule, ProfilesModule],
         controllers: [JobsController, AdminJobsController, WelfareController],
         providers: [JobsService, WelfareService],
         exports: [JobsService],

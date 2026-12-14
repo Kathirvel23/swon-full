@@ -35,6 +35,8 @@ let CatalogController = class CatalogController {
                     city: a.city,
                     name: a.name,
                     nameTa: a.nameTa,
+                    lat: a.lat === null ? null : Number(a.lat),
+                    lng: a.lng === null ? null : Number(a.lng),
                 })),
                 skills: skills.map((s) => ({
                     publicId: s.publicId,

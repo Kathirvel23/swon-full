@@ -28,6 +28,18 @@ export const earningDtoSchema = z.object({
     approvedAt: z.string().datetime().nullish(),
     paidAt: z.string().datetime().nullish(),
     holdReason: z.string().nullish(),
+    /**
+     * The money split, snapshotted on the earning at pricing time. `amountPaise`
+     * stays the net payable (what the worker receives); these make that number
+     * explainable instead of magic: gross = wage earned, commissionPaise = platform
+     * fee deducted from it, netPaise = gross - commission (== amountPaise on rows
+     * priced after the split existed).
+     */
+    grossPaise: moneyPaiseSchema.nullish(),
+    commissionPaise: moneyPaiseSchema.nullish(),
+    netPaise: moneyPaiseSchema.nullish(),
+    /** basis points, e.g. 1000 = 10% */
+    commissionRateBp: z.number().int().nullish(),
 });
 export const myEarningsQuerySchema = pageQuerySchema.extend({
     status: z.string().optional(), // comma-separated

@@ -2,15 +2,17 @@ import { OnModuleInit } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { PaymentsService } from '../payments/payments.service.js';
 import { DispatcherService } from '../notifications/dispatcher.service.js';
+import { EmployerVerificationService } from '../profiles/employer-verification.service.js';
 import type { JobCreate, JobSearch, JobCancel, JobMineQuery } from '@workbridge/contracts';
 export declare const decodeOffset: (cursor?: string) => number;
 export declare class JobsService implements OnModuleInit {
     private readonly prisma;
     private readonly dispatcher;
     private readonly payments;
+    private readonly employerVerification;
     private readonly logger;
     private timer?;
-    constructor(prisma: PrismaService, dispatcher: DispatcherService, payments: PaymentsService);
+    constructor(prisma: PrismaService, dispatcher: DispatcherService, payments: PaymentsService, employerVerification: EmployerVerificationService);
     onModuleInit(): void;
     private employerProfile;
     private kycStatusOf;
@@ -23,7 +25,7 @@ export declare class JobsService implements OnModuleInit {
         publicId: string;
         title: string;
         description: string;
-        status: "CLOSED" | "DRAFT" | "CANCELLED" | "IN_PROGRESS" | "EXPIRED" | "COMPLETED" | "OPEN" | "HIRING" | "FILLED";
+        status: "CLOSED" | "DRAFT" | "OPEN" | "CANCELLED" | "IN_PROGRESS" | "EXPIRED" | "COMPLETED" | "HIRING" | "FILLED";
         category: {
             publicId: string;
             code: string;
@@ -70,6 +72,8 @@ export declare class JobsService implements OnModuleInit {
             kycBadge: boolean;
         };
         createdAt: string;
+        lat?: number | undefined;
+        lng?: number | undefined;
         minExperienceYears?: number | null | undefined;
         requirementsNote?: string | null | undefined;
         publishedAt?: string | null | undefined;
@@ -91,7 +95,7 @@ export declare class JobsService implements OnModuleInit {
         publicId: string;
         title: string;
         description: string;
-        status: "CLOSED" | "DRAFT" | "CANCELLED" | "IN_PROGRESS" | "EXPIRED" | "COMPLETED" | "OPEN" | "HIRING" | "FILLED";
+        status: "CLOSED" | "DRAFT" | "OPEN" | "CANCELLED" | "IN_PROGRESS" | "EXPIRED" | "COMPLETED" | "HIRING" | "FILLED";
         category: {
             publicId: string;
             code: string;
@@ -138,6 +142,8 @@ export declare class JobsService implements OnModuleInit {
             kycBadge: boolean;
         };
         createdAt: string;
+        lat?: number | undefined;
+        lng?: number | undefined;
         minExperienceYears?: number | null | undefined;
         requirementsNote?: string | null | undefined;
         publishedAt?: string | null | undefined;
@@ -160,7 +166,7 @@ export declare class JobsService implements OnModuleInit {
             publicId: string;
             title: string;
             description: string;
-            status: "CLOSED" | "DRAFT" | "CANCELLED" | "IN_PROGRESS" | "EXPIRED" | "COMPLETED" | "OPEN" | "HIRING" | "FILLED";
+            status: "CLOSED" | "DRAFT" | "OPEN" | "CANCELLED" | "IN_PROGRESS" | "EXPIRED" | "COMPLETED" | "HIRING" | "FILLED";
             category: {
                 publicId: string;
                 code: string;
@@ -207,6 +213,8 @@ export declare class JobsService implements OnModuleInit {
                 kycBadge: boolean;
             };
             createdAt: string;
+            lat?: number | undefined;
+            lng?: number | undefined;
             minExperienceYears?: number | null | undefined;
             requirementsNote?: string | null | undefined;
             publishedAt?: string | null | undefined;
@@ -227,6 +235,27 @@ export declare class JobsService implements OnModuleInit {
         meta: {
             next: string | null;
             count: number;
+        };
+    }>;
+    employerSummary(accountId: bigint): Promise<{
+        data: {
+            seatsFilled: number;
+            seatsRequired: number;
+            openSeats: number;
+            applicationsWaiting: number;
+            earningsReadyToApprove: {
+                paise: number;
+                count: number;
+            };
+            attendanceToday: {
+                checkedIn: number;
+                expected: number;
+                absent: {
+                    jobPublicId: string;
+                    jobTitle: string;
+                    names: string[];
+                }[];
+            };
         };
     }>;
     publish(accountId: bigint, publicId: string): Promise<{
@@ -254,7 +283,7 @@ export declare class JobsService implements OnModuleInit {
             publicId: string;
             title: string;
             description: string;
-            status: "CLOSED" | "DRAFT" | "CANCELLED" | "IN_PROGRESS" | "EXPIRED" | "COMPLETED" | "OPEN" | "HIRING" | "FILLED";
+            status: "CLOSED" | "DRAFT" | "OPEN" | "CANCELLED" | "IN_PROGRESS" | "EXPIRED" | "COMPLETED" | "HIRING" | "FILLED";
             category: {
                 publicId: string;
                 code: string;
@@ -301,6 +330,8 @@ export declare class JobsService implements OnModuleInit {
                 kycBadge: boolean;
             };
             createdAt: string;
+            lat?: number | undefined;
+            lng?: number | undefined;
             minExperienceYears?: number | null | undefined;
             requirementsNote?: string | null | undefined;
             publishedAt?: string | null | undefined;
@@ -327,7 +358,7 @@ export declare class JobsService implements OnModuleInit {
         publicId: string;
         title: string;
         description: string;
-        status: "CLOSED" | "DRAFT" | "CANCELLED" | "IN_PROGRESS" | "EXPIRED" | "COMPLETED" | "OPEN" | "HIRING" | "FILLED";
+        status: "CLOSED" | "DRAFT" | "OPEN" | "CANCELLED" | "IN_PROGRESS" | "EXPIRED" | "COMPLETED" | "HIRING" | "FILLED";
         category: {
             publicId: string;
             code: string;
@@ -374,6 +405,8 @@ export declare class JobsService implements OnModuleInit {
             kycBadge: boolean;
         };
         createdAt: string;
+        lat?: number | undefined;
+        lng?: number | undefined;
         minExperienceYears?: number | null | undefined;
         requirementsNote?: string | null | undefined;
         publishedAt?: string | null | undefined;

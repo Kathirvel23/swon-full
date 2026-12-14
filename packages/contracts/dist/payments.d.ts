@@ -36,6 +36,10 @@ export declare const earningDtoSchema: z.ZodObject<{
     approvedAt: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     paidAt: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     holdReason: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+    grossPaise: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
+    commissionPaise: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
+    netPaise: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
+    commissionRateBp: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
 }, z.core.$strip>;
 export type EarningDto = z.infer<typeof earningDtoSchema>;
 export declare const myEarningsQuerySchema: z.ZodObject<{

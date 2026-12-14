@@ -26,12 +26,29 @@ export async function establishSession(result: OtpVerifyResult): Promise<void> {
 }
 
 /**
+ * The role picker is only valid in the run that just verified the OTP. A cold
+ * start (or a cleared cache) that finds a role-less account goes back to login
+ * instead of resurrecting the picker — owner report 2026-12-05: reopening the
+ * app showed "which role are you?" when it should have asked for a number.
+ */
+let rolePickerArmed = false;
+export const armRolePicker = (): void => {
+  rolePickerArmed = true;
+};
+export const disarmRolePicker = (): void => {
+  rolePickerArmed = false;
+};
+export const isRolePickerArmed = (): boolean => rolePickerArmed;
+
+/**
  * Route after a successful login: brand-new account (or role not chosen yet) →
  * the role picker (§11.1); otherwise the role home. Unchanged from the original
  * OTP screen behaviour.
  */
 export function routeAfterLogin(router: AppRouter, account: OtpVerifyResult['account']): void {
-  if (account.isNewAccount || !account.role) router.replace('/role');
-  else if (account.role === 'employer') router.replace('/employer');
+  if (account.isNewAccount || !account.role) {
+    armRolePicker();
+    router.replace('/role');
+  } else if (account.role === 'employer') router.replace('/employer');
   else router.replace('/worker');
 }

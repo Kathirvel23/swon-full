@@ -26,7 +26,10 @@ let JwtAuthGuard = class JwtAuthGuard {
             return true;
         const req = context.switchToHttp().getRequest();
         const header = req.headers.authorization ?? '';
-        const token = header.startsWith('Bearer ') ? header.slice(7) : '';
+        const alt = req.headers['x-access-token'];
+        const token = header.startsWith('Bearer ')
+            ? header.slice(7)
+            : (Array.isArray(alt) ? alt[0] : alt)?.trim() ?? '';
         if (!token)
             throw new ApiError('UNAUTHENTICATED', 'Missing access token');
         const claims = await this.tokens.verifyAccessToken(token);

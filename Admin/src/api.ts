@@ -22,8 +22,23 @@ export function getTokens(): Tokens | null {
 }
 
 export function setTokens(tokens: Tokens | null): void {
-  if (tokens) localStorage.setItem(TOKEN_KEY, JSON.stringify(tokens));
-  else localStorage.removeItem(TOKEN_KEY);
+  if (tokens) {
+    localStorage.setItem(TOKEN_KEY, JSON.stringify(tokens));
+    return;
+  }
+  const had = localStorage.getItem(TOKEN_KEY) !== null;
+  localStorage.removeItem(TOKEN_KEY);
+  // A dead/expired session must reach the app shell, not just localStorage:
+  // otherwise the shell keeps its in-memory token and every page 401s with
+  // "UNAUTHENTICATED: Missing access token" until a manual reload.
+  if (had) authLostHandler?.();
+}
+
+let authLostHandler: (() => void) | null = null;
+
+/** App registers here so a cleared session drops the shell back to sign-in. */
+export function onAuthLost(handler: (() => void) | null): void {
+  authLostHandler = handler;
 }
 
 export class ApiError extends Error {
@@ -43,7 +58,12 @@ async function raw(path: string, init?: RequestInit): Promise<Response> {
     ...(init?.headers as Record<string, string> | undefined),
   };
   const tokens = getTokens();
-  if (tokens) headers.authorization = `Bearer ${tokens.accessToken}`;
+  if (tokens) {
+    headers.authorization = `Bearer ${tokens.accessToken}`;
+    // Behind the site's HTTP basic auth Chromium overwrites Authorization with
+    // the cached basic credentials, so send the bearer token in its own header too.
+    headers['x-access-token'] = tokens.accessToken;
+  }
   try {
     return await fetch(`${API_BASE}${path}`, { ...init, headers });
   } catch (e) {

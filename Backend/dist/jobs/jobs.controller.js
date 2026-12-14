@@ -29,6 +29,9 @@ let JobsController = class JobsController {
     mine(req, query) {
         return this.jobs.mine(authOf(req).accountIdBig, query);
     }
+    summary(req) {
+        return this.jobs.employerSummary(authOf(req).accountIdBig);
+    }
     async publish(req, publicId) {
         return { data: await this.jobs.publish(authOf(req).accountIdBig, publicId) };
     }
@@ -76,6 +79,14 @@ __decorate([
     __metadata("design:paramtypes", [Object, Object]),
     __metadata("design:returntype", void 0)
 ], JobsController.prototype, "mine", null);
+__decorate([
+    Get('mine/summary'),
+    Roles('employer'),
+    __param(0, Req()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", void 0)
+], JobsController.prototype, "summary", null);
 __decorate([
     Post(':publicId/publish'),
     HttpCode(201),

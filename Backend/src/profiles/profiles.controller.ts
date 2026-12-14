@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   Controller,
+  Delete,
   Get,
   Patch,
   Post,
@@ -15,6 +16,7 @@ import {
   deleteAccountInputSchema,
   onboardInputSchema,
   orgPatchSchema,
+  roleChangeInputSchema,
   skillsInputSchema,
   workerProfilePatchSchema,
 } from '@workbridge/contracts';
@@ -22,7 +24,7 @@ import type { Request } from 'express';
 
 import { authOf, type AuthenticatedRequest } from '../common/guards.js';
 import { ZodBody } from '../common/zod.js';
-import type { DeleteAccountInput } from '@workbridge/contracts';
+import type { DeleteAccountInput, RoleChangeInput } from '@workbridge/contracts';
 import { ProfilesService } from './profiles.service.js';
 
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
@@ -121,6 +123,32 @@ export class ProfilesController {
     const auth = authOf(req);
     const result = await this.profiles.deleteMyAccount(auth.accountIdBig);
     return { data: { ...result, confirmed: body.confirm } };
+  }
+
+  // ---------------------------------------------- switch role (conversion)
+
+  /** Ask to switch role. Records the reason for support; nothing changes yet. */
+  @Post('role-change')
+  async requestRoleChange(
+    @ZodBody(roleChangeInputSchema) body: RoleChangeInput,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    const auth = authOf(req);
+    return { data: await this.profiles.requestRoleChange(auth.accountIdBig, body) };
+  }
+
+  /** The latest request in any status (null when the user never asked). */
+  @Get('role-change')
+  async latestRoleChange(@Req() req: AuthenticatedRequest) {
+    const auth = authOf(req);
+    return { data: await this.profiles.latestRoleChange(auth.accountIdBig) };
+  }
+
+  /** Withdraw an open request — allowed only while it is still pending. */
+  @Delete('role-change')
+  async withdrawRoleChange(@Req() req: AuthenticatedRequest) {
+    const auth = authOf(req);
+    return { data: await this.profiles.withdrawRoleChange(auth.accountIdBig) };
   }
 }
 

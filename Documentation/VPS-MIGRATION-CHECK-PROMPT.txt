@@ -1,0 +1,120 @@
+ROLE: You are auditing a COMPLETED VPS migration for SWON (api.swon.in). This is READ-ONLY.
+Do not restart services, deploy, run migrations, write to the database, or edit files on either server.
+Report only what commands actually return. Never infer, estimate, or fill in a number you did not see.
+
+TARGETS (fill in / confirm before starting)
+  NEW server (live — DNS api.swon.in already points here): <NEW_IP>            — root over SSH
+  OLD server (source of the migration, now partly decommissioned): 201.18.212.164 — root over SSH
+If SSH to either host fails, STOP and report the exact error. Do not guess values from the codebase.
+
+ALREADY OBSERVED FROM OUTSIDE (verify, do not trust)
+  - https://api.swon.in/api/v1/health returned 200 with db "up", uptime ~4.1 h.
+  - TLS cert: CN=swon.in, notBefore 2026-10-29 18:51 GMT, notAfter 2027-01-27 (SAN list NOT yet checked).
+  - The old box answers nothing: its backend is not listening on :3000, no swon systemd unit is
+    loaded, and its swon_production reports only 46 tables / 2.9 MB — treat the old box as a
+    possibly-degraded reference, not gospel. If it looks stale, say so and compare against the
+    newest dump on the NEW box / the local mirror instead of silently comparing to nothing.
+
+CHECK LIST — for every item print: item, NEW value, OLD value, PASS/FAIL, and the exact command used.
+
+A. SERVICE AND PROCESSES
+ 1. systemctl status swon-backend on NEW: active? enabled at boot? MainPID, uptime, Restart count.
+ 2. Other SWON units/timers: systemctl list-units --all | grep -i swon. Same on OLD.
+ 3. Is the deployed Backend a git checkout or a file copy? test -d /var/www/swon/Backend/.git
+ 4. Versions on both: node -v, npm -v, mysql --version (or mariadb), nginx -v.
+
+B. FILES AND APP STRUCTURE
+ 5. Top-level inventory of /var/www/swon on both (depth 2), with per-dir file count and total size.
+ 6. Backend build present: /var/www/swon/Backend/dist/main.js exists; print its mtime vs src/ mtime.
+ 7. prisma/: schema.prisma present, count of dirs in prisma/migrations/.
+ 8. packages/contracts: dist/ present (backend typechecks against the built contracts).
+ 9. Admin console present and built (Admin/ or admin-site/): index.html + count of hashed assets.
+10. Docs/Database folder present (STATE_MACHINES.md, runbooks).
+
+C. ENV AND SECRETS (names only, NEVER values)
+11. Compare KEY NAMES only: cut -d= -f1 on both .env files, sort, diff. Report missing/extra keys.
+12. Print owner and mode of Backend/.env (must not be world-readable).
+
+D. DATABASE STRUCTURE
+13. Databases on NEW: show databases. Expected swon_production.
+14. Table count per schema on both (information_schema.tables).
+15. STRUCTURE FINGERPRINT on each box:
+      mysqldump --no-data --skip-comments --skip-add-drop-table --routines --triggers swon_production | md5sum
+    then again normalised:
+      mysqldump --no-data --skip-comments --skip-add-drop-table --routines --triggers swon_production | sed 's/ AUTO_INCREMENT=[0-9]*//' | md5sum
+    Report both hashes. A mismatch means the schema did not migrate identically.
+16. If hashes differ: per-table SHOW CREATE TABLE | md5sum on both, print only the mismatching
+    table names plus the first differing line of each.
+17. _prisma_migrations: row count + the set of migration names on both. Then, in
+    /var/www/swon/Backend, run: npx prisma migrate status  (expect "No pending migrations").
+18. Objects that a table-copy migration often drops: count triggers, views, routines and events on
+    NEW; SHOW TRIGGERS explicitly (the ledger append-only trigger must exist).
+19. MySQL account the app uses: can it connect with the .env credentials, and does its GRANT list
+    match what the OLD box granted (no more, no less)?
+
+E. DATABASE DATA
+20. For EVERY table in swon_production on NEW: SELECT COUNT(*). Produce ONE table:
+      table | rows NEW | rows OLD | delta
+    Flag every table where NEW < OLD, and every table present on one side only.
+21. Money invariants on NEW: SUM(debit_paise) vs SUM(credit_paise) on ledger_entry, COUNT(ledger_event),
+    COUNT(earning), COUNT(payment_transaction). Report any row where debit <> credit.
+22. Identity, not just counts: CHECKSUM TABLE on the 5 largest tables, compared NEW vs OLD.
+23. Recency: MAX(created_at) per major table on NEW (account, job, application, earning,
+    payment_transaction). Proves recent data arrived, not just old data.
+24. AUTO_INCREMENT of the main tables on NEW vs OLD. A lower value on NEW means new inserts will
+    collide with existing ids.
+
+F. UPLOADED FILES (the usual migration gap)
+25. Find where document bytes live: /var/www/swon/Backend/uploads and any storage-key prefix used in
+    the DB. File count + total bytes on both.
+26. Cross-check 20 random kyc_document rows with a non-empty storage_key: does each file exist on
+    NEW at that key? Report "N of 20 missing".
+27. Repeat the same existence check for any other binary referenced from the DB.
+
+G. WEB, DNS AND TLS
+28. nginx: ls /etc/nginx/sites-enabled on both; nginx -t on NEW.
+29. From OUTSIDE the new box: curl -sI https://api.swon.in/api/v1/health (status line),
+    and http://api.swon.in/... must 301 to https.
+30. TLS: issuer, SAN entries (must include api.swon.in AND swon.in), expiry, and
+    certbot renew --dry-run result.
+31. client_max_body_size on the api.swon.in vhost — without it real camera photos die as 413.
+32. The admin site and the swon.in site return 200 and serve a valid cert.
+
+H. RUNTIME PROBES (no secrets in output)
+33. GET /api/v1/health → 200 and db "up".
+34. A route only the CURRENT backend serves, called with no token: expect 401 (route registered),
+    not 404 (old code still running).
+35. Feed/jobs endpoint with no token → 401, not 500.
+36. journalctl -u swon-backend --since "2 hours ago" | grep -E " (5[0-9]{2}) " — any 5xx? Also check the
+    nginx error log for proxied 502/504 since the migration.
+
+I. OPS AND DURABILITY
+37. Cron/timers that the old box had: crontab -l, ls /etc/cron.d, systemctl list-timers | grep -i swon.
+38. Backups: newest dump path, size, age. Then prove it: restore it into a throwaway schema and
+    compare table count + _prisma_migrations count against production.
+39. Host hygiene: free disk, swap present, timedatectl shows Asia/Kolkata and "System clock
+    synchronized: yes".
+40. Reboot safety: systemctl is-enabled swon-backend nginx mysql (or mariadb).
+
+J. MOBILE-FACING
+41. Confirm the shipped APK's bundle embeds https://api.swon.in/api/v1 (grep the
+    index.android.bundle inside builds/*.apk), so the phones are talking to the new box.
+
+OUTPUT FORMAT (exactly this order)
+ 1. VERDICT: PASS / PARTIAL / FAIL, plus one sentence.
+ 2. A single table of all 41 checks: ID | item | NEW | OLD | verdict.
+ 3. "Missing or different": one line per FAIL with the evidence and the smallest fix — do NOT fix it.
+ 4. Numbers summary: tables new/old, total rows new/old, uploads new/old, DB size new/old,
+    ledger debit total new/old.
+ 5. Not verified, and why (unreachable host, permission denied, no data to compare).
+
+RULES
+ - Never print .env values, passwords, tokens, phone numbers or private keys. Key names only.
+ - If a command errors or returns nothing, write "unknown" — never guess.
+ - Counts matching is necessary but NOT sufficient: checks 22 (checksums) and 26 (file existence)
+   must also pass before you call the data complete.
+ - Do not "fix" anything during this audit; report first.
+ - REFERENCE RULE: the OLD box is the primary reference, but if its data looks stale or partial
+   (fewer tables/rows than the code expects, backend stopped, uploads missing), say so explicitly and
+   compare against the newest database dump found on the NEW box instead. Every number in the OLD
+   column must name which source it came from — never mix the two silently.

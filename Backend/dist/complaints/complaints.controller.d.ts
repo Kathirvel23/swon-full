@@ -8,15 +8,15 @@ export declare class ComplaintsController {
         data: {
             publicId: string;
             type: "PAYMENT" | "SAFETY" | "OTHER" | "NO_SHOW" | "HARASSMENT" | "FRAUD";
-            severity: "LOW" | "MEDIUM" | "HIGH";
-            status: "UNDER_REVIEW" | "OPEN" | "WAITING_ON_PARTY" | "RESOLVED" | "DISMISSED" | "CLOSED_TIMEOUT";
+            severity: "HIGH" | "MEDIUM" | "LOW";
+            status: "UNDER_REVIEW" | "OPEN" | "RESOLVED" | "WAITING_ON_PARTY" | "DISMISSED" | "CLOSED_TIMEOUT";
             narrative: string;
             events: {
                 publicId: string;
                 kind: "NOTE" | "PARTY_REPLY" | "STATUS_CHANGE" | "EVIDENCE";
                 actor: {
                     publicId: string;
-                    role: "EMPLOYER" | "ADMIN" | "WORKER";
+                    role: "ADMIN" | "EMPLOYER" | "WORKER";
                     displayName: string;
                 };
                 createdAt: string;
@@ -37,15 +37,15 @@ export declare class ComplaintsController {
         data: {
             publicId: string;
             type: "PAYMENT" | "SAFETY" | "OTHER" | "NO_SHOW" | "HARASSMENT" | "FRAUD";
-            severity: "LOW" | "MEDIUM" | "HIGH";
-            status: "UNDER_REVIEW" | "OPEN" | "WAITING_ON_PARTY" | "RESOLVED" | "DISMISSED" | "CLOSED_TIMEOUT";
+            severity: "HIGH" | "MEDIUM" | "LOW";
+            status: "UNDER_REVIEW" | "OPEN" | "RESOLVED" | "WAITING_ON_PARTY" | "DISMISSED" | "CLOSED_TIMEOUT";
             narrative: string;
             events: {
                 publicId: string;
                 kind: "NOTE" | "PARTY_REPLY" | "STATUS_CHANGE" | "EVIDENCE";
                 actor: {
                     publicId: string;
-                    role: "EMPLOYER" | "ADMIN" | "WORKER";
+                    role: "ADMIN" | "EMPLOYER" | "WORKER";
                     displayName: string;
                 };
                 createdAt: string;
@@ -75,15 +75,15 @@ export declare class ComplaintsController {
         data: {
             publicId: string;
             type: "PAYMENT" | "SAFETY" | "OTHER" | "NO_SHOW" | "HARASSMENT" | "FRAUD";
-            severity: "LOW" | "MEDIUM" | "HIGH";
-            status: "UNDER_REVIEW" | "OPEN" | "WAITING_ON_PARTY" | "RESOLVED" | "DISMISSED" | "CLOSED_TIMEOUT";
+            severity: "HIGH" | "MEDIUM" | "LOW";
+            status: "UNDER_REVIEW" | "OPEN" | "RESOLVED" | "WAITING_ON_PARTY" | "DISMISSED" | "CLOSED_TIMEOUT";
             narrative: string;
             events: {
                 publicId: string;
                 kind: "NOTE" | "PARTY_REPLY" | "STATUS_CHANGE" | "EVIDENCE";
                 actor: {
                     publicId: string;
-                    role: "EMPLOYER" | "ADMIN" | "WORKER";
+                    role: "ADMIN" | "EMPLOYER" | "WORKER";
                     displayName: string;
                 };
                 createdAt: string;
@@ -103,7 +103,7 @@ export declare class ComplaintsController {
     decide(req: AuthenticatedRequest, publicId: string, body: ComplaintStatusUpdate): Promise<{
         data: {
             publicId: string;
-            status: "UNDER_REVIEW" | "WAITING_ON_PARTY" | "RESOLVED" | "DISMISSED" | "CLOSED_TIMEOUT";
+            status: "UNDER_REVIEW" | "RESOLVED" | "WAITING_ON_PARTY" | "DISMISSED" | "CLOSED_TIMEOUT";
         };
     }>;
     reinstate(req: AuthenticatedRequest, publicId: string, body: {

@@ -73,6 +73,7 @@ export const ERROR_CODES = {
 
   // --- 5xx ----------------------------------------------------------------
   INTERNAL: 500,
+  LEDGER_UNBALANCED: 500, // a posting was constructed wrong — never a client error
   SERVICE_UNAVAILABLE: 503, // SMS/push/storage outage — retryable (§24)
   DEPENDENCY_FAILED: 503,
 } as const;

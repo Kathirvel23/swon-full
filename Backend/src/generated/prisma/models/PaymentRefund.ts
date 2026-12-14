@@ -30,6 +30,7 @@ export type PaymentRefundAvgAggregateOutputType = {
   id: number | null
   transactionId: number | null
   amountPaise: number | null
+  attempts: number | null
   requestedByAccountId: number | null
 }
 
@@ -37,6 +38,7 @@ export type PaymentRefundSumAggregateOutputType = {
   id: bigint | null
   transactionId: bigint | null
   amountPaise: bigint | null
+  attempts: number | null
   requestedByAccountId: bigint | null
 }
 
@@ -48,6 +50,10 @@ export type PaymentRefundMinAggregateOutputType = {
   reason: string | null
   status: string | null
   providerRefundId: string | null
+  idempotencyKey: string | null
+  reconcileRequired: boolean | null
+  attempts: number | null
+  lastError: string | null
   requestedByAccountId: bigint | null
   createdAt: Date | null
   processedAt: Date | null
@@ -61,6 +67,10 @@ export type PaymentRefundMaxAggregateOutputType = {
   reason: string | null
   status: string | null
   providerRefundId: string | null
+  idempotencyKey: string | null
+  reconcileRequired: boolean | null
+  attempts: number | null
+  lastError: string | null
   requestedByAccountId: bigint | null
   createdAt: Date | null
   processedAt: Date | null
@@ -74,6 +84,10 @@ export type PaymentRefundCountAggregateOutputType = {
   reason: number
   status: number
   providerRefundId: number
+  idempotencyKey: number
+  reconcileRequired: number
+  attempts: number
+  lastError: number
   requestedByAccountId: number
   createdAt: number
   processedAt: number
@@ -85,6 +99,7 @@ export type PaymentRefundAvgAggregateInputType = {
   id?: true
   transactionId?: true
   amountPaise?: true
+  attempts?: true
   requestedByAccountId?: true
 }
 
@@ -92,6 +107,7 @@ export type PaymentRefundSumAggregateInputType = {
   id?: true
   transactionId?: true
   amountPaise?: true
+  attempts?: true
   requestedByAccountId?: true
 }
 
@@ -103,6 +119,10 @@ export type PaymentRefundMinAggregateInputType = {
   reason?: true
   status?: true
   providerRefundId?: true
+  idempotencyKey?: true
+  reconcileRequired?: true
+  attempts?: true
+  lastError?: true
   requestedByAccountId?: true
   createdAt?: true
   processedAt?: true
@@ -116,6 +136,10 @@ export type PaymentRefundMaxAggregateInputType = {
   reason?: true
   status?: true
   providerRefundId?: true
+  idempotencyKey?: true
+  reconcileRequired?: true
+  attempts?: true
+  lastError?: true
   requestedByAccountId?: true
   createdAt?: true
   processedAt?: true
@@ -129,6 +153,10 @@ export type PaymentRefundCountAggregateInputType = {
   reason?: true
   status?: true
   providerRefundId?: true
+  idempotencyKey?: true
+  reconcileRequired?: true
+  attempts?: true
+  lastError?: true
   requestedByAccountId?: true
   createdAt?: true
   processedAt?: true
@@ -229,6 +257,10 @@ export type PaymentRefundGroupByOutputType = {
   reason: string
   status: string
   providerRefundId: string | null
+  idempotencyKey: string
+  reconcileRequired: boolean
+  attempts: number
+  lastError: string | null
   requestedByAccountId: bigint | null
   createdAt: Date
   processedAt: Date | null
@@ -265,10 +297,15 @@ export type PaymentRefundWhereInput = {
   reason?: Prisma.StringFilter<"PaymentRefund"> | string
   status?: Prisma.StringFilter<"PaymentRefund"> | string
   providerRefundId?: Prisma.StringNullableFilter<"PaymentRefund"> | string | null
+  idempotencyKey?: Prisma.StringFilter<"PaymentRefund"> | string
+  reconcileRequired?: Prisma.BoolFilter<"PaymentRefund"> | boolean
+  attempts?: Prisma.IntFilter<"PaymentRefund"> | number
+  lastError?: Prisma.StringNullableFilter<"PaymentRefund"> | string | null
   requestedByAccountId?: Prisma.BigIntNullableFilter<"PaymentRefund"> | bigint | number | null
   createdAt?: Prisma.DateTimeFilter<"PaymentRefund"> | Date | string
   processedAt?: Prisma.DateTimeNullableFilter<"PaymentRefund"> | Date | string | null
   transaction?: Prisma.XOR<Prisma.PaymentTransactionScalarRelationFilter, Prisma.PaymentTransactionWhereInput>
+  attemptsLog?: Prisma.PaymentRefundAttemptListRelationFilter
 }
 
 export type PaymentRefundOrderByWithRelationInput = {
@@ -279,10 +316,15 @@ export type PaymentRefundOrderByWithRelationInput = {
   reason?: Prisma.SortOrder
   status?: Prisma.SortOrder
   providerRefundId?: Prisma.SortOrderInput | Prisma.SortOrder
+  idempotencyKey?: Prisma.SortOrder
+  reconcileRequired?: Prisma.SortOrder
+  attempts?: Prisma.SortOrder
+  lastError?: Prisma.SortOrderInput | Prisma.SortOrder
   requestedByAccountId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   processedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   transaction?: Prisma.PaymentTransactionOrderByWithRelationInput
+  attemptsLog?: Prisma.PaymentRefundAttemptOrderByRelationAggregateInput
   _relevance?: Prisma.PaymentRefundOrderByRelevanceInput
 }
 
@@ -290,6 +332,7 @@ export type PaymentRefundWhereUniqueInput = Prisma.AtLeast<{
   id?: bigint | number
   publicId?: string
   transactionId?: bigint | number
+  idempotencyKey?: string
   AND?: Prisma.PaymentRefundWhereInput | Prisma.PaymentRefundWhereInput[]
   OR?: Prisma.PaymentRefundWhereInput[]
   NOT?: Prisma.PaymentRefundWhereInput | Prisma.PaymentRefundWhereInput[]
@@ -297,11 +340,15 @@ export type PaymentRefundWhereUniqueInput = Prisma.AtLeast<{
   reason?: Prisma.StringFilter<"PaymentRefund"> | string
   status?: Prisma.StringFilter<"PaymentRefund"> | string
   providerRefundId?: Prisma.StringNullableFilter<"PaymentRefund"> | string | null
+  reconcileRequired?: Prisma.BoolFilter<"PaymentRefund"> | boolean
+  attempts?: Prisma.IntFilter<"PaymentRefund"> | number
+  lastError?: Prisma.StringNullableFilter<"PaymentRefund"> | string | null
   requestedByAccountId?: Prisma.BigIntNullableFilter<"PaymentRefund"> | bigint | number | null
   createdAt?: Prisma.DateTimeFilter<"PaymentRefund"> | Date | string
   processedAt?: Prisma.DateTimeNullableFilter<"PaymentRefund"> | Date | string | null
   transaction?: Prisma.XOR<Prisma.PaymentTransactionScalarRelationFilter, Prisma.PaymentTransactionWhereInput>
-}, "id" | "publicId" | "transactionId">
+  attemptsLog?: Prisma.PaymentRefundAttemptListRelationFilter
+}, "id" | "publicId" | "transactionId" | "idempotencyKey">
 
 export type PaymentRefundOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
@@ -311,6 +358,10 @@ export type PaymentRefundOrderByWithAggregationInput = {
   reason?: Prisma.SortOrder
   status?: Prisma.SortOrder
   providerRefundId?: Prisma.SortOrderInput | Prisma.SortOrder
+  idempotencyKey?: Prisma.SortOrder
+  reconcileRequired?: Prisma.SortOrder
+  attempts?: Prisma.SortOrder
+  lastError?: Prisma.SortOrderInput | Prisma.SortOrder
   requestedByAccountId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   processedAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -332,6 +383,10 @@ export type PaymentRefundScalarWhereWithAggregatesInput = {
   reason?: Prisma.StringWithAggregatesFilter<"PaymentRefund"> | string
   status?: Prisma.StringWithAggregatesFilter<"PaymentRefund"> | string
   providerRefundId?: Prisma.StringNullableWithAggregatesFilter<"PaymentRefund"> | string | null
+  idempotencyKey?: Prisma.StringWithAggregatesFilter<"PaymentRefund"> | string
+  reconcileRequired?: Prisma.BoolWithAggregatesFilter<"PaymentRefund"> | boolean
+  attempts?: Prisma.IntWithAggregatesFilter<"PaymentRefund"> | number
+  lastError?: Prisma.StringNullableWithAggregatesFilter<"PaymentRefund"> | string | null
   requestedByAccountId?: Prisma.BigIntNullableWithAggregatesFilter<"PaymentRefund"> | bigint | number | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"PaymentRefund"> | Date | string
   processedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"PaymentRefund"> | Date | string | null
@@ -344,10 +399,15 @@ export type PaymentRefundCreateInput = {
   reason: string
   status?: string
   providerRefundId?: string | null
+  idempotencyKey: string
+  reconcileRequired?: boolean
+  attempts?: number
+  lastError?: string | null
   requestedByAccountId?: bigint | number | null
   createdAt?: Date | string
   processedAt?: Date | string | null
   transaction: Prisma.PaymentTransactionCreateNestedOneWithoutRefundInput
+  attemptsLog?: Prisma.PaymentRefundAttemptCreateNestedManyWithoutRefundInput
 }
 
 export type PaymentRefundUncheckedCreateInput = {
@@ -358,9 +418,14 @@ export type PaymentRefundUncheckedCreateInput = {
   reason: string
   status?: string
   providerRefundId?: string | null
+  idempotencyKey: string
+  reconcileRequired?: boolean
+  attempts?: number
+  lastError?: string | null
   requestedByAccountId?: bigint | number | null
   createdAt?: Date | string
   processedAt?: Date | string | null
+  attemptsLog?: Prisma.PaymentRefundAttemptUncheckedCreateNestedManyWithoutRefundInput
 }
 
 export type PaymentRefundUpdateInput = {
@@ -370,10 +435,15 @@ export type PaymentRefundUpdateInput = {
   reason?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   providerRefundId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  reconcileRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  attempts?: Prisma.IntFieldUpdateOperationsInput | number
+  lastError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requestedByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   processedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   transaction?: Prisma.PaymentTransactionUpdateOneRequiredWithoutRefundNestedInput
+  attemptsLog?: Prisma.PaymentRefundAttemptUpdateManyWithoutRefundNestedInput
 }
 
 export type PaymentRefundUncheckedUpdateInput = {
@@ -384,9 +454,14 @@ export type PaymentRefundUncheckedUpdateInput = {
   reason?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   providerRefundId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  reconcileRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  attempts?: Prisma.IntFieldUpdateOperationsInput | number
+  lastError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requestedByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   processedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  attemptsLog?: Prisma.PaymentRefundAttemptUncheckedUpdateManyWithoutRefundNestedInput
 }
 
 export type PaymentRefundCreateManyInput = {
@@ -397,6 +472,10 @@ export type PaymentRefundCreateManyInput = {
   reason: string
   status?: string
   providerRefundId?: string | null
+  idempotencyKey: string
+  reconcileRequired?: boolean
+  attempts?: number
+  lastError?: string | null
   requestedByAccountId?: bigint | number | null
   createdAt?: Date | string
   processedAt?: Date | string | null
@@ -409,6 +488,10 @@ export type PaymentRefundUpdateManyMutationInput = {
   reason?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   providerRefundId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  reconcileRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  attempts?: Prisma.IntFieldUpdateOperationsInput | number
+  lastError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requestedByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   processedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -422,6 +505,10 @@ export type PaymentRefundUncheckedUpdateManyInput = {
   reason?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   providerRefundId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  reconcileRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  attempts?: Prisma.IntFieldUpdateOperationsInput | number
+  lastError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requestedByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   processedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -446,6 +533,10 @@ export type PaymentRefundCountOrderByAggregateInput = {
   reason?: Prisma.SortOrder
   status?: Prisma.SortOrder
   providerRefundId?: Prisma.SortOrder
+  idempotencyKey?: Prisma.SortOrder
+  reconcileRequired?: Prisma.SortOrder
+  attempts?: Prisma.SortOrder
+  lastError?: Prisma.SortOrder
   requestedByAccountId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   processedAt?: Prisma.SortOrder
@@ -455,6 +546,7 @@ export type PaymentRefundAvgOrderByAggregateInput = {
   id?: Prisma.SortOrder
   transactionId?: Prisma.SortOrder
   amountPaise?: Prisma.SortOrder
+  attempts?: Prisma.SortOrder
   requestedByAccountId?: Prisma.SortOrder
 }
 
@@ -466,6 +558,10 @@ export type PaymentRefundMaxOrderByAggregateInput = {
   reason?: Prisma.SortOrder
   status?: Prisma.SortOrder
   providerRefundId?: Prisma.SortOrder
+  idempotencyKey?: Prisma.SortOrder
+  reconcileRequired?: Prisma.SortOrder
+  attempts?: Prisma.SortOrder
+  lastError?: Prisma.SortOrder
   requestedByAccountId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   processedAt?: Prisma.SortOrder
@@ -479,6 +575,10 @@ export type PaymentRefundMinOrderByAggregateInput = {
   reason?: Prisma.SortOrder
   status?: Prisma.SortOrder
   providerRefundId?: Prisma.SortOrder
+  idempotencyKey?: Prisma.SortOrder
+  reconcileRequired?: Prisma.SortOrder
+  attempts?: Prisma.SortOrder
+  lastError?: Prisma.SortOrder
   requestedByAccountId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   processedAt?: Prisma.SortOrder
@@ -488,7 +588,13 @@ export type PaymentRefundSumOrderByAggregateInput = {
   id?: Prisma.SortOrder
   transactionId?: Prisma.SortOrder
   amountPaise?: Prisma.SortOrder
+  attempts?: Prisma.SortOrder
   requestedByAccountId?: Prisma.SortOrder
+}
+
+export type PaymentRefundScalarRelationFilter = {
+  is?: Prisma.PaymentRefundWhereInput
+  isNot?: Prisma.PaymentRefundWhereInput
 }
 
 export type PaymentRefundCreateNestedOneWithoutTransactionInput = {
@@ -523,6 +629,20 @@ export type PaymentRefundUncheckedUpdateOneWithoutTransactionNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.PaymentRefundUpdateToOneWithWhereWithoutTransactionInput, Prisma.PaymentRefundUpdateWithoutTransactionInput>, Prisma.PaymentRefundUncheckedUpdateWithoutTransactionInput>
 }
 
+export type PaymentRefundCreateNestedOneWithoutAttemptsLogInput = {
+  create?: Prisma.XOR<Prisma.PaymentRefundCreateWithoutAttemptsLogInput, Prisma.PaymentRefundUncheckedCreateWithoutAttemptsLogInput>
+  connectOrCreate?: Prisma.PaymentRefundCreateOrConnectWithoutAttemptsLogInput
+  connect?: Prisma.PaymentRefundWhereUniqueInput
+}
+
+export type PaymentRefundUpdateOneRequiredWithoutAttemptsLogNestedInput = {
+  create?: Prisma.XOR<Prisma.PaymentRefundCreateWithoutAttemptsLogInput, Prisma.PaymentRefundUncheckedCreateWithoutAttemptsLogInput>
+  connectOrCreate?: Prisma.PaymentRefundCreateOrConnectWithoutAttemptsLogInput
+  upsert?: Prisma.PaymentRefundUpsertWithoutAttemptsLogInput
+  connect?: Prisma.PaymentRefundWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.PaymentRefundUpdateToOneWithWhereWithoutAttemptsLogInput, Prisma.PaymentRefundUpdateWithoutAttemptsLogInput>, Prisma.PaymentRefundUncheckedUpdateWithoutAttemptsLogInput>
+}
+
 export type PaymentRefundCreateWithoutTransactionInput = {
   id?: bigint | number
   publicId?: string
@@ -530,9 +650,14 @@ export type PaymentRefundCreateWithoutTransactionInput = {
   reason: string
   status?: string
   providerRefundId?: string | null
+  idempotencyKey: string
+  reconcileRequired?: boolean
+  attempts?: number
+  lastError?: string | null
   requestedByAccountId?: bigint | number | null
   createdAt?: Date | string
   processedAt?: Date | string | null
+  attemptsLog?: Prisma.PaymentRefundAttemptCreateNestedManyWithoutRefundInput
 }
 
 export type PaymentRefundUncheckedCreateWithoutTransactionInput = {
@@ -542,9 +667,14 @@ export type PaymentRefundUncheckedCreateWithoutTransactionInput = {
   reason: string
   status?: string
   providerRefundId?: string | null
+  idempotencyKey: string
+  reconcileRequired?: boolean
+  attempts?: number
+  lastError?: string | null
   requestedByAccountId?: bigint | number | null
   createdAt?: Date | string
   processedAt?: Date | string | null
+  attemptsLog?: Prisma.PaymentRefundAttemptUncheckedCreateNestedManyWithoutRefundInput
 }
 
 export type PaymentRefundCreateOrConnectWithoutTransactionInput = {
@@ -570,9 +700,14 @@ export type PaymentRefundUpdateWithoutTransactionInput = {
   reason?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   providerRefundId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  reconcileRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  attempts?: Prisma.IntFieldUpdateOperationsInput | number
+  lastError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requestedByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   processedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  attemptsLog?: Prisma.PaymentRefundAttemptUpdateManyWithoutRefundNestedInput
 }
 
 export type PaymentRefundUncheckedUpdateWithoutTransactionInput = {
@@ -582,11 +717,129 @@ export type PaymentRefundUncheckedUpdateWithoutTransactionInput = {
   reason?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   providerRefundId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  reconcileRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  attempts?: Prisma.IntFieldUpdateOperationsInput | number
+  lastError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestedByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  processedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  attemptsLog?: Prisma.PaymentRefundAttemptUncheckedUpdateManyWithoutRefundNestedInput
+}
+
+export type PaymentRefundCreateWithoutAttemptsLogInput = {
+  id?: bigint | number
+  publicId?: string
+  amountPaise: bigint | number
+  reason: string
+  status?: string
+  providerRefundId?: string | null
+  idempotencyKey: string
+  reconcileRequired?: boolean
+  attempts?: number
+  lastError?: string | null
+  requestedByAccountId?: bigint | number | null
+  createdAt?: Date | string
+  processedAt?: Date | string | null
+  transaction: Prisma.PaymentTransactionCreateNestedOneWithoutRefundInput
+}
+
+export type PaymentRefundUncheckedCreateWithoutAttemptsLogInput = {
+  id?: bigint | number
+  publicId?: string
+  transactionId: bigint | number
+  amountPaise: bigint | number
+  reason: string
+  status?: string
+  providerRefundId?: string | null
+  idempotencyKey: string
+  reconcileRequired?: boolean
+  attempts?: number
+  lastError?: string | null
+  requestedByAccountId?: bigint | number | null
+  createdAt?: Date | string
+  processedAt?: Date | string | null
+}
+
+export type PaymentRefundCreateOrConnectWithoutAttemptsLogInput = {
+  where: Prisma.PaymentRefundWhereUniqueInput
+  create: Prisma.XOR<Prisma.PaymentRefundCreateWithoutAttemptsLogInput, Prisma.PaymentRefundUncheckedCreateWithoutAttemptsLogInput>
+}
+
+export type PaymentRefundUpsertWithoutAttemptsLogInput = {
+  update: Prisma.XOR<Prisma.PaymentRefundUpdateWithoutAttemptsLogInput, Prisma.PaymentRefundUncheckedUpdateWithoutAttemptsLogInput>
+  create: Prisma.XOR<Prisma.PaymentRefundCreateWithoutAttemptsLogInput, Prisma.PaymentRefundUncheckedCreateWithoutAttemptsLogInput>
+  where?: Prisma.PaymentRefundWhereInput
+}
+
+export type PaymentRefundUpdateToOneWithWhereWithoutAttemptsLogInput = {
+  where?: Prisma.PaymentRefundWhereInput
+  data: Prisma.XOR<Prisma.PaymentRefundUpdateWithoutAttemptsLogInput, Prisma.PaymentRefundUncheckedUpdateWithoutAttemptsLogInput>
+}
+
+export type PaymentRefundUpdateWithoutAttemptsLogInput = {
+  id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  publicId?: Prisma.StringFieldUpdateOperationsInput | string
+  amountPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  reason?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  providerRefundId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  reconcileRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  attempts?: Prisma.IntFieldUpdateOperationsInput | number
+  lastError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestedByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  processedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  transaction?: Prisma.PaymentTransactionUpdateOneRequiredWithoutRefundNestedInput
+}
+
+export type PaymentRefundUncheckedUpdateWithoutAttemptsLogInput = {
+  id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  publicId?: Prisma.StringFieldUpdateOperationsInput | string
+  transactionId?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  amountPaise?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  reason?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  providerRefundId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  reconcileRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  attempts?: Prisma.IntFieldUpdateOperationsInput | number
+  lastError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   requestedByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   processedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
+
+/**
+ * Count Type PaymentRefundCountOutputType
+ */
+
+export type PaymentRefundCountOutputType = {
+  attemptsLog: number
+}
+
+export type PaymentRefundCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  attemptsLog?: boolean | PaymentRefundCountOutputTypeCountAttemptsLogArgs
+}
+
+/**
+ * PaymentRefundCountOutputType without action
+ */
+export type PaymentRefundCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PaymentRefundCountOutputType
+   */
+  select?: Prisma.PaymentRefundCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * PaymentRefundCountOutputType without action
+ */
+export type PaymentRefundCountOutputTypeCountAttemptsLogArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PaymentRefundAttemptWhereInput
+}
 
 
 export type PaymentRefundSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -597,10 +850,16 @@ export type PaymentRefundSelect<ExtArgs extends runtime.Types.Extensions.Interna
   reason?: boolean
   status?: boolean
   providerRefundId?: boolean
+  idempotencyKey?: boolean
+  reconcileRequired?: boolean
+  attempts?: boolean
+  lastError?: boolean
   requestedByAccountId?: boolean
   createdAt?: boolean
   processedAt?: boolean
   transaction?: boolean | Prisma.PaymentTransactionDefaultArgs<ExtArgs>
+  attemptsLog?: boolean | Prisma.PaymentRefund$attemptsLogArgs<ExtArgs>
+  _count?: boolean | Prisma.PaymentRefundCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["paymentRefund"]>
 
 
@@ -613,20 +872,27 @@ export type PaymentRefundSelectScalar = {
   reason?: boolean
   status?: boolean
   providerRefundId?: boolean
+  idempotencyKey?: boolean
+  reconcileRequired?: boolean
+  attempts?: boolean
+  lastError?: boolean
   requestedByAccountId?: boolean
   createdAt?: boolean
   processedAt?: boolean
 }
 
-export type PaymentRefundOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "publicId" | "transactionId" | "amountPaise" | "reason" | "status" | "providerRefundId" | "requestedByAccountId" | "createdAt" | "processedAt", ExtArgs["result"]["paymentRefund"]>
+export type PaymentRefundOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "publicId" | "transactionId" | "amountPaise" | "reason" | "status" | "providerRefundId" | "idempotencyKey" | "reconcileRequired" | "attempts" | "lastError" | "requestedByAccountId" | "createdAt" | "processedAt", ExtArgs["result"]["paymentRefund"]>
 export type PaymentRefundInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   transaction?: boolean | Prisma.PaymentTransactionDefaultArgs<ExtArgs>
+  attemptsLog?: boolean | Prisma.PaymentRefund$attemptsLogArgs<ExtArgs>
+  _count?: boolean | Prisma.PaymentRefundCountOutputTypeDefaultArgs<ExtArgs>
 }
 
 export type $PaymentRefundPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "PaymentRefund"
   objects: {
     transaction: Prisma.$PaymentTransactionPayload<ExtArgs>
+    attemptsLog: Prisma.$PaymentRefundAttemptPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: bigint
@@ -636,6 +902,17 @@ export type $PaymentRefundPayload<ExtArgs extends runtime.Types.Extensions.Inter
     reason: string
     status: string
     providerRefundId: string | null
+    /**
+     * P0-2: stable provider-side idempotency key (`rf_<transactionPublicId>`),
+     * created BEFORE the provider call and reused by every retry.
+     */
+    idempotencyKey: string
+    /**
+     * P0-2: the provider call ended ambiguously — do not blindly refund again.
+     */
+    reconcileRequired: boolean
+    attempts: number
+    lastError: string | null
     requestedByAccountId: bigint | null
     createdAt: Date
     processedAt: Date | null
@@ -980,6 +1257,7 @@ readonly fields: PaymentRefundFieldRefs;
 export interface Prisma__PaymentRefundClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   transaction<T extends Prisma.PaymentTransactionDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.PaymentTransactionDefaultArgs<ExtArgs>>): Prisma.Prisma__PaymentTransactionClient<runtime.Types.Result.GetResult<Prisma.$PaymentTransactionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  attemptsLog<T extends Prisma.PaymentRefund$attemptsLogArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.PaymentRefund$attemptsLogArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PaymentRefundAttemptPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1016,6 +1294,10 @@ export interface PaymentRefundFieldRefs {
   readonly reason: Prisma.FieldRef<"PaymentRefund", 'String'>
   readonly status: Prisma.FieldRef<"PaymentRefund", 'String'>
   readonly providerRefundId: Prisma.FieldRef<"PaymentRefund", 'String'>
+  readonly idempotencyKey: Prisma.FieldRef<"PaymentRefund", 'String'>
+  readonly reconcileRequired: Prisma.FieldRef<"PaymentRefund", 'Boolean'>
+  readonly attempts: Prisma.FieldRef<"PaymentRefund", 'Int'>
+  readonly lastError: Prisma.FieldRef<"PaymentRefund", 'String'>
   readonly requestedByAccountId: Prisma.FieldRef<"PaymentRefund", 'BigInt'>
   readonly createdAt: Prisma.FieldRef<"PaymentRefund", 'DateTime'>
   readonly processedAt: Prisma.FieldRef<"PaymentRefund", 'DateTime'>
@@ -1364,6 +1646,30 @@ export type PaymentRefundDeleteManyArgs<ExtArgs extends runtime.Types.Extensions
    * Limit how many PaymentRefunds to delete.
    */
   limit?: number
+}
+
+/**
+ * PaymentRefund.attemptsLog
+ */
+export type PaymentRefund$attemptsLogArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PaymentRefundAttempt
+   */
+  select?: Prisma.PaymentRefundAttemptSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PaymentRefundAttempt
+   */
+  omit?: Prisma.PaymentRefundAttemptOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PaymentRefundAttemptInclude<ExtArgs> | null
+  where?: Prisma.PaymentRefundAttemptWhereInput
+  orderBy?: Prisma.PaymentRefundAttemptOrderByWithRelationInput | Prisma.PaymentRefundAttemptOrderByWithRelationInput[]
+  cursor?: Prisma.PaymentRefundAttemptWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PaymentRefundAttemptScalarFieldEnum | Prisma.PaymentRefundAttemptScalarFieldEnum[]
 }
 
 /**

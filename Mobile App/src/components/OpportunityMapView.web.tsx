@@ -1,8 +1,9 @@
+import { Ionicons } from '@expo/vector-icons';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { activeMessages } from '@/i18n';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Colors, Elevation, Fonts, Spacing, statusColors } from '@/constants/theme';
+import { Colors, Elevation, Fonts, Spacing } from '@/constants/theme';
 import type { JobStatus } from '@/api/jobs';
 import type { MapCamera } from '@/lib/mapRegion';
 
@@ -138,6 +139,12 @@ function mercY(latDeg: number): number {
   return Math.log(Math.tan(Math.PI / 4 + rad / 2));
 }
 
+/** Inverse of {@link mercY} for a pixel Y inside a world of `worldSize` px. */
+function invMercY(pixelY: number, worldSize: number): number {
+  const m = (0.5 - pixelY / worldSize) * 2 * Math.PI;
+  return ((2 * Math.atan(Math.exp(m)) - Math.PI / 2) * 180) / Math.PI;
+}
+
 function samePositions(
   a: Record<string, { x: number; y: number }>,
   b: Record<string, { x: number; y: number }>,
@@ -163,6 +170,8 @@ export interface MapMarkerSpec {
   label: string;
   /** prototype `.pin` bubble carries the pay (optional, native ignores it) */
   payLabel?: string;
+  /** jobs grouped at this point — renders a count bubble instead of a pin */
+  clusterCount?: number;
 }
 
 export interface OpportunityMapViewHandle {
@@ -203,20 +212,41 @@ export const OpportunityMapView = forwardRef<OpportunityMapViewHandle, Props>(
     const project = useCallback(() => {
       const map = mapRef.current;
       const host = hostRef.current as unknown as HTMLElement | null;
-      if (!map || !host) return;
-      const bounds = map.getBounds();
-      if (!bounds) return;
-
-      const ne = bounds.getNorthEast();
-      const sw = bounds.getSouthWest();
-      const west = sw.lng();
-      let east = ne.lng();
-      if (east <= west) east += 360; // antimeridian wrap (never hit in CBE)
-      const spanX = east - west || 1e-9;
-      const northY = mercY(ne.lat());
-      const southY = mercY(sw.lat());
-      const spanY = northY - southY || 1e-9;
+      if (!host) return;
       const rect = host.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+
+      const bounds = map ? map.getBounds() : null;
+      let west: number;
+      let east: number;
+      let northLat: number;
+      let southLat: number;
+      if (bounds) {
+        const ne = bounds.getNorthEast();
+        const sw = bounds.getSouthWest();
+        west = sw.lng();
+        east = ne.lng();
+        if (east <= west) east += 360; // antimeridian wrap (never hit in CBE)
+        northLat = ne.lat();
+        southLat = sw.lat();
+      } else {
+        // Degraded map (key without billing, quota, network): Google publishes no
+        // bounds, yet the pin layer must still plot the REAL marker coordinates,
+        // so frame the configured camera instead. Only the window is estimated —
+        // no coordinate is invented.
+        const worldSize = 256 * Math.pow(2, initialCamera.zoom);
+        const cx = ((initialCamera.center.lng + 180) / 360) * worldSize;
+        const cy = (0.5 - mercY(initialCamera.center.lat) / (2 * Math.PI)) * worldSize;
+        west = ((cx - rect.width / 2) / worldSize) * 360 - 180;
+        east = ((cx + rect.width / 2) / worldSize) * 360 - 180;
+        northLat = invMercY(cy - rect.height / 2, worldSize);
+        southLat = invMercY(cy + rect.height / 2, worldSize);
+      }
+
+      const spanX = east - west || 1e-9;
+      const northY = mercY(northLat);
+      const southY = mercY(southLat);
+      const spanY = northY - southY || 1e-9;
 
       const next: Record<string, { x: number; y: number }> = {};
       for (const marker of markers) {
@@ -228,7 +258,7 @@ export const OpportunityMapView = forwardRef<OpportunityMapViewHandle, Props>(
         };
       }
       setPositions((prev) => (samePositions(prev, next) ? prev : next));
-    }, [markers]);
+    }, [initialCamera.center.lat, initialCamera.center.lng, initialCamera.zoom, markers]);
 
     /** rAF-throttled projection so a drag repaints once per frame. */
     const scheduleProject = useCallback(() => {
@@ -360,9 +390,30 @@ export const OpportunityMapView = forwardRef<OpportunityMapViewHandle, Props>(
             const pos = positions[marker.id];
             if (!pos) return null;
             const selected = marker.id === selectedId;
+            const clustered = (marker.clusterCount ?? 0) > 1;
+
+            if (clustered) {
+              return (
+                <Pressable
+                  key={marker.id}
+                  onPress={() => onMarkerPress(marker.id)}
+                  accessibilityRole="button"
+                  accessibilityLabel={marker.label}
+                  accessibilityState={{ selected }}
+                  style={[styles.pin, { left: pos.x, top: pos.y }, selected ? styles.pinSelected : null]}
+                >
+                  <View style={[styles.clusterBubble, selected && styles.clusterBubbleOn]}>
+                    <Text style={styles.clusterText}>{marker.clusterCount}</Text>
+                  </View>
+                  <View style={styles.clusterTail} />
+                </Pressable>
+              );
+            }
+
+            // navy briefcase pin (selected = mint), matching the native map
             const tone = selected
-              ? { bg: Colors.light.primary, fg: Colors.light.onPrimary }
-              : statusColors(marker.status, 'light');
+              ? { bg: Colors.light.accent, fg: Colors.light.primaryDeep }
+              : { bg: Colors.light.primary, fg: Colors.light.onPrimary };
 
             return (
               <Pressable
@@ -379,16 +430,11 @@ export const OpportunityMapView = forwardRef<OpportunityMapViewHandle, Props>(
               >
                 <View
                   style={[
-                    styles.pinBubble,
+                    styles.jobPin,
                     { backgroundColor: tone.bg, borderColor: tone.fg },
                   ]}
                 >
-                  {marker.payLabel ? (
-                    <Text style={[styles.pinPay, { color: tone.fg }]}>{marker.payLabel}</Text>
-                  ) : null}
-                  <Text style={[styles.pinSeats, { color: tone.fg }]}>
-                    {marker.seatsLeft} left
-                  </Text>
+                  <Ionicons name="briefcase" size={15} color={tone.fg} />
                 </View>
                 <View style={[styles.pinTail, { borderTopColor: tone.bg }]} />
               </Pressable>
@@ -435,6 +481,47 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: 2.5,
     ...Elevation.lift,
+  },
+  jobPin: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2.5,
+    ...Elevation.lift,
+  },
+  clusterBubble: {
+    minWidth: 38,
+    height: 38,
+    paddingHorizontal: 6,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.light.accentSoft,
+    borderWidth: 2.5,
+    borderColor: Colors.light.primary,
+    ...Elevation.lift,
+  },
+  clusterBubbleOn: {
+    backgroundColor: Colors.light.accent,
+  },
+  clusterText: {
+    fontFamily: Fonts.display,
+    fontSize: 14,
+    fontWeight: '800',
+    color: Colors.light.primaryDeep,
+  },
+  clusterTail: {
+    width: 0,
+    height: 0,
+    marginTop: 2,
+    borderLeftWidth: 6,
+    borderRightWidth: 6,
+    borderTopWidth: 8,
+    borderLeftColor: 'transparent',
+    borderRightColor: 'transparent',
+    borderTopColor: Colors.light.accentSoft,
   },
   pinPay: {
     fontFamily: Fonts.display,

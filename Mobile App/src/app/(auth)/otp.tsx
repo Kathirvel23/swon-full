@@ -1,10 +1,11 @@
 'use no memo'; // React Compiler is incompatible with react-hook-form v7 Controller (drops keystrokes in controlled inputs) — opt this file out.
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Controller, useForm, useWatch, type Control } from 'react-hook-form';
 import {
+  AppState,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -22,12 +23,10 @@ import { errorMessage } from '@/api/client';
 import { authApi } from '@/api/auth';
 import { Enter } from '@/components/motion';
 import { Button } from '@/components/screen';
-import { WingMotif } from '@/components/wingMotif';
 import {
   Colors,
   Elevation,
   Fonts,
-  Gradients,
   MaxContentWidth,
   Radius,
   Spacing,
@@ -84,24 +83,37 @@ const SIM_BOXES = 6;
 const WORDMARK_LIGHT = require('../../../assets/brand/swon-wordmark-light.png') as ImageSourcePropType;
 const WORD_ASPECT = 323 / 1119;
 
-/** Alpha-composited theme token (warm corner glow). */
+/** Alpha-composited theme token (corner glow). */
 function glow(hex: string, alpha: number): string {
   const rgb = parseInt(hex.replace('#', ''), 16);
   return `rgba(${(rgb >> 16) & 255}, ${(rgb >> 8) & 255}, ${rgb & 255}, ${alpha})`;
 }
 
-/** Warm 0.28 at the top-right corner, feathered to 0. */
-const WARM_GLOW = [
-  glow(Colors.light.orange, 0.28),
-  glow(Colors.light.orange, 0.12),
-  glow(Colors.light.orange, 0),
+/**
+ * Brand pass 2026-11-04: the corner glow is MINT, not the old warm orange — the
+ * approved identity has one accent, and orange belongs to warnings only.
+ */
+const MINT_GLOW = [
+  glow(Colors.light.accent, 0.30),
+  glow(Colors.light.accent, 0.12),
+  glow(Colors.light.accent, 0),
 ] as const;
 
-/** Keeps the real input invisible over the box row (caret + glyphs).
- *  `color: transparent` alone is not honored by every Android text input, so
- *  opacity 0 guarantees no second copy of the digits is painted. The input
- *  still receives touches, focus, typing, paste and SMS autofill. */
-const INPUT_HIDDEN = { color: 'transparent', opacity: 0 } as const;
+/**
+ * The real input sits invisibly over the box row (caret + glyphs hidden, the
+ * cells below paint the digits).
+ *
+ * It must NOT be `opacity: 0`: Android's SMS-code suggestion (the chip above the
+ * keyboard that Play Services offers when a one-time code arrives) skips fields
+ * the user cannot see, so an alpha-0 input silently loses auto-fill. Transparent
+ * glyphs + a hidden caret give the same invisibility while staying autofillable.
+ */
+// Android paints its own EditText chrome (the underlined/boxed field) on top of
+// `backgroundColor: 'transparent'`, which is what showed up as a second field
+// inside the OTP boxes. `underlineColorAndroid` removes the underline; the tiny
+// opacity removes anything else the platform still draws. It is deliberately NOT
+// 0: a fully transparent input stops Android offering the SMS-code chip.
+const INPUT_HIDDEN = { color: 'transparent', opacity: 0.02 } as const;
 
 /**
  * The CTA watches ONLY the code field, so a keystroke re-renders just this
@@ -123,7 +135,7 @@ function VerifyButton({
   const complete = code.length === length;
   return (
     <Button
-      variant="primary"
+      variant="mint"
       size="lg"
       label={verifying ? t.auth.otpVerifying : t.auth.otpVerify}
       loading={verifying}
@@ -161,6 +173,29 @@ export default function OtpScreen() {
     },
     [],
   );
+
+  // SMS autofill (owner request, 2026-11-04): Android/iOS only OFFER the code
+  // above the keyboard while a field with the one-time-code hint is FOCUSED.
+  // Focusing on screen focus is what makes the suggestion appear on arrival —
+  // without it the chip only shows after the user taps the boxes, and an SMS
+  // that lands before that is never offered.
+  const codeInputRef = useRef<TextInput>(null);
+  useFocusEffect(
+    useCallback(() => {
+      const id = setTimeout(() => codeInputRef.current?.focus(), 350);
+      return () => clearTimeout(id);
+    }, []),
+  );
+
+  // The SMS usually arrives while the user is in the Messages app. When they
+  // come back, re-focus so the code chip is offered again — otherwise the field
+  // stays blurred and the suggestion never surfaces.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') setTimeout(() => codeInputRef.current?.focus(), 250);
+    });
+    return () => sub.remove();
+  }, []);
 
   const {
     control,
@@ -226,26 +261,24 @@ export default function OtpScreen() {
 
   return (
     <View style={styles.root}>
-      {/* deep-teal brand field; lighter teal at the very top, settling to #0B4540 */}
+      {/* premium navy field — approved #0F1E3D, deepening to #0A162D at the base */}
       <LinearGradient
-        colors={[...Gradients.teal]}
-        locations={[0, 0.45]}
-        start={{ x: 0.35, y: 0 }}
-        end={{ x: 0.65, y: 1 }}
+        colors={[Colors.light.primary, Colors.light.primaryDeep]}
+        start={{ x: 0.2, y: 0 }}
+        end={{ x: 0.8, y: 1 }}
         style={StyleSheet.absoluteFill}
       />
-      {/* warm corner glow — brand continuity with the rest of the app */}
+      {/* mint corner glow — depth from one brand accent, no glass tricks */}
       <LinearGradient
-        colors={WARM_GLOW}
-        locations={[0, 0.34, 0.72]}
+        colors={[...MINT_GLOW]}
+        locations={[0, 0.4, 0.78]}
         start={{ x: 1, y: 0 }}
-        end={{ x: 0.1, y: 0.95 }}
+        end={{ x: 0.15, y: 0.9 }}
         style={StyleSheet.absoluteFill}
       />
-      {/* subtle wing motif (existing brand graphic) — extremely low weight */}
-      <View style={styles.motif} pointerEvents="none">
-        <WingMotif width={230} height={140} opacity={0.8} />
-      </View>
+      {/* two hairline curves off the top-right corner — decorative only */}
+      <View style={styles.ringOuter} pointerEvents="none" />
+      <View style={styles.ringInner} pointerEvents="none" />
 
       <KeyboardAvoidingView
         style={styles.flex}
@@ -314,13 +347,28 @@ export default function OtpScreen() {
                       })}
                       {/* the single real input — invisible, covering the row */}
                       <TextInput
+                        ref={codeInputRef}
                         accessibilityLabel={t.auth.otpCodeLabel(otpLength)}
                         autoComplete="sms-otp"
+                        importantForAutofill="yes"
                         textContentType="oneTimeCode"
                         keyboardType="number-pad"
+                        autoCorrect={false}
                         maxLength={otpLength}
+                        caretHidden
+                        selectionColor="transparent"
+                        underlineColorAndroid="transparent"
                         value={value}
-                        onChangeText={(text: string) => onChange(text.replace(/\D/g, ''))}
+                        onChangeText={(text: string) => {
+                          const digits = text.replace(/\D/g, '').slice(0, otpLength);
+                          onChange(digits);
+                          // A keyboard suggestion / clipboard paste drops all six
+                          // digits in at once: verify immediately so the tap on
+                          // the OTP chip is the only interaction needed.
+                          if (digits.length === otpLength && !verifying) {
+                            void onVerify({ code: digits });
+                          }
+                        }}
                         onFocus={() => setCodeFocused(true)}
                         onBlur={() => {
                           setCodeFocused(false);
@@ -410,14 +458,30 @@ const styles = StyleSheet.create({
   flex: {
     flex: 1,
   },
-  motif: {
+  // decorative hairline curves, kept off-canvas so only an arc shows
+  ringOuter: {
     position: 'absolute',
-    right: -50,
-    top: -30,
+    width: 360,
+    height: 360,
+    borderRadius: 180,
+    borderWidth: 1,
+    borderColor: Colors.light.onBrandSurface,
+    right: -150,
+    top: -170,
+  },
+  ringInner: {
+    position: 'absolute',
+    width: 250,
+    height: 250,
+    borderRadius: 125,
+    borderWidth: 1,
+    borderColor: Colors.light.onBrandSurface,
+    right: -95,
+    top: -115,
   },
   scrollContent: {
-    padding: Spacing.three,
-    paddingTop: Spacing.four,
+    paddingHorizontal: Spacing.four,
+    paddingVertical: Spacing.four,
     flexGrow: 1,
     justifyContent: 'center',
   },
@@ -432,32 +496,33 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   wordmark: {
-    width: 104,
-    height: Math.round(104 * WORD_ASPECT),
-    marginBottom: 14,
+    width: 112,
+    height: Math.round(112 * WORD_ASPECT),
+    marginBottom: Spacing.three,
   },
   heading: {
     fontSize: 26,
     lineHeight: 32,
+    letterSpacing: -0.4,
     fontFamily: Fonts.display,
     color: Colors.light.onPrimary,
     textAlign: 'center',
   },
   tag: {
     marginTop: 7,
-    fontSize: 13.5,
-    lineHeight: 19,
-    fontFamily: Fonts.bodyBold,
-    color: Colors.light.onPrimarySoft,
+    fontSize: 14,
+    lineHeight: 20,
+    fontFamily: Fonts.bodySemi,
+    color: Colors.light.onBrandMuted,
     textAlign: 'center',
   },
   // ---- card ----
   card: {
     gap: Spacing.three,
     backgroundColor: Colors.light.card,
-    borderRadius: Radius.xxl, // 30
-    padding: 22,
-    ...Elevation.pop,
+    borderRadius: Radius.xl, // 24 — refined, not a pill
+    padding: Spacing.four - 4,
+    ...Elevation.lift,
   },
   devBanner: {
     borderWidth: 1,
@@ -470,7 +535,7 @@ const styles = StyleSheet.create({
     gap: 1,
   },
   devMode: {
-    fontSize: 9.5,
+    fontSize: 11,
     lineHeight: 12,
     letterSpacing: 1.4,
     fontFamily: Fonts.bodyExtra,
@@ -486,27 +551,28 @@ const styles = StyleSheet.create({
   otpRow: {
     flexDirection: 'row',
     justifyContent: 'center',
-    gap: 9,
-    marginVertical: Spacing.two,
+    gap: Spacing.two,
+    marginVertical: Spacing.one,
   },
+  // square cells: flex keeps them even, aspectRatio keeps them square at every width
   otpBox: {
     flex: 1,
-    maxWidth: 54,
-    height: 54,
-    borderRadius: Radius.btn, // 14
+    maxWidth: 48,
+    aspectRatio: 1,
+    borderRadius: Radius.md, // 12
     borderWidth: 1.5,
-    borderColor: Colors.light.border,
-    backgroundColor: Colors.light.background, // #F6F3EC
+    borderColor: Colors.light.borderStrong,
+    backgroundColor: Colors.light.neutralSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
   otpBoxFocused: {
-    borderColor: Colors.light.primary, // #0F766E
+    borderColor: Colors.light.accent,
     backgroundColor: Colors.light.card,
   },
   otpBoxFilled: {
-    borderColor: Colors.light.primary,
-    backgroundColor: Colors.light.tint,
+    borderColor: Colors.light.accent,
+    backgroundColor: Colors.light.accentTint,
   },
   otpBoxError: {
     borderColor: Colors.light.danger,
@@ -514,10 +580,10 @@ const styles = StyleSheet.create({
   },
   otpDigit: {
     fontFamily: Fonts.display, // display face — big numbers per the type scale
-    fontSize: 26,
-    lineHeight: 30,
-    letterSpacing: 0.5,
-    color: Colors.light.text,
+    fontSize: 22,
+    lineHeight: 26,
+    letterSpacing: 0.3,
+    color: Colors.light.primary,
   },
   otpInput: {
     position: 'absolute',
@@ -527,6 +593,8 @@ const styles = StyleSheet.create({
     left: 0,
     color: 'transparent',
     backgroundColor: 'transparent',
+    borderWidth: 0,
+    includeFontPadding: false,
     fontFamily: Fonts.body,
     fontSize: 16,
     textAlign: 'center',
@@ -569,7 +637,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 19,
     fontFamily: Fonts.bodyExtra,
-    color: Colors.light.primary, // teal when tappable
+    color: Colors.light.accentInk, // mint-family ink: 5.47:1 on white
     textAlign: 'center',
   },
   resendActionBusy: {
@@ -594,13 +662,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   changeText: {
-    fontSize: 14,
+    fontSize: 13.5,
     lineHeight: 19,
-    fontFamily: Fonts.bodyBold,
+    fontFamily: Fonts.bodySemi,
     color: Colors.light.textMuted,
     textAlign: 'center',
   },
   changeTextPressed: {
-    color: Colors.light.primary,
+    color: Colors.light.accentInk,
   },
 });

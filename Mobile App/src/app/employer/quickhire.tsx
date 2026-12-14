@@ -7,9 +7,10 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { api, errorMessage } from '@/api/client';
 import { jobsApi, type JobCard } from '@/api/jobs';
 import { SearchRadar } from '@/components/searchRadar';
+import { PayLabel } from '@/components/marketplace';
 import { Button, Card, Screen } from '@/components/screen';
 import { Chip, StatusChip } from '@/components/ui';
-import { Colors, Elevation, Fonts, Radius, Spacing, TypeScale } from '@/constants/theme';
+import { Border, Colors, Elevation, Fonts, Radius, Spacing, TypeScale } from '@/constants/theme';
 import { activeMessages as en, useT } from '@/i18n';
 
 /**
@@ -19,11 +20,11 @@ import { activeMessages as en, useT } from '@/i18n';
  *  - `GET /quick-match/availability?jobPublicId&radiusKm` (owner-only) for the
  *    REAL aggregate counts + distance-band distribution.
  *
- * V4 reskin (owner brief, 2026-10-05): the counts panel becomes a SWON-branded
- * SEARCH RADAR (components/searchRadar) with explicit states — ready /
- * scanning / results / no results / error. The radar is decoration only: the
- * API exposes counts + distance BANDS, never worker coordinates, so no worker
- * position is plotted or invented. Every figure still comes from the server.
+ * Presentation pass (Navy + Mint): the result of the scan is the hero of the
+ * card (navy figure on a mint tint), the four live aggregates sit in one
+ * aligned list, and the state line keeps its own reserved slot so the radar
+ * never jumps. The radar stays decoration only — the API exposes counts and
+ * distance BANDS, never worker coordinates, so no position is plotted.
  */
 
 /** Owner-only availability payload (Backend matching.service.availability). */
@@ -48,28 +49,14 @@ const bandRank = (band: string): number => {
   return i < 0 ? BAND_ORDER.length : i;
 };
 
-/** Prototype `.money` — display face for the base payout label. */
-function Pay({ label }: { label: string }) {
-  useT();
-  const cut = label.indexOf('/');
-  const amount = cut > 0 ? label.slice(0, cut).trim() : label;
-  const unit = cut > 0 ? label.slice(cut) : null;
-  return (
-    <View style={s.pay}>
-      <Text accessibilityLabel={label} style={s.payAmount}>
-        {amount}
-      </Text>
-      {unit ? <Text style={s.payUnit}>{unit}</Text> : null}
-    </View>
-  );
-}
-
 /** One LIVE aggregate from the availability endpoint — label : value row. */
 function CountRow({ label, value }: { label: string; value: number }) {
   useT();
   return (
     <View style={s.countRow}>
-      <Text style={s.countLabel}>{label}</Text>
+      <Text numberOfLines={1} style={s.countLabel}>
+        {label}
+      </Text>
       <Text accessibilityLabel={`${label}: ${value}`} style={s.countValue}>
         {value}
       </Text>
@@ -95,9 +82,9 @@ function JobRow({ job, onPress }: { job: JobCard; onPress: () => void }) {
       <Text numberOfLines={1} style={s.jobMeta}>{`${job.startsOn} · ${job.dayStartTime}`}</Text>
       <View style={s.jobBottom}>
         <StatusChip status={job.status} size="sm" />
-        <Text style={s.jobSeats}>{`${job.hiredCount} of ${job.headcountRequired} filled`}</Text>
+        <Text numberOfLines={1} style={s.jobSeats}>{`${job.hiredCount} of ${job.headcountRequired} filled`}</Text>
         <View style={s.grow} />
-        <Pay label={job.payLabel} />
+        <PayLabel label={job.payLabel} size="sm" />
       </View>
     </Pressable>
   );
@@ -145,12 +132,12 @@ export default function QuickHireScreen() {
 
   return (
     <Screen title="Quick Hire" tab="opportunities">
-      <Text style={s.intro}>{t.quickmatch.hireIntro}</Text>
+      <Text style={s.lede}>{t.quickmatch.hireIntro}</Text>
 
       <Card title="Search area">
         {openJobs.length > 1 ? (
           <View style={s.pickBlock}>
-            <Text style={s.pickLabel}>Opportunity</Text>
+            <Text style={s.eyebrow}>Opportunity</Text>
             <View style={s.pickRow}>
               {openJobs.map((j) => {
                 const on = j.publicId === jobPublicId;
@@ -172,17 +159,21 @@ export default function QuickHireScreen() {
             </View>
           </View>
         ) : selected ? (
-          <Text numberOfLines={2} style={s.selectedJob}>
-            {selected.title}
-          </Text>
+          <View style={s.pickBlock}>
+            <Text style={s.eyebrow}>Opportunity</Text>
+            <Text numberOfLines={2} style={s.selectedJob}>
+              {selected.title}
+            </Text>
+          </View>
         ) : null}
 
         <View style={s.metaRow}>
           <View style={s.livePill}>
+            <View style={s.liveDot} />
             <Text style={s.livePillText}>Live counts</Text>
           </View>
           <View style={s.radiusGroup}>
-            <Text style={s.pickLabel}>Radius</Text>
+            <Text style={s.eyebrow}>Radius</Text>
             {RADII.map((r) => (
               <Chip
                 key={r}
@@ -201,51 +192,53 @@ export default function QuickHireScreen() {
         </View>
 
         {/* ---- explicit states ---- */}
-        {mine.isLoading ? (
-          <Text style={s.status}>Loading your opportunities…</Text>
-        ) : noJob ? (
-          <Text style={s.status}>{t.quickmatch.hireReady}</Text>
-        ) : avail.isError ? (
-          <>
-            <Text style={s.error}>{errorMessage(avail.error)}</Text>
-            <Button label="Try again" variant="secondary" onPress={() => void avail.refetch()} />
-          </>
-        ) : scanning ? (
-          <Text style={s.status}>Scanning nearby workers…</Text>
-        ) : data && found > 0 ? (
-          <View style={s.resultHead}>
-            <Text style={s.resultCount}>{found}</Text>
-            <Text style={s.resultLabel}>
-              {`worker${found === 1 ? '' : 's'} found within ${data.radiusKm} km`}
-            </Text>
-          </View>
-        ) : data ? (
-          <>
-            <Text style={s.status}>No available workers nearby.</Text>
-            <Text style={s.lede}>Try a wider radius — the bands below show where they are.</Text>
-          </>
-        ) : (
-          <Text style={s.status}>{t.quickmatch.hireReady}</Text>
-        )}
+        <View style={s.stateSlot}>
+          {mine.isLoading ? (
+            <Text style={s.status}>Loading your opportunities…</Text>
+          ) : noJob ? (
+            <Text style={s.status}>{t.quickmatch.hireReady}</Text>
+          ) : avail.isError ? (
+            <View style={s.stateBlock}>
+              <Text style={s.error}>{errorMessage(avail.error)}</Text>
+              <Button label="Try again" variant="secondary" onPress={() => void avail.refetch()} />
+            </View>
+          ) : scanning ? (
+            <Text style={s.status}>Scanning nearby workers…</Text>
+          ) : data && found > 0 ? (
+            <View style={s.resultCard}>
+              <Text style={s.resultCount}>{found}</Text>
+              <Text style={s.resultLabel}>
+                {`worker${found === 1 ? '' : 's'} found within ${data.radiusKm} km`}
+              </Text>
+            </View>
+          ) : data ? (
+            <View style={s.stateBlock}>
+              <Text style={s.status}>No available workers nearby.</Text>
+              <Text style={s.lede}>Try a wider radius — the bands below show where they are.</Text>
+            </View>
+          ) : (
+            <Text style={s.status}>{t.quickmatch.hireReady}</Text>
+          )}
+        </View>
 
         {data ? (
-          <>
+          <View style={s.countsBlock}>
             <View style={s.divider} />
             <CountRow label="Available nearby" value={data.availableNearby} />
             <CountRow label="Matching skills" value={data.matchingSkills} />
             <CountRow label="Currently working" value={data.currentlyWorking} />
             <CountRow label="Potential matches" value={data.potentialMatches} />
             {bands.length > 0 ? (
-              <>
-                <Text style={s.bandHead}>By distance</Text>
+              <View style={s.bandBlock}>
+                <Text style={s.eyebrow}>By distance</Text>
                 <View style={s.bandRow}>
                   {bands.map((b) => (
                     <Chip key={b.band} label={`${b.band} · ${b.count}`} size="sm" />
                   ))}
                 </View>
-              </>
+              </View>
             ) : null}
-          </>
+          </View>
         ) : null}
       </Card>
 
@@ -266,12 +259,15 @@ export default function QuickHireScreen() {
         ))}
       </Card>
 
-      <Button
-        label="Create opportunity"
-        variant="secondary"
-        onPress={() => router.push('/employer/post')}
-      />
-      <Button label={en.common.back} variant="ghost" onPress={() => router.back()} />
+      <View style={s.footer}>
+        <Button
+          label="Create opportunity"
+          variant="primary"
+          size="lg"
+          onPress={() => router.push('/employer/post')}
+        />
+        <Button label={en.common.back} variant="ghost" onPress={() => router.back()} />
+      </View>
     </Screen>
   );
 }
@@ -280,17 +276,23 @@ const s = StyleSheet.create({
   pressed: {
     opacity: 0.85,
   },
-  intro: {
-    ...TypeScale.bodySm,
-    color: Colors.light.textMuted,
-  },
   lede: {
     ...TypeScale.bodySm,
+    fontFamily: Fonts.body,
     color: Colors.light.textMuted,
   },
   error: {
     ...TypeScale.bodySm,
+    fontFamily: Fonts.bodySemi,
     color: Colors.light.danger,
+  },
+  /** small uppercase field/section label */
+  eyebrow: {
+    ...TypeScale.caption,
+    fontFamily: Fonts.bodyExtra,
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+    color: Colors.light.textMuted,
   },
 
   // --- radar + status ---
@@ -298,21 +300,37 @@ const s = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: Spacing.two,
   },
+  /** reserved height so the card does not jump between states */
+  stateSlot: {
+    minHeight: 44,
+    justifyContent: 'center',
+  },
+  stateBlock: {
+    gap: Spacing.two,
+  },
   status: {
     ...TypeScale.bodySm,
-    fontFamily: Fonts.bodyBold,
+    fontFamily: Fonts.bodySemi,
     color: Colors.light.textMuted,
     textAlign: 'center',
   },
-  resultHead: {
+  /** the answer to the scan — navy figure on the mint tint */
+  resultCard: {
     alignItems: 'center',
-    gap: 2,
+    gap: 0,
+    backgroundColor: Colors.light.accentTint,
+    borderWidth: Border.thin,
+    borderColor: Colors.light.accentSoft,
+    borderRadius: Radius.md,
+    paddingVertical: Spacing.two,
+    paddingHorizontal: Spacing.three,
   },
   resultCount: {
     fontFamily: Fonts.display,
     fontSize: 34,
-    lineHeight: 38,
-    color: Colors.light.primaryDark,
+    lineHeight: 40,
+    letterSpacing: -0.5,
+    color: Colors.light.primary,
     fontVariant: ['tabular-nums'],
   },
   resultLabel: {
@@ -322,21 +340,14 @@ const s = StyleSheet.create({
     textAlign: 'center',
   },
   divider: {
-    height: 1,
-    backgroundColor: Colors.light.line,
-    marginVertical: Spacing.half,
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: Colors.light.border,
+    marginVertical: Spacing.two,
   },
 
   // --- job picker (availability scope) ---
   pickBlock: {
     gap: Spacing.one,
-  },
-  pickLabel: {
-    ...TypeScale.caption,
-    fontFamily: Fonts.bodyExtra,
-    letterSpacing: 0.4,
-    textTransform: 'uppercase',
-    color: Colors.light.textMuted,
   },
   pickRow: {
     flexDirection: 'row',
@@ -346,28 +357,28 @@ const s = StyleSheet.create({
   pick: {
     maxWidth: 220,
     alignSelf: 'flex-start',
-    backgroundColor: Colors.light.card,
-    borderWidth: 1,
-    borderColor: Colors.light.border,
+    backgroundColor: Colors.light.surface,
+    borderWidth: Border.control,
+    borderColor: Colors.light.borderStrong,
     borderRadius: Radius.pill,
     paddingVertical: 6,
-    paddingHorizontal: 12,
+    paddingHorizontal: Spacing.mid,
   },
   pickOn: {
-    backgroundColor: Colors.light.tint,
+    backgroundColor: Colors.light.accentSoft,
     borderColor: Colors.light.primary,
   },
   pickText: {
     ...TypeScale.bodySm,
-    fontFamily: Fonts.bodySemi,
-    color: Colors.light.textMuted,
+    fontFamily: Fonts.bodyMedium,
+    color: Colors.light.text,
   },
   pickTextOn: {
     fontFamily: Fonts.bodyBold,
-    color: Colors.light.primaryDark,
+    color: Colors.light.onAccent,
   },
   selectedJob: {
-    ...TypeScale.bodySm,
+    ...TypeScale.cardTitle,
     fontFamily: Fonts.bodyBold,
     color: Colors.light.text,
   },
@@ -381,19 +392,28 @@ const s = StyleSheet.create({
     gap: Spacing.two,
   },
   livePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
     alignSelf: 'flex-start',
-    backgroundColor: Colors.light.warningSoft,
-    borderWidth: 1,
-    borderColor: Colors.light.amber,
+    backgroundColor: Colors.light.accentTint,
+    borderWidth: Border.thin,
+    borderColor: Colors.light.accentSoft,
     borderRadius: Radius.pill,
     paddingVertical: 3,
-    paddingHorizontal: 9,
+    paddingHorizontal: Spacing.two,
+  },
+  liveDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: Colors.light.accent,
   },
   livePillText: {
     ...TypeScale.caption,
-    fontFamily: Fonts.bodyExtra,
-    letterSpacing: 0.4,
-    color: Colors.light.warning,
+    fontFamily: Fonts.bodyBold,
+    letterSpacing: 0.3,
+    color: Colors.light.accentInk,
   },
   radiusGroup: {
     flexDirection: 'row',
@@ -403,31 +423,32 @@ const s = StyleSheet.create({
   },
 
   // --- counts + distance bands ---
+  countsBlock: {
+    gap: 0,
+  },
   countRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'baseline',
     justifyContent: 'space-between',
     gap: Spacing.two,
-    paddingVertical: 3,
+    paddingVertical: 5,
   },
   countLabel: {
     ...TypeScale.bodySm,
-    color: Colors.light.text,
+    fontFamily: Fonts.bodyMedium,
+    color: Colors.light.textMuted,
+    flexShrink: 1,
   },
   countValue: {
     fontFamily: Fonts.display,
     fontSize: 17,
-    lineHeight: 20,
-    color: Colors.light.primaryDark,
+    lineHeight: 22,
+    color: Colors.light.primary,
     fontVariant: ['tabular-nums'],
   },
-  bandHead: {
-    ...TypeScale.caption,
-    fontFamily: Fonts.bodyExtra,
-    letterSpacing: 0.4,
-    textTransform: 'uppercase',
-    color: Colors.light.textMuted,
-    marginTop: Spacing.half,
+  bandBlock: {
+    gap: Spacing.one,
+    marginTop: Spacing.mid,
   },
   bandRow: {
     flexDirection: 'row',
@@ -439,28 +460,29 @@ const s = StyleSheet.create({
   jobRow: {
     gap: 4,
     backgroundColor: Colors.light.background,
-    borderWidth: 1,
-    borderColor: Colors.light.line,
+    borderWidth: Border.thin,
+    borderColor: Colors.light.border,
     borderRadius: Radius.md,
-    paddingVertical: 11,
-    paddingHorizontal: 12,
+    paddingVertical: Spacing.mid,
+    paddingHorizontal: Spacing.mid,
     ...Elevation.card,
   },
   jobTop: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    alignItems: 'flex-start',
     gap: Spacing.two,
   },
   jobTitle: {
     flex: 1,
-    fontFamily: Fonts.display,
-    fontSize: 16,
-    lineHeight: 19,
+    minWidth: 0,
+    fontFamily: Fonts.bodyBold,
+    fontSize: 15,
+    lineHeight: 20,
     color: Colors.light.text,
   },
   jobMeta: {
     ...TypeScale.caption,
+    fontFamily: Fonts.bodyMedium,
     color: Colors.light.textMuted,
   },
   jobBottom: {
@@ -468,35 +490,19 @@ const s = StyleSheet.create({
     alignItems: 'center',
     flexWrap: 'wrap',
     gap: Spacing.two,
-    marginTop: 2,
+    marginTop: Spacing.one,
   },
   jobSeats: {
-    fontSize: 12,
-    lineHeight: 16,
-    fontFamily: Fonts.bodyExtra,
-    color: Colors.light.primaryDark,
+    ...TypeScale.caption,
+    fontFamily: Fonts.bodyBold,
+    color: Colors.light.textMuted,
+    flexShrink: 1,
   },
   grow: {
     flexGrow: 1,
     flexShrink: 1,
   },
-
-  // --- money (prototype .money / .unit) ---
-  pay: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 4,
-  },
-  payAmount: {
-    fontFamily: Fonts.display,
-    fontSize: 16,
-    lineHeight: 19,
-    color: Colors.light.text,
-  },
-  payUnit: {
-    fontSize: 13,
-    lineHeight: 17,
-    fontFamily: Fonts.bodySemi,
-    color: Colors.light.textMuted,
+  footer: {
+    gap: Spacing.two,
   },
 });

@@ -2,112 +2,75 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppError, errorMessage } from '@/api/client';
 import { jobsApi, type JobCard } from '@/api/jobs';
+import { PayLabel } from '@/components/marketplace';
+import { EmptyState, SoftSurface } from '@/components/patterns';
+import { Skeleton } from '@/components/motion';
 import { Button, Screen } from '@/components/screen';
-import { Chip, StatusChip } from '@/components/ui';
-import { Colors, Elevation, Fonts, Radius, Spacing, TypeScale } from '@/constants/theme';
+import { StatusChip } from '@/components/ui';
+import {
+  Border,
+  Colors,
+  Elevation,
+  Fonts,
+  Gradients,
+  IconSize,
+  Radius,
+  Spacing,
+  State,
+  TypeScale,
+} from '@/constants/theme';
 import { photoSourceForCategory } from '@/constants/jobPhotos';
 import { activeMessages as en, useT } from '@/i18n';
-import { showAlert } from '@/lib/alert';
+import { formatDayLabel } from '@/lib/format';
 
 /**
- * V3 "My Opportunities" (prototype #e-jobs): topbar title + count sub + warm
- * "New" action, filter chip row and `.opp` opportunity cards (media with
- * status/applications/date pills, title, seats, pay, CTA + action rows);
- * drafts render as the prototype's compact `.opp` (no media, host line,
- * pay, Delete / Publish btn-row). Every lifecycle action (publish / delete
- * draft / cancel / queue / roster / earnings) and its KYC + crew-handling
- * guards are unchanged — this is presentation only.
+ * My jobs — the hiring partner's workspace.
+ *
+ * Four filters, one card per job, one action per card: Manage Job. Attendance,
+ * applicants, earnings and payments used to be separate buttons on every card;
+ * they now open from inside Manage Job, so the card answers "what is this job
+ * doing" and nothing else.
  */
 
-type FilterKey = 'all' | 'active' | 'drafts' | 'completed' | 'cancelled';
+const LIVE_STATUSES = ['OPEN', 'HIRING', 'FILLED', 'IN_PROGRESS'];
+const FINISHED_STATUSES = ['COMPLETED', 'CLOSED', 'CANCELLED', 'EXPIRED'];
+
+type FilterKey = 'all' | 'live' | 'drafts' | 'completed';
 
 const FILTERS: { key: FilterKey; label: string }[] = [
   { key: 'all', label: 'All' },
-  { key: 'active', label: 'Active' },
+  { key: 'live', label: 'Live' },
   { key: 'drafts', label: 'Drafts' },
   { key: 'completed', label: 'Completed' },
-  { key: 'cancelled', label: 'Cancelled' },
 ];
 
-const FILTER_STATUSES: Record<Exclude<FilterKey, 'all'>, string[]> = {
-  active: ['OPEN', 'HIRING', 'FILLED', 'IN_PROGRESS'],
-  drafts: ['DRAFT'],
-  completed: ['COMPLETED', 'CLOSED'],
-  cancelled: ['CANCELLED', 'EXPIRED'],
-};
-
-/** Prototype `.seats` — 9px ring dots + "n of m filled" count. */
-function SeatRow({ taken, total }: { taken: number; total: number }) {
-  useT();
-  const dots = [];
-  for (let i = 0; i < total; i += 1) {
-    dots.push(<View key={i} style={[s.seatDot, i < taken ? s.seatDotOn : null]} />);
-  }
-  return (
-    <View style={s.seats} accessibilityLabel={`${taken} of ${total} seats filled`}>
-      <View style={s.seatDots}>{dots}</View>
-      <Text style={s.seatCount}>{`${taken} of ${total} filled`}</Text>
-    </View>
-  );
+function todayIso(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-/** Prototype `.money` — display face, ink; the `/unit` runs muted. */
-function Pay({ label }: { label: string }) {
-  useT();
-  const cut = label.indexOf('/');
-  const amount = cut > 0 ? label.slice(0, cut).trim() : label;
-  const unit = cut > 0 ? label.slice(cut) : null;
-  return (
-    <View style={s.pay}>
-      <Text accessibilityLabel={label} style={s.payAmount}>
-        {amount}
-      </Text>
-      {unit ? <Text style={s.payUnit}>{unit}</Text> : null}
-    </View>
-  );
-}
-
-/** Prototype `.opp` media — photo (category) over the teal fallback gradient. */
-function OppMedia({ job }: { job: JobCard }) {
-  useT();
+/** Category thumbnail. A job has no photo of its own, so the category tile
+ *  stands in — never a stock image pretending to be this job. */
+function JobThumb({ job }: { job: JobCard }) {
   const photo = photoSourceForCategory(job.category.code ?? job.category.name);
   return (
-    <View style={s.oppMedia}>
+    <View style={s.thumb}>
       {photo != null ? (
-        <Image source={photo} style={s.oppMediaImg} resizeMode="cover" />
+        <Image source={photo} style={s.thumbImg} resizeMode="cover" />
       ) : (
         <LinearGradient
-          colors={[Colors.light.primaryDark, Colors.light.primaryDeep]}
+          colors={[...Gradients.deep]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={StyleSheet.absoluteFill}
           pointerEvents="none"
         />
       )}
-      <LinearGradient
-        colors={[Colors.light.scrim, 'transparent']}
-        start={{ x: 0.5, y: 1 }}
-        end={{ x: 0.5, y: 0 }}
-        style={s.oppScrim}
-        pointerEvents="none"
-      />
-      <View style={s.oppBadges}>
-        <StatusChip status={job.status} />
-        <View style={s.pillDark}>
-          <Text style={s.pillDarkText}>
-            {job.applicationCount} application{job.applicationCount === 1 ? '' : 's'}
-          </Text>
-        </View>
-      </View>
-      <View style={s.oppDist}>
-        <Ionicons name="calendar-outline" size={14} color={Colors.light.onPrimary} />
-        <Text style={s.pillDarkText}>{`${job.startsOn} → ${job.endsOn}`}</Text>
-      </View>
     </View>
   );
 }
@@ -117,12 +80,19 @@ export default function EmployerJobsScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [filter, setFilter] = useState<FilterKey>('all');
+  const [banner, setBanner] = useState<string | null>(null);
 
   const mine = useQuery({ queryKey: ['jobs-mine'], queryFn: jobsApi.mine, retry: 1 });
+
+  const showBanner = (message: string) => {
+    setBanner(message);
+    setTimeout(() => setBanner(null), 4000);
+  };
 
   const refresh = async () => {
     await queryClient.invalidateQueries({ queryKey: ['jobs-mine'] });
     await queryClient.invalidateQueries({ queryKey: ['jobs-feed'] });
+    await queryClient.invalidateQueries({ queryKey: ['employer-summary'] });
   };
 
   const publish = async (publicId: string) => {
@@ -131,108 +101,162 @@ export default function EmployerJobsScreen() {
       await refresh();
     } catch (e) {
       if (e instanceof AppError && e.code === 'KYC_REQUIRED') {
-        showAlert(en.jobs.publish, errorMessage(e), [
-          { text: en.common.cancel, style: 'cancel' },
-          { text: en.kyc.title, onPress: () => router.push('/verify') },
-        ]);
+        router.push('/employer/verify');
         return;
       }
-      showAlert(en.jobs.publish, errorMessage(e));
+      showBanner(errorMessage(e));
     }
   };
 
   const removeDraft = (publicId: string) => {
-    showAlert(en.jobs.deleteDraft, en.jobs.cancelNote, [
-      { text: en.common.cancel, style: 'cancel' },
-      {
-        text: en.jobs.deleteDraft,
-        style: 'destructive',
-        onPress: () => {
-          void jobsApi
-            .remove(publicId)
-            .then(refresh)
-            .catch((e: unknown) => showAlert(en.jobs.deleteDraft, errorMessage(e)));
-        },
-      },
-    ]);
-  };
-
-  const cancelJob = (publicId: string) => {
-    showAlert(en.jobs.cancelJob, en.jobs.cancelNote, [
-      { text: en.common.cancel, style: 'cancel' },
-      {
-        text: en.jobs.cancelJob,
-        style: 'destructive',
-        onPress: () => {
-          void jobsApi
-            .cancel(publicId, 'Cancelled from the employer app')
-            .then(refresh)
-            .catch((e: unknown) => showAlert(en.jobs.cancelJob, errorMessage(e)));
-        },
-      },
-    ]);
+    void jobsApi
+      .remove(publicId)
+      .then(refresh)
+      .catch((e: unknown) => showBanner(errorMessage(e)));
   };
 
   const all = mine.data ?? [];
-  const items =
-    filter === 'all' ? all : all.filter((j) => FILTER_STATUSES[filter].includes(j.status));
-  const published = all.filter((j) => j.status !== 'DRAFT').length;
-  const drafts = all.filter((j) => j.status === 'DRAFT').length;
+  const today = todayIso();
 
-  const openQueue = (job: JobCard) =>
-    router.push({ pathname: '/employer/queue/[publicId]', params: { publicId: job.publicId } });
-  const openRoster = (job: JobCard) =>
-    router.push({ pathname: '/employer/attendance/[publicId]', params: { publicId: job.publicId } });
-  const openEarnings = (job: JobCard) =>
-    router.push({ pathname: '/employer/earnings/[publicId]', params: { publicId: job.publicId } });
+  const needsYou = useMemo(
+    () =>
+      all.filter(
+        (j) =>
+          LIVE_STATUSES.includes(j.status) &&
+          (j.status === 'IN_PROGRESS' ||
+            (j.hiredCount < j.headcountRequired && j.applicationCount > 0) ||
+            (j.hiredCount < j.headcountRequired && j.startsOn <= today)),
+      ),
+    [all, today],
+  );
+
+  const byFilter = useMemo(() => {
+    const live = all.filter((j) => LIVE_STATUSES.includes(j.status));
+    const drafts = all.filter((j) => j.status === 'DRAFT');
+    const completed = all.filter((j) => FINISHED_STATUSES.includes(j.status));
+    const urgent = (j: JobCard) => (needsYou.some((n) => n.publicId === j.publicId) ? 0 : 1);
+    const sorted = (list: JobCard[]) =>
+      [...list].sort((a, b) => urgent(a) - urgent(b) || a.startsOn.localeCompare(b.startsOn));
+    return {
+      all: sorted([...live, ...drafts, ...completed]),
+      live: sorted(live),
+      drafts: sorted(drafts),
+      completed: sorted(completed),
+    };
+  }, [all, needsYou]);
+
+  const counts = {
+    all: all.length,
+    live: all.filter((j) => LIVE_STATUSES.includes(j.status)).length,
+    drafts: all.filter((j) => j.status === 'DRAFT').length,
+    completed: all.filter((j) => FINISHED_STATUSES.includes(j.status)).length,
+  };
+
+  const openJob = (job: JobCard) =>
+    router.push(`/employer/job/${job.publicId}` as never);
+
+  const visible = byFilter[filter];
 
   return (
     <Screen
       title={en.jobs.myJobs}
       tab="opportunities"
       headerLeft={<View />}
-      headerSub={
-        <Text style={s.headSub}>{`${published} published · ${drafts} draft${drafts === 1 ? '' : 's'}`}</Text>
-      }
-      headerRight={
-        <Button label="New" variant="warm" size="md" onPress={() => router.push('/employer/post')} />
-      }
+      headerSub={<Text style={s.headSub}>Manage and track all your jobs.</Text>}
+      headerRight={<Button label="New" variant="primary" size="md" onPress={() => router.push('/employer/post')} />}
     >
-      <View style={s.chipRow}>
-        {FILTERS.map((f) => (
-          <Chip
-            key={f.key}
-            label={f.label}
-            selected={filter === f.key}
-            onPress={() => setFilter(f.key)}
-          />
-        ))}
+      {/* ---------- filters ---------- */}
+      <View style={s.filters}>
+        {FILTERS.map((f) => {
+          const on = filter === f.key;
+          return (
+            <Pressable
+              key={f.key}
+              onPress={() => setFilter(f.key)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: on }}
+              style={({ pressed }) => [s.filterPill, on && s.filterPillOn, pressed && s.pressed]}
+            >
+              <Text style={[s.filterLabel, on && s.filterLabelOn]} numberOfLines={1}>
+                {f.label}
+                {counts[f.key] > 0 ? ` ${counts[f.key]}` : ''}
+              </Text>
+            </Pressable>
+          );
+        })}
       </View>
 
-      {mine.isError ? <Text style={s.error}>{errorMessage(mine.error)}</Text> : null}
-      {items.length === 0 && !mine.isLoading ? <Text style={s.lede}>{en.jobs.mineEmpty}</Text> : null}
+      {banner ? (
+        <View style={s.notice}>
+          <Ionicons name="alert-circle" size={IconSize.md} color={Colors.light.danger} />
+          <Text style={s.noticeText}>{banner}</Text>
+        </View>
+      ) : null}
 
-      {items.map((job) =>
-        job.status === 'DRAFT' ? (
-          <View key={job.publicId} style={s.opp}>
-            <View style={s.draftBody}>
+      {mine.isError ? (
+        <View style={s.notice}>
+          <Ionicons name="alert-circle" size={IconSize.md} color={Colors.light.danger} />
+          <Text style={s.noticeText}>{errorMessage(mine.error)}</Text>
+        </View>
+      ) : null}
+
+      {mine.isLoading ? (
+        <View style={{ gap: 12 }}>
+          <Skeleton width="100%" height={168} radius={18} />
+          <Skeleton width="100%" height={168} radius={18} />
+        </View>
+      ) : null}
+
+      {!mine.isLoading && visible.length === 0 ? (
+        <SoftSurface>
+          <EmptyState
+            icon="briefcase-outline"
+            title={
+              filter === 'all'
+                ? en.jobs.mineEmpty
+                : filter === 'drafts'
+                  ? 'No drafts. Every job you start is published.'
+                  : filter === 'live'
+                    ? 'No live jobs right now.'
+                    : 'Nothing finished yet.'
+            }
+          />
+        </SoftSurface>
+      ) : null}
+
+      {visible.map((job) => {
+        const openSeats = Math.max(0, job.headcountRequired - job.hiredCount);
+        const urgent = needsYou.some((j) => j.publicId === job.publicId);
+        const dates =
+          job.startsOn === job.endsOn
+            ? formatDayLabel(job.startsOn)
+            : `${formatDayLabel(job.startsOn)} → ${formatDayLabel(job.endsOn)}`;
+
+        if (job.status === 'DRAFT') {
+          return (
+            <View key={job.publicId} style={s.card}>
               <View style={s.draftTop}>
+                <View style={s.grow}>
+                  <Text numberOfLines={2} style={s.title}>
+                    {job.title}
+                  </Text>
+                  <Text numberOfLines={2} style={s.meta}>
+                    {`Draft, not visible to workers yet · ${dates}`}
+                  </Text>
+                </View>
                 <StatusChip status={job.status} />
               </View>
-              <Text style={[s.oppTitle, s.draftTitle]}>{job.title}</Text>
-              <Text numberOfLines={1} style={s.oppHost}>
-                {job.employer?.orgName
-                  ? `${job.employer.orgName} · not visible to workers yet`
-                  : 'Not visible to workers yet'}
-              </Text>
-              <View style={s.draftPay}>
-                <Pay label={job.payLabel} />
+              <View style={s.factRow}>
+                <PayLabel label={job.payLabel} />
+                <Text style={s.fact}>
+                  {`${job.headcountRequired} worker${job.headcountRequired === 1 ? '' : 's'} needed`}
+                </Text>
               </View>
-              <View style={s.oppActions}>
+              <View style={s.actions}>
                 <View style={s.grow}>
                   <Button
                     label={en.jobs.deleteDraft}
-                    variant="secondary"
+                    variant="outline"
                     size="md"
                     onPress={() => removeDraft(job.publicId)}
                   />
@@ -247,278 +271,187 @@ export default function EmployerJobsScreen() {
                 </View>
               </View>
             </View>
-          </View>
-        ) : (
-          <Pressable
-            key={job.publicId}
-            accessibilityRole="button"
-            accessibilityLabel={`${job.title}, ${job.hiredCount} of ${job.headcountRequired} filled`}
-            onPress={() => openQueue(job)}
-            style={({ pressed }) => [s.opp, pressed && s.pressed]}
-          >
-            <OppMedia job={job} />
-            <View style={s.oppBody}>
-              <Text style={s.oppTitle}>{job.title}</Text>
-              <View style={s.oppRow}>
-                <SeatRow taken={job.hiredCount} total={job.headcountRequired} />
-                <Pay label={job.payLabel} />
-              </View>
+          );
+        }
 
-              {job.status === 'CANCELLED' && job.cancelReason ? (
-                <Text style={s.cancelReason}>{job.cancelReason}</Text>
-              ) : null}
-
-              <View style={s.oppCta}>
-                <View style={s.grow}>
-                  <Button
-                    label="Manage applications"
-                    variant="primary"
-                    size="md"
-                    onPress={() => openQueue(job)}
-                  />
+        return (
+          <View key={job.publicId} style={[s.card, urgent && s.cardUrgent]}>
+            <View style={s.cardTop}>
+              <JobThumb job={job} />
+              <View style={s.head}>
+                <View style={s.titleRow}>
+                  <Text numberOfLines={2} style={s.title}>
+                    {job.title}
+                  </Text>
+                  <StatusChip status={job.status} />
+                </View>
+                <Text numberOfLines={1} style={s.meta}>
+                  {dates}
+                </Text>
+                <View style={s.metaRow}>
+                  <Ionicons name="location-outline" size={12} color={Colors.light.textMuted} />
+                  <Text numberOfLines={1} style={s.meta}>
+                    {job.area?.name ? `${job.area.name}, ${job.city}` : job.city}
+                  </Text>
                 </View>
               </View>
-
-              <View style={s.oppActions}>
-                <View style={s.grow}>
-                  <Button
-                    label={en.attendance.roster}
-                    variant="secondary"
-                    size="md"
-                    onPress={() => openRoster(job)}
-                  />
-                </View>
-                {job.hiredCount > 0 ? (
-                  <View style={s.grow}>
-                    <Button
-                      label={en.payments.jobEarnings}
-                      variant="secondary"
-                      size="md"
-                      onPress={() => openEarnings(job)}
-                    />
-                  </View>
-                ) : null}
-              </View>
-
-              {['OPEN', 'HIRING', 'FILLED'].includes(job.status) ? (
-                <View style={s.oppActions}>
-                  <View style={s.grow}>
-                    <Button
-                      label={en.jobs.cancelJob}
-                      variant="danger"
-                      size="md"
-                      onPress={() => cancelJob(job.publicId)}
-                    />
-                  </View>
-                </View>
-              ) : null}
             </View>
-          </Pressable>
-        ),
-      )}
 
-      <Button label={en.jobs.postJob} variant="primary" onPress={() => router.push('/employer/post')} />
-      <Button label={en.common.back} onPress={() => router.back()} />
+            <View style={s.facts}>
+              <View style={s.factCol}>
+                <Text style={s.factLabel}>HIRED</Text>
+                <Text style={s.factValue}>{`${job.hiredCount} / ${job.headcountRequired}`}</Text>
+              </View>
+              <View style={s.factDivider} />
+              <View style={s.factCol}>
+                <Text style={s.factLabel}>SEATS LEFT</Text>
+                <Text style={[s.factValue, openSeats > 0 && s.factValueOpen]}>{openSeats}</Text>
+              </View>
+              <View style={s.factDivider} />
+              <View style={s.factCol}>
+                <Text style={s.factLabel}>APPLIED</Text>
+                <Text style={s.factValue}>{job.applicationCount}</Text>
+              </View>
+              <View style={s.factDivider} />
+              <View style={[s.factCol, s.factPay]}>
+                <Text style={s.factLabel}>PAY</Text>
+                <PayLabel label={job.payLabel} />
+              </View>
+            </View>
+
+            {urgent ? (
+              <View style={s.urge}>
+                <Ionicons name="flash" size={11} color={Colors.light.accentInk} />
+                <Text numberOfLines={1} style={s.urgeText}>
+                  {job.status === 'IN_PROGRESS'
+                    ? 'Shift running — approve the day when it ends'
+                    : job.applicationCount > 0
+                      ? `${job.applicationCount} application${job.applicationCount === 1 ? '' : 's'} to review`
+                      : `${openSeats} seat${openSeats === 1 ? '' : 's'} still to fill`}
+                </Text>
+              </View>
+            ) : null}
+
+            {job.status === 'CANCELLED' && job.cancelReason ? (
+              <Text numberOfLines={2} style={s.cancelReason}>
+                {job.cancelReason}
+              </Text>
+            ) : null}
+
+            <Button label="Manage Job" variant="primary" size="md" onPress={() => openJob(job)} />
+          </View>
+        );
+      })}
+
     </Screen>
   );
 }
 
 const s = StyleSheet.create({
+  grow: { flex: 1 },
+  pressed: { opacity: State.pressedOpacity },
   headSub: {
-    fontSize: 12,
-    lineHeight: 16,
-    marginTop: 3,
+    ...TypeScale.caption,
+    marginTop: Spacing.half,
     fontFamily: Fonts.bodySemi,
     color: Colors.light.textMuted,
   },
-  chipRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing.two,
-  },
-  lede: {
-    ...TypeScale.bodySm,
-    color: Colors.light.textMuted,
-  },
-  error: {
-    ...TypeScale.bodySm,
-    color: Colors.light.danger,
-  },
-  pressed: {
-    opacity: 0.94,
-    transform: [{ scale: 0.995 }],
-  },
 
-  // --- opportunity card (prototype .opp) ---
-  opp: {
+  /* ---------- filters ---------- */
+  filters: { flexDirection: 'row', gap: 8 },
+  filterPill: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 9,
+    borderRadius: Radius.pill,
     backgroundColor: Colors.light.card,
-    borderWidth: 1,
-    borderColor: Colors.light.line,
+    borderWidth: Border.hairline,
+    borderColor: Colors.light.border,
+  },
+  filterPillOn: { backgroundColor: Colors.light.primaryDeep, borderColor: Colors.light.primaryDeep },
+  filterLabel: { fontFamily: Fonts.bodySemi, fontSize: 11.5, color: Colors.light.primaryDeep },
+  filterLabelOn: { color: '#FFFFFF' },
+
+  /* ---------- card ---------- */
+  card: {
+    backgroundColor: Colors.light.card,
+    borderWidth: Border.thin,
+    borderColor: Colors.light.border,
     borderRadius: Radius.lg,
-    overflow: 'hidden',
+    padding: Spacing.three,
+    gap: 10,
     ...Elevation.card,
   },
-  oppMedia: {
-    height: 120,
+  cardUrgent: { borderColor: Colors.light.accent },
+  cardTop: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.mid },
+  thumb: {
+    width: 52,
+    height: 52,
+    borderRadius: Radius.md,
+    overflow: 'hidden',
     backgroundColor: Colors.light.primaryDeep,
   },
-  oppMediaImg: {
-    width: '100%',
-    height: '100%',
-  },
-  oppScrim: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    height: 70,
-  },
-  oppBadges: {
-    position: 'absolute',
-    top: 10,
-    left: 10,
-    right: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: Spacing.two,
-  },
-  oppDist: {
-    position: 'absolute',
-    left: 10,
-    bottom: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  pillDark: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    backgroundColor: Colors.light.text,
-    borderRadius: Radius.pill,
-    paddingVertical: 4,
-    paddingHorizontal: 10,
-  },
-  pillDarkText: {
-    fontSize: 11.5,
-    lineHeight: 15,
-    fontFamily: Fonts.bodyExtra,
-    color: Colors.light.onPrimary,
-  },
-  oppBody: {
-    paddingTop: 13,
-    paddingHorizontal: 14,
-    paddingBottom: 14,
-  },
-  oppTitle: {
-    fontFamily: Fonts.display,
-    fontSize: 17.5,
-    lineHeight: 20,
-    color: Colors.light.text,
-  },
-  oppRow: {
+  thumbImg: { width: '100%', height: '100%' },
+  head: { flex: 1, minWidth: 0, gap: 2 },
+  titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.two },
+  title: { ...TypeScale.section, flex: 1, fontFamily: Fonts.bodyBold, color: Colors.light.text },
+  meta: { ...TypeScale.caption, fontFamily: Fonts.bodyMedium, color: Colors.light.textMuted },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+
+  draftTop: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.two },
+  factRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: Spacing.two,
     flexWrap: 'wrap',
-    marginTop: 9,
   },
-  oppCta: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: 12,
-  },
-  oppActions: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: 10,
-  },
-  grow: {
-    flex: 1,
-  },
-  cancelReason: {
-    ...TypeScale.caption,
-    marginTop: 8,
-    color: Colors.light.danger,
-  },
+  fact: { ...TypeScale.caption, fontFamily: Fonts.bodySemi, color: Colors.light.textMuted },
 
-  // --- draft (prototype .opp.compact) ---
-  draftBody: {
-    paddingTop: 11,
-    paddingHorizontal: 13,
-    paddingBottom: 13,
-  },
-  draftTop: {
+  /* ---------- the four numbers ---------- */
+  facts: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    backgroundColor: Colors.light.tint,
+    borderRadius: Radius.md,
+    paddingVertical: 8,
+  },
+  factCol: { flex: 1, alignItems: 'center', gap: 1 },
+  factPay: { flex: 1.15 },
+  factLabel: { fontFamily: Fonts.bodyBold, fontSize: 8, letterSpacing: 0.7, color: Colors.light.textMuted },
+  factValue: { fontFamily: Fonts.bodyBold, fontSize: 13, color: Colors.light.primaryDeep },
+  factValueOpen: { color: Colors.light.accentInk },
+  factDivider: {
+    width: Border.hairline,
+    alignSelf: 'stretch',
+    backgroundColor: Colors.light.border,
+    marginVertical: 4,
+  },
+
+  urge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+    borderRadius: Radius.pill,
+    backgroundColor: Colors.light.accentTint,
+  },
+  urgeText: { flex: 1, fontFamily: Fonts.bodySemi, fontSize: 11, color: Colors.light.accentInk },
+
+  cancelReason: { ...TypeScale.caption, fontFamily: Fonts.bodyMedium, color: Colors.light.danger },
+
+  actions: { flexDirection: 'row', gap: Spacing.two },
+
+  notice: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
     gap: Spacing.two,
+    backgroundColor: Colors.light.dangerSoft,
+    borderWidth: Border.thin,
+    borderColor: Colors.light.dangerSoft,
+    borderRadius: Radius.lg,
+    padding: Spacing.mid,
   },
-  draftTitle: {
-    marginTop: 8,
-  },
-  oppHost: {
-    fontSize: 13,
-    lineHeight: 17,
-    marginTop: 3,
-    fontFamily: Fonts.bodySemi,
-    color: Colors.light.textMuted,
-  },
-  draftPay: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-    marginTop: 10,
-  },
-
-  // --- seats (prototype .seats) ---
-  seats: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  seatDots: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  seatDot: {
-    width: 9,
-    height: 9,
-    borderRadius: 5,
-    borderWidth: 1.5,
-    borderColor: Colors.light.primary,
-    backgroundColor: 'transparent',
-  },
-  seatDotOn: {
-    backgroundColor: Colors.light.primary,
-  },
-  seatCount: {
-    fontSize: 12,
-    lineHeight: 16,
-    fontFamily: Fonts.bodyExtra,
-    color: Colors.light.primaryDark,
-  },
-
-  // --- money (prototype .money / .unit) ---
-  pay: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 4,
-  },
-  payAmount: {
-    fontFamily: Fonts.display,
-    fontSize: 17,
-    lineHeight: 20,
-    letterSpacing: -0.17,
-    color: Colors.light.text,
-  },
-  payUnit: {
-    fontSize: 14,
-    lineHeight: 18,
-    fontFamily: Fonts.bodySemi,
-    color: Colors.light.textMuted,
-  },
+  noticeText: { ...TypeScale.label, flex: 1, color: Colors.light.danger },
 });

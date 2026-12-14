@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/bootstrap.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
+import { verifyEmployerByPhone } from './support/verify-employer.js';
 
 /**
  * Wave 3 — job lifecycle edge paths (M1 failure matrix) + discovery filters:
@@ -101,6 +102,9 @@ async function createJob(token: string, title: string, overrides: Record<string,
 }
 
 beforeAll(async () => {
+  // These scenarios predate the proof-photo gate; the gate itself is proven
+  // in test/attendance.e2e-spec.ts, so keep the legacy flow unblocked here.
+  process.env.ATTENDANCE_PROOF_REQUIRED = 'false';
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
   app = moduleRef.createNestApplication();
   configureApp(app);
@@ -196,6 +200,39 @@ describe('Wave 3 — jobs API edge paths', () => {
     expect(mine.body.meta.count).toBe(1);
   });
 
+  it('stores the exact map pin and shows it to the owner only until hire', async () => {
+    // The post-job form sends what the map picker returns; before this fix the
+    // form never sent lat/lng and only the area centroid was ever known.
+    const job3 = await createJob(empToken, 'Pin drop packing shift', {
+      lat: 11.016844, lng: 76.955832,
+    });
+
+    const owner = await http()
+      .get(`/api/v1/jobs/${job3}`)
+      .set('Authorization', `Bearer ${empToken}`)
+      .expect(200);
+    expect(owner.body.data.coordinatesAvailable).toBe(true);
+    expect(owner.body.data.lat).toBeCloseTo(11.016844, 5);
+    expect(owner.body.data.lng).toBeCloseTo(76.955832, 5);
+
+    // Privacy rule unchanged (§18): a browsing worker gets the area, never the pin.
+    const asWorker = await http()
+      .get(`/api/v1/jobs/${job3}`)
+      .set('Authorization', `Bearer ${wrkToken}`)
+      .expect(200);
+    expect(asWorker.body.data.coordinatesAvailable).toBe(false);
+    expect(asWorker.body.data.lat).toBeUndefined();
+    expect(asWorker.body.data.addressLine).toBe('');
+
+    // Persisted, not just echoed back in the create response.
+    const row = await prisma.job.findUnique({
+      where: { publicId: job3 },
+      select: { lat: true, lng: true },
+    });
+    expect(Number(row?.lat)).toBeCloseTo(11.016844, 5);
+    expect(Number(row?.lng)).toBeCloseTo(76.955832, 5);
+  });
+
   it('blocks publish before KYC (gate #10 verify-to-publish)', async () => {
     const res = await http()
       .post(`/api/v1/jobs/${job1}/publish`)
@@ -206,6 +243,8 @@ describe('Wave 3 — jobs API edge paths', () => {
 
   it('publishes after KYC, then rejects re-publish (409 STATE_INVALID)', async () => {
     await verifyKyc(PHONES.emp);
+    // the gate needs KYC *and* MSME, so the fixture writes both
+    await verifyEmployerByPhone(prisma, PHONES.emp);
     const ok = await http()
       .post(`/api/v1/jobs/${job1}/publish`)
       .set('Authorization', `Bearer ${empToken}`)

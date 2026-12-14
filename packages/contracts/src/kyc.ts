@@ -8,7 +8,12 @@ import { isoDateSchema, kycStatusSchema, pageQuerySchema, publicIdSchema } from 
  * logs every document view (§20 / document_access_log).
  */
 
-export const KYC_ID_TYPES = ['PAN', 'VOTER', 'DRIVING', 'PASSPORT'] as const; // Aadhaar deferred (R2)
+/**
+ * AADHAAR is offered first — it is the document most workers actually carry.
+ * Only the LAST 4 DIGITS are collected and stored (`XXXX XXXX 1234`); the full
+ * Aadhaar number is never received, encrypted or hashed by this platform.
+ */
+export const KYC_ID_TYPES = ['AADHAAR', 'PAN', 'VOTER', 'DRIVING', 'PASSPORT'] as const;
 export const kycIdTypeSchema = z.enum(KYC_ID_TYPES);
 
 export const kycSubmitInputSchema = z.object({

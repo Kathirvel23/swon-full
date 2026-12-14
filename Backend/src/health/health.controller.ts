@@ -1,4 +1,6 @@
 import { Controller, Get, Res } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { SkipThrottle } from '@nestjs/throttler';
 import type { Response } from 'express';
 
 import { Public } from '../common/guards.js';
@@ -12,6 +14,16 @@ export interface HealthBody {
     db: 'up' | 'down';
     dbLatencyMs: number | null;
     uptimeSec: number;
+    /**
+     * What the server can actually do with money right now. The app must read
+     * this instead of deciding from its own build mode: a Play build used to
+     * hide every payment screen even when the API could have taken payment.
+     */
+    capabilities: {
+      paymentsLive: boolean;
+      payoutsLive: boolean;
+      paymentProvider: string;
+    };
   };
 }
 
@@ -30,9 +42,14 @@ const DB_PROBE_TIMEOUT_MS = 3000;
  * fired. Answer 503 while the database is unreachable, and include the
  * measured latency so an alert can tell "up but slow" from "down".
  */
+/** Health probes are unauthenticated and hit by monitors: never rate limited. */
+@SkipThrottle()
 @Controller()
 export class HealthController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly config: ConfigService,
+  ) {}
 
   @Public()
   @Get('health')
@@ -45,6 +62,12 @@ export class HealthController {
     // keeps its shape so existing clients are unaffected.
     res.status(dbUp ? 200 : 503);
 
+    // Capabilities: provider 'disabled' means no money can move, whatever the
+    // client thinks. Payouts additionally need PAYOUTS_ENABLED.
+    const provider = this.config.get<string>('payments.provider') ?? 'disabled';
+    const paymentsLive = provider !== 'disabled';
+    const payoutsLive = paymentsLive && this.config.get<boolean>('payments.payoutsEnabled') === true;
+
     return {
       data: {
         status: dbUp ? 'ok' : 'degraded',
@@ -53,6 +76,7 @@ export class HealthController {
         db: dbUp ? 'up' : 'down',
         dbLatencyMs,
         uptimeSec: Math.round(process.uptime()),
+        capabilities: { paymentsLive, payoutsLive, paymentProvider: provider },
       },
     };
   }

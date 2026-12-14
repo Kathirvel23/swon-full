@@ -75,6 +75,10 @@ export class Msg91SmsAdapter implements SmsPort {
        * SMS that never arrives is worse than a clear 503.
        */
       useDefaultTemplate?: boolean;
+      /** MSG91 OTP widget (WhatsApp channel, same one the mobile app uses). */
+      widgetId?: string;
+      widgetToken?: string;
+      widgetBaseUrl?: string;
       baseUrl: string;
       timeoutMs: number;
     },
@@ -83,7 +87,12 @@ export class Msg91SmsAdapter implements SmsPort {
   /** True only when the vendor is fully configured — callers can gate the route on it. */
   get configured(): boolean {
     const hasTemplate = this.opts.templateId.trim().length > 0;
-    return this.opts.authkey.trim().length > 0 && (hasTemplate || this.opts.useDefaultTemplate === true);
+    const hasWidget =
+      (this.opts.widgetId ?? '').trim().length > 0 && (this.opts.widgetToken ?? '').trim().length > 0;
+    return (
+      this.opts.authkey.trim().length > 0 &&
+      (hasTemplate || this.opts.useDefaultTemplate === true || hasWidget)
+    );
   }
 
   async sendOtp(phone: string, code: string): Promise<void> {
@@ -97,19 +106,34 @@ export class Msg91SmsAdapter implements SmsPort {
     const mobile = phone.replace(/^\+/, '').replace(/^0+/, '');
     const digits = mobile.startsWith('91') ? mobile : `91${mobile}`;
     const template = this.opts.templateId.trim();
-    const url =
-      `${this.opts.baseUrl.replace(/\/+$/, '')}/otp` +
-      (template.length > 0 ? `?template_id=${encodeURIComponent(template)}&` : '?') +
-      `mobile=${encodeURIComponent(digits)}` +
-      `&otp=${encodeURIComponent(code)}` +
-      `&authkey=${encodeURIComponent(this.opts.authkey.trim())}`;
+    const widgetId = (this.opts.widgetId ?? '').trim();
+    const widgetToken = (this.opts.widgetToken ?? '').trim();
+
+    // WhatsApp route: the MSG91 OTP widget is the channel the mobile app uses
+    // (widget default channel = WhatsApp). The SMS API on this account accepts
+    // requests but never delivers, so prefer the widget whenever it is set.
+    const useWidget = widgetId.length > 0 && widgetToken.length > 0;
+    const url = useWidget
+      ? `${(this.opts.widgetBaseUrl ?? 'https://control.msg91.com/api/v5/widget').replace(/\/+$/, '')}/sendOtp`
+      : `${this.opts.baseUrl.replace(/\/+$/, '')}/otp` +
+        (template.length > 0 ? `?template_id=${encodeURIComponent(template)}&` : '?') +
+        `mobile=${encodeURIComponent(digits)}` +
+        `&otp=${encodeURIComponent(code)}` +
+        `&authkey=${encodeURIComponent(this.opts.authkey.trim())}`;
+    const init: RequestInit = useWidget
+      ? {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', authkey: this.opts.authkey.trim() },
+          body: JSON.stringify({ widgetId, identifier: digits, tokenAuth: widgetToken }),
+        }
+      : { method: 'POST' };
 
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.opts.timeoutMs);
     let ok = false;
     let failure = '';
     try {
-      const res = await fetch(url, { method: 'POST', signal: controller.signal });
+      const res = await fetch(url, { ...init, signal: controller.signal });
       const body = (await res.text()).slice(0, 300);
       ok = res.ok && /"type"\s*:\s*"success"/i.test(body);
       if (!ok) failure = `${res.status} ${body}`.trim();
@@ -123,9 +147,9 @@ export class Msg91SmsAdapter implements SmsPort {
       .create({
         data: {
           phoneHash: sha256Hex(phone),
-          templateId: this.opts.templateId.trim() || 'MSG91_DEFAULT',
+          templateId: useWidget ? 'MSG91_WA_WIDGET' : template || 'MSG91_DEFAULT',
           purpose: 'LOGIN',
-          providerRef: 'msg91',
+          providerRef: useWidget ? 'msg91-wa' : 'msg91',
           status: ok ? 'SENT' : 'FAILED',
         },
       })

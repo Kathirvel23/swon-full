@@ -25,15 +25,15 @@ export declare class ComplaintsService {
     }): Promise<{
         publicId: string;
         type: "PAYMENT" | "SAFETY" | "OTHER" | "NO_SHOW" | "HARASSMENT" | "FRAUD";
-        severity: "LOW" | "MEDIUM" | "HIGH";
-        status: "UNDER_REVIEW" | "OPEN" | "WAITING_ON_PARTY" | "RESOLVED" | "DISMISSED" | "CLOSED_TIMEOUT";
+        severity: "HIGH" | "MEDIUM" | "LOW";
+        status: "UNDER_REVIEW" | "OPEN" | "RESOLVED" | "WAITING_ON_PARTY" | "DISMISSED" | "CLOSED_TIMEOUT";
         narrative: string;
         events: {
             publicId: string;
             kind: "NOTE" | "PARTY_REPLY" | "STATUS_CHANGE" | "EVIDENCE";
             actor: {
                 publicId: string;
-                role: "EMPLOYER" | "ADMIN" | "WORKER";
+                role: "ADMIN" | "EMPLOYER" | "WORKER";
                 displayName: string;
             };
             createdAt: string;
@@ -51,7 +51,7 @@ export declare class ComplaintsService {
     }[]>;
     decide(caller: Caller, publicId: string, update: ComplaintStatusUpdate): Promise<{
         publicId: string;
-        status: "UNDER_REVIEW" | "WAITING_ON_PARTY" | "RESOLVED" | "DISMISSED" | "CLOSED_TIMEOUT";
+        status: "UNDER_REVIEW" | "RESOLVED" | "WAITING_ON_PARTY" | "DISMISSED" | "CLOSED_TIMEOUT";
     }>;
     reinstate(caller: Caller, accountPublicId: string, note: string): Promise<{
         publicId: string;

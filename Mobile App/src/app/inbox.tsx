@@ -6,8 +6,10 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { errorMessage } from '@/api/client';
 import { notificationsApi } from '@/api/kyc';
+import { Skeleton } from '@/components/motion';
+import { EmptyState } from '@/components/patterns';
 import { Button, Screen } from '@/components/screen';
-import { Colors, Elevation, Fonts, Radius, Spacing, TypeScale } from '@/constants/theme';
+import { Colors, Fonts, Spacing, SoftLine, TypeScale } from '@/constants/theme';
 import { activeMessages as en, useT } from '@/i18n';
 import { useSession } from '@/store/session';
 
@@ -50,10 +52,10 @@ export default function InboxScreen() {
     (en.inbox.events as Record<string, string>)[eventKey] ?? titleKey;
 
   return (
-    <Screen title={en.inbox.title}>
+    <Screen title={en.inbox.title} canvas="soft">
       <View style={styles.toolbar}>
         <View style={styles.pill}>
-          <Ionicons name="mail-unread-outline" size={14} color={Colors.light.primaryDeep} />
+          <Ionicons name="mail-unread-outline" size={14} color={Colors.light.accentInk} />
           <Text style={styles.pillText}>
             {unread.data ? `${unread.data.unread} ${en.inbox.unread}` : en.common.loading}
           </Text>
@@ -66,98 +68,107 @@ export default function InboxScreen() {
       {inbox.isError ? <Text style={styles.error}>{errorMessage(inbox.error)}</Text> : null}
       {markError ? <Text style={styles.error}>{markError}</Text> : null}
 
-      {items.length === 0 && !inbox.isLoading ? (
-        <View style={styles.empty}>
-          <View style={styles.emptyIcon}>
-            <Ionicons name="notifications-outline" size={30} color={Colors.light.primary} />
-          </View>
-          <Text style={styles.emptyText}>{en.inbox.empty}</Text>
-        </View>
+      {/* first load: keep the row shape so the list does not jump in */}
+      {inbox.isLoading ? (
+        <>
+          {[0, 1, 2].map((i) => (
+            <View key={`inbox-skel-${i}`} style={styles.row}>
+              <Skeleton width="65%" height={16} />
+              <Skeleton width="40%" height={12} />
+            </View>
+          ))}
+        </>
+      ) : null}
+
+      {items.length === 0 && !inbox.isLoading && !inbox.isError ? (
+        <EmptyState icon="notifications-outline" title={en.inbox.title} message={en.inbox.empty} />
       ) : null}
 
       {items.map((item) => {
         const isUnread = !item.readAt;
         return (
           <View key={item.publicId} style={[styles.row, isUnread && styles.rowUnread]}>
-            <View style={[styles.dot, isUnread && styles.dotOn]} />
             <View style={styles.rowText}>
-              <Text style={styles.rowTitle}>{label(item.eventKey, item.titleKey)}</Text>
-              <Text style={styles.rowMeta}>
+              <Text numberOfLines={2} style={styles.rowTitle}>{label(item.eventKey, item.titleKey)}</Text>
+              <Text numberOfLines={2} style={styles.rowMeta}>
                 {`${item.createdAt.slice(0, 10)} ${item.createdAt.slice(11, 16)}${isUnread ? ` — ${en.inbox.unread}` : ''}`}
               </Text>
               {item.bodyParams && typeof item.bodyParams.status === 'string' ? (
-                <Text style={styles.rowStatus}>{String(item.bodyParams.status)}</Text>
+                <Text numberOfLines={1} style={styles.rowStatus}>{String(item.bodyParams.status)}</Text>
               ) : null}
             </View>
           </View>
         );
       })}
 
-      <Button label={en.prefs.open} onPress={() => router.push('/prefs')} />
-      <Button label={en.common.back} onPress={goHome} />
+      <Button label={en.prefs.open} variant="outline" onPress={() => router.push('/prefs')} />
+      <Button label={en.common.back} variant="ghost" onPress={goHome} />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
+  /** Count = an outlined mint chip, not a filled badge. */
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.one,
-    backgroundColor: Colors.light.tint,
+    gap: 5,
+    backgroundColor: Colors.light.accentTint,
     borderWidth: 1,
-    borderColor: Colors.light.primaryLight,
-    borderRadius: Radius.pill,
-    paddingVertical: Spacing.half,
-    paddingHorizontal: Spacing.mid,
+    borderColor: 'rgba(20,184,166,0.30)',
+    borderRadius: 6,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+    minHeight: 24,
   },
-  pillText: { ...TypeScale.caption, fontFamily: Fonts.bodyBold, color: Colors.light.primaryDeep },
+  pillText: {
+    ...TypeScale.caption,
+    fontFamily: Fonts.bodyBold,
+    fontSize: 9.5,
+    letterSpacing: 0.9,
+    textTransform: 'uppercase',
+    color: Colors.light.accentInk,
+  },
 
+  /** Rows stay flat inside a long list: a hairline, never 30 floating cards. */
   row: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: Spacing.mid,
-    backgroundColor: Colors.light.card,
-    borderColor: Colors.light.line,
-    borderWidth: 1,
-    borderRadius: Radius.lg,
-    padding: Spacing.three,
-    ...Elevation.card,
+    paddingVertical: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: SoftLine.rule,
   },
-  rowUnread: { backgroundColor: Colors.light.tint, borderColor: Colors.light.primaryLight },
-  dot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    marginTop: Spacing.one,
-    backgroundColor: Colors.light.line,
+  rowUnread: {
+    borderLeftWidth: 2,
+    borderLeftColor: Colors.light.accent,
+    paddingLeft: 12,
+    backgroundColor: 'rgba(20,184,166,0.04)',
   },
-  dotOn: { backgroundColor: Colors.light.orange },
-  rowText: { flex: 1, minWidth: 0, gap: Spacing.half },
-  rowTitle: { ...TypeScale.body, fontFamily: Fonts.bodyBold, color: Colors.light.text },
-  rowMeta: { ...TypeScale.caption, color: Colors.light.textMuted },
-  rowStatus: { ...TypeScale.caption, fontFamily: Fonts.bodySemi, color: Colors.light.primary },
+  rowText: { flex: 1, minWidth: 0, gap: 3 },
+  rowTitle: {
+    ...TypeScale.cardTitle,
+    fontSize: 13,
+    lineHeight: 18,
+    fontFamily: Fonts.bodySemi,
+    color: Colors.light.text,
+  },
+  rowMeta: {
+    ...TypeScale.caption,
+    fontFamily: Fonts.body,
+    fontSize: 10.5,
+    color: Colors.light.textMuted,
+    fontVariant: ['tabular-nums'],
+  },
+  rowStatus: {
+    ...TypeScale.caption,
+    fontFamily: Fonts.bodyBold,
+    fontSize: 9.5,
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
+    color: Colors.light.accentInk,
+  },
 
-  empty: {
-    alignItems: 'center',
-    gap: Spacing.mid,
-    backgroundColor: Colors.light.card,
-    borderColor: Colors.light.line,
-    borderWidth: 1,
-    borderRadius: Radius.lg,
-    paddingVertical: Spacing.five,
-    paddingHorizontal: Spacing.three,
-    ...Elevation.card,
-  },
-  emptyIcon: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: Colors.light.tint,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  emptyText: { ...TypeScale.body, color: Colors.light.textMuted, textAlign: 'center' },
   error: { ...TypeScale.bodySm, color: Colors.light.danger },
 });

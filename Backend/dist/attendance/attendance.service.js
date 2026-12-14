@@ -7,17 +7,41 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
-import { Injectable } from '@nestjs/common';
+var AttendanceService_1;
+import { Injectable, Logger } from '@nestjs/common';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { join } from 'node:path';
 import { ApiError } from '../common/api-error.js';
+import { minutesOfDayIst, todayIst } from '../common/ist.js';
 import { hmacish, randomToken, safeEqualHex } from '../common/crypto.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { DispatcherService } from '../notifications/dispatcher.service.js';
 import { PaymentsService } from '../payments/payments.service.js';
+import { ReferralsService } from '../referrals/referrals.service.js';
+import { BackfillService } from '../backfill/backfill.service.js';
+import { haversineKm } from '../matching/matching.domain.js';
 import { approveEligible, assertCheckInWindow, assertCheckOutWindow, assertCorrect, assertReverseCheckIn, computeDurationMinutes, noShowDue, } from './attendance.domain.js';
 const GRACE_MIN = 60;
 const CUTOFF_MIN = 120;
 const TOKEN_TTL_SEC = 60;
 const ROTATE_EVERY_SEC = 30;
+const proofRequired = () => (process.env.ATTENDANCE_PROOF_REQUIRED ?? 'true').toLowerCase() !== 'false';
+const EXT_BY_MIME = {
+    'image/jpeg': 'jpg',
+    'image/jpg': 'jpg',
+    'image/png': 'png',
+    'image/webp': 'webp',
+    'image/heic': 'heic',
+};
+const MIME_BY_EXT = {
+    jpg: 'image/jpeg',
+    jpeg: 'image/jpeg',
+    png: 'image/png',
+    webp: 'image/webp',
+    heic: 'image/heic',
+};
+const uploadDir = () => process.env.UPLOAD_DIR ?? join(process.cwd(), 'uploads');
 const secret = () => {
     const s = process.env.ATTENDANCE_TOKEN_SECRET ?? process.env.JWT_ACCESS_SECRET ?? '';
     if (!s)
@@ -26,21 +50,22 @@ const secret = () => {
 };
 const isoDate = (d) => d.toISOString().slice(0, 10);
 const minutesOfDay = (d) => d.getUTCHours() * 60 + d.getUTCMinutes();
-const nowMinutesIst = () => {
-    const ist = new Date(Date.now() + 330 * 60_000);
-    return ist.getUTCHours() * 60 + ist.getUTCMinutes();
-};
-const todayIst = () => isoDate(new Date(Date.now() + 330 * 60_000));
-let AttendanceService = class AttendanceService {
+const nowMinutesIst = () => minutesOfDayIst();
+let AttendanceService = AttendanceService_1 = class AttendanceService {
     prisma;
     dispatcher;
     payments;
+    referrals;
+    backfill;
     timer;
-    constructor(prisma, dispatcher, payments) {
+    constructor(prisma, dispatcher, payments, referrals, backfill) {
         this.prisma = prisma;
         this.dispatcher = dispatcher;
         this.payments = payments;
+        this.referrals = referrals;
+        this.backfill = backfill;
     }
+    log = new Logger(AttendanceService_1.name);
     onModuleInit() {
         if (process.env.NODE_ENV === 'test')
             return;
@@ -103,6 +128,31 @@ let AttendanceService = class AttendanceService {
             throw new ApiError('NOT_FOUND', 'Job not found');
         return job;
     }
+    async managedJobIds(accountId) {
+        const rows = await this.prisma.jobManager.findMany({
+            where: { accountId, revokedAt: null },
+            select: { jobId: true },
+        });
+        return rows.map((r) => r.jobId);
+    }
+    async jobForViewer(accountId, jobPublicId) {
+        const job = await this.prisma.job.findUnique({
+            where: { publicId: jobPublicId },
+            include: { workDays: { orderBy: { workDate: 'asc' } } },
+        });
+        if (!job)
+            throw new ApiError('NOT_FOUND', 'Job not found');
+        const profile = await this.prisma.employerProfile.findUnique({ where: { accountId } });
+        if (profile && job.employerProfileId === profile.id)
+            return job;
+        const link = await this.prisma.jobManager.findFirst({
+            where: { jobId: job.id, accountId, revokedAt: null },
+            select: { id: true },
+        });
+        if (!link)
+            throw new ApiError('NOT_FOUND', 'Job not found');
+        return job;
+    }
     windowOf(workDay) {
         return {
             start: minutesOfDay(workDay.startTime),
@@ -134,6 +184,8 @@ let AttendanceService = class AttendanceService {
             checkOutAt: r.checkOutAt?.toISOString() ?? null,
             checkSource: r.checkSource,
             durationMinutes: r.durationMinutes,
+            hasProof: Boolean(r.proofStorageKey),
+            proofCapturedAt: r.proofCapturedAt?.toISOString() ?? null,
             worker: { publicId: r.worker.publicId, fullName: r.worker.fullName, photoUrl: null },
             jobPublicId,
             correctionReason: r.correctionReason,
@@ -297,7 +349,7 @@ let AttendanceService = class AttendanceService {
         return this.dto(updated, job.publicId);
     }
     async roster(accountId, jobPublicId, date) {
-        const job = await this.jobOwned(accountId, jobPublicId);
+        const job = await this.jobForViewer(accountId, jobPublicId);
         const day = date ?? (job.workDays.some((w) => isoDate(w.workDate) === todayIst()) ? todayIst() : isoDate(job.workDays[0]?.workDate ?? new Date()));
         const workDay = job.workDays.find((w) => isoDate(w.workDate) === day);
         if (!workDay)
@@ -328,6 +380,85 @@ let AttendanceService = class AttendanceService {
         });
         return { date: day, rows };
     }
+    async saveProof(accountId, recordId, file, lat, lng) {
+        const record = await this.prisma.attendanceRecord.findUnique({
+            where: { publicId: recordId },
+            include: { worker: { select: { accountId: true } } },
+        });
+        if (!record || record.worker.accountId !== accountId)
+            throw new ApiError('NOT_FOUND', 'Record not found');
+        if (!['CHECKED_IN', 'CHECKED_OUT'].includes(record.status)) {
+            throw new ApiError('STATE_INVALID', `Cannot attach a proof photo to a ${record.status} record`);
+        }
+        const ext = EXT_BY_MIME[file.mimetype];
+        if (!ext)
+            throw new ApiError('VALIDATION_FAILED', 'Proof photo must be a JPEG, PNG, HEIC or WebP image');
+        const dir = uploadDir();
+        await mkdir(dir, { recursive: true });
+        const storageKey = `proof-${randomUUID()}.${ext}`;
+        await writeFile(join(dir, storageKey), file.buffer);
+        const updated = await this.prisma.attendanceRecord.update({
+            where: { id: record.id },
+            data: {
+                proofStorageKey: storageKey,
+                proofCapturedAt: new Date(),
+                proofLat: lat ?? record.sourceLat,
+                proofLng: lng ?? record.sourceLng,
+            },
+            include: { workDay: true, worker: { select: { publicId: true, fullName: true } }, job: { select: { publicId: true } } },
+        });
+        await this.audit(accountId, 'WORKER', 'ATTENDANCE_PROOF_UPLOADED', record.publicId, { hasProof: Boolean(record.proofStorageKey) }, { storageKey });
+        return this.dto(updated, updated.job.publicId);
+    }
+    async proof(accountId, role, recordId) {
+        const record = await this.prisma.attendanceRecord.findUnique({
+            where: { publicId: recordId },
+            include: {
+                worker: { select: { accountId: true, publicId: true, fullName: true } },
+                job: { select: { id: true, employerProfileId: true, lat: true, lng: true, title: true, publicId: true } },
+            },
+        });
+        if (!record)
+            throw new ApiError('NOT_FOUND', 'Record not found');
+        if (role === 'worker' && record.worker.accountId !== accountId)
+            throw new ApiError('NOT_FOUND', 'Record not found');
+        if (role === 'employer' || role === 'manager') {
+            const profile = await this.prisma.employerProfile.findUnique({ where: { accountId } });
+            const owns = profile !== null && profile.id === record.job.employerProfileId;
+            if (!owns) {
+                const link = await this.prisma.jobManager.findFirst({
+                    where: { jobId: record.job.id, accountId, revokedAt: null },
+                    select: { id: true },
+                });
+                if (!link)
+                    throw new ApiError('NOT_FOUND', 'Record not found');
+            }
+        }
+        if (!record.proofStorageKey)
+            throw new ApiError('NOT_FOUND', 'No proof photo on this record');
+        let buffer;
+        try {
+            buffer = await readFile(join(uploadDir(), record.proofStorageKey));
+        }
+        catch {
+            throw new ApiError('NOT_FOUND', 'Proof photo file is missing');
+        }
+        const ext = record.proofStorageKey.split('.').pop()?.toLowerCase() ?? 'jpg';
+        const lat = record.proofLat == null ? null : Number(record.proofLat);
+        const lng = record.proofLng == null ? null : Number(record.proofLng);
+        const jobLat = record.job.lat == null ? null : Number(record.job.lat);
+        const jobLng = record.job.lng == null ? null : Number(record.job.lng);
+        const distanceKm = lat != null && lng != null && jobLat != null && jobLng != null ? haversineKm(lat, lng, jobLat, jobLng) : null;
+        await this.audit(accountId, role.toUpperCase(), 'ATTENDANCE_PROOF_VIEWED', record.publicId);
+        return {
+            recordId: record.publicId,
+            worker: { publicId: record.worker.publicId, fullName: record.worker.fullName },
+            job: { publicId: record.job.publicId, title: record.job.title },
+            capturedAt: record.proofCapturedAt?.toISOString() ?? null,
+            distanceKm,
+            dataUrl: `data:${MIME_BY_EXT[ext] ?? 'image/jpeg'};base64,${buffer.toString('base64')}`,
+        };
+    }
     async approve(accountId, recordIds) {
         if (recordIds.length === 0) {
             throw new ApiError('VALIDATION_FAILED', 'recordIds must not be empty');
@@ -336,24 +467,43 @@ let AttendanceService = class AttendanceService {
             throw new ApiError('VALIDATION_FAILED', 'Duplicate record ids in request');
         }
         const profile = await this.prisma.employerProfile.findUnique({ where: { accountId } });
-        if (!profile)
+        const managed = profile ? [] : await this.managedJobIds(accountId);
+        if (!profile && managed.length === 0) {
             throw new ApiError('PROFILE_INCOMPLETE', 'Complete your organisation profile first');
+        }
         const records = await this.prisma.attendanceRecord.findMany({
             where: { publicId: { in: recordIds } },
-            include: { job: { select: { employerProfileId: true, publicId: true } }, worker: { select: { accountId: true } } },
+            include: {
+                job: { select: { id: true, employerProfileId: true, publicId: true } },
+                worker: { select: { accountId: true } },
+            },
         });
         if (records.length !== recordIds.length)
             throw new ApiError('NOT_FOUND', 'Some records were not found');
         for (const r of records) {
-            if (r.job.employerProfileId !== profile.id)
+            const mine = profile
+                ? r.job.employerProfileId === profile.id
+                : managed.some((jobId) => jobId === r.job.id);
+            if (!mine)
                 throw new ApiError('NOT_FOUND', 'Some records were not found');
             approveEligible(r.status);
+            if (proofRequired() && !r.proofStorageKey) {
+                throw new ApiError('STATE_INVALID', 'Proof-of-work photo is missing — the worker must add it at check-out before this shift can be approved');
+            }
         }
         await this.prisma.attendanceRecord.updateMany({
             where: { publicId: { in: recordIds }, status: 'CHECKED_OUT' },
             data: { status: 'APPROVED' },
         });
-        await this.audit(accountId, 'EMPLOYER', 'ATTENDANCE_APPROVED', records[0].job.publicId);
+        await this.audit(accountId, profile ? 'EMPLOYER' : 'MANAGER', 'ATTENDANCE_APPROVED', records[0].job.publicId);
+        for (const workerAccountId of [...new Set(records.map((r) => r.worker.accountId))]) {
+            try {
+                await this.referrals.onShiftApproved(workerAccountId);
+            }
+            catch (e) {
+                this.log.warn(`referral grant failed for account ${workerAccountId}: ${String(e)}`);
+            }
+        }
         await this.dispatcher.enqueue({
             eventKey: 'ATTENDANCE_APPROVED',
             recipientAccountIds: [...new Set(records.map((r) => r.worker.accountId))],
@@ -465,6 +615,7 @@ let AttendanceService = class AttendanceService {
                 data: { status: 'NO_SHOW' },
             });
             await this.audit(null, 'SYSTEM', 'ATTENDANCE_NO_SHOW', r.publicId);
+            await this.backfill.onNoShow(r.jobId, r.workDayId, r.workerProfileId);
             await this.dispatcher.enqueue({
                 eventKey: 'ATTENDANCE_NO_SHOW',
                 recipientAccountIds: [r.worker.accountId, r.job.employerProfileId ? (await this.prisma.employerProfile.findUnique({ where: { id: r.job.employerProfileId }, select: { accountId: true } }))?.accountId ?? 0n : 0n].filter((x) => x !== 0n),
@@ -477,11 +628,13 @@ let AttendanceService = class AttendanceService {
         return { autoClosed, noShows };
     }
 };
-AttendanceService = __decorate([
+AttendanceService = AttendanceService_1 = __decorate([
     Injectable(),
     __metadata("design:paramtypes", [PrismaService,
         DispatcherService,
-        PaymentsService])
+        PaymentsService,
+        ReferralsService,
+        BackfillService])
 ], AttendanceService);
 export { AttendanceService };
 //# sourceMappingURL=attendance.service.js.map

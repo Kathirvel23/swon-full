@@ -10,9 +10,9 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 var __param = (this && this.__param) || function (paramIndex, decorator) {
     return function (target, key) { decorator(target, key, paramIndex); }
 };
-import { BadRequestException, Controller, Get, Patch, Post, Put, Req, UploadedFile, UseInterceptors, } from '@nestjs/common';
+import { BadRequestException, Controller, Delete, Get, Patch, Post, Put, Req, UploadedFile, UseInterceptors, } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { availabilityPutSchema, deleteAccountInputSchema, onboardInputSchema, orgPatchSchema, skillsInputSchema, workerProfilePatchSchema, } from '@workbridge/contracts';
+import { availabilityPutSchema, deleteAccountInputSchema, onboardInputSchema, orgPatchSchema, roleChangeInputSchema, skillsInputSchema, workerProfilePatchSchema, } from '@workbridge/contracts';
 import { authOf } from '../common/guards.js';
 import { ZodBody } from '../common/zod.js';
 import { ProfilesService } from './profiles.service.js';
@@ -58,6 +58,18 @@ let ProfilesController = class ProfilesController {
         const auth = authOf(req);
         const result = await this.profiles.deleteMyAccount(auth.accountIdBig);
         return { data: { ...result, confirmed: body.confirm } };
+    }
+    async requestRoleChange(body, req) {
+        const auth = authOf(req);
+        return { data: await this.profiles.requestRoleChange(auth.accountIdBig, body) };
+    }
+    async latestRoleChange(req) {
+        const auth = authOf(req);
+        return { data: await this.profiles.latestRoleChange(auth.accountIdBig) };
+    }
+    async withdrawRoleChange(req) {
+        const auth = authOf(req);
+        return { data: await this.profiles.withdrawRoleChange(auth.accountIdBig) };
     }
 };
 __decorate([
@@ -133,6 +145,28 @@ __decorate([
     __metadata("design:paramtypes", [Object, Object]),
     __metadata("design:returntype", Promise)
 ], ProfilesController.prototype, "deleteAccount", null);
+__decorate([
+    Post('role-change'),
+    __param(0, ZodBody(roleChangeInputSchema)),
+    __param(1, Req()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:returntype", Promise)
+], ProfilesController.prototype, "requestRoleChange", null);
+__decorate([
+    Get('role-change'),
+    __param(0, Req()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", Promise)
+], ProfilesController.prototype, "latestRoleChange", null);
+__decorate([
+    Delete('role-change'),
+    __param(0, Req()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", Promise)
+], ProfilesController.prototype, "withdrawRoleChange", null);
 ProfilesController = __decorate([
     Controller('me'),
     __metadata("design:paramtypes", [ProfilesService])

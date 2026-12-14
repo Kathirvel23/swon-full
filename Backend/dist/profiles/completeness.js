@@ -19,17 +19,21 @@ export function computeWorkerCompletePct(i) {
 export function computeEmployerCompletePct(i) {
     let pct = 0;
     if (i.orgName && i.orgName.trim().length >= 2)
-        pct += 20;
+        pct += 12;
     if (i.contactName && i.contactName.trim().length >= 2)
-        pct += 15;
+        pct += 8;
     if (i.city && i.city.trim().length >= 2)
-        pct += 15;
+        pct += 8;
     if (i.areaId)
-        pct += 25;
-    if (i.addressLine && i.addressLine.trim().length >= 3)
-        pct += 15;
-    if (i.orgType)
         pct += 10;
+    if (i.addressLine && i.addressLine.trim().length >= 3)
+        pct += 4;
+    if (i.orgType)
+        pct += 3;
+    if (i.msmeStatus === 'VERIFIED')
+        pct += 25;
+    if (i.kycStatus === 'VERIFIED')
+        pct += 30;
     return Math.min(100, pct);
 }
 //# sourceMappingURL=completeness.js.map

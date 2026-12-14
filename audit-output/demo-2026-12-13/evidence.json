@@ -1,0 +1,151 @@
+{
+  "job": {
+    "publicId": "cmxm1o8z3000pf0efplrz9th9",
+    "title": "Loading and packing crew — 5 workers for today",
+    "status": "COMPLETED",
+    "hiredCount": 5,
+    "applicationCount": 5,
+    "addressLine": "12, Goods Shed Road · Near bus stand",
+    "lat": 11.016844,
+    "lng": 76.955832,
+    "payType": "DAY",
+    "payAmountPaise": 85000,
+    "startsOn": "2026-12-13",
+    "endsOn": "2026-12-13"
+  },
+  "roster": [
+    {
+      "worker": "Ravi Kumar",
+      "attendance": {
+        "status": "APPROVED",
+        "checkInAt": "2026-12-13T16:14:55.991Z",
+        "checkOutAt": "2026-12-13T16:14:56.185Z",
+        "minutes": null,
+        "hasProof": true
+      },
+      "earningStatus": "PAID"
+    },
+    {
+      "worker": "Senthil Murugan",
+      "attendance": {
+        "status": "APPROVED",
+        "checkInAt": "2026-12-13T16:14:56.032Z",
+        "checkOutAt": "2026-12-13T16:14:56.254Z",
+        "minutes": null,
+        "hasProof": true
+      },
+      "earningStatus": "PAID"
+    },
+    {
+      "worker": "Priya Devi",
+      "attendance": {
+        "status": "APPROVED",
+        "checkInAt": "2026-12-13T16:14:56.061Z",
+        "checkOutAt": "2026-12-13T16:14:56.312Z",
+        "minutes": null,
+        "hasProof": true
+      },
+      "earningStatus": "PAID"
+    },
+    {
+      "worker": "Mani Raj",
+      "attendance": {
+        "status": "APPROVED",
+        "checkInAt": "2026-12-13T16:14:56.089Z",
+        "checkOutAt": "2026-12-13T16:14:56.367Z",
+        "minutes": null,
+        "hasProof": true
+      },
+      "earningStatus": "PAID"
+    },
+    {
+      "worker": "Karthik S",
+      "attendance": {
+        "status": "NO_SHOW",
+        "checkInAt": null,
+        "checkOutAt": null,
+        "minutes": null,
+        "hasProof": false
+      },
+      "earningStatus": "CANCELLED"
+    }
+  ],
+  "earnings": [
+    {
+      "worker": "Karthik S",
+      "status": "CANCELLED",
+      "grossPaise": 0,
+      "commissionPaise": 0,
+      "netPaise": 0,
+      "amountPaise": 0,
+      "paidAt": null
+    },
+    {
+      "worker": "Mani Raj",
+      "status": "PAID",
+      "grossPaise": 85000,
+      "commissionPaise": 4250,
+      "netPaise": 80750,
+      "amountPaise": 85000,
+      "paidAt": "2026-12-13T16:14:57.195Z"
+    },
+    {
+      "worker": "Priya Devi",
+      "status": "PAID",
+      "grossPaise": 85000,
+      "commissionPaise": 4250,
+      "netPaise": 80750,
+      "amountPaise": 85000,
+      "paidAt": "2026-12-13T16:14:57.195Z"
+    },
+    {
+      "worker": "Senthil Murugan",
+      "status": "PAID",
+      "grossPaise": 85000,
+      "commissionPaise": 4250,
+      "netPaise": 80750,
+      "amountPaise": 85000,
+      "paidAt": "2026-12-13T16:14:57.195Z"
+    },
+    {
+      "worker": "Ravi Kumar",
+      "status": "PAID",
+      "grossPaise": 85000,
+      "commissionPaise": 4250,
+      "netPaise": 80750,
+      "amountPaise": 85000,
+      "paidAt": "2026-12-13T16:14:57.195Z"
+    }
+  ],
+  "workerEarnings": [
+    {
+      "publicId": "cmxm1o9pv0014f0efu21icxbp",
+      "status": "PAID",
+      "amountPaise": 85000,
+      "adjustmentPaise": 0,
+      "adjustmentReason": null,
+      "currency": "INR",
+      "job": {
+        "publicId": "cmxm1o8z3000pf0efplrz9th9",
+        "title": "Loading and packing crew — 5 workers for today",
+        "startsOn": "2026-12-13T00:00:00.000Z",
+        "endsOn": "2026-12-13T00:00:00.000Z"
+      },
+      "attendanceMinutes": 0,
+      "approvedAt": "2026-12-13T16:14:56.997Z",
+      "paidAt": "2026-12-13T16:14:57.195Z",
+      "holdReason": null,
+      "grossPaise": 85000,
+      "commissionPaise": 4250,
+      "netPaise": 80750,
+      "commissionRateBp": 500
+    }
+  ],
+  "workerToday": {
+    "token": null,
+    "record": null,
+    "job": null,
+    "workDate": "2026-12-13"
+  },
+  "ratings": null
+}

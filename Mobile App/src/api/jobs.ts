@@ -21,6 +21,9 @@ export interface JobCard {
   area: { publicId: string; name: string };
   addressLine: string;
   coordinatesAvailable: boolean;
+  /** Exact pin — only present when the address is (owner / hired worker). */
+  lat?: number;
+  lng?: number;
   startsOn: string;
   endsOn: string;
   dayStartTime: string;
@@ -60,6 +63,9 @@ export interface JobCreateInput {
   city: string;
   areaId: string;
   addressLine: string;
+  /** Exact spot dropped on the map — workers navigate to this after hire. */
+  lat?: number;
+  lng?: number;
   startsOn: string;
   endsOn: string;
   dayStartTime: string;
@@ -90,8 +96,18 @@ const qs = (params: Record<string, string | number | undefined>): string => {
 };
 
 export const jobsApi = {
-  feed: (params: { q?: string; sort?: 'DATE_DESC' | 'DATE_ASC' | 'PAY_DESC'; welfareCodes?: string; limit?: number } = {}) =>
-    api.get<JobCard[]>(`/jobs${qs({ ...params, limit: params.limit ?? 40 })}`),
+  feed: (
+    params: {
+      q?: string;
+      sort?: 'DATE_DESC' | 'DATE_ASC' | 'PAY_DESC';
+      welfareCodes?: string;
+      limit?: number;
+      /** quick filters (server-side): minimum pay + a date window */
+      payMinPaise?: number;
+      from?: string;
+      to?: string;
+    } = {},
+  ) => api.get<JobCard[]>(`/jobs${qs({ ...params, limit: params.limit ?? 40 })}`),
 
   detail: (publicId: string) => api.get<JobCard>(`/jobs/${publicId}`),
 

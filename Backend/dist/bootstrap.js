@@ -5,6 +5,7 @@ export const API_PREFIX = 'api/v1';
 export function configureApp(app) {
     const config = app.get(ConfigService);
     app.setGlobalPrefix(API_PREFIX);
+    app.getHttpAdapter().getInstance().set('trust proxy', 1);
     app.enableCors({
         origin: config.get('corsOrigins') ?? [],
         exposedHeaders: ['x-request-id'],

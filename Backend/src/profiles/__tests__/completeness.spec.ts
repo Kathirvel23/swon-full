@@ -45,7 +45,7 @@ describe('profile completeness (drives profileCompletePct + onboarding nudge)', 
     expect(pct).toBe(100 - 20 - 15); // missing skills (20) + availability (15)
   });
 
-  it('employer: minimal required org data scores 100', () => {
+  it('employer: typed details alone stop at 45 — no proof, no score', () => {
     expect(
       computeEmployerCompletePct({
         orgName: 'Sri Traders',
@@ -55,7 +55,24 @@ describe('profile completeness (drives profileCompletePct + onboarding nudge)', 
         areaId: 'area_cbe_gandhipuram',
         addressLine: '12, Big Bazaar Street',
       }),
+    ).toBe(45);
+  });
+
+  it('employer: 100 needs both MSME and KYC verified', () => {
+    const details = {
+      orgName: 'Sri Traders',
+      orgType: 'FIRM',
+      contactName: 'Ravi K',
+      city: 'Coimbatore',
+      areaId: 'area_cbe_gandhipuram',
+      addressLine: '12, Big Bazaar Street',
+    };
+    expect(computeEmployerCompletePct({ ...details, msmeStatus: 'VERIFIED' })).toBe(70);
+    expect(
+      computeEmployerCompletePct({ ...details, msmeStatus: 'VERIFIED', kycStatus: 'VERIFIED' }),
     ).toBe(100);
+    expect(computeEmployerCompletePct({ ...details, kycStatus: 'VERIFIED' })).toBe(75);
+    expect(computeEmployerCompletePct({ ...details, msmeStatus: 'SUBMITTED', kycStatus: 'SUBMITTED' })).toBe(45);
   });
 
   it('employer: missing address and area is never 100', () => {
@@ -67,7 +84,7 @@ describe('profile completeness (drives profileCompletePct + onboarding nudge)', 
       areaId: null,
       addressLine: '',
     });
-    expect(pct).toBe(100 - 25 - 15); // area (25) + address (15 missing? -> defined below)
+    expect(pct).toBe(45 - 10 - 4); // area (10) + address (4) missing
     expect(pct).toBeLessThan(100);
   });
 });

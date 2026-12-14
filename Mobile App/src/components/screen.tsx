@@ -1,30 +1,36 @@
 import type { ReactNode } from 'react';
+import { useState } from 'react';
 import { usePathname } from 'expo-router';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
   type ViewStyle,
 } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
+  Border,
   Colors,
+  Control,
   Elevation,
   Fonts,
   MaxContentWidth,
   Radius,
   Spacing,
-  Touch,
+  State,
+  SoftCanvas,
+  Type,
   TypeScale,
 } from '@/constants/theme';
 import { TabBar, type TabKey, type TabRole } from '@/components/TabBar';
 import { BrandLogo } from '@/components/brandLogo';
-import { Enter } from '@/components/motion';
+import { PressableScale, Enter, useScreenEnter } from '@/components/motion';
 
 /**
  * Shared screen chrome (Screen/Card/Button) carrying the design tokens of
@@ -35,6 +41,34 @@ import { Enter } from '@/components/motion';
  * while migrating.
  */
 
+/**
+ * Tab route order, used only to pick the direction of the content's entrance
+ * (forward = slide in from the right, back = from the left). The native stack
+ * does the cross-fade; this adds the horizontal cue on top of it.
+ */
+const TAB_ORDER: Record<TabRole, string[]> = {
+  worker: ['/worker', '/jobs', '/attendance', '/earnings', '/worker/profile'],
+  host: [
+    '/employer',
+    '/employer/jobs',
+    '/employer/quickhire',
+    '/employer/workers',
+    '/employer/payments',
+    '/employer/profile',
+  ],
+};
+
+let lastTabPath: string | null = null;
+
+function tabDirection(pathname: string, role: TabRole): number {
+  const order = TAB_ORDER[role];
+  const next = order.indexOf(pathname);
+  const previous = lastTabPath == null ? -1 : order.indexOf(lastTabPath);
+  lastTabPath = pathname;
+  if (next < 0 || previous < 0 || next === previous) return 1;
+  return next > previous ? 1 : -1;
+}
+
 export function Screen({
   title,
   tab,
@@ -43,6 +77,8 @@ export function Screen({
   headerSub,
   headerRight,
   fullBleed,
+  hideHeader,
+  canvas = 'default',
   children,
 }: {
   title: string;
@@ -62,13 +98,28 @@ export function Screen({
    * in a flex-filled, unpadded container instead of the scroll content.
    */
   fullBleed?: boolean;
+  /** Brand-header screens (Explore / Profile) paint their own navy field, so the
+   *  stock title bar is skipped; the screen keeps the tab bar. */
+  hideHeader?: boolean;
+  /** Soft UI canvas (Worker tabs + flows). Opt-in so Host screens and any
+   *  unmigrated screen keep the existing page colour untouched. */
+  canvas?: 'default' | 'soft';
   children: ReactNode;
 }) {
   const pathname = usePathname();
   const role: TabRole = pathname.startsWith('/employer') ? 'host' : 'worker';
+  const canvasStyle = canvas === 'soft' ? styles.rootSoft : null;
+  // Direction of travel is resolved once, when this screen mounts. A screen
+  // that is already in the stack (returning to a tab) keeps its settled state
+  // and never replays the entrance — that is what stops the flicker.
+  const [direction] = useState(() => (tab ? tabDirection(pathname, role) : 0));
+  const enterStyle = useScreenEnter(direction, Boolean(tab));
   return (
-    <View style={styles.root}>
-      <SafeAreaView edges={['top']} style={styles.headerSafe}>
+    <View style={[styles.root, canvasStyle]}>
+      <SafeAreaView
+        edges={['top']}
+        style={[styles.headerSafe, hideHeader ? styles.headerHidden : null]}
+      >
         <View style={styles.header}>
           {logo ? (
             <View style={styles.headerLogo}>
@@ -97,14 +148,26 @@ export function Screen({
         </View>
       </SafeAreaView>
       {fullBleed ? (
-        <View style={styles.bleed}>{children}</View>
+        <Animated.View style={[styles.bleed, canvasStyle, enterStyle]}>{children}</Animated.View>
       ) : (
-        <ScrollView
-          style={styles.scroll}
-          contentContainerStyle={[styles.scrollContent, tab ? styles.scrollContentTab : null]}
-        >
-          <View style={styles.inner}>{children}</View>
-        </ScrollView>
+        <Animated.View style={[styles.body, canvasStyle, enterStyle]}>
+          {/* Android 15 runs edge-to-edge, so `adjustResize` no longer lifts
+              content above the keyboard — long forms were typing blind. */}
+          <KeyboardAvoidingView
+            style={styles.body}
+            behavior={Platform.OS === 'ios' ? undefined : 'height'}
+          >
+            <ScrollView
+              style={[styles.scroll, canvasStyle]}
+              contentContainerStyle={[styles.scrollContent, tab ? styles.scrollContentTab : null]}
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="on-drag"
+              automaticallyAdjustKeyboardInsets
+            >
+              <View style={styles.inner}>{children}</View>
+            </ScrollView>
+          </KeyboardAvoidingView>
+        </Animated.View>
       )}
       {tab ? <TabBar role={role} active={tab} /> : null}
     </View>
@@ -123,6 +186,8 @@ export function Card({ title, children }: { title: string; children: ReactNode }
 export type ButtonVariant =
   | 'primary'
   | 'secondary'
+  | 'mint'
+  | 'outline'
   | 'ghost'
   | 'danger'
   | 'warm'
@@ -130,8 +195,12 @@ export type ButtonVariant =
   | 'onDark';
 
 /**
- * Design §3 Button: 4 variants × md/lg, states default/pressed/disabled/loading.
+ * Design §3 Button: variants × md/lg, states default/pressed/disabled/loading.
  * `primary` (legacy prop) is an alias for variant="primary".
+ *
+ * Default = `outline`: a neutral, bordered button, so an unlabelled `<Button>`
+ * never turns into a mint or navy block. Mint is reserved for an explicit
+ * `secondary` sitting beside a primary action.
  */
 export function Button({
   label,
@@ -150,20 +219,21 @@ export function Button({
   size?: 'md' | 'lg';
   loading?: boolean;
 }) {
-  const resolved: ButtonVariant = primary ? 'primary' : (variant ?? 'secondary');
+  const resolved: ButtonVariant = primary ? 'primary' : (variant ?? 'outline');
   const isDisabled = disabled || loading === true;
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: isDisabled, busy: loading === true }}
       disabled={isDisabled}
       onPress={onPress}
-      style={({ pressed }) => [
+      scale={0.97}
+      pressedStyle={styles.buttonPressed}
+      style={[
         styles.button,
         size === 'lg' && styles.buttonLg,
         variantStyles[resolved].container,
-        pressed && !isDisabled && styles.buttonPressed,
         isDisabled && styles.buttonDisabled,
       ]}
     >
@@ -183,45 +253,68 @@ export function Button({
       >
         {label}
       </Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 
-/** Prototype .btn variants — colors/shadows verbatim from UI_PROTOTYPE.html. */
+/** Button variants — navy-first, mint only for an explicit secondary. */
 const variantStyles = {
+  /** Navy fill, white label — the one primary action per screen. */
   primary: {
     container: { backgroundColor: Colors.light.primary, ...Elevation.btn },
     label: { color: Colors.light.onPrimary },
   },
+  /** Soft mint fill with navy label (12.86:1) — never white on mint (2.49:1). */
   secondary: {
     container: {
-      backgroundColor: Colors.light.card,
-      borderWidth: 1.5,
-      borderColor: Colors.light.border,
-      ...Elevation.card,
+      backgroundColor: Colors.light.accentSoft,
+      borderWidth: Border.control,
+      borderColor: Colors.light.accentSoft,
+    },
+    label: { color: Colors.light.onAccent },
+  },
+  /**
+   * Solid mint fill with navy label (12.86:1) — the brand-coloured primary used
+   * where the screen's surface is already navy. Never white on mint (2.49:1).
+   */
+  mint: {
+    container: { backgroundColor: Colors.light.accent, ...Elevation.btn },
+    label: { color: Colors.light.onAccent },
+  },
+  /** Neutral: white surface with a visible (≥3:1) border. The default. */
+  outline: {
+    container: {
+      backgroundColor: Colors.light.surface,
+      borderWidth: Border.control,
+      borderColor: Colors.light.borderStrong,
     },
     label: { color: Colors.light.text },
   },
   ghost: {
     container: { backgroundColor: 'transparent' },
-    label: { color: Colors.light.textMuted, fontFamily: Fonts.bodyBold },
+    label: { color: Colors.light.textMuted, fontFamily: Fonts.bodySemi },
   },
+  /** Destructive: soft danger surface with danger ink — alarming, not shouting. */
   danger: {
-    container: { backgroundColor: Colors.light.dangerSoft },
+    container: {
+      backgroundColor: Colors.light.dangerSoft,
+      borderWidth: Border.control,
+      borderColor: Colors.light.dangerSoft,
+    },
     label: { color: Colors.light.danger },
   },
   warm: {
-    container: { backgroundColor: Colors.light.orange, ...Elevation.lift },
+    container: { backgroundColor: Colors.light.orange },
     label: { color: Colors.light.onPrimary },
   },
   money: {
-    container: { backgroundColor: Colors.light.green, ...Elevation.lift },
+    container: { backgroundColor: Colors.light.green },
     label: { color: Colors.light.onPrimary },
   },
   onDark: {
     container: {
       backgroundColor: 'transparent',
-      borderWidth: 1.5,
+      borderWidth: Border.control,
       borderColor: Colors.light.onBrandBorder,
     },
     label: { color: Colors.light.onPrimary },
@@ -233,8 +326,16 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: Colors.light.background,
   },
+  /** Soft UI canvas — same layout, deeper page so the 3px lift reads. */
+  rootSoft: {
+    backgroundColor: SoftCanvas.canvas,
+  },
   headerSafe: {
     backgroundColor: Colors.light.background,
+  },
+  /** hideHeader: occupy nothing — the screen's brand field is the header. */
+  headerHidden: {
+    display: 'none',
   },
   header: {
     backgroundColor: Colors.light.background,
@@ -282,14 +383,19 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: Colors.light.background,
   },
+  /** content wrapper for the animated tab entrance (ScrollView stays inside) */
+  body: {
+    flex: 1,
+  },
   scrollContent: {
     padding: Spacing.three,
     gap: Spacing.three,
     paddingBottom: Spacing.six,
   },
   scrollContentTab: {
-    // keep the last card clear of the fixed tab bar
-    paddingBottom: Spacing.six + 64,
+    // keep the last card clear of the fixed tab bar AND the FAB that bulges
+    // above it (54px + its label) — a clipped last row read as "cut off"
+    paddingBottom: Spacing.six + 64 + 40,
   },
   inner: {
     width: '100%',
@@ -306,50 +412,51 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     backgroundColor: Colors.light.card,
     borderColor: Colors.light.border,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     borderRadius: Radius.lg,
     padding: Spacing.three,
     ...Elevation.card,
   },
   cardTitle: {
-    ...TypeScale.caption,
-    fontWeight: '600',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-    color: Colors.light.textMuted,
+    ...Type.cardTitle,
+    color: Colors.light.text,
   },
   cardBody: {
     gap: Spacing.two,
   },
   button: {
-    minHeight: Touch.min,
+    minHeight: Control.touch,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing.two,
-    borderRadius: Radius.btn, // prototype .btn radius 14
-    paddingVertical: 13, // prototype .btn padding 13px
+    borderRadius: Radius.btn,
+    paddingVertical: Spacing.mid,
     paddingHorizontal: Spacing.three,
   },
   buttonLg: {
-    minHeight: 56,
+    minHeight: Control.lg,
   },
+  /** Pressed = a quiet opacity change; the scale comes from the animated press */
   buttonPressed: {
-    opacity: 0.96,
-    transform: [{ translateY: 1 }, { scale: 0.99 }],
+    opacity: State.pressedOpacity,
   },
   buttonDisabled: Platform.select({
     web: { backgroundColor: Colors.light.disabledBg, boxShadow: 'none' },
-    default: { backgroundColor: Colors.light.disabledBg, shadowOpacity: 0, elevation: 0 },
+    default: {
+      backgroundColor: Colors.light.disabledBg,
+      borderColor: Colors.light.disabledBg,
+      shadowOpacity: 0,
+      elevation: 0,
+    },
   }) as ViewStyle,
   buttonLabel: {
-    ...TypeScale.body,
-    fontFamily: Fonts.bodyExtra, // prototype .btn { font-weight:800 }
-    letterSpacing: 0.2,
+    ...Type.button,
     textAlign: 'center',
   },
   buttonLabelLg: {
     fontSize: 18,
   },
-  buttonLabelDisabled: {},
+  /** Disabled label keeps the disabled INK, so a grey block still reads. */
+  buttonLabelDisabled: { color: Colors.light.disabledText },
 });

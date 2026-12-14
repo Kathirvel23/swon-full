@@ -5,7 +5,9 @@ import { useState } from 'react';
 import { StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
 import { api, errorMessage } from '@/api/client';
+import { DevCredits } from '@/components/DevCredits';
 import { AttentionBanner } from '@/components/marketplace';
+import { Skeleton } from '@/components/motion';
 import { Button, Screen } from '@/components/screen';
 import { Colors, Elevation, Fonts, Radius, Spacing, TypeScale } from '@/constants/theme';
 import { activeMessages as en, useT } from '@/i18n';
@@ -87,14 +89,34 @@ export default function PrefsScreen() {
 
   return (
     <Screen title={en.prefs.title}>
-      {prefs.isError ? <Text style={styles.error}>{errorMessage(prefs.error)}</Text> : null}
+      {prefs.isError ? (
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>{en.prefs.title}</Text>
+          <Text style={styles.error}>{errorMessage(prefs.error)}</Text>
+          <Button label={en.common.retry} onPress={() => void prefs.refetch()} />
+        </View>
+      ) : null}
 
-      <View style={styles.card}>
-        <Text style={styles.cardTitle}>{en.prefs.title}</Text>
-        {prefs.data ? row(en.prefs.push, prefs.data.pushEnabled, 'pushEnabled', 'notifications') : null}
-        {prefs.data ? row(en.prefs.sms, prefs.data.smsEnabled, 'smsEnabled', 'chatbubble') : null}
-        <AttentionBanner tone="blue" icon="lock-closed" message={en.prefs.otpNote} />
-      </View>
+      {/* first load: hold the card shape instead of an empty settings card */}
+      {prefs.isPending ? (
+        <>
+          {[0, 1].map((i) => (
+            <View key={`prefs-skel-${i}`} style={styles.card}>
+              <Skeleton width="45%" height={14} />
+              <Skeleton width="100%" height={48} radius={Radius.md} />
+            </View>
+          ))}
+        </>
+      ) : null}
+
+      {prefs.isSuccess ? (
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>{en.prefs.title}</Text>
+          {row(en.prefs.push, prefs.data.pushEnabled, 'pushEnabled', 'notifications')}
+          {row(en.prefs.sms, prefs.data.smsEnabled, 'smsEnabled', 'chatbubble')}
+          <AttentionBanner tone="blue" icon="lock-closed" message={en.prefs.otpNote} />
+        </View>
+      ) : null}
 
       <View style={styles.card}>
         <Text style={styles.cardTitle}>{en.prefs.quiet}</Text>
@@ -132,6 +154,8 @@ export default function PrefsScreen() {
       </View>
 
       <Button label={en.common.back} onPress={() => router.back()} />
+
+      <DevCredits />
     </Screen>
   );
 }
@@ -140,18 +164,16 @@ const styles = StyleSheet.create({
   card: {
     gap: Spacing.mid,
     backgroundColor: Colors.light.card,
-    borderColor: Colors.light.line,
-    borderWidth: 1,
+    borderColor: Colors.light.border,
+    borderWidth: StyleSheet.hairlineWidth,
     borderRadius: Radius.lg,
     padding: Spacing.three,
     ...Elevation.card,
   },
   cardTitle: {
-    ...TypeScale.caption,
-    fontFamily: Fonts.bodyExtra,
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
-    color: Colors.light.textMuted,
+    ...TypeScale.cardTitle,
+    fontFamily: Fonts.bodyBold,
+    color: Colors.light.text,
   },
   row: {
     flexDirection: 'row',
@@ -170,10 +192,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  rowLabel: { ...TypeScale.body, flex: 1, color: Colors.light.text },
+  rowLabel: { ...TypeScale.body, fontFamily: Fonts.bodyMedium, flex: 1, color: Colors.light.text },
   input: {
     borderWidth: 1,
-    borderColor: Colors.light.border,
+    borderColor: Colors.light.borderStrong,
     borderRadius: Radius.md,
     paddingHorizontal: Spacing.mid,
     paddingVertical: Spacing.two,

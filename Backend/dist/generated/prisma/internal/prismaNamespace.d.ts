@@ -161,8 +161,10 @@ export type FieldRef<Model, FieldType> = runtime.FieldRef<Model, FieldType>;
 type FieldRefInputType<Model, FieldType> = Model extends never ? never : FieldRef<Model, FieldType>;
 export declare const ModelName: {
     readonly Account: "Account";
+    readonly RoleChangeRequest: "RoleChangeRequest";
     readonly WorkerProfile: "WorkerProfile";
     readonly EmployerProfile: "EmployerProfile";
+    readonly EmployerVerification: "EmployerVerification";
     readonly KycSubmission: "KycSubmission";
     readonly KycDocument: "KycDocument";
     readonly KycConsent: "KycConsent";
@@ -191,6 +193,18 @@ export declare const ModelName: {
     readonly PayoutAttempt: "PayoutAttempt";
     readonly PaymentWebhookEvent: "PaymentWebhookEvent";
     readonly PaymentRefund: "PaymentRefund";
+    readonly PaymentRefundAttempt: "PaymentRefundAttempt";
+    readonly PayoutJob: "PayoutJob";
+    readonly LedgerEvent: "LedgerEvent";
+    readonly LedgerEntry: "LedgerEntry";
+    readonly LedgerIntegrityRun: "LedgerIntegrityRun";
+    readonly OpsRunLock: "OpsRunLock";
+    readonly OpsAlert: "OpsAlert";
+    readonly FinancialAdjustment: "FinancialAdjustment";
+    readonly FinancialPeriod: "FinancialPeriod";
+    readonly ProviderSettlement: "ProviderSettlement";
+    readonly ProviderSettlementItem: "ProviderSettlementItem";
+    readonly PayoutDayTotal: "PayoutDayTotal";
     readonly Rating: "Rating";
     readonly Notification: "Notification";
     readonly Complaint: "Complaint";
@@ -205,6 +219,8 @@ export declare const ModelName: {
     readonly PlatformConfig: "PlatformConfig";
     readonly IdempotencyKey: "IdempotencyKey";
     readonly MatchLog: "MatchLog";
+    readonly ReferralReward: "ReferralReward";
+    readonly JobManager: "JobManager";
 };
 export type ModelName = (typeof ModelName)[keyof typeof ModelName];
 export interface TypeMapCb<GlobalOmitOptions = {}> extends runtime.Types.Utils.Fn<{
@@ -217,7 +233,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         omit: GlobalOmitOptions;
     };
     meta: {
-        modelProps: "account" | "workerProfile" | "employerProfile" | "kycSubmission" | "kycDocument" | "kycConsent" | "documentAccessLog" | "session" | "otpChallenge" | "pushToken" | "area" | "jobCategory" | "skill" | "welfareItem" | "workerSkill" | "job" | "jobWorkDay" | "jobSkill" | "jobWelfare" | "application" | "quickMatchOffer" | "crewMember" | "jobStaffAssignment" | "attendanceRecord" | "earning" | "paymentTransaction" | "paymentEarning" | "payout" | "payoutAttempt" | "paymentWebhookEvent" | "paymentRefund" | "rating" | "notification" | "complaint" | "complaintEvent" | "availabilitySlot" | "notificationOutbox" | "notificationDelivery" | "notificationPref" | "smsLog" | "auditLog" | "sanction" | "platformConfig" | "idempotencyKey" | "matchLog";
+        modelProps: "account" | "roleChangeRequest" | "workerProfile" | "employerProfile" | "employerVerification" | "kycSubmission" | "kycDocument" | "kycConsent" | "documentAccessLog" | "session" | "otpChallenge" | "pushToken" | "area" | "jobCategory" | "skill" | "welfareItem" | "workerSkill" | "job" | "jobWorkDay" | "jobSkill" | "jobWelfare" | "application" | "quickMatchOffer" | "crewMember" | "jobStaffAssignment" | "attendanceRecord" | "earning" | "paymentTransaction" | "paymentEarning" | "payout" | "payoutAttempt" | "paymentWebhookEvent" | "paymentRefund" | "paymentRefundAttempt" | "payoutJob" | "ledgerEvent" | "ledgerEntry" | "ledgerIntegrityRun" | "opsRunLock" | "opsAlert" | "financialAdjustment" | "financialPeriod" | "providerSettlement" | "providerSettlementItem" | "payoutDayTotal" | "rating" | "notification" | "complaint" | "complaintEvent" | "availabilitySlot" | "notificationOutbox" | "notificationDelivery" | "notificationPref" | "smsLog" | "auditLog" | "sanction" | "platformConfig" | "idempotencyKey" | "matchLog" | "referralReward" | "jobManager";
         txIsolationLevel: TransactionIsolationLevel;
     };
     model: {
@@ -284,6 +300,72 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
                 count: {
                     args: Prisma.AccountCountArgs<ExtArgs>;
                     result: runtime.Types.Utils.Optional<Prisma.AccountCountAggregateOutputType> | number;
+                };
+            };
+        };
+        RoleChangeRequest: {
+            payload: Prisma.$RoleChangeRequestPayload<ExtArgs>;
+            fields: Prisma.RoleChangeRequestFieldRefs;
+            operations: {
+                findUnique: {
+                    args: Prisma.RoleChangeRequestFindUniqueArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$RoleChangeRequestPayload> | null;
+                };
+                findUniqueOrThrow: {
+                    args: Prisma.RoleChangeRequestFindUniqueOrThrowArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$RoleChangeRequestPayload>;
+                };
+                findFirst: {
+                    args: Prisma.RoleChangeRequestFindFirstArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$RoleChangeRequestPayload> | null;
+                };
+                findFirstOrThrow: {
+                    args: Prisma.RoleChangeRequestFindFirstOrThrowArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$RoleChangeRequestPayload>;
+                };
+                findMany: {
+                    args: Prisma.RoleChangeRequestFindManyArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$RoleChangeRequestPayload>[];
+                };
+                create: {
+                    args: Prisma.RoleChangeRequestCreateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$RoleChangeRequestPayload>;
+                };
+                createMany: {
+                    args: Prisma.RoleChangeRequestCreateManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                delete: {
+                    args: Prisma.RoleChangeRequestDeleteArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$RoleChangeRequestPayload>;
+                };
+                update: {
+                    args: Prisma.RoleChangeRequestUpdateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$RoleChangeRequestPayload>;
+                };
+                deleteMany: {
+                    args: Prisma.RoleChangeRequestDeleteManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                updateMany: {
+                    args: Prisma.RoleChangeRequestUpdateManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                upsert: {
+                    args: Prisma.RoleChangeRequestUpsertArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$RoleChangeRequestPayload>;
+                };
+                aggregate: {
+                    args: Prisma.RoleChangeRequestAggregateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.AggregateRoleChangeRequest>;
+                };
+                groupBy: {
+                    args: Prisma.RoleChangeRequestGroupByArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.RoleChangeRequestGroupByOutputType>[];
+                };
+                count: {
+                    args: Prisma.RoleChangeRequestCountArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.RoleChangeRequestCountAggregateOutputType> | number;
                 };
             };
         };
@@ -416,6 +498,72 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
                 count: {
                     args: Prisma.EmployerProfileCountArgs<ExtArgs>;
                     result: runtime.Types.Utils.Optional<Prisma.EmployerProfileCountAggregateOutputType> | number;
+                };
+            };
+        };
+        EmployerVerification: {
+            payload: Prisma.$EmployerVerificationPayload<ExtArgs>;
+            fields: Prisma.EmployerVerificationFieldRefs;
+            operations: {
+                findUnique: {
+                    args: Prisma.EmployerVerificationFindUniqueArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$EmployerVerificationPayload> | null;
+                };
+                findUniqueOrThrow: {
+                    args: Prisma.EmployerVerificationFindUniqueOrThrowArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$EmployerVerificationPayload>;
+                };
+                findFirst: {
+                    args: Prisma.EmployerVerificationFindFirstArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$EmployerVerificationPayload> | null;
+                };
+                findFirstOrThrow: {
+                    args: Prisma.EmployerVerificationFindFirstOrThrowArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$EmployerVerificationPayload>;
+                };
+                findMany: {
+                    args: Prisma.EmployerVerificationFindManyArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$EmployerVerificationPayload>[];
+                };
+                create: {
+                    args: Prisma.EmployerVerificationCreateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$EmployerVerificationPayload>;
+                };
+                createMany: {
+                    args: Prisma.EmployerVerificationCreateManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                delete: {
+                    args: Prisma.EmployerVerificationDeleteArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$EmployerVerificationPayload>;
+                };
+                update: {
+                    args: Prisma.EmployerVerificationUpdateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$EmployerVerificationPayload>;
+                };
+                deleteMany: {
+                    args: Prisma.EmployerVerificationDeleteManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                updateMany: {
+                    args: Prisma.EmployerVerificationUpdateManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                upsert: {
+                    args: Prisma.EmployerVerificationUpsertArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$EmployerVerificationPayload>;
+                };
+                aggregate: {
+                    args: Prisma.EmployerVerificationAggregateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.AggregateEmployerVerification>;
+                };
+                groupBy: {
+                    args: Prisma.EmployerVerificationGroupByArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.EmployerVerificationGroupByOutputType>[];
+                };
+                count: {
+                    args: Prisma.EmployerVerificationCountArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.EmployerVerificationCountAggregateOutputType> | number;
                 };
             };
         };
@@ -2267,6 +2415,798 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
                 };
             };
         };
+        PaymentRefundAttempt: {
+            payload: Prisma.$PaymentRefundAttemptPayload<ExtArgs>;
+            fields: Prisma.PaymentRefundAttemptFieldRefs;
+            operations: {
+                findUnique: {
+                    args: Prisma.PaymentRefundAttemptFindUniqueArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentRefundAttemptPayload> | null;
+                };
+                findUniqueOrThrow: {
+                    args: Prisma.PaymentRefundAttemptFindUniqueOrThrowArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentRefundAttemptPayload>;
+                };
+                findFirst: {
+                    args: Prisma.PaymentRefundAttemptFindFirstArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentRefundAttemptPayload> | null;
+                };
+                findFirstOrThrow: {
+                    args: Prisma.PaymentRefundAttemptFindFirstOrThrowArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentRefundAttemptPayload>;
+                };
+                findMany: {
+                    args: Prisma.PaymentRefundAttemptFindManyArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentRefundAttemptPayload>[];
+                };
+                create: {
+                    args: Prisma.PaymentRefundAttemptCreateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentRefundAttemptPayload>;
+                };
+                createMany: {
+                    args: Prisma.PaymentRefundAttemptCreateManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                delete: {
+                    args: Prisma.PaymentRefundAttemptDeleteArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentRefundAttemptPayload>;
+                };
+                update: {
+                    args: Prisma.PaymentRefundAttemptUpdateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentRefundAttemptPayload>;
+                };
+                deleteMany: {
+                    args: Prisma.PaymentRefundAttemptDeleteManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                updateMany: {
+                    args: Prisma.PaymentRefundAttemptUpdateManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                upsert: {
+                    args: Prisma.PaymentRefundAttemptUpsertArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentRefundAttemptPayload>;
+                };
+                aggregate: {
+                    args: Prisma.PaymentRefundAttemptAggregateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.AggregatePaymentRefundAttempt>;
+                };
+                groupBy: {
+                    args: Prisma.PaymentRefundAttemptGroupByArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.PaymentRefundAttemptGroupByOutputType>[];
+                };
+                count: {
+                    args: Prisma.PaymentRefundAttemptCountArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.PaymentRefundAttemptCountAggregateOutputType> | number;
+                };
+            };
+        };
+        PayoutJob: {
+            payload: Prisma.$PayoutJobPayload<ExtArgs>;
+            fields: Prisma.PayoutJobFieldRefs;
+            operations: {
+                findUnique: {
+                    args: Prisma.PayoutJobFindUniqueArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$PayoutJobPayload> | null;
+                };
+                findUniqueOrThrow: {
+                    args: Prisma.PayoutJobFindUniqueOrThrowArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$PayoutJobPayload>;
+                };
+                findFirst: {
+                    args: Prisma.PayoutJobFindFirstArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$PayoutJobPayload> | null;
+                };
+                findFirstOrThrow: {
+                    args: Prisma.PayoutJobFindFirstOrThrowArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$PayoutJobPayload>;
+                };
+                findMany: {
+                    args: Prisma.PayoutJobFindManyArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$PayoutJobPayload>[];
+                };
+                create: {
+                    args: Prisma.PayoutJobCreateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$PayoutJobPayload>;
+                };
+                createMany: {
+                    args: Prisma.PayoutJobCreateManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                delete: {
+                    args: Prisma.PayoutJobDeleteArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$PayoutJobPayload>;
+                };
+                update: {
+                    args: Prisma.PayoutJobUpdateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$PayoutJobPayload>;
+                };
+                deleteMany: {
+                    args: Prisma.PayoutJobDeleteManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                updateMany: {
+                    args: Prisma.PayoutJobUpdateManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                upsert: {
+                    args: Prisma.PayoutJobUpsertArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$PayoutJobPayload>;
+                };
+                aggregate: {
+                    args: Prisma.PayoutJobAggregateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.AggregatePayoutJob>;
+                };
+                groupBy: {
+                    args: Prisma.PayoutJobGroupByArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.PayoutJobGroupByOutputType>[];
+                };
+                count: {
+                    args: Prisma.PayoutJobCountArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.PayoutJobCountAggregateOutputType> | number;
+                };
+            };
+        };
+        LedgerEvent: {
+            payload: Prisma.$LedgerEventPayload<ExtArgs>;
+            fields: Prisma.LedgerEventFieldRefs;
+            operations: {
+                findUnique: {
+                    args: Prisma.LedgerEventFindUniqueArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$LedgerEventPayload> | null;
+                };
+                findUniqueOrThrow: {
+                    args: Prisma.LedgerEventFindUniqueOrThrowArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$LedgerEventPayload>;
+                };
+                findFirst: {
+                    args: Prisma.LedgerEventFindFirstArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$LedgerEventPayload> | null;
+                };
+                findFirstOrThrow: {
+                    args: Prisma.LedgerEventFindFirstOrThrowArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$LedgerEventPayload>;
+                };
+                findMany: {
+                    args: Prisma.LedgerEventFindManyArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$LedgerEventPayload>[];
+                };
+                create: {
+                    args: Prisma.LedgerEventCreateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$LedgerEventPayload>;
+                };
+                createMany: {
+                    args: Prisma.LedgerEventCreateManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                delete: {
+                    args: Prisma.LedgerEventDeleteArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$LedgerEventPayload>;
+                };
+                update: {
+                    args: Prisma.LedgerEventUpdateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$LedgerEventPayload>;
+                };
+                deleteMany: {
+                    args: Prisma.LedgerEventDeleteManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                updateMany: {
+                    args: Prisma.LedgerEventUpdateManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                upsert: {
+                    args: Prisma.LedgerEventUpsertArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$LedgerEventPayload>;
+                };
+                aggregate: {
+                    args: Prisma.LedgerEventAggregateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.AggregateLedgerEvent>;
+                };
+                groupBy: {
+                    args: Prisma.LedgerEventGroupByArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.LedgerEventGroupByOutputType>[];
+                };
+                count: {
+                    args: Prisma.LedgerEventCountArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.LedgerEventCountAggregateOutputType> | number;
+                };
+            };
+        };
+        LedgerEntry: {
+            payload: Prisma.$LedgerEntryPayload<ExtArgs>;
+            fields: Prisma.LedgerEntryFieldRefs;
+            operations: {
+                findUnique: {
+                    args: Prisma.LedgerEntryFindUniqueArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$LedgerEntryPayload> | null;
+                };
+                findUniqueOrThrow: {
+                    args: Prisma.LedgerEntryFindUniqueOrThrowArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$LedgerEntryPayload>;
+                };
+                findFirst: {
+                    args: Prisma.LedgerEntryFindFirstArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$LedgerEntryPayload> | null;
+                };
+                findFirstOrThrow: {
+                    args: Prisma.LedgerEntryFindFirstOrThrowArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$LedgerEntryPayload>;
+                };
+                findMany: {
+                    args: Prisma.LedgerEntryFindManyArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$LedgerEntryPayload>[];
+                };
+                create: {
+                    args: Prisma.LedgerEntryCreateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$LedgerEntryPayload>;
+                };
+                createMany: {
+                    args: Prisma.LedgerEntryCreateManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                delete: {
+                    args: Prisma.LedgerEntryDeleteArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$LedgerEntryPayload>;
+                };
+                update: {
+                    args: Prisma.LedgerEntryUpdateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$LedgerEntryPayload>;
+                };
+                deleteMany: {
+                    args: Prisma.LedgerEntryDeleteManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                updateMany: {
+                    args: Prisma.LedgerEntryUpdateManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                upsert: {
+                    args: Prisma.LedgerEntryUpsertArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$LedgerEntryPayload>;
+                };
+                aggregate: {
+                    args: Prisma.LedgerEntryAggregateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.AggregateLedgerEntry>;
+                };
+                groupBy: {
+                    args: Prisma.LedgerEntryGroupByArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.LedgerEntryGroupByOutputType>[];
+                };
+                count: {
+                    args: Prisma.LedgerEntryCountArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.LedgerEntryCountAggregateOutputType> | number;
+                };
+            };
+        };
+        LedgerIntegrityRun: {
+            payload: Prisma.$LedgerIntegrityRunPayload<ExtArgs>;
+            fields: Prisma.LedgerIntegrityRunFieldRefs;
+            operations: {
+                findUnique: {
+                    args: Prisma.LedgerIntegrityRunFindUniqueArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$LedgerIntegrityRunPayload> | null;
+                };
+                findUniqueOrThrow: {
+                    args: Prisma.LedgerIntegrityRunFindUniqueOrThrowArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$LedgerIntegrityRunPayload>;
+                };
+                findFirst: {
+                    args: Prisma.LedgerIntegrityRunFindFirstArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$LedgerIntegrityRunPayload> | null;
+                };
+                findFirstOrThrow: {
+                    args: Prisma.LedgerIntegrityRunFindFirstOrThrowArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$LedgerIntegrityRunPayload>;
+                };
+                findMany: {
+                    args: Prisma.LedgerIntegrityRunFindManyArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$LedgerIntegrityRunPayload>[];
+                };
+                create: {
+                    args: Prisma.LedgerIntegrityRunCreateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$LedgerIntegrityRunPayload>;
+                };
+                createMany: {
+                    args: Prisma.LedgerIntegrityRunCreateManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                delete: {
+                    args: Prisma.LedgerIntegrityRunDeleteArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$LedgerIntegrityRunPayload>;
+                };
+                update: {
+                    args: Prisma.LedgerIntegrityRunUpdateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$LedgerIntegrityRunPayload>;
+                };
+                deleteMany: {
+                    args: Prisma.LedgerIntegrityRunDeleteManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                updateMany: {
+                    args: Prisma.LedgerIntegrityRunUpdateManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                upsert: {
+                    args: Prisma.LedgerIntegrityRunUpsertArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$LedgerIntegrityRunPayload>;
+                };
+                aggregate: {
+                    args: Prisma.LedgerIntegrityRunAggregateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.AggregateLedgerIntegrityRun>;
+                };
+                groupBy: {
+                    args: Prisma.LedgerIntegrityRunGroupByArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.LedgerIntegrityRunGroupByOutputType>[];
+                };
+                count: {
+                    args: Prisma.LedgerIntegrityRunCountArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.LedgerIntegrityRunCountAggregateOutputType> | number;
+                };
+            };
+        };
+        OpsRunLock: {
+            payload: Prisma.$OpsRunLockPayload<ExtArgs>;
+            fields: Prisma.OpsRunLockFieldRefs;
+            operations: {
+                findUnique: {
+                    args: Prisma.OpsRunLockFindUniqueArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$OpsRunLockPayload> | null;
+                };
+                findUniqueOrThrow: {
+                    args: Prisma.OpsRunLockFindUniqueOrThrowArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$OpsRunLockPayload>;
+                };
+                findFirst: {
+                    args: Prisma.OpsRunLockFindFirstArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$OpsRunLockPayload> | null;
+                };
+                findFirstOrThrow: {
+                    args: Prisma.OpsRunLockFindFirstOrThrowArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$OpsRunLockPayload>;
+                };
+                findMany: {
+                    args: Prisma.OpsRunLockFindManyArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$OpsRunLockPayload>[];
+                };
+                create: {
+                    args: Prisma.OpsRunLockCreateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$OpsRunLockPayload>;
+                };
+                createMany: {
+                    args: Prisma.OpsRunLockCreateManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                delete: {
+                    args: Prisma.OpsRunLockDeleteArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$OpsRunLockPayload>;
+                };
+                update: {
+                    args: Prisma.OpsRunLockUpdateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$OpsRunLockPayload>;
+                };
+                deleteMany: {
+                    args: Prisma.OpsRunLockDeleteManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                updateMany: {
+                    args: Prisma.OpsRunLockUpdateManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                upsert: {
+                    args: Prisma.OpsRunLockUpsertArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$OpsRunLockPayload>;
+                };
+                aggregate: {
+                    args: Prisma.OpsRunLockAggregateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.AggregateOpsRunLock>;
+                };
+                groupBy: {
+                    args: Prisma.OpsRunLockGroupByArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.OpsRunLockGroupByOutputType>[];
+                };
+                count: {
+                    args: Prisma.OpsRunLockCountArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.OpsRunLockCountAggregateOutputType> | number;
+                };
+            };
+        };
+        OpsAlert: {
+            payload: Prisma.$OpsAlertPayload<ExtArgs>;
+            fields: Prisma.OpsAlertFieldRefs;
+            operations: {
+                findUnique: {
+                    args: Prisma.OpsAlertFindUniqueArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$OpsAlertPayload> | null;
+                };
+                findUniqueOrThrow: {
+                    args: Prisma.OpsAlertFindUniqueOrThrowArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$OpsAlertPayload>;
+                };
+                findFirst: {
+                    args: Prisma.OpsAlertFindFirstArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$OpsAlertPayload> | null;
+                };
+                findFirstOrThrow: {
+                    args: Prisma.OpsAlertFindFirstOrThrowArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$OpsAlertPayload>;
+                };
+                findMany: {
+                    args: Prisma.OpsAlertFindManyArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$OpsAlertPayload>[];
+                };
+                create: {
+                    args: Prisma.OpsAlertCreateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$OpsAlertPayload>;
+                };
+                createMany: {
+                    args: Prisma.OpsAlertCreateManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                delete: {
+                    args: Prisma.OpsAlertDeleteArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$OpsAlertPayload>;
+                };
+                update: {
+                    args: Prisma.OpsAlertUpdateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$OpsAlertPayload>;
+                };
+                deleteMany: {
+                    args: Prisma.OpsAlertDeleteManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                updateMany: {
+                    args: Prisma.OpsAlertUpdateManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                upsert: {
+                    args: Prisma.OpsAlertUpsertArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$OpsAlertPayload>;
+                };
+                aggregate: {
+                    args: Prisma.OpsAlertAggregateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.AggregateOpsAlert>;
+                };
+                groupBy: {
+                    args: Prisma.OpsAlertGroupByArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.OpsAlertGroupByOutputType>[];
+                };
+                count: {
+                    args: Prisma.OpsAlertCountArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.OpsAlertCountAggregateOutputType> | number;
+                };
+            };
+        };
+        FinancialAdjustment: {
+            payload: Prisma.$FinancialAdjustmentPayload<ExtArgs>;
+            fields: Prisma.FinancialAdjustmentFieldRefs;
+            operations: {
+                findUnique: {
+                    args: Prisma.FinancialAdjustmentFindUniqueArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$FinancialAdjustmentPayload> | null;
+                };
+                findUniqueOrThrow: {
+                    args: Prisma.FinancialAdjustmentFindUniqueOrThrowArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$FinancialAdjustmentPayload>;
+                };
+                findFirst: {
+                    args: Prisma.FinancialAdjustmentFindFirstArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$FinancialAdjustmentPayload> | null;
+                };
+                findFirstOrThrow: {
+                    args: Prisma.FinancialAdjustmentFindFirstOrThrowArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$FinancialAdjustmentPayload>;
+                };
+                findMany: {
+                    args: Prisma.FinancialAdjustmentFindManyArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$FinancialAdjustmentPayload>[];
+                };
+                create: {
+                    args: Prisma.FinancialAdjustmentCreateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$FinancialAdjustmentPayload>;
+                };
+                createMany: {
+                    args: Prisma.FinancialAdjustmentCreateManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                delete: {
+                    args: Prisma.FinancialAdjustmentDeleteArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$FinancialAdjustmentPayload>;
+                };
+                update: {
+                    args: Prisma.FinancialAdjustmentUpdateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$FinancialAdjustmentPayload>;
+                };
+                deleteMany: {
+                    args: Prisma.FinancialAdjustmentDeleteManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                updateMany: {
+                    args: Prisma.FinancialAdjustmentUpdateManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                upsert: {
+                    args: Prisma.FinancialAdjustmentUpsertArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$FinancialAdjustmentPayload>;
+                };
+                aggregate: {
+                    args: Prisma.FinancialAdjustmentAggregateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.AggregateFinancialAdjustment>;
+                };
+                groupBy: {
+                    args: Prisma.FinancialAdjustmentGroupByArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.FinancialAdjustmentGroupByOutputType>[];
+                };
+                count: {
+                    args: Prisma.FinancialAdjustmentCountArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.FinancialAdjustmentCountAggregateOutputType> | number;
+                };
+            };
+        };
+        FinancialPeriod: {
+            payload: Prisma.$FinancialPeriodPayload<ExtArgs>;
+            fields: Prisma.FinancialPeriodFieldRefs;
+            operations: {
+                findUnique: {
+                    args: Prisma.FinancialPeriodFindUniqueArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$FinancialPeriodPayload> | null;
+                };
+                findUniqueOrThrow: {
+                    args: Prisma.FinancialPeriodFindUniqueOrThrowArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$FinancialPeriodPayload>;
+                };
+                findFirst: {
+                    args: Prisma.FinancialPeriodFindFirstArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$FinancialPeriodPayload> | null;
+                };
+                findFirstOrThrow: {
+                    args: Prisma.FinancialPeriodFindFirstOrThrowArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$FinancialPeriodPayload>;
+                };
+                findMany: {
+                    args: Prisma.FinancialPeriodFindManyArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$FinancialPeriodPayload>[];
+                };
+                create: {
+                    args: Prisma.FinancialPeriodCreateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$FinancialPeriodPayload>;
+                };
+                createMany: {
+                    args: Prisma.FinancialPeriodCreateManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                delete: {
+                    args: Prisma.FinancialPeriodDeleteArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$FinancialPeriodPayload>;
+                };
+                update: {
+                    args: Prisma.FinancialPeriodUpdateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$FinancialPeriodPayload>;
+                };
+                deleteMany: {
+                    args: Prisma.FinancialPeriodDeleteManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                updateMany: {
+                    args: Prisma.FinancialPeriodUpdateManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                upsert: {
+                    args: Prisma.FinancialPeriodUpsertArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$FinancialPeriodPayload>;
+                };
+                aggregate: {
+                    args: Prisma.FinancialPeriodAggregateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.AggregateFinancialPeriod>;
+                };
+                groupBy: {
+                    args: Prisma.FinancialPeriodGroupByArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.FinancialPeriodGroupByOutputType>[];
+                };
+                count: {
+                    args: Prisma.FinancialPeriodCountArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.FinancialPeriodCountAggregateOutputType> | number;
+                };
+            };
+        };
+        ProviderSettlement: {
+            payload: Prisma.$ProviderSettlementPayload<ExtArgs>;
+            fields: Prisma.ProviderSettlementFieldRefs;
+            operations: {
+                findUnique: {
+                    args: Prisma.ProviderSettlementFindUniqueArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$ProviderSettlementPayload> | null;
+                };
+                findUniqueOrThrow: {
+                    args: Prisma.ProviderSettlementFindUniqueOrThrowArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$ProviderSettlementPayload>;
+                };
+                findFirst: {
+                    args: Prisma.ProviderSettlementFindFirstArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$ProviderSettlementPayload> | null;
+                };
+                findFirstOrThrow: {
+                    args: Prisma.ProviderSettlementFindFirstOrThrowArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$ProviderSettlementPayload>;
+                };
+                findMany: {
+                    args: Prisma.ProviderSettlementFindManyArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$ProviderSettlementPayload>[];
+                };
+                create: {
+                    args: Prisma.ProviderSettlementCreateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$ProviderSettlementPayload>;
+                };
+                createMany: {
+                    args: Prisma.ProviderSettlementCreateManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                delete: {
+                    args: Prisma.ProviderSettlementDeleteArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$ProviderSettlementPayload>;
+                };
+                update: {
+                    args: Prisma.ProviderSettlementUpdateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$ProviderSettlementPayload>;
+                };
+                deleteMany: {
+                    args: Prisma.ProviderSettlementDeleteManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                updateMany: {
+                    args: Prisma.ProviderSettlementUpdateManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                upsert: {
+                    args: Prisma.ProviderSettlementUpsertArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$ProviderSettlementPayload>;
+                };
+                aggregate: {
+                    args: Prisma.ProviderSettlementAggregateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.AggregateProviderSettlement>;
+                };
+                groupBy: {
+                    args: Prisma.ProviderSettlementGroupByArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.ProviderSettlementGroupByOutputType>[];
+                };
+                count: {
+                    args: Prisma.ProviderSettlementCountArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.ProviderSettlementCountAggregateOutputType> | number;
+                };
+            };
+        };
+        ProviderSettlementItem: {
+            payload: Prisma.$ProviderSettlementItemPayload<ExtArgs>;
+            fields: Prisma.ProviderSettlementItemFieldRefs;
+            operations: {
+                findUnique: {
+                    args: Prisma.ProviderSettlementItemFindUniqueArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$ProviderSettlementItemPayload> | null;
+                };
+                findUniqueOrThrow: {
+                    args: Prisma.ProviderSettlementItemFindUniqueOrThrowArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$ProviderSettlementItemPayload>;
+                };
+                findFirst: {
+                    args: Prisma.ProviderSettlementItemFindFirstArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$ProviderSettlementItemPayload> | null;
+                };
+                findFirstOrThrow: {
+                    args: Prisma.ProviderSettlementItemFindFirstOrThrowArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$ProviderSettlementItemPayload>;
+                };
+                findMany: {
+                    args: Prisma.ProviderSettlementItemFindManyArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$ProviderSettlementItemPayload>[];
+                };
+                create: {
+                    args: Prisma.ProviderSettlementItemCreateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$ProviderSettlementItemPayload>;
+                };
+                createMany: {
+                    args: Prisma.ProviderSettlementItemCreateManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                delete: {
+                    args: Prisma.ProviderSettlementItemDeleteArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$ProviderSettlementItemPayload>;
+                };
+                update: {
+                    args: Prisma.ProviderSettlementItemUpdateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$ProviderSettlementItemPayload>;
+                };
+                deleteMany: {
+                    args: Prisma.ProviderSettlementItemDeleteManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                updateMany: {
+                    args: Prisma.ProviderSettlementItemUpdateManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                upsert: {
+                    args: Prisma.ProviderSettlementItemUpsertArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$ProviderSettlementItemPayload>;
+                };
+                aggregate: {
+                    args: Prisma.ProviderSettlementItemAggregateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.AggregateProviderSettlementItem>;
+                };
+                groupBy: {
+                    args: Prisma.ProviderSettlementItemGroupByArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.ProviderSettlementItemGroupByOutputType>[];
+                };
+                count: {
+                    args: Prisma.ProviderSettlementItemCountArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.ProviderSettlementItemCountAggregateOutputType> | number;
+                };
+            };
+        };
+        PayoutDayTotal: {
+            payload: Prisma.$PayoutDayTotalPayload<ExtArgs>;
+            fields: Prisma.PayoutDayTotalFieldRefs;
+            operations: {
+                findUnique: {
+                    args: Prisma.PayoutDayTotalFindUniqueArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$PayoutDayTotalPayload> | null;
+                };
+                findUniqueOrThrow: {
+                    args: Prisma.PayoutDayTotalFindUniqueOrThrowArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$PayoutDayTotalPayload>;
+                };
+                findFirst: {
+                    args: Prisma.PayoutDayTotalFindFirstArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$PayoutDayTotalPayload> | null;
+                };
+                findFirstOrThrow: {
+                    args: Prisma.PayoutDayTotalFindFirstOrThrowArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$PayoutDayTotalPayload>;
+                };
+                findMany: {
+                    args: Prisma.PayoutDayTotalFindManyArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$PayoutDayTotalPayload>[];
+                };
+                create: {
+                    args: Prisma.PayoutDayTotalCreateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$PayoutDayTotalPayload>;
+                };
+                createMany: {
+                    args: Prisma.PayoutDayTotalCreateManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                delete: {
+                    args: Prisma.PayoutDayTotalDeleteArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$PayoutDayTotalPayload>;
+                };
+                update: {
+                    args: Prisma.PayoutDayTotalUpdateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$PayoutDayTotalPayload>;
+                };
+                deleteMany: {
+                    args: Prisma.PayoutDayTotalDeleteManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                updateMany: {
+                    args: Prisma.PayoutDayTotalUpdateManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                upsert: {
+                    args: Prisma.PayoutDayTotalUpsertArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$PayoutDayTotalPayload>;
+                };
+                aggregate: {
+                    args: Prisma.PayoutDayTotalAggregateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.AggregatePayoutDayTotal>;
+                };
+                groupBy: {
+                    args: Prisma.PayoutDayTotalGroupByArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.PayoutDayTotalGroupByOutputType>[];
+                };
+                count: {
+                    args: Prisma.PayoutDayTotalCountArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.PayoutDayTotalCountAggregateOutputType> | number;
+                };
+            };
+        };
         Rating: {
             payload: Prisma.$RatingPayload<ExtArgs>;
             fields: Prisma.RatingFieldRefs;
@@ -3191,6 +4131,138 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
                 };
             };
         };
+        ReferralReward: {
+            payload: Prisma.$ReferralRewardPayload<ExtArgs>;
+            fields: Prisma.ReferralRewardFieldRefs;
+            operations: {
+                findUnique: {
+                    args: Prisma.ReferralRewardFindUniqueArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$ReferralRewardPayload> | null;
+                };
+                findUniqueOrThrow: {
+                    args: Prisma.ReferralRewardFindUniqueOrThrowArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$ReferralRewardPayload>;
+                };
+                findFirst: {
+                    args: Prisma.ReferralRewardFindFirstArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$ReferralRewardPayload> | null;
+                };
+                findFirstOrThrow: {
+                    args: Prisma.ReferralRewardFindFirstOrThrowArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$ReferralRewardPayload>;
+                };
+                findMany: {
+                    args: Prisma.ReferralRewardFindManyArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$ReferralRewardPayload>[];
+                };
+                create: {
+                    args: Prisma.ReferralRewardCreateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$ReferralRewardPayload>;
+                };
+                createMany: {
+                    args: Prisma.ReferralRewardCreateManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                delete: {
+                    args: Prisma.ReferralRewardDeleteArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$ReferralRewardPayload>;
+                };
+                update: {
+                    args: Prisma.ReferralRewardUpdateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$ReferralRewardPayload>;
+                };
+                deleteMany: {
+                    args: Prisma.ReferralRewardDeleteManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                updateMany: {
+                    args: Prisma.ReferralRewardUpdateManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                upsert: {
+                    args: Prisma.ReferralRewardUpsertArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$ReferralRewardPayload>;
+                };
+                aggregate: {
+                    args: Prisma.ReferralRewardAggregateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.AggregateReferralReward>;
+                };
+                groupBy: {
+                    args: Prisma.ReferralRewardGroupByArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.ReferralRewardGroupByOutputType>[];
+                };
+                count: {
+                    args: Prisma.ReferralRewardCountArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.ReferralRewardCountAggregateOutputType> | number;
+                };
+            };
+        };
+        JobManager: {
+            payload: Prisma.$JobManagerPayload<ExtArgs>;
+            fields: Prisma.JobManagerFieldRefs;
+            operations: {
+                findUnique: {
+                    args: Prisma.JobManagerFindUniqueArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$JobManagerPayload> | null;
+                };
+                findUniqueOrThrow: {
+                    args: Prisma.JobManagerFindUniqueOrThrowArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$JobManagerPayload>;
+                };
+                findFirst: {
+                    args: Prisma.JobManagerFindFirstArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$JobManagerPayload> | null;
+                };
+                findFirstOrThrow: {
+                    args: Prisma.JobManagerFindFirstOrThrowArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$JobManagerPayload>;
+                };
+                findMany: {
+                    args: Prisma.JobManagerFindManyArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$JobManagerPayload>[];
+                };
+                create: {
+                    args: Prisma.JobManagerCreateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$JobManagerPayload>;
+                };
+                createMany: {
+                    args: Prisma.JobManagerCreateManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                delete: {
+                    args: Prisma.JobManagerDeleteArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$JobManagerPayload>;
+                };
+                update: {
+                    args: Prisma.JobManagerUpdateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$JobManagerPayload>;
+                };
+                deleteMany: {
+                    args: Prisma.JobManagerDeleteManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                updateMany: {
+                    args: Prisma.JobManagerUpdateManyArgs<ExtArgs>;
+                    result: BatchPayload;
+                };
+                upsert: {
+                    args: Prisma.JobManagerUpsertArgs<ExtArgs>;
+                    result: runtime.Types.Utils.PayloadToResult<Prisma.$JobManagerPayload>;
+                };
+                aggregate: {
+                    args: Prisma.JobManagerAggregateArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.AggregateJobManager>;
+                };
+                groupBy: {
+                    args: Prisma.JobManagerGroupByArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.JobManagerGroupByOutputType>[];
+                };
+                count: {
+                    args: Prisma.JobManagerCountArgs<ExtArgs>;
+                    result: runtime.Types.Utils.Optional<Prisma.JobManagerCountAggregateOutputType> | number;
+                };
+            };
+        };
     };
 } & {
     other: {
@@ -3233,13 +4305,33 @@ export declare const AccountScalarFieldEnum: {
     readonly closedAt: "closedAt";
     readonly createdAt: "createdAt";
     readonly updatedAt: "updatedAt";
+    readonly referralCode: "referralCode";
+    readonly referredByAccountId: "referredByAccountId";
 };
 export type AccountScalarFieldEnum = (typeof AccountScalarFieldEnum)[keyof typeof AccountScalarFieldEnum];
+export declare const RoleChangeRequestScalarFieldEnum: {
+    readonly id: "id";
+    readonly publicId: "publicId";
+    readonly accountId: "accountId";
+    readonly fromRole: "fromRole";
+    readonly toRole: "toRole";
+    readonly reason: "reason";
+    readonly workType: "workType";
+    readonly status: "status";
+    readonly decisionNote: "decisionNote";
+    readonly decidedById: "decidedById";
+    readonly decidedAt: "decidedAt";
+    readonly createdAt: "createdAt";
+    readonly updatedAt: "updatedAt";
+};
+export type RoleChangeRequestScalarFieldEnum = (typeof RoleChangeRequestScalarFieldEnum)[keyof typeof RoleChangeRequestScalarFieldEnum];
 export declare const WorkerProfileScalarFieldEnum: {
     readonly id: "id";
     readonly publicId: "publicId";
     readonly accountId: "accountId";
     readonly fullName: "fullName";
+    readonly dateOfBirth: "dateOfBirth";
+    readonly email: "email";
     readonly photoStorageKey: "photoStorageKey";
     readonly city: "city";
     readonly areaId: "areaId";
@@ -3278,6 +4370,21 @@ export declare const EmployerProfileScalarFieldEnum: {
     readonly updatedAt: "updatedAt";
 };
 export type EmployerProfileScalarFieldEnum = (typeof EmployerProfileScalarFieldEnum)[keyof typeof EmployerProfileScalarFieldEnum];
+export declare const EmployerVerificationScalarFieldEnum: {
+    readonly id: "id";
+    readonly publicId: "publicId";
+    readonly employerProfileId: "employerProfileId";
+    readonly kind: "kind";
+    readonly status: "status";
+    readonly udyamNumber: "udyamNumber";
+    readonly rejectionReason: "rejectionReason";
+    readonly submittedAt: "submittedAt";
+    readonly decidedAt: "decidedAt";
+    readonly decidedByAccountId: "decidedByAccountId";
+    readonly createdAt: "createdAt";
+    readonly updatedAt: "updatedAt";
+};
+export type EmployerVerificationScalarFieldEnum = (typeof EmployerVerificationScalarFieldEnum)[keyof typeof EmployerVerificationScalarFieldEnum];
 export declare const KycSubmissionScalarFieldEnum: {
     readonly id: "id";
     readonly publicId: "publicId";
@@ -3545,6 +4652,11 @@ export declare const AttendanceRecordScalarFieldEnum: {
     readonly sourceLat: "sourceLat";
     readonly sourceLng: "sourceLng";
     readonly durationMinutes: "durationMinutes";
+    readonly proofStorageKey: "proofStorageKey";
+    readonly proofCapturedAt: "proofCapturedAt";
+    readonly proofLat: "proofLat";
+    readonly proofLng: "proofLng";
+    readonly proofApprovedNote: "proofApprovedNote";
     readonly correctionReason: "correctionReason";
     readonly correctedByAccountId: "correctedByAccountId";
     readonly createdAt: "createdAt";
@@ -3620,6 +4732,9 @@ export declare const PayoutScalarFieldEnum: {
     readonly providerTransferId: "providerTransferId";
     readonly recipientRef: "recipientRef";
     readonly attempts: "attempts";
+    readonly idempotencyKey: "idempotencyKey";
+    readonly reconcileRequired: "reconcileRequired";
+    readonly lastCheckedAt: "lastCheckedAt";
     readonly failureReason: "failureReason";
     readonly initiatedAt: "initiatedAt";
     readonly paidAt: "paidAt";
@@ -3658,11 +4773,196 @@ export declare const PaymentRefundScalarFieldEnum: {
     readonly reason: "reason";
     readonly status: "status";
     readonly providerRefundId: "providerRefundId";
+    readonly idempotencyKey: "idempotencyKey";
+    readonly reconcileRequired: "reconcileRequired";
+    readonly attempts: "attempts";
+    readonly lastError: "lastError";
     readonly requestedByAccountId: "requestedByAccountId";
     readonly createdAt: "createdAt";
     readonly processedAt: "processedAt";
 };
 export type PaymentRefundScalarFieldEnum = (typeof PaymentRefundScalarFieldEnum)[keyof typeof PaymentRefundScalarFieldEnum];
+export declare const PaymentRefundAttemptScalarFieldEnum: {
+    readonly id: "id";
+    readonly refundId: "refundId";
+    readonly attemptNo: "attemptNo";
+    readonly status: "status";
+    readonly providerRef: "providerRef";
+    readonly errorCode: "errorCode";
+    readonly errorMessage: "errorMessage";
+    readonly createdAt: "createdAt";
+};
+export type PaymentRefundAttemptScalarFieldEnum = (typeof PaymentRefundAttemptScalarFieldEnum)[keyof typeof PaymentRefundAttemptScalarFieldEnum];
+export declare const PayoutJobScalarFieldEnum: {
+    readonly id: "id";
+    readonly publicId: "publicId";
+    readonly payoutId: "payoutId";
+    readonly status: "status";
+    readonly attempts: "attempts";
+    readonly nextAttemptAt: "nextAttemptAt";
+    readonly lastError: "lastError";
+    readonly lockedAt: "lockedAt";
+    readonly lockedBy: "lockedBy";
+    readonly createdAt: "createdAt";
+    readonly updatedAt: "updatedAt";
+};
+export type PayoutJobScalarFieldEnum = (typeof PayoutJobScalarFieldEnum)[keyof typeof PayoutJobScalarFieldEnum];
+export declare const LedgerEventScalarFieldEnum: {
+    readonly id: "id";
+    readonly publicId: "publicId";
+    readonly eventKey: "eventKey";
+    readonly eventType: "eventType";
+    readonly referenceType: "referenceType";
+    readonly referencePublicId: "referencePublicId";
+    readonly currency: "currency";
+    readonly debitPaise: "debitPaise";
+    readonly creditPaise: "creditPaise";
+    readonly entryCount: "entryCount";
+    readonly source: "source";
+    readonly occurredAt: "occurredAt";
+    readonly postedAt: "postedAt";
+    readonly metadata: "metadata";
+};
+export type LedgerEventScalarFieldEnum = (typeof LedgerEventScalarFieldEnum)[keyof typeof LedgerEventScalarFieldEnum];
+export declare const LedgerEntryScalarFieldEnum: {
+    readonly id: "id";
+    readonly publicId: "publicId";
+    readonly eventId: "eventId";
+    readonly accountCode: "accountCode";
+    readonly direction: "direction";
+    readonly amountPaise: "amountPaise";
+    readonly currency: "currency";
+    readonly createdAt: "createdAt";
+};
+export type LedgerEntryScalarFieldEnum = (typeof LedgerEntryScalarFieldEnum)[keyof typeof LedgerEntryScalarFieldEnum];
+export declare const LedgerIntegrityRunScalarFieldEnum: {
+    readonly id: "id";
+    readonly publicId: "publicId";
+    readonly status: "status";
+    readonly fromAt: "fromAt";
+    readonly toAt: "toAt";
+    readonly eventsChecked: "eventsChecked";
+    readonly issueCount: "issueCount";
+    readonly report: "report";
+    readonly triggeredByAccountId: "triggeredByAccountId";
+    readonly source: "source";
+    readonly durationMs: "durationMs";
+    readonly createdAt: "createdAt";
+};
+export type LedgerIntegrityRunScalarFieldEnum = (typeof LedgerIntegrityRunScalarFieldEnum)[keyof typeof LedgerIntegrityRunScalarFieldEnum];
+export declare const OpsRunLockScalarFieldEnum: {
+    readonly name: "name";
+    readonly lockedAt: "lockedAt";
+    readonly holder: "holder";
+};
+export type OpsRunLockScalarFieldEnum = (typeof OpsRunLockScalarFieldEnum)[keyof typeof OpsRunLockScalarFieldEnum];
+export declare const OpsAlertScalarFieldEnum: {
+    readonly id: "id";
+    readonly publicId: "publicId";
+    readonly dedupeKey: "dedupeKey";
+    readonly code: "code";
+    readonly severity: "severity";
+    readonly status: "status";
+    readonly summary: "summary";
+    readonly payload: "payload";
+    readonly occurrences: "occurrences";
+    readonly firstSeenAt: "firstSeenAt";
+    readonly lastSeenAt: "lastSeenAt";
+    readonly notifiedAt: "notifiedAt";
+    readonly resolvedAt: "resolvedAt";
+};
+export type OpsAlertScalarFieldEnum = (typeof OpsAlertScalarFieldEnum)[keyof typeof OpsAlertScalarFieldEnum];
+export declare const FinancialAdjustmentScalarFieldEnum: {
+    readonly id: "id";
+    readonly publicId: "publicId";
+    readonly type: "type";
+    readonly idempotencyKey: "idempotencyKey";
+    readonly amountPaise: "amountPaise";
+    readonly currency: "currency";
+    readonly debitAccount: "debitAccount";
+    readonly creditAccount: "creditAccount";
+    readonly referenceType: "referenceType";
+    readonly referencePublicId: "referencePublicId";
+    readonly reason: "reason";
+    readonly status: "status";
+    readonly requiresApproval: "requiresApproval";
+    readonly requestedByAccountId: "requestedByAccountId";
+    readonly approvedByAccountId: "approvedByAccountId";
+    readonly approvedAt: "approvedAt";
+    readonly ledgerEventId: "ledgerEventId";
+    readonly ledgerEventPublicId: "ledgerEventPublicId";
+    readonly reversalEventPublicId: "reversalEventPublicId";
+    readonly note: "note";
+    readonly createdAt: "createdAt";
+    readonly postedAt: "postedAt";
+};
+export type FinancialAdjustmentScalarFieldEnum = (typeof FinancialAdjustmentScalarFieldEnum)[keyof typeof FinancialAdjustmentScalarFieldEnum];
+export declare const FinancialPeriodScalarFieldEnum: {
+    readonly id: "id";
+    readonly publicId: "publicId";
+    readonly periodKey: "periodKey";
+    readonly startAt: "startAt";
+    readonly endAt: "endAt";
+    readonly status: "status";
+    readonly totals: "totals";
+    readonly exceptions: "exceptions";
+    readonly integrityStatus: "integrityStatus";
+    readonly reviewedByAccountId: "reviewedByAccountId";
+    readonly reviewedAt: "reviewedAt";
+    readonly closedByAccountId: "closedByAccountId";
+    readonly closedAt: "closedAt";
+    readonly createdAt: "createdAt";
+    readonly updatedAt: "updatedAt";
+};
+export type FinancialPeriodScalarFieldEnum = (typeof FinancialPeriodScalarFieldEnum)[keyof typeof FinancialPeriodScalarFieldEnum];
+export declare const ProviderSettlementScalarFieldEnum: {
+    readonly id: "id";
+    readonly publicId: "publicId";
+    readonly provider: "provider";
+    readonly providerSettlementId: "providerSettlementId";
+    readonly settlementDate: "settlementDate";
+    readonly utr: "utr";
+    readonly currency: "currency";
+    readonly grossPaise: "grossPaise";
+    readonly feePaise: "feePaise";
+    readonly taxPaise: "taxPaise";
+    readonly netPaise: "netPaise";
+    readonly itemCount: "itemCount";
+    readonly sourceFileHash: "sourceFileHash";
+    readonly sourceFileName: "sourceFileName";
+    readonly status: "status";
+    readonly importedByAccountId: "importedByAccountId";
+    readonly importedAt: "importedAt";
+};
+export type ProviderSettlementScalarFieldEnum = (typeof ProviderSettlementScalarFieldEnum)[keyof typeof ProviderSettlementScalarFieldEnum];
+export declare const ProviderSettlementItemScalarFieldEnum: {
+    readonly id: "id";
+    readonly publicId: "publicId";
+    readonly batchId: "batchId";
+    readonly providerTransactionId: "providerTransactionId";
+    readonly grossPaise: "grossPaise";
+    readonly feePaise: "feePaise";
+    readonly taxPaise: "taxPaise";
+    readonly netPaise: "netPaise";
+    readonly currency: "currency";
+    readonly utr: "utr";
+    readonly status: "status";
+    readonly matchedTransactionId: "matchedTransactionId";
+    readonly matchedPublicId: "matchedPublicId";
+    readonly discrepancyNote: "discrepancyNote";
+    readonly resolvedStatus: "resolvedStatus";
+    readonly resolutionNote: "resolutionNote";
+    readonly resolvedByAccountId: "resolvedByAccountId";
+    readonly resolvedAt: "resolvedAt";
+    readonly createdAt: "createdAt";
+};
+export type ProviderSettlementItemScalarFieldEnum = (typeof ProviderSettlementItemScalarFieldEnum)[keyof typeof ProviderSettlementItemScalarFieldEnum];
+export declare const PayoutDayTotalScalarFieldEnum: {
+    readonly day: "day";
+    readonly totalPaise: "totalPaise";
+    readonly updatedAt: "updatedAt";
+};
+export type PayoutDayTotalScalarFieldEnum = (typeof PayoutDayTotalScalarFieldEnum)[keyof typeof PayoutDayTotalScalarFieldEnum];
 export declare const RatingScalarFieldEnum: {
     readonly id: "id";
     readonly publicId: "publicId";
@@ -3830,6 +5130,33 @@ export declare const MatchLogScalarFieldEnum: {
     readonly createdAt: "createdAt";
 };
 export type MatchLogScalarFieldEnum = (typeof MatchLogScalarFieldEnum)[keyof typeof MatchLogScalarFieldEnum];
+export declare const ReferralRewardScalarFieldEnum: {
+    readonly id: "id";
+    readonly publicId: "publicId";
+    readonly referrerAccountId: "referrerAccountId";
+    readonly refereeAccountId: "refereeAccountId";
+    readonly kind: "kind";
+    readonly status: "status";
+    readonly amountPaise: "amountPaise";
+    readonly approvedAt: "approvedAt";
+    readonly paidAt: "paidAt";
+    readonly createdAt: "createdAt";
+    readonly updatedAt: "updatedAt";
+};
+export type ReferralRewardScalarFieldEnum = (typeof ReferralRewardScalarFieldEnum)[keyof typeof ReferralRewardScalarFieldEnum];
+export declare const JobManagerScalarFieldEnum: {
+    readonly id: "id";
+    readonly publicId: "publicId";
+    readonly jobId: "jobId";
+    readonly accountId: "accountId";
+    readonly phone: "phone";
+    readonly name: "name";
+    readonly invitedByAccountId: "invitedByAccountId";
+    readonly revokedAt: "revokedAt";
+    readonly createdAt: "createdAt";
+    readonly updatedAt: "updatedAt";
+};
+export type JobManagerScalarFieldEnum = (typeof JobManagerScalarFieldEnum)[keyof typeof JobManagerScalarFieldEnum];
 export declare const SortOrder: {
     readonly asc: "asc";
     readonly desc: "desc";
@@ -3854,11 +5181,23 @@ export declare const AccountOrderByRelevanceFieldEnum: {
     readonly phone: "phone";
     readonly role: "role";
     readonly status: "status";
+    readonly referralCode: "referralCode";
 };
 export type AccountOrderByRelevanceFieldEnum = (typeof AccountOrderByRelevanceFieldEnum)[keyof typeof AccountOrderByRelevanceFieldEnum];
+export declare const RoleChangeRequestOrderByRelevanceFieldEnum: {
+    readonly publicId: "publicId";
+    readonly fromRole: "fromRole";
+    readonly toRole: "toRole";
+    readonly reason: "reason";
+    readonly workType: "workType";
+    readonly status: "status";
+    readonly decisionNote: "decisionNote";
+};
+export type RoleChangeRequestOrderByRelevanceFieldEnum = (typeof RoleChangeRequestOrderByRelevanceFieldEnum)[keyof typeof RoleChangeRequestOrderByRelevanceFieldEnum];
 export declare const WorkerProfileOrderByRelevanceFieldEnum: {
     readonly publicId: "publicId";
     readonly fullName: "fullName";
+    readonly email: "email";
     readonly photoStorageKey: "photoStorageKey";
     readonly city: "city";
     readonly bio: "bio";
@@ -3889,6 +5228,14 @@ export declare const EmployerProfileOrderByRelevanceFieldEnum: {
     readonly verificationStatus: "verificationStatus";
 };
 export type EmployerProfileOrderByRelevanceFieldEnum = (typeof EmployerProfileOrderByRelevanceFieldEnum)[keyof typeof EmployerProfileOrderByRelevanceFieldEnum];
+export declare const EmployerVerificationOrderByRelevanceFieldEnum: {
+    readonly publicId: "publicId";
+    readonly kind: "kind";
+    readonly status: "status";
+    readonly udyamNumber: "udyamNumber";
+    readonly rejectionReason: "rejectionReason";
+};
+export type EmployerVerificationOrderByRelevanceFieldEnum = (typeof EmployerVerificationOrderByRelevanceFieldEnum)[keyof typeof EmployerVerificationOrderByRelevanceFieldEnum];
 export declare const KycSubmissionOrderByRelevanceFieldEnum: {
     readonly publicId: "publicId";
     readonly status: "status";
@@ -4013,6 +5360,8 @@ export declare const AttendanceRecordOrderByRelevanceFieldEnum: {
     readonly status: "status";
     readonly checkSource: "checkSource";
     readonly checkTokenId: "checkTokenId";
+    readonly proofStorageKey: "proofStorageKey";
+    readonly proofApprovedNote: "proofApprovedNote";
     readonly correctionReason: "correctionReason";
 };
 export type AttendanceRecordOrderByRelevanceFieldEnum = (typeof AttendanceRecordOrderByRelevanceFieldEnum)[keyof typeof AttendanceRecordOrderByRelevanceFieldEnum];
@@ -4042,6 +5391,7 @@ export declare const PayoutOrderByRelevanceFieldEnum: {
     readonly provider: "provider";
     readonly providerTransferId: "providerTransferId";
     readonly recipientRef: "recipientRef";
+    readonly idempotencyKey: "idempotencyKey";
     readonly failureReason: "failureReason";
 };
 export type PayoutOrderByRelevanceFieldEnum = (typeof PayoutOrderByRelevanceFieldEnum)[keyof typeof PayoutOrderByRelevanceFieldEnum];
@@ -4065,8 +5415,111 @@ export declare const PaymentRefundOrderByRelevanceFieldEnum: {
     readonly reason: "reason";
     readonly status: "status";
     readonly providerRefundId: "providerRefundId";
+    readonly idempotencyKey: "idempotencyKey";
+    readonly lastError: "lastError";
 };
 export type PaymentRefundOrderByRelevanceFieldEnum = (typeof PaymentRefundOrderByRelevanceFieldEnum)[keyof typeof PaymentRefundOrderByRelevanceFieldEnum];
+export declare const PaymentRefundAttemptOrderByRelevanceFieldEnum: {
+    readonly status: "status";
+    readonly providerRef: "providerRef";
+    readonly errorCode: "errorCode";
+    readonly errorMessage: "errorMessage";
+};
+export type PaymentRefundAttemptOrderByRelevanceFieldEnum = (typeof PaymentRefundAttemptOrderByRelevanceFieldEnum)[keyof typeof PaymentRefundAttemptOrderByRelevanceFieldEnum];
+export declare const PayoutJobOrderByRelevanceFieldEnum: {
+    readonly publicId: "publicId";
+    readonly status: "status";
+    readonly lastError: "lastError";
+    readonly lockedBy: "lockedBy";
+};
+export type PayoutJobOrderByRelevanceFieldEnum = (typeof PayoutJobOrderByRelevanceFieldEnum)[keyof typeof PayoutJobOrderByRelevanceFieldEnum];
+export declare const LedgerEventOrderByRelevanceFieldEnum: {
+    readonly publicId: "publicId";
+    readonly eventKey: "eventKey";
+    readonly eventType: "eventType";
+    readonly referenceType: "referenceType";
+    readonly referencePublicId: "referencePublicId";
+    readonly currency: "currency";
+    readonly source: "source";
+};
+export type LedgerEventOrderByRelevanceFieldEnum = (typeof LedgerEventOrderByRelevanceFieldEnum)[keyof typeof LedgerEventOrderByRelevanceFieldEnum];
+export declare const LedgerEntryOrderByRelevanceFieldEnum: {
+    readonly publicId: "publicId";
+    readonly accountCode: "accountCode";
+    readonly direction: "direction";
+    readonly currency: "currency";
+};
+export type LedgerEntryOrderByRelevanceFieldEnum = (typeof LedgerEntryOrderByRelevanceFieldEnum)[keyof typeof LedgerEntryOrderByRelevanceFieldEnum];
+export declare const LedgerIntegrityRunOrderByRelevanceFieldEnum: {
+    readonly publicId: "publicId";
+    readonly status: "status";
+    readonly source: "source";
+};
+export type LedgerIntegrityRunOrderByRelevanceFieldEnum = (typeof LedgerIntegrityRunOrderByRelevanceFieldEnum)[keyof typeof LedgerIntegrityRunOrderByRelevanceFieldEnum];
+export declare const OpsRunLockOrderByRelevanceFieldEnum: {
+    readonly name: "name";
+    readonly holder: "holder";
+};
+export type OpsRunLockOrderByRelevanceFieldEnum = (typeof OpsRunLockOrderByRelevanceFieldEnum)[keyof typeof OpsRunLockOrderByRelevanceFieldEnum];
+export declare const OpsAlertOrderByRelevanceFieldEnum: {
+    readonly publicId: "publicId";
+    readonly dedupeKey: "dedupeKey";
+    readonly code: "code";
+    readonly severity: "severity";
+    readonly status: "status";
+    readonly summary: "summary";
+};
+export type OpsAlertOrderByRelevanceFieldEnum = (typeof OpsAlertOrderByRelevanceFieldEnum)[keyof typeof OpsAlertOrderByRelevanceFieldEnum];
+export declare const FinancialAdjustmentOrderByRelevanceFieldEnum: {
+    readonly publicId: "publicId";
+    readonly type: "type";
+    readonly idempotencyKey: "idempotencyKey";
+    readonly currency: "currency";
+    readonly debitAccount: "debitAccount";
+    readonly creditAccount: "creditAccount";
+    readonly referenceType: "referenceType";
+    readonly referencePublicId: "referencePublicId";
+    readonly reason: "reason";
+    readonly status: "status";
+    readonly ledgerEventPublicId: "ledgerEventPublicId";
+    readonly reversalEventPublicId: "reversalEventPublicId";
+    readonly note: "note";
+};
+export type FinancialAdjustmentOrderByRelevanceFieldEnum = (typeof FinancialAdjustmentOrderByRelevanceFieldEnum)[keyof typeof FinancialAdjustmentOrderByRelevanceFieldEnum];
+export declare const FinancialPeriodOrderByRelevanceFieldEnum: {
+    readonly publicId: "publicId";
+    readonly periodKey: "periodKey";
+    readonly status: "status";
+    readonly integrityStatus: "integrityStatus";
+};
+export type FinancialPeriodOrderByRelevanceFieldEnum = (typeof FinancialPeriodOrderByRelevanceFieldEnum)[keyof typeof FinancialPeriodOrderByRelevanceFieldEnum];
+export declare const ProviderSettlementOrderByRelevanceFieldEnum: {
+    readonly publicId: "publicId";
+    readonly provider: "provider";
+    readonly providerSettlementId: "providerSettlementId";
+    readonly utr: "utr";
+    readonly currency: "currency";
+    readonly sourceFileHash: "sourceFileHash";
+    readonly sourceFileName: "sourceFileName";
+    readonly status: "status";
+};
+export type ProviderSettlementOrderByRelevanceFieldEnum = (typeof ProviderSettlementOrderByRelevanceFieldEnum)[keyof typeof ProviderSettlementOrderByRelevanceFieldEnum];
+export declare const ProviderSettlementItemOrderByRelevanceFieldEnum: {
+    readonly publicId: "publicId";
+    readonly providerTransactionId: "providerTransactionId";
+    readonly currency: "currency";
+    readonly utr: "utr";
+    readonly status: "status";
+    readonly matchedPublicId: "matchedPublicId";
+    readonly discrepancyNote: "discrepancyNote";
+    readonly resolvedStatus: "resolvedStatus";
+    readonly resolutionNote: "resolutionNote";
+};
+export type ProviderSettlementItemOrderByRelevanceFieldEnum = (typeof ProviderSettlementItemOrderByRelevanceFieldEnum)[keyof typeof ProviderSettlementItemOrderByRelevanceFieldEnum];
+export declare const PayoutDayTotalOrderByRelevanceFieldEnum: {
+    readonly day: "day";
+};
+export type PayoutDayTotalOrderByRelevanceFieldEnum = (typeof PayoutDayTotalOrderByRelevanceFieldEnum)[keyof typeof PayoutDayTotalOrderByRelevanceFieldEnum];
 export declare const RatingOrderByRelevanceFieldEnum: {
     readonly publicId: "publicId";
     readonly raterRole: "raterRole";
@@ -4158,6 +5611,18 @@ export declare const MatchLogOrderByRelevanceFieldEnum: {
     readonly publicId: "publicId";
 };
 export type MatchLogOrderByRelevanceFieldEnum = (typeof MatchLogOrderByRelevanceFieldEnum)[keyof typeof MatchLogOrderByRelevanceFieldEnum];
+export declare const ReferralRewardOrderByRelevanceFieldEnum: {
+    readonly publicId: "publicId";
+    readonly kind: "kind";
+    readonly status: "status";
+};
+export type ReferralRewardOrderByRelevanceFieldEnum = (typeof ReferralRewardOrderByRelevanceFieldEnum)[keyof typeof ReferralRewardOrderByRelevanceFieldEnum];
+export declare const JobManagerOrderByRelevanceFieldEnum: {
+    readonly publicId: "publicId";
+    readonly phone: "phone";
+    readonly name: "name";
+};
+export type JobManagerOrderByRelevanceFieldEnum = (typeof JobManagerOrderByRelevanceFieldEnum)[keyof typeof JobManagerOrderByRelevanceFieldEnum];
 export type BigIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BigInt'>;
 export type StringFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'String'>;
 export type DateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime'>;
@@ -4197,8 +5662,10 @@ export interface PrismaClientOptionsWithAdapter extends PrismaClientBaseOptions 
 export type PrismaClientOptions = PrismaClientOptionsWithAccelerateUrl | PrismaClientOptionsWithAdapter;
 export type GlobalOmitConfig = {
     account?: Prisma.AccountOmit;
+    roleChangeRequest?: Prisma.RoleChangeRequestOmit;
     workerProfile?: Prisma.WorkerProfileOmit;
     employerProfile?: Prisma.EmployerProfileOmit;
+    employerVerification?: Prisma.EmployerVerificationOmit;
     kycSubmission?: Prisma.KycSubmissionOmit;
     kycDocument?: Prisma.KycDocumentOmit;
     kycConsent?: Prisma.KycConsentOmit;
@@ -4227,6 +5694,18 @@ export type GlobalOmitConfig = {
     payoutAttempt?: Prisma.PayoutAttemptOmit;
     paymentWebhookEvent?: Prisma.PaymentWebhookEventOmit;
     paymentRefund?: Prisma.PaymentRefundOmit;
+    paymentRefundAttempt?: Prisma.PaymentRefundAttemptOmit;
+    payoutJob?: Prisma.PayoutJobOmit;
+    ledgerEvent?: Prisma.LedgerEventOmit;
+    ledgerEntry?: Prisma.LedgerEntryOmit;
+    ledgerIntegrityRun?: Prisma.LedgerIntegrityRunOmit;
+    opsRunLock?: Prisma.OpsRunLockOmit;
+    opsAlert?: Prisma.OpsAlertOmit;
+    financialAdjustment?: Prisma.FinancialAdjustmentOmit;
+    financialPeriod?: Prisma.FinancialPeriodOmit;
+    providerSettlement?: Prisma.ProviderSettlementOmit;
+    providerSettlementItem?: Prisma.ProviderSettlementItemOmit;
+    payoutDayTotal?: Prisma.PayoutDayTotalOmit;
     rating?: Prisma.RatingOmit;
     notification?: Prisma.NotificationOmit;
     complaint?: Prisma.ComplaintOmit;
@@ -4241,6 +5720,8 @@ export type GlobalOmitConfig = {
     platformConfig?: Prisma.PlatformConfigOmit;
     idempotencyKey?: Prisma.IdempotencyKeyOmit;
     matchLog?: Prisma.MatchLogOmit;
+    referralReward?: Prisma.ReferralRewardOmit;
+    jobManager?: Prisma.JobManagerOmit;
 };
 export type LogLevel = 'info' | 'query' | 'warn' | 'error';
 export type LogDefinition = {

@@ -9,13 +9,17 @@ import { AppError, errorMessage } from '@/api/client';
 import { applicationsApi, idemKey, type DecisionAction, type QueueItem } from '@/api/applications';
 import { SeatDots } from '@/components/marketplace';
 import { Enter } from '@/components/motion';
+import { EmptyState, SegmentedTabs } from '@/components/patterns';
 import { Button, Screen } from '@/components/screen';
-import { Chip, IconButton, SearchBar } from '@/components/ui';
+import { Chip, IconButton, SearchBar, StatusChip } from '@/components/ui';
 import {
+  Border,
   Colors,
+  Control,
   Elevation,
   Fonts,
   Gradients,
+  IconSize,
   Radius,
   Spacing,
   TypeScale,
@@ -23,40 +27,20 @@ import {
 } from '@/constants/theme';
 import { activeMessages as en, useT } from '@/i18n';
 import { showAlert } from '@/lib/alert';
+import { formatDayLabel } from '@/lib/format';
 
 /**
- * V3 application queue (prototype #e-queue) + crew tab — worker cards follow
- * the prototype `.w-card`: teal-gradient initials avatar, display-face name,
- * inline KYC indicator, muted sub line, canvas stat grid, tint skill pills,
- * soft-red conflict row (colours derived from the REJECTED status pair) and a
- * decision action row. Search + filter chips are client-side over the already
- * loaded queue (no request shape changed).
- * Every decision still carries a fresh Idempotency-Key (§8); KYC_REQUIRED,
- * CREW_DOUBLE_JOB, JOB_ALREADY_FILLED and HIRE_RACE_LOST surface unchanged.
+ * V3 application queue (prototype #e-queue) + crew tab.
+ *
+ * Presentation pass (Navy + Mint): the two tab Buttons became the shared
+ * SegmentedTabs control, the header back button lost its on-brand (white on
+ * canvas) treatment, the worker card leads with one identity row + status chip
+ * and puts rating/applied in a single aligned facts strip instead of four loose
+ * pills, and the empty states use the shared EmptyState. Search, filters, the
+ * decision mutations and every Idempotency-Key are untouched.
  */
 
-type Tone = { fg: string; bg: string };
 type QueueFilter = 'all' | 'new' | 'shortlisted' | 'conflicts';
-
-/** statuses the shared theme map does not carry yet (V3 tone pairs) */
-function toneFor(status: string): Tone {
-  return statusColors(status);
-}
-
-/** V3 status tag — single label + colour pair from the theme status map. */
-function ToneTag({ status, label }: { status: string; label: string }) {
-  useT();
-  const tone = toneFor(status);
-  return (
-    <View
-      accessibilityRole="text"
-      accessibilityLabel={`Status ${label}`}
-      style={[s.tag, { backgroundColor: tone.bg, borderColor: tone.fg }]}
-    >
-      <Text style={[s.tagText, { color: tone.fg }]}>{label}</Text>
-    </View>
-  );
-}
 
 /**
  * Pastel frame for a colour pair — same 62% mix `StatusChip` uses, so the
@@ -73,7 +57,7 @@ function pastelBorder(hex: string): string {
   return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, '0')}`;
 }
 
-/** Initials disc on the prototype's teal gradient (.w-card .avatar). */
+/** Initials disc on the brand navy gradient (.w-card .avatar). */
 function GradientAvatar({ name }: { name: string }) {
   useT();
   const initials = name
@@ -96,38 +80,75 @@ function GradientAvatar({ name }: { name: string }) {
   );
 }
 
-/** Prototype inline `.kyc` — green bold check when verified, amber pending. */
+/** Inline KYC indicator — green check when verified, amber clock when pending. */
 function KycIndicator({ verified }: { verified: boolean }) {
   useT();
   return (
-    <View
-      accessibilityLabel={verified ? 'KYC verified' : 'KYC pending'}
-      style={s.kyc}
-    >
+    <View accessibilityLabel={verified ? 'KYC verified' : 'KYC pending'} style={s.kyc}>
       <Ionicons
         name={verified ? 'checkmark-circle' : 'time-outline'}
         size={13}
-        color={verified ? Colors.light.success : Colors.light.amber}
+        color={verified ? Colors.light.success : Colors.light.warning}
       />
-      <Text style={[s.kycText, { color: verified ? Colors.light.success : Colors.light.amber }]}>
+      <Text style={[s.kycText, { color: verified ? Colors.light.success : Colors.light.warningInk }]}>
         {verified ? 'KYC' : 'KYC pending'}
       </Text>
     </View>
   );
 }
 
-/** Prototype `.wc-stat` — canvas box, bold value + muted label at 11.5. */
+/** Aligned facts cell — value over its label, one strip per card. */
 function StatBox({ value, label }: { value: string; label: string }) {
   useT();
   return (
     <View style={s.stat}>
-      <Text style={s.statValue}>{value}</Text>
-      <Text style={s.statLabel}>{label}</Text>
+      <Text numberOfLines={1} style={s.statValue}>
+        {value}
+      </Text>
+      <Text numberOfLines={1} style={s.statLabel}>
+        {label}
+      </Text>
     </View>
   );
 }
 
-/** Prototype `.conflict` — soft red row derived from statusColors('REJECTED'). */
+/**
+ * Muted trust summary for a candidate — built only from fields the queue
+ * payload actually carries (`kycBadge`, `jobsDoneCount`, rating + count).
+ * The rating segment is omitted until the worker has one; nothing is invented.
+ */
+function TrustLine({
+  verified,
+  jobsDone,
+  avgRatingMilli,
+  ratingsCount,
+}: {
+  verified: boolean;
+  jobsDone: number;
+  avgRatingMilli: number;
+  ratingsCount: number;
+}) {
+  useT();
+  const parts = [
+    verified ? en.apps.kycVerified : en.apps.kycPending,
+    en.apps.jobsDone(jobsDone),
+    ratingsCount > 0 ? en.apps.ratingLabel(avgRatingMilli, ratingsCount) : null,
+  ].filter((part): part is string => part != null);
+  return (
+    <View accessibilityLabel={parts.join(', ')} style={s.trust}>
+      <Ionicons
+        name={verified ? 'shield-checkmark' : 'shield-outline'}
+        size={IconSize.xs}
+        color={verified ? Colors.light.accentInk : Colors.light.warningInk}
+      />
+      <Text numberOfLines={2} style={s.trustText}>
+        {parts.join(' · ')}
+      </Text>
+    </View>
+  );
+}
+
+/** Soft red conflict row derived from statusColors('REJECTED'). */
 function ConflictRow({ message }: { message: string }) {
   useT();
   const tone = statusColors('REJECTED');
@@ -264,8 +285,7 @@ export default function EmployerQueueScreen() {
       buttons.push({ label: en.apps.hire, action: 'hire', variant: 'primary' });
       buttons.push({ label: en.apps.reject, action: 'reject', variant: 'danger' });
     }
-    // prototype `.wc-actions`: modifiers first, then the wide BOND (primary)
-    // beside the reject action.
+    // `.wc-actions`: modifiers first, then the wide primary action beside reject.
     const modifiers = buttons.filter((b) => b.variant === 'secondary');
     const hire = buttons.find((b) => b.variant === 'primary');
     const reject = buttons.find((b) => b.variant === 'danger');
@@ -327,36 +347,24 @@ export default function EmployerQueueScreen() {
         <IconButton
           name="chevron-back"
           accessibilityLabel={en.common.back}
-          tone="onBrand"
-          color={Colors.light.onPrimary}
           onPress={() => router.back()}
         />
       }
     >
-      <View style={s.segment}>
-        <View style={s.grow}>
-          <Button
-            label={en.apps.queueTab}
-            variant={tab === 'queue' ? 'primary' : 'secondary'}
-            size="md"
-            onPress={() => setTab('queue')}
-          />
-        </View>
-        <View style={s.grow}>
-          <Button
-            label={en.apps.crewTab}
-            variant={tab === 'crew' ? 'primary' : 'secondary'}
-            size="md"
-            onPress={() => setTab('crew')}
-          />
-        </View>
-      </View>
+      <SegmentedTabs
+        tabs={[
+          { key: 'queue', label: en.apps.queueTab },
+          { key: 'crew', label: en.apps.crewTab },
+        ]}
+        value={tab}
+        onChange={setTab}
+      />
 
       <View style={s.actions}>
         <View style={s.grow}>
           <Button
             label={en.quickmatch.openLaunch}
-            variant="warm"
+            variant="secondary"
             size="md"
             onPress={() =>
               router.push({ pathname: '/employer/quickmatch/[publicId]', params: { publicId: String(publicId) } })
@@ -366,7 +374,7 @@ export default function EmployerQueueScreen() {
         <View style={s.grow}>
           <Button
             label={en.quickmatch.openCandidates}
-            variant="secondary"
+            variant="outline"
             size="md"
             onPress={() =>
               router.push({ pathname: '/employer/candidates/[publicId]', params: { publicId: String(publicId) } })
@@ -394,10 +402,20 @@ export default function EmployerQueueScreen() {
             ))}
           </View>
 
-          {queue.isError ? <Text style={s.error}>{errorMessage(queue.error)}</Text> : null}
-          {queueItems.length === 0 && !queue.isLoading ? <Text style={s.lede}>{en.apps.queueEmpty}</Text> : null}
+          {queue.isError ? (
+            <View style={s.alert} accessibilityRole="alert">
+              <Text style={s.error}>{errorMessage(queue.error)}</Text>
+            </View>
+          ) : null}
+          {queueItems.length === 0 && !queue.isLoading ? (
+            <View style={s.emptyCard}>
+              <EmptyState icon="people-outline" title={en.apps.queueEmpty} />
+            </View>
+          ) : null}
           {queueItems.length > 0 && visibleItems.length === 0 ? (
-            <Text style={s.lede}>No worker matches this search or filter.</Text>
+            <View style={s.emptyCard}>
+              <EmptyState icon="search-outline" title="No worker matches this search or filter." />
+            </View>
           ) : null}
           {visibleItems.map((item, index) => {
             const w = item.application.worker;
@@ -409,33 +427,31 @@ export default function EmployerQueueScreen() {
                   <View style={s.cardTop}>
                     <GradientAvatar name={w.fullName} />
                     <View style={s.cardTopMain}>
-                      <View style={s.nameRow}>
-                        <Text numberOfLines={1} style={s.name}>
-                          {w.fullName}
-                        </Text>
-                        <KycIndicator verified={w.kycBadge} />
-                        <View style={s.rating}>
-                          <Ionicons name="star" size={12} color={Colors.light.amber} />
-                          <Text style={s.ratingText}>
-                            {rating ?? (w.ratingsCount > 0 ? '—' : 'New')}
-                          </Text>
-                        </View>
-                      </View>
-                      <Text style={s.meta}>
-                        {`${en.apps.jobsDone(w.jobsDoneCount)} · ${w.ratingsCount} ratings`}
+                      <Text numberOfLines={1} style={s.name}>
+                        {w.fullName}
                       </Text>
                     </View>
-                    <ToneTag
+                    <StatusChip
                       status={item.application.status}
                       label={en.apps.status[item.application.status] ?? item.application.status}
                     />
                   </View>
 
+                  <TrustLine
+                    verified={w.kycBadge}
+                    jobsDone={w.jobsDoneCount}
+                    avgRatingMilli={w.avgRatingMilli}
+                    ratingsCount={w.ratingsCount}
+                  />
+
                   <View style={s.statGrid}>
                     <StatBox value={rating ?? '—'} label="rating" />
                     <StatBox value={String(w.jobsDoneCount)} label="opportunities" />
                     <StatBox value={String(w.ratingsCount)} label="ratings" />
-                    <StatBox value={item.application.appliedAt.slice(0, 10)} label="applied" />
+                    <StatBox
+                      value={formatDayLabel(item.application.appliedAt.slice(0, 10))}
+                      label="applied"
+                    />
                   </View>
 
                   {skills.length > 0 ? (
@@ -459,14 +475,18 @@ export default function EmployerQueueScreen() {
           })}
           <View style={s.asideNote}>
             <Text style={s.asideNoteText}>
-              Match scores weigh skills, distance, availability and past performance. Conflicting
-              bonds can&apos;t overlap — the queue tells you before you tap.
+              Match scores weigh skills, distance, availability and past performance. A worker
+              can&apos;t be hired for two overlapping jobs — the queue tells you before you tap.
             </Text>
           </View>
         </>
       ) : (
         <>
-          {crew.isError ? <Text style={s.error}>{errorMessage(crew.error)}</Text> : null}
+          {crew.isError ? (
+            <View style={s.alert} accessibilityRole="alert">
+              <Text style={s.error}>{errorMessage(crew.error)}</Text>
+            </View>
+          ) : null}
           {roster ? (
             <View style={s.summary}>
               <View style={s.summaryMain}>
@@ -479,7 +499,11 @@ export default function EmployerQueueScreen() {
               <SeatDots taken={roster.summary.seatsFilled} total={roster.summary.seatsRequired} />
             </View>
           ) : null}
-          {(roster?.items.length ?? 0) === 0 && !crew.isLoading ? <Text style={s.lede}>{en.apps.crewEmpty}</Text> : null}
+          {(roster?.items.length ?? 0) === 0 && !crew.isLoading ? (
+            <View style={s.emptyCard}>
+              <EmptyState icon="people-outline" title={en.apps.crewEmpty} />
+            </View>
+          ) : null}
           {(roster?.items ?? []).map((member, index) => {
             const rating =
               member.worker.ratingsCount > 0 ? (member.worker.avgRatingMilli / 1000).toFixed(1) : null;
@@ -489,21 +513,17 @@ export default function EmployerQueueScreen() {
                   <View style={s.cardTop}>
                     <GradientAvatar name={member.worker.fullName} />
                     <View style={s.cardTopMain}>
-                      <View style={s.nameRow}>
-                        <Text numberOfLines={1} style={s.name}>
-                          {member.worker.fullName}
-                        </Text>
+                      <Text numberOfLines={1} style={s.name}>
+                        {member.worker.fullName}
+                      </Text>
+                      <View style={s.metaLine}>
                         <KycIndicator verified={member.worker.kycBadge} />
-                        <View style={s.rating}>
-                          <Ionicons name="star" size={12} color={Colors.light.amber} />
-                          <Text style={s.ratingText}>
-                            {rating ?? (member.worker.ratingsCount > 0 ? '—' : 'New')}
-                          </Text>
-                        </View>
+                        <Text numberOfLines={1} style={s.meta}>{`Hired ${formatDayLabel(
+                          member.hiredAt.slice(0, 10),
+                        )}`}</Text>
                       </View>
-                      <Text style={s.meta}>{`Hired ${member.hiredAt.slice(0, 10)}`}</Text>
                     </View>
-                    <ToneTag status={member.status} label={member.status} />
+                    <StatusChip status={member.status} label={member.status} />
                   </View>
 
                   <View style={s.statGrid}>
@@ -513,7 +533,6 @@ export default function EmployerQueueScreen() {
                       value={member.worker.experienceYears != null ? `${member.worker.experienceYears} yrs` : '—'}
                       label="experience"
                     />
-                    <StatBox value={member.hiredAt.slice(0, 10)} label="hired" />
                   </View>
 
                   {member.worker.skills.length > 0 ? (
@@ -535,23 +554,22 @@ export default function EmployerQueueScreen() {
         </>
       )}
 
-      <Button label={en.common.back} onPress={() => router.back()} />
+      <Button label={en.common.back} variant="ghost" onPress={() => router.back()} />
     </Screen>
   );
 }
 
 const s = StyleSheet.create({
-  lede: {
-    ...TypeScale.bodySm,
-    color: Colors.light.textMuted,
-  },
   error: {
     ...TypeScale.bodySm,
+    fontFamily: Fonts.bodySemi,
     color: Colors.light.danger,
   },
-  segment: {
-    flexDirection: 'row',
-    gap: Spacing.two,
+  alert: {
+    backgroundColor: Colors.light.dangerSoft,
+    borderRadius: Radius.md,
+    paddingVertical: Spacing.mid,
+    paddingHorizontal: Spacing.three,
   },
   chipRow: {
     flexDirection: 'row',
@@ -564,7 +582,10 @@ const s = StyleSheet.create({
   },
   actionCol: {
     gap: Spacing.two,
-    marginTop: Spacing.half,
+    marginTop: Spacing.one,
+    paddingTop: Spacing.mid,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: Colors.light.border,
   },
   grow: {
     flex: 1,
@@ -572,13 +593,21 @@ const s = StyleSheet.create({
   strong: {
     flex: 1.3,
   },
-  card: {
-    gap: Spacing.two,
+  emptyCard: {
     backgroundColor: Colors.light.card,
-    borderWidth: 1,
-    borderColor: Colors.light.line,
+    borderWidth: Border.thin,
+    borderColor: Colors.light.border,
     borderRadius: Radius.lg,
-    padding: 14, // prototype .w-card padding
+  },
+
+  // --- worker card ---
+  card: {
+    gap: Spacing.mid,
+    backgroundColor: Colors.light.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: Colors.light.border,
+    borderRadius: Radius.lg,
+    padding: Spacing.three,
     ...Elevation.card,
   },
   cardTop: {
@@ -588,32 +617,33 @@ const s = StyleSheet.create({
   },
   cardTopMain: {
     flex: 1,
-    gap: 2,
+    minWidth: 0,
+    gap: 4,
   },
   avatar: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarText: {
     fontFamily: Fonts.display,
-    fontSize: 16,
+    fontSize: 15,
     color: Colors.light.onPrimary,
   },
-  nameRow: {
+  name: {
+    fontFamily: Fonts.bodyBold,
+    fontSize: 16,
+    lineHeight: 21,
+    color: Colors.light.text,
+    flexShrink: 1,
+  },
+  metaLine: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
     flexWrap: 'wrap',
-  },
-  name: {
-    fontFamily: Fonts.display,
-    fontSize: 16.5,
-    lineHeight: 21,
-    color: Colors.light.text,
-    flexShrink: 1,
   },
   kyc: {
     flexDirection: 'row',
@@ -622,153 +652,150 @@ const s = StyleSheet.create({
   },
   kycText: {
     ...TypeScale.caption,
-    fontFamily: Fonts.bodyExtra,
-    fontSize: 11.5,
-  },
-  rating: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-  },
-  ratingText: {
-    ...TypeScale.caption,
-    fontFamily: Fonts.bodyExtra,
-    fontSize: 11.5,
-    color: Colors.light.text,
+    fontFamily: Fonts.bodyBold,
   },
   meta: {
     ...TypeScale.caption,
-    fontSize: 12,
+    fontFamily: Fonts.bodyMedium,
     color: Colors.light.textMuted,
-    fontWeight: '600',
+    flexShrink: 1,
   },
+
+  // --- trust strip ---
+  trust: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one,
+    minWidth: 0,
+  },
+  trustText: {
+    flex: 1,
+    ...TypeScale.caption,
+    fontFamily: Fonts.bodyMedium,
+    color: Colors.light.textMuted,
+  },
+
+  // --- facts strip ---
   statGrid: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
+    alignItems: 'flex-start',
     gap: Spacing.two,
-    marginTop: Spacing.half,
+    paddingTop: Spacing.mid,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: Colors.light.border,
   },
   stat: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 4,
-    backgroundColor: Colors.light.background, // prototype --canvas
-    borderWidth: 1,
-    borderColor: Colors.light.line,
-    borderRadius: Radius.sm,
-    paddingVertical: 6,
-    paddingHorizontal: 10,
+    flex: 1,
+    minWidth: 0,
+    gap: 1,
   },
   statValue: {
-    fontSize: 11.5,
     fontFamily: Fonts.bodyExtra,
+    fontSize: 13,
+    lineHeight: 18,
     color: Colors.light.text,
+    fontVariant: ['tabular-nums'],
   },
   statLabel: {
-    fontSize: 11.5,
-    fontFamily: Fonts.bodySemi,
+    ...TypeScale.caption,
+    fontFamily: Fonts.bodyMedium,
     color: Colors.light.textMuted,
   },
   skills: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 6,
-    marginTop: Spacing.half,
   },
   skillPill: {
-    backgroundColor: Colors.light.tint,
-    borderWidth: 1,
-    borderColor: Colors.light.primaryLight,
+    backgroundColor: Colors.light.accentTint,
+    borderWidth: Border.thin,
+    borderColor: Colors.light.accentSoft,
     borderRadius: Radius.pill,
     paddingVertical: 3,
-    paddingHorizontal: 9,
+    paddingHorizontal: Spacing.two,
   },
   skillPillText: {
-    fontSize: 11,
+    ...TypeScale.caption,
     fontFamily: Fonts.bodyBold,
-    color: Colors.light.primaryDark,
+    color: Colors.light.accentInk,
   },
   conflict: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
-    borderWidth: 1,
-    borderRadius: Radius.sm,
-    paddingVertical: 8,
-    paddingHorizontal: 10,
-    marginTop: Spacing.half,
+    borderWidth: Border.thin,
+    borderRadius: Radius.md,
+    paddingVertical: Spacing.two,
+    paddingHorizontal: Spacing.mid,
   },
   conflictText: {
     flex: 1,
-    fontSize: 12.5,
-    lineHeight: 17,
+    ...TypeScale.caption,
     fontFamily: Fonts.bodyBold,
     color: Colors.light.danger,
   },
   note: {
     ...TypeScale.bodySm,
-    fontStyle: 'italic',
-    color: Colors.light.textSecondary,
+    fontFamily: Fonts.body,
+    color: Colors.light.textMuted,
+    borderLeftWidth: 2,
+    borderLeftColor: Colors.light.border,
+    paddingLeft: Spacing.mid,
   },
   release: {
     ...TypeScale.caption,
+    fontFamily: Fonts.bodySemi,
     color: Colors.light.danger,
   },
-  tag: {
-    alignSelf: 'flex-start',
-    borderWidth: 1,
-    borderRadius: Radius.pill,
-    paddingVertical: Spacing.half,
-    paddingHorizontal: Spacing.two,
-  },
-  tagText: {
-    ...TypeScale.caption,
-    fontFamily: Fonts.bodyBold,
-    letterSpacing: 0.3,
-  },
+
+  // --- crew summary ---
   summary: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: Spacing.two,
-    backgroundColor: Colors.light.tint,
-    borderWidth: 1,
-    borderColor: Colors.light.primaryLight,
+    gap: Spacing.three,
+    backgroundColor: Colors.light.accentTint,
+    borderWidth: Border.thin,
+    borderColor: Colors.light.accentSoft,
     borderRadius: Radius.lg,
     padding: Spacing.three,
   },
   summaryMain: {
     flex: 1,
+    minWidth: 0,
     gap: 2,
   },
   summaryTitle: {
     ...TypeScale.titleSm,
     fontFamily: Fonts.bodyBold,
-    color: Colors.light.primaryDeep,
+    color: Colors.light.primary,
   },
+
+  // --- aside + inputs ---
   asideNote: {
-    backgroundColor: Colors.light.background, // prototype .aside-note cream
-    borderWidth: 1,
+    backgroundColor: Colors.light.neutralSoft,
+    borderWidth: Border.thin,
     borderStyle: 'dashed',
     borderColor: Colors.light.border,
     borderRadius: Radius.lg,
     padding: Spacing.three,
   },
   asideNoteText: {
-    fontSize: 13.5,
-    lineHeight: 22,
-    fontFamily: Fonts.bodySemi,
-    color: Colors.light.text,
+    ...TypeScale.bodySm,
+    fontFamily: Fonts.bodyMedium,
+    color: Colors.light.textMuted,
+    lineHeight: 21,
   },
   reasonInput: {
     ...TypeScale.body,
+    fontFamily: Fonts.body,
     color: Colors.light.text,
-    backgroundColor: Colors.light.card,
-    borderWidth: 1,
-    borderColor: Colors.light.border,
+    backgroundColor: Colors.light.surface,
+    borderWidth: Border.control,
+    borderColor: Colors.light.borderStrong,
     borderRadius: Radius.md,
     paddingHorizontal: Spacing.mid,
-    paddingVertical: Spacing.two,
-    minHeight: 48,
+    paddingVertical: Spacing.mid,
+    minHeight: Control.md,
   },
 });

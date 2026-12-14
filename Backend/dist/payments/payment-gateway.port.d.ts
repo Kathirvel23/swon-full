@@ -10,6 +10,7 @@ export interface CreateCollectionInput {
     amountPaise: bigint;
     currency: 'INR';
     description: string;
+    idempotencyKey: string;
     simulation?: SimulationHint;
 }
 export interface CreateCollectionResult {
@@ -35,6 +36,7 @@ export interface CreatePayoutInput {
     currency: 'INR';
     recipientRef: string;
     description: string;
+    idempotencyKey: string;
     simulation?: PayoutSimulation;
 }
 export interface PayoutResult {
@@ -49,6 +51,7 @@ export interface RefundInput {
     amountPaise: bigint;
     currency: 'INR';
     reason: string;
+    idempotencyKey: string;
 }
 export interface RefundResult {
     status: 'SUCCEEDED' | 'FAILED';
@@ -57,9 +60,18 @@ export interface RefundResult {
 }
 export interface PaymentGatewayPort {
     readonly name: string;
+    readonly available: boolean;
     createCollection(input: CreateCollectionInput): Promise<CreateCollectionResult>;
     verifyWebhook(headers: Record<string, string | string[] | undefined>, body: unknown): PaymentEvent;
     createPayout(input: CreatePayoutInput): Promise<PayoutResult>;
+    lookupPayout?(input: {
+        idempotencyKey: string;
+        payoutPublicId: string;
+    }): Promise<PayoutResult | null>;
+    lookupRefund?(input: {
+        idempotencyKey: string;
+        orderPublicId: string;
+    }): Promise<RefundResult | null>;
     refund(input: RefundInput): Promise<RefundResult>;
     buildSimulatedEvent(order: {
         providerOrderId: string;

@@ -1,6 +1,7 @@
 import { ApiError } from '../../common/api-error.js';
 export class DisabledPaymentGateway {
     name = 'disabled';
+    available = false;
     off(operation) {
         throw new ApiError('SERVICE_UNAVAILABLE', `Online payments are not enabled on this server (${operation}) — configure a payment provider`);
     }

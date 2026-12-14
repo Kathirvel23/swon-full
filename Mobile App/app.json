@@ -2,21 +2,20 @@
   "expo": {
     "name": "SWON",
     "slug": "workbridge",
-    "version": "1.0.0",
+    "version": "1.0.2",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/brand/android/icon-1024-opaque.png",
     "scheme": "workbridge",
     "userInterfaceStyle": "light",
     "ios": {
-      "icon": "./assets/brand/swon-icon-dark.png"
+      "icon": "./assets/brand/android/icon-1024-opaque.png"
     },
     "android": {
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
-        "backgroundColor": "#E5FAE9",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "backgroundColor": "#041C3F",
+        "foregroundImage": "./assets/brand/android/adaptive-foreground.png",
+        "monochromeImage": "./assets/brand/android/icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.swon.app",
@@ -27,18 +26,19 @@
       "permissions": [
         "ACCESS_COARSE_LOCATION",
         "ACCESS_FINE_LOCATION"
-      ]
+      ],
+      "versionCode": 3
     },
     "web": {
       "output": "static",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/brand/android/icon-512.png"
     },
     "plugins": [
       "expo-router",
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0B4540",
+          "backgroundColor": "#0A162D",
           "image": "./assets/images/splash-icon.png"
         }
       ],
@@ -53,8 +53,8 @@
       ]
     ],
     "experiments": {
-          "typedRoutes": true,
-          "reactCompiler": false
-        }
+      "typedRoutes": true,
+      "reactCompiler": false
+    }
   }
 }

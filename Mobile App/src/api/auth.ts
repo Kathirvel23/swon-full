@@ -1,4 +1,4 @@
-import { api } from '@/api/client';
+import { AppError, api } from '@/api/client';
 
 /**
  * H1 auth/profile endpoints (§14 rows 1–4). Types are hand-rolled mirrors of
@@ -36,6 +36,10 @@ export type OtpVerifyResult = TokenPair & { account: AccountSummary };
 export type OnboardWorkerInput = {
   role: 'worker';
   fullName: string;
+  /** Calendar date, "YYYY-MM-DD" — adult only (18+). */
+  dateOfBirth?: string;
+  /** Optional contact email — never verified. */
+  email?: string;
   city?: string;
   areaId?: string;
   bio?: string;
@@ -121,7 +125,15 @@ export type OrgPatch = {
 
 export type AvailabilitySlotInput = { date: string; fromTime: string; toTime: string; areaId?: string };
 
-export type CatalogArea = { publicId: string; city: string; name: string; nameTa?: string | null };
+export type CatalogArea = {
+  publicId: string;
+  city: string;
+  name: string;
+  nameTa?: string | null;
+  /** Approximate centroid — used to snap a GPS fix to the nearest area. */
+  lat?: number | null;
+  lng?: number | null;
+};
 export type CatalogSkill = {
   publicId: string;
   name: string;
@@ -161,9 +173,37 @@ export const authApi = {
     api.put<WorkerProfileDto>('/me/skills', { skills }),
   putAvailability: (slots: AvailabilitySlotInput[]): Promise<{ slots: unknown[] }> =>
     api.put<{ slots: unknown[] }>('/me/availability', { slots }),
-  uploadPhoto: (file: { uri: string; name: string; type: string }): Promise<{ storageKey: string; photoUrl: string }> => {
-    const form = new FormData();
-    form.append('file', file as unknown as Blob);
-    return api.upload<{ storageKey: string; photoUrl: string }>('/me/photo', form);
+  uploadPhoto: async (file: { uri: string; name: string; type: string }): Promise<{ storageKey: string; photoUrl: string }> => {
+    // Same two on-device failure modes the KYC upload already survives:
+    // 1. the Android picker can return a content:// URI that RN's multipart
+    //    builder cannot read, and 2. RN reports every local body failure as
+    //    "Network request failed" (no status, no server line). Copy to a real
+    //    file path and, if fetch still throws, retry once over XHR.
+    let uri = file.uri;
+    if (uri.startsWith('content://')) {
+      try {
+        const FS = await import('expo-file-system/legacy');
+        const dir = `${FS.cacheDirectory}photo-upload`;
+        await FS.makeDirectoryAsync(dir, { intermediates: true }).catch(() => undefined);
+        const dest = `${dir}/profile-${Date.now()}.${uri.includes('png') ? 'png' : 'jpg'}`;
+        await FS.copyAsync({ from: uri, to: dest });
+        uri = dest;
+      } catch {
+        // keep the original URI; the XHR retry below may still land it
+      }
+    }
+    const build = () => {
+      const form = new FormData();
+      form.append('file', { uri, name: file.name, type: file.type } as unknown as Blob);
+      return form;
+    };
+    try {
+      return await api.upload<{ storageKey: string; photoUrl: string }>('/me/photo', build());
+    } catch (error) {
+      if (error instanceof AppError && error.kind === 'network') {
+        return api.uploadXhr<{ storageKey: string; photoUrl: string }>('/me/photo', build());
+      }
+      throw error;
+    }
   },
 };

@@ -6,7 +6,7 @@ import { configureApp } from './bootstrap.js';
 import { preferIpv4 } from './common/network.js';
 async function bootstrap() {
     preferIpv4();
-    const app = await NestFactory.create(AppModule);
+    const app = await NestFactory.create(AppModule, { rawBody: true });
     configureApp(app);
     const config = app.get(ConfigService);
     const port = config.get('port') ?? 3000;

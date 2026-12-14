@@ -37,6 +37,8 @@ export declare class AttendanceController {
                 checkOutAt: string | null;
                 checkSource: "SCAN" | "EMPLOYER" | "CORRECTED" | null;
                 durationMinutes: number | null;
+                hasProof: boolean;
+                proofCapturedAt: string | null;
                 worker: {
                     publicId: string;
                     fullName: string;
@@ -63,6 +65,8 @@ export declare class AttendanceController {
             checkOutAt: string | null;
             checkSource: "SCAN" | "EMPLOYER" | "CORRECTED" | null;
             durationMinutes: number | null;
+            hasProof: boolean;
+            proofCapturedAt: string | null;
             worker: {
                 publicId: string;
                 fullName: string;
@@ -103,6 +107,46 @@ export declare class AttendanceController {
             approved: number;
         };
     }>;
+    uploadProof(req: AuthenticatedRequest, recordId: string, file: {
+        mimetype: string;
+        size: number;
+        buffer: Buffer;
+    } | undefined, lat?: string, lng?: string): Promise<{
+        data: {
+            publicId: string;
+            status: string;
+            workDate: string;
+            checkInAt: string | null;
+            checkOutAt: string | null;
+            checkSource: "SCAN" | "EMPLOYER" | "CORRECTED" | null;
+            durationMinutes: number | null;
+            hasProof: boolean;
+            proofCapturedAt: string | null;
+            worker: {
+                publicId: string;
+                fullName: string;
+                photoUrl: null;
+            };
+            jobPublicId: string;
+            correctionReason: string | null;
+        };
+    }>;
+    getProof(req: AuthenticatedRequest, recordId: string): Promise<{
+        data: {
+            recordId: string;
+            worker: {
+                publicId: string;
+                fullName: string;
+            };
+            job: {
+                publicId: string;
+                title: string;
+            };
+            capturedAt: string | null;
+            distanceKm: number | null;
+            dataUrl: string;
+        };
+    }>;
     correct(req: AuthenticatedRequest, recordId: string, body: CorrectAttendance): Promise<{
         data: {
             publicId: string;
@@ -112,6 +156,8 @@ export declare class AttendanceController {
             checkOutAt: string | null;
             checkSource: "SCAN" | "EMPLOYER" | "CORRECTED" | null;
             durationMinutes: number | null;
+            hasProof: boolean;
+            proofCapturedAt: string | null;
             worker: {
                 publicId: string;
                 fullName: string;

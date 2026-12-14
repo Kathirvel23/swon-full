@@ -52,8 +52,10 @@ export const AnyNull = runtime.AnyNull
 
 export const ModelName = {
   Account: 'Account',
+  RoleChangeRequest: 'RoleChangeRequest',
   WorkerProfile: 'WorkerProfile',
   EmployerProfile: 'EmployerProfile',
+  EmployerVerification: 'EmployerVerification',
   KycSubmission: 'KycSubmission',
   KycDocument: 'KycDocument',
   KycConsent: 'KycConsent',
@@ -82,6 +84,18 @@ export const ModelName = {
   PayoutAttempt: 'PayoutAttempt',
   PaymentWebhookEvent: 'PaymentWebhookEvent',
   PaymentRefund: 'PaymentRefund',
+  PaymentRefundAttempt: 'PaymentRefundAttempt',
+  PayoutJob: 'PayoutJob',
+  LedgerEvent: 'LedgerEvent',
+  LedgerEntry: 'LedgerEntry',
+  LedgerIntegrityRun: 'LedgerIntegrityRun',
+  OpsRunLock: 'OpsRunLock',
+  OpsAlert: 'OpsAlert',
+  FinancialAdjustment: 'FinancialAdjustment',
+  FinancialPeriod: 'FinancialPeriod',
+  ProviderSettlement: 'ProviderSettlement',
+  ProviderSettlementItem: 'ProviderSettlementItem',
+  PayoutDayTotal: 'PayoutDayTotal',
   Rating: 'Rating',
   Notification: 'Notification',
   Complaint: 'Complaint',
@@ -95,7 +109,9 @@ export const ModelName = {
   Sanction: 'Sanction',
   PlatformConfig: 'PlatformConfig',
   IdempotencyKey: 'IdempotencyKey',
-  MatchLog: 'MatchLog'
+  MatchLog: 'MatchLog',
+  ReferralReward: 'ReferralReward',
+  JobManager: 'JobManager'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -124,10 +140,31 @@ export const AccountScalarFieldEnum = {
   lastLoginAt: 'lastLoginAt',
   closedAt: 'closedAt',
   createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
+  updatedAt: 'updatedAt',
+  referralCode: 'referralCode',
+  referredByAccountId: 'referredByAccountId'
 } as const
 
 export type AccountScalarFieldEnum = (typeof AccountScalarFieldEnum)[keyof typeof AccountScalarFieldEnum]
+
+
+export const RoleChangeRequestScalarFieldEnum = {
+  id: 'id',
+  publicId: 'publicId',
+  accountId: 'accountId',
+  fromRole: 'fromRole',
+  toRole: 'toRole',
+  reason: 'reason',
+  workType: 'workType',
+  status: 'status',
+  decisionNote: 'decisionNote',
+  decidedById: 'decidedById',
+  decidedAt: 'decidedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type RoleChangeRequestScalarFieldEnum = (typeof RoleChangeRequestScalarFieldEnum)[keyof typeof RoleChangeRequestScalarFieldEnum]
 
 
 export const WorkerProfileScalarFieldEnum = {
@@ -135,6 +172,8 @@ export const WorkerProfileScalarFieldEnum = {
   publicId: 'publicId',
   accountId: 'accountId',
   fullName: 'fullName',
+  dateOfBirth: 'dateOfBirth',
+  email: 'email',
   photoStorageKey: 'photoStorageKey',
   city: 'city',
   areaId: 'areaId',
@@ -177,6 +216,24 @@ export const EmployerProfileScalarFieldEnum = {
 } as const
 
 export type EmployerProfileScalarFieldEnum = (typeof EmployerProfileScalarFieldEnum)[keyof typeof EmployerProfileScalarFieldEnum]
+
+
+export const EmployerVerificationScalarFieldEnum = {
+  id: 'id',
+  publicId: 'publicId',
+  employerProfileId: 'employerProfileId',
+  kind: 'kind',
+  status: 'status',
+  udyamNumber: 'udyamNumber',
+  rejectionReason: 'rejectionReason',
+  submittedAt: 'submittedAt',
+  decidedAt: 'decidedAt',
+  decidedByAccountId: 'decidedByAccountId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type EmployerVerificationScalarFieldEnum = (typeof EmployerVerificationScalarFieldEnum)[keyof typeof EmployerVerificationScalarFieldEnum]
 
 
 export const KycSubmissionScalarFieldEnum = {
@@ -506,6 +563,11 @@ export const AttendanceRecordScalarFieldEnum = {
   sourceLat: 'sourceLat',
   sourceLng: 'sourceLng',
   durationMinutes: 'durationMinutes',
+  proofStorageKey: 'proofStorageKey',
+  proofCapturedAt: 'proofCapturedAt',
+  proofLat: 'proofLat',
+  proofLng: 'proofLng',
+  proofApprovedNote: 'proofApprovedNote',
   correctionReason: 'correctionReason',
   correctedByAccountId: 'correctedByAccountId',
   createdAt: 'createdAt',
@@ -593,6 +655,9 @@ export const PayoutScalarFieldEnum = {
   providerTransferId: 'providerTransferId',
   recipientRef: 'recipientRef',
   attempts: 'attempts',
+  idempotencyKey: 'idempotencyKey',
+  reconcileRequired: 'reconcileRequired',
+  lastCheckedAt: 'lastCheckedAt',
   failureReason: 'failureReason',
   initiatedAt: 'initiatedAt',
   paidAt: 'paidAt',
@@ -640,12 +705,233 @@ export const PaymentRefundScalarFieldEnum = {
   reason: 'reason',
   status: 'status',
   providerRefundId: 'providerRefundId',
+  idempotencyKey: 'idempotencyKey',
+  reconcileRequired: 'reconcileRequired',
+  attempts: 'attempts',
+  lastError: 'lastError',
   requestedByAccountId: 'requestedByAccountId',
   createdAt: 'createdAt',
   processedAt: 'processedAt'
 } as const
 
 export type PaymentRefundScalarFieldEnum = (typeof PaymentRefundScalarFieldEnum)[keyof typeof PaymentRefundScalarFieldEnum]
+
+
+export const PaymentRefundAttemptScalarFieldEnum = {
+  id: 'id',
+  refundId: 'refundId',
+  attemptNo: 'attemptNo',
+  status: 'status',
+  providerRef: 'providerRef',
+  errorCode: 'errorCode',
+  errorMessage: 'errorMessage',
+  createdAt: 'createdAt'
+} as const
+
+export type PaymentRefundAttemptScalarFieldEnum = (typeof PaymentRefundAttemptScalarFieldEnum)[keyof typeof PaymentRefundAttemptScalarFieldEnum]
+
+
+export const PayoutJobScalarFieldEnum = {
+  id: 'id',
+  publicId: 'publicId',
+  payoutId: 'payoutId',
+  status: 'status',
+  attempts: 'attempts',
+  nextAttemptAt: 'nextAttemptAt',
+  lastError: 'lastError',
+  lockedAt: 'lockedAt',
+  lockedBy: 'lockedBy',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type PayoutJobScalarFieldEnum = (typeof PayoutJobScalarFieldEnum)[keyof typeof PayoutJobScalarFieldEnum]
+
+
+export const LedgerEventScalarFieldEnum = {
+  id: 'id',
+  publicId: 'publicId',
+  eventKey: 'eventKey',
+  eventType: 'eventType',
+  referenceType: 'referenceType',
+  referencePublicId: 'referencePublicId',
+  currency: 'currency',
+  debitPaise: 'debitPaise',
+  creditPaise: 'creditPaise',
+  entryCount: 'entryCount',
+  source: 'source',
+  occurredAt: 'occurredAt',
+  postedAt: 'postedAt',
+  metadata: 'metadata'
+} as const
+
+export type LedgerEventScalarFieldEnum = (typeof LedgerEventScalarFieldEnum)[keyof typeof LedgerEventScalarFieldEnum]
+
+
+export const LedgerEntryScalarFieldEnum = {
+  id: 'id',
+  publicId: 'publicId',
+  eventId: 'eventId',
+  accountCode: 'accountCode',
+  direction: 'direction',
+  amountPaise: 'amountPaise',
+  currency: 'currency',
+  createdAt: 'createdAt'
+} as const
+
+export type LedgerEntryScalarFieldEnum = (typeof LedgerEntryScalarFieldEnum)[keyof typeof LedgerEntryScalarFieldEnum]
+
+
+export const LedgerIntegrityRunScalarFieldEnum = {
+  id: 'id',
+  publicId: 'publicId',
+  status: 'status',
+  fromAt: 'fromAt',
+  toAt: 'toAt',
+  eventsChecked: 'eventsChecked',
+  issueCount: 'issueCount',
+  report: 'report',
+  triggeredByAccountId: 'triggeredByAccountId',
+  source: 'source',
+  durationMs: 'durationMs',
+  createdAt: 'createdAt'
+} as const
+
+export type LedgerIntegrityRunScalarFieldEnum = (typeof LedgerIntegrityRunScalarFieldEnum)[keyof typeof LedgerIntegrityRunScalarFieldEnum]
+
+
+export const OpsRunLockScalarFieldEnum = {
+  name: 'name',
+  lockedAt: 'lockedAt',
+  holder: 'holder'
+} as const
+
+export type OpsRunLockScalarFieldEnum = (typeof OpsRunLockScalarFieldEnum)[keyof typeof OpsRunLockScalarFieldEnum]
+
+
+export const OpsAlertScalarFieldEnum = {
+  id: 'id',
+  publicId: 'publicId',
+  dedupeKey: 'dedupeKey',
+  code: 'code',
+  severity: 'severity',
+  status: 'status',
+  summary: 'summary',
+  payload: 'payload',
+  occurrences: 'occurrences',
+  firstSeenAt: 'firstSeenAt',
+  lastSeenAt: 'lastSeenAt',
+  notifiedAt: 'notifiedAt',
+  resolvedAt: 'resolvedAt'
+} as const
+
+export type OpsAlertScalarFieldEnum = (typeof OpsAlertScalarFieldEnum)[keyof typeof OpsAlertScalarFieldEnum]
+
+
+export const FinancialAdjustmentScalarFieldEnum = {
+  id: 'id',
+  publicId: 'publicId',
+  type: 'type',
+  idempotencyKey: 'idempotencyKey',
+  amountPaise: 'amountPaise',
+  currency: 'currency',
+  debitAccount: 'debitAccount',
+  creditAccount: 'creditAccount',
+  referenceType: 'referenceType',
+  referencePublicId: 'referencePublicId',
+  reason: 'reason',
+  status: 'status',
+  requiresApproval: 'requiresApproval',
+  requestedByAccountId: 'requestedByAccountId',
+  approvedByAccountId: 'approvedByAccountId',
+  approvedAt: 'approvedAt',
+  ledgerEventId: 'ledgerEventId',
+  ledgerEventPublicId: 'ledgerEventPublicId',
+  reversalEventPublicId: 'reversalEventPublicId',
+  note: 'note',
+  createdAt: 'createdAt',
+  postedAt: 'postedAt'
+} as const
+
+export type FinancialAdjustmentScalarFieldEnum = (typeof FinancialAdjustmentScalarFieldEnum)[keyof typeof FinancialAdjustmentScalarFieldEnum]
+
+
+export const FinancialPeriodScalarFieldEnum = {
+  id: 'id',
+  publicId: 'publicId',
+  periodKey: 'periodKey',
+  startAt: 'startAt',
+  endAt: 'endAt',
+  status: 'status',
+  totals: 'totals',
+  exceptions: 'exceptions',
+  integrityStatus: 'integrityStatus',
+  reviewedByAccountId: 'reviewedByAccountId',
+  reviewedAt: 'reviewedAt',
+  closedByAccountId: 'closedByAccountId',
+  closedAt: 'closedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type FinancialPeriodScalarFieldEnum = (typeof FinancialPeriodScalarFieldEnum)[keyof typeof FinancialPeriodScalarFieldEnum]
+
+
+export const ProviderSettlementScalarFieldEnum = {
+  id: 'id',
+  publicId: 'publicId',
+  provider: 'provider',
+  providerSettlementId: 'providerSettlementId',
+  settlementDate: 'settlementDate',
+  utr: 'utr',
+  currency: 'currency',
+  grossPaise: 'grossPaise',
+  feePaise: 'feePaise',
+  taxPaise: 'taxPaise',
+  netPaise: 'netPaise',
+  itemCount: 'itemCount',
+  sourceFileHash: 'sourceFileHash',
+  sourceFileName: 'sourceFileName',
+  status: 'status',
+  importedByAccountId: 'importedByAccountId',
+  importedAt: 'importedAt'
+} as const
+
+export type ProviderSettlementScalarFieldEnum = (typeof ProviderSettlementScalarFieldEnum)[keyof typeof ProviderSettlementScalarFieldEnum]
+
+
+export const ProviderSettlementItemScalarFieldEnum = {
+  id: 'id',
+  publicId: 'publicId',
+  batchId: 'batchId',
+  providerTransactionId: 'providerTransactionId',
+  grossPaise: 'grossPaise',
+  feePaise: 'feePaise',
+  taxPaise: 'taxPaise',
+  netPaise: 'netPaise',
+  currency: 'currency',
+  utr: 'utr',
+  status: 'status',
+  matchedTransactionId: 'matchedTransactionId',
+  matchedPublicId: 'matchedPublicId',
+  discrepancyNote: 'discrepancyNote',
+  resolvedStatus: 'resolvedStatus',
+  resolutionNote: 'resolutionNote',
+  resolvedByAccountId: 'resolvedByAccountId',
+  resolvedAt: 'resolvedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type ProviderSettlementItemScalarFieldEnum = (typeof ProviderSettlementItemScalarFieldEnum)[keyof typeof ProviderSettlementItemScalarFieldEnum]
+
+
+export const PayoutDayTotalScalarFieldEnum = {
+  day: 'day',
+  totalPaise: 'totalPaise',
+  updatedAt: 'updatedAt'
+} as const
+
+export type PayoutDayTotalScalarFieldEnum = (typeof PayoutDayTotalScalarFieldEnum)[keyof typeof PayoutDayTotalScalarFieldEnum]
 
 
 export const RatingScalarFieldEnum = {
@@ -857,6 +1143,39 @@ export const MatchLogScalarFieldEnum = {
 export type MatchLogScalarFieldEnum = (typeof MatchLogScalarFieldEnum)[keyof typeof MatchLogScalarFieldEnum]
 
 
+export const ReferralRewardScalarFieldEnum = {
+  id: 'id',
+  publicId: 'publicId',
+  referrerAccountId: 'referrerAccountId',
+  refereeAccountId: 'refereeAccountId',
+  kind: 'kind',
+  status: 'status',
+  amountPaise: 'amountPaise',
+  approvedAt: 'approvedAt',
+  paidAt: 'paidAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ReferralRewardScalarFieldEnum = (typeof ReferralRewardScalarFieldEnum)[keyof typeof ReferralRewardScalarFieldEnum]
+
+
+export const JobManagerScalarFieldEnum = {
+  id: 'id',
+  publicId: 'publicId',
+  jobId: 'jobId',
+  accountId: 'accountId',
+  phone: 'phone',
+  name: 'name',
+  invitedByAccountId: 'invitedByAccountId',
+  revokedAt: 'revokedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type JobManagerScalarFieldEnum = (typeof JobManagerScalarFieldEnum)[keyof typeof JobManagerScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -892,15 +1211,30 @@ export const AccountOrderByRelevanceFieldEnum = {
   publicId: 'publicId',
   phone: 'phone',
   role: 'role',
-  status: 'status'
+  status: 'status',
+  referralCode: 'referralCode'
 } as const
 
 export type AccountOrderByRelevanceFieldEnum = (typeof AccountOrderByRelevanceFieldEnum)[keyof typeof AccountOrderByRelevanceFieldEnum]
 
 
+export const RoleChangeRequestOrderByRelevanceFieldEnum = {
+  publicId: 'publicId',
+  fromRole: 'fromRole',
+  toRole: 'toRole',
+  reason: 'reason',
+  workType: 'workType',
+  status: 'status',
+  decisionNote: 'decisionNote'
+} as const
+
+export type RoleChangeRequestOrderByRelevanceFieldEnum = (typeof RoleChangeRequestOrderByRelevanceFieldEnum)[keyof typeof RoleChangeRequestOrderByRelevanceFieldEnum]
+
+
 export const WorkerProfileOrderByRelevanceFieldEnum = {
   publicId: 'publicId',
   fullName: 'fullName',
+  email: 'email',
   photoStorageKey: 'photoStorageKey',
   city: 'city',
   bio: 'bio',
@@ -941,6 +1275,17 @@ export const EmployerProfileOrderByRelevanceFieldEnum = {
 } as const
 
 export type EmployerProfileOrderByRelevanceFieldEnum = (typeof EmployerProfileOrderByRelevanceFieldEnum)[keyof typeof EmployerProfileOrderByRelevanceFieldEnum]
+
+
+export const EmployerVerificationOrderByRelevanceFieldEnum = {
+  publicId: 'publicId',
+  kind: 'kind',
+  status: 'status',
+  udyamNumber: 'udyamNumber',
+  rejectionReason: 'rejectionReason'
+} as const
+
+export type EmployerVerificationOrderByRelevanceFieldEnum = (typeof EmployerVerificationOrderByRelevanceFieldEnum)[keyof typeof EmployerVerificationOrderByRelevanceFieldEnum]
 
 
 export const KycSubmissionOrderByRelevanceFieldEnum = {
@@ -1118,6 +1463,8 @@ export const AttendanceRecordOrderByRelevanceFieldEnum = {
   status: 'status',
   checkSource: 'checkSource',
   checkTokenId: 'checkTokenId',
+  proofStorageKey: 'proofStorageKey',
+  proofApprovedNote: 'proofApprovedNote',
   correctionReason: 'correctionReason'
 } as const
 
@@ -1156,6 +1503,7 @@ export const PayoutOrderByRelevanceFieldEnum = {
   provider: 'provider',
   providerTransferId: 'providerTransferId',
   recipientRef: 'recipientRef',
+  idempotencyKey: 'idempotencyKey',
   failureReason: 'failureReason'
 } as const
 
@@ -1187,10 +1535,149 @@ export const PaymentRefundOrderByRelevanceFieldEnum = {
   publicId: 'publicId',
   reason: 'reason',
   status: 'status',
-  providerRefundId: 'providerRefundId'
+  providerRefundId: 'providerRefundId',
+  idempotencyKey: 'idempotencyKey',
+  lastError: 'lastError'
 } as const
 
 export type PaymentRefundOrderByRelevanceFieldEnum = (typeof PaymentRefundOrderByRelevanceFieldEnum)[keyof typeof PaymentRefundOrderByRelevanceFieldEnum]
+
+
+export const PaymentRefundAttemptOrderByRelevanceFieldEnum = {
+  status: 'status',
+  providerRef: 'providerRef',
+  errorCode: 'errorCode',
+  errorMessage: 'errorMessage'
+} as const
+
+export type PaymentRefundAttemptOrderByRelevanceFieldEnum = (typeof PaymentRefundAttemptOrderByRelevanceFieldEnum)[keyof typeof PaymentRefundAttemptOrderByRelevanceFieldEnum]
+
+
+export const PayoutJobOrderByRelevanceFieldEnum = {
+  publicId: 'publicId',
+  status: 'status',
+  lastError: 'lastError',
+  lockedBy: 'lockedBy'
+} as const
+
+export type PayoutJobOrderByRelevanceFieldEnum = (typeof PayoutJobOrderByRelevanceFieldEnum)[keyof typeof PayoutJobOrderByRelevanceFieldEnum]
+
+
+export const LedgerEventOrderByRelevanceFieldEnum = {
+  publicId: 'publicId',
+  eventKey: 'eventKey',
+  eventType: 'eventType',
+  referenceType: 'referenceType',
+  referencePublicId: 'referencePublicId',
+  currency: 'currency',
+  source: 'source'
+} as const
+
+export type LedgerEventOrderByRelevanceFieldEnum = (typeof LedgerEventOrderByRelevanceFieldEnum)[keyof typeof LedgerEventOrderByRelevanceFieldEnum]
+
+
+export const LedgerEntryOrderByRelevanceFieldEnum = {
+  publicId: 'publicId',
+  accountCode: 'accountCode',
+  direction: 'direction',
+  currency: 'currency'
+} as const
+
+export type LedgerEntryOrderByRelevanceFieldEnum = (typeof LedgerEntryOrderByRelevanceFieldEnum)[keyof typeof LedgerEntryOrderByRelevanceFieldEnum]
+
+
+export const LedgerIntegrityRunOrderByRelevanceFieldEnum = {
+  publicId: 'publicId',
+  status: 'status',
+  source: 'source'
+} as const
+
+export type LedgerIntegrityRunOrderByRelevanceFieldEnum = (typeof LedgerIntegrityRunOrderByRelevanceFieldEnum)[keyof typeof LedgerIntegrityRunOrderByRelevanceFieldEnum]
+
+
+export const OpsRunLockOrderByRelevanceFieldEnum = {
+  name: 'name',
+  holder: 'holder'
+} as const
+
+export type OpsRunLockOrderByRelevanceFieldEnum = (typeof OpsRunLockOrderByRelevanceFieldEnum)[keyof typeof OpsRunLockOrderByRelevanceFieldEnum]
+
+
+export const OpsAlertOrderByRelevanceFieldEnum = {
+  publicId: 'publicId',
+  dedupeKey: 'dedupeKey',
+  code: 'code',
+  severity: 'severity',
+  status: 'status',
+  summary: 'summary'
+} as const
+
+export type OpsAlertOrderByRelevanceFieldEnum = (typeof OpsAlertOrderByRelevanceFieldEnum)[keyof typeof OpsAlertOrderByRelevanceFieldEnum]
+
+
+export const FinancialAdjustmentOrderByRelevanceFieldEnum = {
+  publicId: 'publicId',
+  type: 'type',
+  idempotencyKey: 'idempotencyKey',
+  currency: 'currency',
+  debitAccount: 'debitAccount',
+  creditAccount: 'creditAccount',
+  referenceType: 'referenceType',
+  referencePublicId: 'referencePublicId',
+  reason: 'reason',
+  status: 'status',
+  ledgerEventPublicId: 'ledgerEventPublicId',
+  reversalEventPublicId: 'reversalEventPublicId',
+  note: 'note'
+} as const
+
+export type FinancialAdjustmentOrderByRelevanceFieldEnum = (typeof FinancialAdjustmentOrderByRelevanceFieldEnum)[keyof typeof FinancialAdjustmentOrderByRelevanceFieldEnum]
+
+
+export const FinancialPeriodOrderByRelevanceFieldEnum = {
+  publicId: 'publicId',
+  periodKey: 'periodKey',
+  status: 'status',
+  integrityStatus: 'integrityStatus'
+} as const
+
+export type FinancialPeriodOrderByRelevanceFieldEnum = (typeof FinancialPeriodOrderByRelevanceFieldEnum)[keyof typeof FinancialPeriodOrderByRelevanceFieldEnum]
+
+
+export const ProviderSettlementOrderByRelevanceFieldEnum = {
+  publicId: 'publicId',
+  provider: 'provider',
+  providerSettlementId: 'providerSettlementId',
+  utr: 'utr',
+  currency: 'currency',
+  sourceFileHash: 'sourceFileHash',
+  sourceFileName: 'sourceFileName',
+  status: 'status'
+} as const
+
+export type ProviderSettlementOrderByRelevanceFieldEnum = (typeof ProviderSettlementOrderByRelevanceFieldEnum)[keyof typeof ProviderSettlementOrderByRelevanceFieldEnum]
+
+
+export const ProviderSettlementItemOrderByRelevanceFieldEnum = {
+  publicId: 'publicId',
+  providerTransactionId: 'providerTransactionId',
+  currency: 'currency',
+  utr: 'utr',
+  status: 'status',
+  matchedPublicId: 'matchedPublicId',
+  discrepancyNote: 'discrepancyNote',
+  resolvedStatus: 'resolvedStatus',
+  resolutionNote: 'resolutionNote'
+} as const
+
+export type ProviderSettlementItemOrderByRelevanceFieldEnum = (typeof ProviderSettlementItemOrderByRelevanceFieldEnum)[keyof typeof ProviderSettlementItemOrderByRelevanceFieldEnum]
+
+
+export const PayoutDayTotalOrderByRelevanceFieldEnum = {
+  day: 'day'
+} as const
+
+export type PayoutDayTotalOrderByRelevanceFieldEnum = (typeof PayoutDayTotalOrderByRelevanceFieldEnum)[keyof typeof PayoutDayTotalOrderByRelevanceFieldEnum]
 
 
 export const RatingOrderByRelevanceFieldEnum = {
@@ -1324,4 +1811,22 @@ export const MatchLogOrderByRelevanceFieldEnum = {
 } as const
 
 export type MatchLogOrderByRelevanceFieldEnum = (typeof MatchLogOrderByRelevanceFieldEnum)[keyof typeof MatchLogOrderByRelevanceFieldEnum]
+
+
+export const ReferralRewardOrderByRelevanceFieldEnum = {
+  publicId: 'publicId',
+  kind: 'kind',
+  status: 'status'
+} as const
+
+export type ReferralRewardOrderByRelevanceFieldEnum = (typeof ReferralRewardOrderByRelevanceFieldEnum)[keyof typeof ReferralRewardOrderByRelevanceFieldEnum]
+
+
+export const JobManagerOrderByRelevanceFieldEnum = {
+  publicId: 'publicId',
+  phone: 'phone',
+  name: 'name'
+} as const
+
+export type JobManagerOrderByRelevanceFieldEnum = (typeof JobManagerOrderByRelevanceFieldEnum)[keyof typeof JobManagerOrderByRelevanceFieldEnum]
 

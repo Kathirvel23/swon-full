@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SWON splash — animation lab</title>
+<style>
+  :root {
+    --teal: #0A162D;
+    --mint: #A7F3D0;
+    --ink: #17251D;
+    --canvas: #E9E7E1;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    min-height: 100%;
+    background: #1b2320;
+    color: #e8ece9;
+    font: 14px/1.5 -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  }
+  .stage {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 28px;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 28px 18px 60px;
+  }
+
+  /* ---------- the phone ---------- */
+  .phone {
+    width: 390px;
+    height: 844px;
+    border-radius: 44px;
+    background: #000;
+    padding: 10px;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+    flex: 0 0 auto;
+  }
+  .screen {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 36px;
+    overflow: hidden;
+    background: var(--canvas);
+  }
+
+  /* ---------- mock login screen behind the splash ---------- */
+  .login {
+    position: absolute;
+    inset: 0;
+    background: #F3F6F9;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: var(--ink);
+  }
+  .login .word { font-weight: 800; letter-spacing: 0.5px; font-size: 20px; color: #1E3A8A; }
+  .login .sub { font-size: 13px; color: #6b7a76; }
+  .login .btn {
+    margin-top: 18px;
+    background: #1E3A8A;
+    color: #fff;
+    border-radius: 14px;
+    padding: 12px 26px;
+    font-weight: 700;
+    font-size: 14px;
+  }
+
+  /* ---------- splash overlay ---------- */
+  .splash {
+    position: absolute;
+    inset: 0;
+    background: var(--teal);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .center { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+
+  /* Lockup geometry comes straight from the app: 52px tall, ink box 1041/323. */
+  .lockup {
+    position: relative;
+    width: 167.6px;
+    height: 52px;
+    transform-origin: 50% 50%;
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    width: 167.6px;
+    height: 52px;
+    transform: translateX(-23.75px);   /* lone O dead centre */
+    will-change: transform;
+  }
+  .slot { position: relative; height: 52px; display: flex; align-items: center; justify-content: center; }
+  .slot.sw { width: 87.1px; }
+  .slot.o  { width: 40.9px; }
+  .slot.n  { width: 39.6px; }
+  .slot img { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+  .opop, .ospin { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+  .opop { transform-origin: 50% 50%; }
+  .ospin { transform-origin: 50% 50%; }
+
+  /* soft radial halo — fixed size, never scaled with the mark */
+  .halo {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 140px;
+    height: 140px;
+    margin: -70px 0 0 -70px;
+    border-radius: 50%;
+    background: radial-gradient(closest-side,
+      rgba(204, 251, 241, 0.55) 0%,
+      rgba(204, 251, 241, 0.20) 45%,
+      rgba(204, 251, 241, 0) 100%);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .tag {
+    margin-top: 24px;
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: 0.2px;
+    color: rgba(255, 255, 255, 0.92);
+    opacity: 0;
+  }
+
+  /* ---------- effect layers ---------- */
+  /* Light-sweep: a mint blade that travels across the wordmark. */
+  .sweep {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    margin-top: -90px;
+    width: 110px;
+    height: 180px;
+    background: linear-gradient(90deg,
+      rgba(167, 243, 208, 0) 0%,
+      rgba(167, 243, 208, 0.55) 38%,
+      rgba(204, 251, 241, 0.95) 50%,
+      rgba(167, 243, 208, 0.55) 62%,
+      rgba(167, 243, 208, 0) 100%);
+    filter: blur(3px);
+    mix-blend-mode: screen;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 4;
+  }
+
+  /* Iris: a mint ring + soft fill opening out from the O. */
+  .iris-fill {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 220px;
+    height: 220px;
+    margin: -110px 0 0 -110px;
+    border-radius: 50%;
+    background: radial-gradient(closest-side,
+      rgba(167, 243, 208, 0.55) 0%,
+      rgba(167, 243, 208, 0.18) 55%,
+      rgba(167, 243, 208, 0) 100%);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 3;
+  }
+  .iris-ring {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 170px;
+    height: 170px;
+    margin: -85px 0 0 -85px;
+    border-radius: 50%;
+    border: 2px solid rgba(167, 243, 208, 0.85);
+    box-shadow: 0 0 24px rgba(167, 243, 208, 0.35);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  /* Liquid: a mint blob that stretches into the wordmark. */
+  .blob {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 72px;
+    height: 72px;
+    margin: -36px 0 0 -36px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 38% 35%, #E8FBF5 0%, #A7F3D0 55%, #5EEAD4 100%);
+    filter: blur(0.3px);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 4;
+  }
+
+  /* Magnet field: faint mint arcs that connect the letters as they attract. */
+  .fieldlines {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 220px;
+    height: 96px;
+    margin: -48px 0 0 -110px;
+    overflow: visible;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .fieldlines path {
+    fill: none;
+    stroke: #A7F3D0;
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    stroke-dasharray: 240;
+    stroke-dashoffset: 240;
+    filter: drop-shadow(0 0 4px rgba(167, 243, 208, 0.5));
+  }
+
+  /* Shutter: two navy panels that part to reveal the lockup. */
+  .shutter {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 50%;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 6;
+  }
+  .shutter.top {
+    top: 0;
+    background: linear-gradient(180deg, #0D1B34 0%, #0A162D 100%);
+    border-bottom: 1px solid rgba(167, 243, 208, 0.35);
+  }
+  .shutter.bottom {
+    bottom: 0;
+    background: linear-gradient(0deg, #0D1B34 0%, #0A162D 100%);
+    border-top: 1px solid rgba(167, 243, 208, 0.35);
+  }
+
+  /* ---------- controls ---------- */
+  .panel { width: 360px; flex: 0 0 auto; }
+  .panel h1 { font-size: 16px; margin: 6px 0 2px; font-weight: 700; }
+  .panel p { margin: 0 0 14px; color: #9fb0aa; font-size: 12.5px; }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+  .tab {
+    padding: 9px 10px;
+    border-radius: 10px;
+    border: 1px solid #3a4744;
+    background: #232b28;
+    color: #dfe7e3;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tab.active { background: #1E3A8A; border-color: #1E3A8A; color: #fff; }
+  .row-ctl { display: flex; align-items: center; gap: 10px; margin: 12px 0; }
+  .row-ctl label { font-size: 12.5px; color: #9fb0aa; min-width: 74px; }
+  input[type="range"] { flex: 1; accent-color: #1E3A8A; }
+  button.primary {
+    width: 100%;
+    padding: 12px;
+    border-radius: 12px;
+    border: 0;
+    background: #1E3A8A;
+    color: #fff;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .chk { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 12.5px; color: #9fb0aa; }
+  .note { margin-top: 16px; font-size: 12px; color: #8f9f9a; line-height: 1.6; }
+  code { background: #232b28; padding: 1px 5px; border-radius: 5px; font-size: 11.5px; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="phone">
+    <div class="screen" id="screen">
+      <!-- what the splash hands off to -->
+      <div class="login" id="login">
+        <div class="word">SWON</div>
+        <div class="sub">Find work. Build trust. Get paid.</div>
+        <div class="btn">Continue</div>
+      </div>
+
+      <div class="splash" id="splash">
+        <div class="iris-fill" id="irisFill"></div>
+        <svg class="fieldlines" id="fieldlines" viewBox="0 0 220 96" aria-hidden="true">
+          <path d="M14 48 Q110 -6 206 48" />
+          <path d="M14 48 Q110 102 206 48" />
+          <path d="M30 48 Q110 22 190 48" />
+        </svg>
+
+        <div class="center">
+          <div class="lockup" id="lockup">
+            <div class="row" id="row">
+              <div class="slot sw" id="sw"><img src="assets/brand/letters/sw.png" alt="" /></div>
+              <div class="slot o" id="oslot">
+                <div class="halo" id="halo"></div>
+                <div class="opop" id="opop">
+                  <div class="ospin" id="ospin"><img src="assets/brand/letters/o.png" alt="" /></div>
+                </div>
+              </div>
+              <div class="slot n" id="n"><img src="assets/brand/letters/n.png" alt="" /></div>
+            </div>
+          </div>
+          <div class="tag" id="tag">Find work. Build trust. Get paid.</div>
+        </div>
+
+        <div class="iris-ring" id="irisRing"></div>
+        <div class="sweep" id="sweep"></div>
+        <div class="blob" id="blob"></div>
+        <div class="shutter top" id="shutterTop"></div>
+        <div class="shutter bottom" id="shutterBottom"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h1>SWON splash — animation lab</h1>
+    <p>Same artwork, same exit. Only the entrance changes.</p>
+
+    <div class="tabs">
+      <div class="tab active" data-mode="zoom">Zoom-out</div>
+      <div class="tab" data-mode="zoomin">Zoom-in</div>
+      <div class="tab" data-mode="pop">Current</div>
+      <div class="tab" data-mode="sweep">Light sweep</div>
+      <div class="tab" data-mode="iris">Iris</div>
+      <div class="tab" data-mode="orbit">Orbit-lock</div>
+      <div class="tab" data-mode="depth">Depth dolly</div>
+      <div class="tab" data-mode="magnetic">Magnetic</div>
+      <div class="tab" data-mode="field">Magnet field</div>
+      <div class="tab" data-mode="polarity">Polarity</div>
+      <div class="tab" data-mode="compass">Compass lock</div>
+      <div class="tab" data-mode="click">Click-in</div>
+      <div class="tab" data-mode="shutter">Shutter</div>
+      <div class="tab" data-mode="liquid">Liquid morph</div>
+    </div>
+
+    <button class="primary" id="replay">Replay</button>
+
+    <div class="row-ctl">
+      <label for="seek">Scrub</label>
+      <input type="range" id="seek" min="0" max="2900" step="10" value="0" />
+    </div>
+    <div class="chk"><input type="checkbox" id="slow" /> <span>Slow motion (0.35x) — watch the motion land</span></div>
+
+    <div class="note" id="note"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const el = (id) => document.getElementById(id);
+  const splash = el('splash');
+  const lockup = el('lockup');
+  const row = el('row');
+  const sw = el('sw');
+  const n = el('n');
+  const opop = el('opop');
+  const ospin = el('ospin');
+  const halo = el('halo');
+  const tag = el('tag');
+  const sweep = el('sweep');
+  const irisRing = el('irisRing');
+  const irisFill = el('irisFill');
+  const fieldlines = el('fieldlines');
+  const fieldLines = Array.from(document.querySelectorAll('#fieldlines path'));
+  const shutterTop = el('shutterTop');
+  const shutterBottom = el('shutterBottom');
+  const blob = el('blob');
+  const note = el('note');
+
+  // App constants: row starts shifted so the lone O is dead centre.
+  const O_HOME_OFFSET = 23.75;
+  const EXIT_AT = 2450;
+  const EXIT_MS = 320;
+  const TOTAL = EXIT_AT + EXIT_MS + 120;
+
+  const EASE_SPIN = 'cubic-bezier(.42,.05,.24,1)';
+  const EASE_OUT = 'cubic-bezier(.22,.61,.36,1)';
+
+  const NODES = [splash, lockup, row, sw, n, opop, ospin, halo, tag,
+    sweep, irisRing, irisFill, shutterTop, shutterBottom, blob, fieldlines];
+
+  let mode = 'zoom';
+  let anims = [];
+  let timers = [];
+
+  const clear = () => {
+    anims.forEach((a) => a.cancel());
+    anims = [];
+    timers.forEach((t) => clearTimeout(t));
+    timers = [];
+
+    // wipe every inline style the variants may have set
+    NODES.forEach((node) => { node.style.cssText = ''; });
+
+    splash.style.opacity = '1';
+    tag.style.opacity = '0';
+    halo.style.opacity = '0';
+    opop.style.opacity = '0';
+    row.style.transform = `translateX(${-O_HOME_OFFSET}px)`;
+    sweep.style.opacity = '0';
+    irisRing.style.opacity = '0';
+    irisFill.style.opacity = '0';
+    shutterTop.style.opacity = '0';
+    shutterBottom.style.opacity = '0';
+    blob.style.opacity = '0';
+    fieldlines.style.opacity = '0';
+  };
+
+  const anim = (node, frames, opts) => {
+    const a = node.animate(frames, { fill: 'both', ...opts });
+    a.playbackRate = el('slow').checked ? 0.35 : 1;
+    anims.push(a);
+    return a;
+  };
+
+  /**
+   * The common ending: tagline, 2% settle, then the field fades while the
+   * lockup grows toward the viewer. `letters:false` means the variant already
+   * placed SW/N; `rowShift:false` means the lockup is already composed.
+   */
+  const sharedTail = (t, opts = {}) => {
+    const rowShift = opts.rowShift !== false;
+    const letters = opts.letters !== false;
+
+    if (rowShift) {
+      anim(row, [
+        { transform: `translateX(${-O_HOME_OFFSET}px)` },
+        { transform: 'translateX(0px)' },
+      ], { duration: 720, delay: t.row, easing: EASE_OUT });
+    } else {
+      row.style.transform = 'translateX(0px)';
+    }
+
+    if (letters) {
+      anim(sw, [
+        { opacity: 0, transform: 'translateX(-26px)' },
+        { opacity: 1, transform: 'translateX(0px)' },
+      ], { duration: 620, delay: t.sw, easing: EASE_OUT });
+
+      anim(n, [
+        { opacity: 0, transform: 'translateX(26px)' },
+        { opacity: 1, transform: 'translateX(0px)' },
+      ], { duration: 620, delay: t.n, easing: EASE_OUT });
+    }
+
+    anim(tag, [
+      { opacity: 0, transform: 'translateY(8px)' },
+      { opacity: 1, transform: 'translateY(0px)' },
+    ], { duration: 600, delay: t.tag, easing: EASE_OUT });
+
+    anim(lockup, [
+      { transform: 'scale(1.02)' },
+      { transform: 'scale(1)' },
+    ], { duration: 260, delay: t.settle, easing: EASE_OUT });
+
+    // exit: the field fades while the lockup grows toward the viewer.
+    // `fill: forwards` so the exit does not sit on its first frame during the
+    // whole hold and flatten the settle.
+    anim(splash, [{ opacity: 1 }, { opacity: 0 }],
+      { duration: EXIT_MS, delay: EXIT_AT, easing: EASE_OUT });
+    anim(lockup, [
+      { transform: 'scale(1)' },
+      { transform: 'scale(1.04)' },
+    ], { duration: EXIT_MS, delay: EXIT_AT, easing: EASE_OUT, fill: 'forwards' });
+  };
+
+  // =====================================================================
+  // A. ZOOM-OUT — the camera pulls back
+  // =====================================================================
+  const buildZoom = () => {
+    anim(opop, [
+      { offset: 0, opacity: 0, transform: 'translateY(-16px) scale(3.8)' },
+      { offset: 0.04, opacity: 1, transform: 'translateY(-15px) scale(3.76)' },
+      { offset: 0.3, opacity: 1, transform: 'translateY(-11px) scale(2.6)' },
+      { offset: 1, opacity: 1, transform: 'translateY(0px) scale(1)' },
+    ], { duration: 1000, delay: 0, easing: 'cubic-bezier(.34,.15,.36,1)' });
+
+    anim(ospin, [
+      { transform: 'rotate(0deg)' },
+      { transform: 'rotate(360deg)' },
+    ], { duration: 1000, delay: 0, easing: EASE_SPIN });
+
+    anim(halo, [
+      { opacity: 0 },
+      { opacity: 1, offset: 0.4 },
+      { opacity: 0 },
+    ], { duration: 900, delay: 700, easing: EASE_OUT });
+
+    sharedTail({ row: 440, sw: 700, n: 1080, tag: 1200, settle: 1700 });
+  };
+
+  // =====================================================================
+  // Zoom-in — current shipped entrance (grow → punch → retreat)
+  // =====================================================================
+  const buildZoomIn = () => {
+    anim(opop, [
+      { offset: 0, opacity: 0, transform: 'translateY(6px) scale(0.28)' },
+      { offset: 0.1, opacity: 1, transform: 'translateY(4px) scale(0.7)' },
+      { offset: 0.5, opacity: 1, transform: 'translateY(-7px) scale(3.2)' },
+      { offset: 0.74, opacity: 1, transform: 'translateY(-4px) scale(1.85)' },
+      { offset: 1, opacity: 1, transform: 'translateY(0px) scale(1)' },
+    ], { duration: 1100, delay: 0, easing: 'cubic-bezier(.42,.1,.5,1)' });
+
+    anim(ospin, [
+      { transform: 'rotate(0deg)' },
+      { transform: 'rotate(360deg)' },
+    ], { duration: 1100, delay: 0, easing: EASE_SPIN });
+
+    anim(halo, [
+      { opacity: 0 },
+      { opacity: 1, offset: 0.45 },
+      { opacity: 0 },
+    ], { duration: 900, delay: 700, easing: EASE_OUT });
+
+    sharedTail({ row: 500, sw: 760, n: 1140, tag: 1260, settle: 1760 });
+  };
+
+  // =====================================================================
+  // Current / original — pop, then a separate lap
+  // =====================================================================
+  const buildPop = () => {
+    anim(opop, [
+      { offset: 0, opacity: 0, transform: 'scale(0.55)' },
+      { offset: 0.16, opacity: 1 },
+      { offset: 0.57, opacity: 1, transform: 'scale(1.06)' },
+      { offset: 1, opacity: 1, transform: 'scale(1)' },
+    ], { duration: 600, delay: 0, easing: EASE_OUT });
+
+    anim(ospin, [
+      { transform: 'rotate(0deg)' },
+      { transform: 'rotate(360deg)' },
+    ], { duration: 980, delay: 320, easing: EASE_SPIN });
+
+    anim(halo, [
+      { opacity: 0 },
+      { opacity: 0.85, offset: 0.33 },
+      { opacity: 0 },
+    ], { duration: 900, delay: 80, easing: EASE_OUT });
+
+    sharedTail({ row: 400, sw: 640, n: 1020, tag: 1140, settle: 1640 });
+  };
+
+  // =====================================================================
+  // B. LIGHT-SWEEP — a mint blade reveals the composed wordmark
+  // =====================================================================
+  const buildSweep = () => {
+    row.style.transform = 'translateX(0px)';
+
+    const bright = (node, delay) => anim(node, [
+      { opacity: 0.22, filter: 'brightness(0.45) blur(1px)' },
+      { opacity: 1, filter: 'brightness(1.18) blur(0px)', offset: 0.55 },
+      { opacity: 1, filter: 'brightness(1) blur(0px)' },
+    ], { duration: 700, delay, easing: EASE_OUT });
+
+    bright(sw, 480);
+    bright(opop, 620);
+    bright(n, 760);
+
+    anim(ospin, [
+      { transform: 'rotate(0deg)' },
+      { transform: 'rotate(360deg)' },
+    ], { duration: 1400, delay: 300, easing: EASE_SPIN });
+
+    anim(sweep, [
+      { offset: 0, opacity: 0, transform: 'translateX(-190px) skewX(-16deg)' },
+      { offset: 0.12, opacity: 1 },
+      { offset: 0.82, opacity: 1 },
+      { offset: 1, opacity: 0, transform: 'translateX(430px) skewX(-16deg)' },
+    ], { duration: 1250, delay: 120, easing: 'linear' });
+
+    sharedTail({ tag: 1450, settle: 1750 }, { rowShift: false, letters: false });
+  };
+
+  // =====================================================================
+  // C. IRIS — the O opens like an aperture
+  // =====================================================================
+  const buildIris = () => {
+    row.style.transform = 'translateX(0px)';
+
+    anim(sw, [
+      { opacity: 0, transform: 'scale(0.9)' },
+      { opacity: 1, transform: 'scale(1)' },
+    ], { duration: 520, delay: 700, easing: EASE_OUT });
+
+    anim(n, [
+      { opacity: 0, transform: 'scale(0.9)' },
+      { opacity: 1, transform: 'scale(1)' },
+    ], { duration: 520, delay: 860, easing: EASE_OUT });
+
+    anim(opop, [
+      { offset: 0, opacity: 0, transform: 'scale(0.3)' },
+      { offset: 0.3, opacity: 1, transform: 'scale(1.02)' },
+      { offset: 1, opacity: 1, transform: 'scale(1)' },
+    ], { duration: 900, delay: 250, easing: EASE_OUT });
+
+    anim(ospin, [
+      { transform: 'rotate(0deg)' },
+      { transform: 'rotate(360deg)' },
+    ], { duration: 1300, delay: 0, easing: EASE_SPIN });
+
+    anim(irisFill, [
+      { offset: 0, opacity: 0, transform: 'scale(0.15)' },
+      { offset: 0.3, opacity: 0.55, transform: 'scale(1.6)' },
+      { offset: 1, opacity: 0, transform: 'scale(7)' },
+    ], { duration: 1200, delay: 120, easing: EASE_OUT });
+
+    anim(irisRing, [
+      { offset: 0, opacity: 0, transform: 'scale(0.2)' },
+      { offset: 0.12, opacity: 1, transform: 'scale(0.5)' },
+      { offset: 0.5, opacity: 0.85, transform: 'scale(4)' },
+      { offset: 1, opacity: 0, transform: 'scale(11)' },
+    ], { duration: 1300, delay: 100, easing: EASE_OUT });
+
+    sharedTail({ tag: 1500, settle: 1800 }, { rowShift: false, letters: false });
+  };
+
+  // =====================================================================
+  // D. ORBIT-LOCK — the O circles once, then lands in its slot
+  // =====================================================================
+  const buildOrbit = () => {
+    row.style.transform = 'translateX(0px)';
+
+    anim(opop, [
+      { offset: 0, opacity: 0, transform: 'translate(0px,-44px) scale(.5)' },
+      { offset: 0.1, opacity: 1, transform: 'translate(2px,-46px) scale(.55)' },
+      { offset: 0.3, opacity: 1, transform: 'translate(40px,0px) scale(.7)' },
+      { offset: 0.5, opacity: 1, transform: 'translate(0px,46px) scale(.8)' },
+      { offset: 0.7, opacity: 1, transform: 'translate(-40px,0px) scale(.9)' },
+      { offset: 0.85, opacity: 1, transform: 'translate(0px,-16px) scale(.97)' },
+      { offset: 1, opacity: 1, transform: 'translate(0px,0px) scale(1)' },
+    ], { duration: 1300, delay: 0, easing: 'cubic-bezier(.42,.08,.3,1)' });
+
+    anim(ospin, [
+      { transform: 'rotate(0deg)' },
+      { transform: 'rotate(360deg)' },
+    ], { duration: 1300, delay: 0, easing: EASE_SPIN });
+
+    anim(sw, [
+      { opacity: 0, transform: 'translateX(-30px)' },
+      { opacity: 1, transform: 'translateX(0px)' },
+    ], { duration: 620, delay: 600, easing: EASE_OUT });
+
+    anim(n, [
+      { opacity: 0, transform: 'translateX(30px)' },
+      { opacity: 1, transform: 'translateX(0px)' },
+    ], { duration: 620, delay: 850, easing: EASE_OUT });
+
+    anim(halo, [
+      { opacity: 0 },
+      { opacity: 0.9, offset: 0.4 },
+      { opacity: 0 },
+    ], { duration: 1100, delay: 500, easing: EASE_OUT });
+
+    sharedTail({ tag: 1500, settle: 1800 }, { rowShift: false, letters: false });
+  };
+
+  // =====================================================================
+  // E. DEPTH DOLLY — three planes converge on the lockup
+  // =====================================================================
+  const buildDepth = () => {
+    row.style.transform = 'translateX(0px)';
+
+    anim(sw, [
+      { offset: 0, opacity: 0, transform: 'translateX(-64px) translateY(-10px) scale(.5)', filter: 'blur(5px)' },
+      { offset: 0.62, opacity: 1, transform: 'translateX(2px) translateY(0px) scale(1.03)', filter: 'blur(0px)' },
+      { offset: 1, opacity: 1, transform: 'translateX(0px) translateY(0px) scale(1)', filter: 'blur(0px)' },
+    ], { duration: 900, delay: 0, easing: EASE_OUT });
+
+    anim(opop, [
+      { offset: 0, opacity: 0, transform: 'translateY(14px) scale(.38)', filter: 'blur(5px)' },
+      { offset: 0.62, opacity: 1, transform: 'translateY(-4px) scale(1.08)', filter: 'blur(0px)' },
+      { offset: 1, opacity: 1, transform: 'translateY(0px) scale(1)', filter: 'blur(0px)' },
+    ], { duration: 900, delay: 120, easing: EASE_OUT });
+
+    anim(n, [
+      { offset: 0, opacity: 0, transform: 'translateX(64px) translateY(-10px) scale(.5)', filter: 'blur(5px)' },
+      { offset: 0.62, opacity: 1, transform: 'translateX(-2px) translateY(0px) scale(1.03)', filter: 'blur(0px)' },
+      { offset: 1, opacity: 1, transform: 'translateX(0px) translateY(0px) scale(1)', filter: 'blur(0px)' },
+    ], { duration: 900, delay: 240, easing: EASE_OUT });
+
+    anim(ospin, [
+      { transform: 'rotate(0deg)' },
+      { transform: 'rotate(360deg)' },
+    ], { duration: 1100, delay: 120, easing: EASE_SPIN });
+
+    sharedTail({ tag: 1250, settle: 1600 }, { rowShift: false, letters: false });
+  };
+
+  // =====================================================================
+  // F. MAGNETIC — letters snap together with a damped spring
+  // =====================================================================
+  const buildMagnetic = () => {
+    row.style.transform = 'translateX(0px)';
+
+    anim(sw, [
+      { offset: 0, opacity: 0, transform: 'translateX(-52px) scale(.88)' },
+      { offset: 0.55, opacity: 1, transform: 'translateX(7px) scale(1.03)' },
+      { offset: 1, opacity: 1, transform: 'translateX(0px) scale(1)' },
+    ], { duration: 820, delay: 0, easing: EASE_OUT });
+
+    anim(opop, [
+      { offset: 0, opacity: 0, transform: 'scale(.45) rotate(-16deg)' },
+      { offset: 0.55, opacity: 1, transform: 'scale(1.1) rotate(2deg)' },
+      { offset: 1, opacity: 1, transform: 'scale(1) rotate(0deg)' },
+    ], { duration: 780, delay: 60, easing: EASE_OUT });
+
+    anim(n, [
+      { offset: 0, opacity: 0, transform: 'translateX(52px) scale(.88)' },
+      { offset: 0.55, opacity: 1, transform: 'translateX(-7px) scale(1.03)' },
+      { offset: 1, opacity: 1, transform: 'translateX(0px) scale(1)' },
+    ], { duration: 820, delay: 120, easing: EASE_OUT });
+
+    // a quarter-lap into alignment
+    anim(ospin, [
+      { transform: 'rotate(-120deg)' },
+      { transform: 'rotate(0deg)' },
+    ], { duration: 800, delay: 120, easing: EASE_OUT });
+
+    sharedTail({ tag: 1150, settle: 1450 }, { rowShift: false, letters: false });
+  };
+
+  // =====================================================================
+  // G. SHUTTER — two navy panels part to reveal the lockup
+  // =====================================================================
+  const buildShutter = () => {
+    row.style.transform = 'translateX(0px)';
+    opop.style.opacity = '1';
+    sw.style.opacity = '1';
+    n.style.opacity = '1';
+    shutterTop.style.opacity = '1';
+    shutterBottom.style.opacity = '1';
+
+    anim(shutterTop, [
+      { transform: 'translateY(0%)' },
+      { transform: 'translateY(-101%)' },
+    ], { duration: 900, delay: 120, easing: EASE_OUT });
+
+    anim(shutterBottom, [
+      { transform: 'translateY(0%)' },
+      { transform: 'translateY(101%)' },
+    ], { duration: 900, delay: 120, easing: EASE_OUT });
+
+    anim(ospin, [
+      { transform: 'rotate(0deg)' },
+      { transform: 'rotate(360deg)' },
+    ], { duration: 1100, delay: 250, easing: EASE_SPIN });
+
+    sharedTail({ tag: 1250, settle: 1550 }, { rowShift: false, letters: false });
+  };
+
+  // =====================================================================
+  // H. LIQUID MORPH — a mint blob stretches into the wordmark
+  // =====================================================================
+  const buildLiquid = () => {
+    row.style.transform = 'translateX(0px)';
+
+    anim(blob, [
+      { offset: 0, opacity: 0, transform: 'scale(.35)', borderRadius: '50%' },
+      { offset: 0.15, opacity: 1, transform: 'scale(.9)', borderRadius: '50%' },
+      { offset: 0.5, opacity: 1, transform: 'scale(2.1,.8)', borderRadius: '46%' },
+      { offset: 0.78, opacity: 0.55, transform: 'scale(3.3,.42)', borderRadius: '34%' },
+      { offset: 1, opacity: 0, transform: 'scale(3.8,.24)', borderRadius: '22%' },
+    ], { duration: 1400, delay: 0, easing: 'cubic-bezier(.4,.05,.3,1)' });
+
+    anim(opop, [
+      { offset: 0, opacity: 0, transform: 'scale(.7)' },
+      { offset: 0.5, opacity: 1, transform: 'scale(1.04)' },
+      { offset: 1, opacity: 1, transform: 'scale(1)' },
+    ], { duration: 700, delay: 450, easing: EASE_OUT });
+
+    anim(sw, [
+      { opacity: 0, transform: 'translateX(-14px) scale(.9)' },
+      { opacity: 1, transform: 'translateX(0px) scale(1)' },
+    ], { duration: 600, delay: 750, easing: EASE_OUT });
+
+    anim(n, [
+      { opacity: 0, transform: 'translateX(14px) scale(.9)' },
+      { opacity: 1, transform: 'translateX(0px) scale(1)' },
+    ], { duration: 600, delay: 900, easing: EASE_OUT });
+
+    anim(ospin, [
+      { transform: 'rotate(0deg)' },
+      { transform: 'rotate(360deg)' },
+    ], { duration: 1400, delay: 0, easing: EASE_SPIN });
+
+    sharedTail({ tag: 1550, settle: 1850 }, { rowShift: false, letters: false });
+  };
+
+  // =====================================================================
+  // I. MAGNET FIELD — the snap plus faint mint field arcs
+  // =====================================================================
+  const buildField = () => {
+    row.style.transform = 'translateX(0px)';
+
+    anim(sw, [
+      { offset: 0, opacity: 0, transform: 'translateX(-46px) scale(.9)' },
+      { offset: 0.5, opacity: 1, transform: 'translateX(6px) scale(1.03)' },
+      { offset: 1, opacity: 1, transform: 'translateX(0px) scale(1)' },
+    ], { duration: 860, delay: 0, easing: EASE_OUT });
+
+    anim(opop, [
+      { offset: 0, opacity: 0, transform: 'scale(.5)' },
+      { offset: 0.55, opacity: 1, transform: 'scale(1.09)' },
+      { offset: 1, opacity: 1, transform: 'scale(1)' },
+    ], { duration: 820, delay: 80, easing: EASE_OUT });
+
+    anim(n, [
+      { offset: 0, opacity: 0, transform: 'translateX(46px) scale(.9)' },
+      { offset: 0.5, opacity: 1, transform: 'translateX(-6px) scale(1.03)' },
+      { offset: 1, opacity: 1, transform: 'translateX(0px) scale(1)' },
+    ], { duration: 860, delay: 160, easing: EASE_OUT });
+
+    anim(ospin, [
+      { transform: 'rotate(-90deg)' },
+      { transform: 'rotate(0deg)' },
+    ], { duration: 820, delay: 80, easing: EASE_OUT });
+
+    anim(fieldlines, [
+      { opacity: 0 },
+      { opacity: 0.9, offset: 0.3 },
+      { opacity: 0.7, offset: 0.6 },
+      { opacity: 0 },
+    ], { duration: 1000, delay: 60, easing: EASE_OUT });
+
+    fieldLines.forEach((path, i) => anim(path, [
+      { strokeDashoffset: 240 },
+      { strokeDashoffset: 0 },
+    ], { duration: 620, delay: 100 + i * 70, easing: EASE_OUT }));
+
+    sharedTail({ tag: 1220, settle: 1500 }, { rowShift: false, letters: false });
+  };
+
+  // =====================================================================
+  // J. POLARITY FLIP — a repulsion pulse, then the letters pull home
+  // =====================================================================
+  const buildPolarity = () => {
+    row.style.transform = 'translateX(0px)';
+    sw.style.opacity = '1';
+    n.style.opacity = '1';
+    opop.style.opacity = '1';
+
+    anim(sw, [
+      { offset: 0, transform: 'translateX(-14px)' },
+      { offset: 0.22, transform: 'translateX(-34px)' },
+      { offset: 0.6, transform: 'translateX(7px)' },
+      { offset: 1, transform: 'translateX(0px)' },
+    ], { duration: 950, delay: 60, easing: 'cubic-bezier(.3,.1,.3,1)' });
+
+    anim(n, [
+      { offset: 0, transform: 'translateX(14px)' },
+      { offset: 0.22, transform: 'translateX(34px)' },
+      { offset: 0.6, transform: 'translateX(-7px)' },
+      { offset: 1, transform: 'translateX(0px)' },
+    ], { duration: 950, delay: 60, easing: 'cubic-bezier(.3,.1,.3,1)' });
+
+    anim(opop, [
+      { offset: 0, transform: 'scale(.95)' },
+      { offset: 0.2, transform: 'scale(1.16)' },
+      { offset: 0.6, transform: 'scale(.94)' },
+      { offset: 1, transform: 'scale(1)' },
+    ], { duration: 950, delay: 60, easing: 'cubic-bezier(.3,.1,.3,1)' });
+
+    anim(ospin, [
+      { transform: 'rotate(-180deg)' },
+      { transform: 'rotate(0deg)' },
+    ], { duration: 950, delay: 60, easing: EASE_OUT });
+
+    // the "flip" itself: a quick pulse ring at the moment of repulsion
+    anim(irisRing, [
+      { opacity: 0, transform: 'scale(.4)' },
+      { opacity: 0.8, offset: 0.18, transform: 'scale(1.5)' },
+      { opacity: 0, transform: 'scale(3.2)' },
+    ], { duration: 720, delay: 0, easing: EASE_OUT });
+
+    sharedTail({ tag: 1250, settle: 1550 }, { rowShift: false, letters: false });
+  };
+
+  // =====================================================================
+  // K. COMPASS LOCK — the O wobbles like a needle, then settles north
+  // =====================================================================
+  const buildCompass = () => {
+    row.style.transform = 'translateX(0px)';
+
+    anim(opop, [
+      { offset: 0, opacity: 0, transform: 'scale(.55)' },
+      { offset: 0.2, opacity: 1, transform: 'scale(1.04)' },
+      { offset: 1, opacity: 1, transform: 'scale(1)' },
+    ], { duration: 900, delay: 0, easing: EASE_OUT });
+
+    // damped needle oscillation, landing exactly upright
+    anim(ospin, [
+      { offset: 0, transform: 'rotate(-140deg)' },
+      { offset: 0.32, transform: 'rotate(26deg)' },
+      { offset: 0.52, transform: 'rotate(-12deg)' },
+      { offset: 0.7, transform: 'rotate(5deg)' },
+      { offset: 0.85, transform: 'rotate(-2deg)' },
+      { offset: 1, transform: 'rotate(0deg)' },
+    ], { duration: 1200, delay: 0, easing: 'cubic-bezier(.4,.05,.3,1)' });
+
+    anim(sw, [
+      { offset: 0, opacity: 0, transform: 'translateX(-30px)' },
+      { offset: 0.6, opacity: 1, transform: 'translateX(4px)' },
+      { offset: 1, opacity: 1, transform: 'translateX(0px)' },
+    ], { duration: 640, delay: 680, easing: EASE_OUT });
+
+    anim(n, [
+      { offset: 0, opacity: 0, transform: 'translateX(30px)' },
+      { offset: 0.6, opacity: 1, transform: 'translateX(-4px)' },
+      { offset: 1, opacity: 1, transform: 'translateX(0px)' },
+    ], { duration: 640, delay: 880, easing: EASE_OUT });
+
+    anim(halo, [
+      { opacity: 0 },
+      { opacity: 0.85, offset: 0.35 },
+      { opacity: 0 },
+    ], { duration: 800, delay: 0, easing: EASE_OUT });
+
+    sharedTail({ tag: 1400, settle: 1700 }, { rowShift: false, letters: false });
+  };
+
+  // =====================================================================
+  // L. CLICK-IN — letters click into detents one after another
+  // =====================================================================
+  const buildClick = () => {
+    row.style.transform = 'translateX(0px)';
+
+    anim(sw, [
+      { offset: 0, opacity: 0, transform: 'translateX(-56px) scale(.94)' },
+      { offset: 0.72, opacity: 1, transform: 'translateX(4px) scale(1.02)' },
+      { offset: 1, opacity: 1, transform: 'translateX(0px) scale(1)' },
+    ], { duration: 700, delay: 0, easing: EASE_OUT });
+
+    anim(opop, [
+      { offset: 0, opacity: 0, transform: 'scale(.5)' },
+      { offset: 0.72, opacity: 1, transform: 'scale(1.06)' },
+      { offset: 1, opacity: 1, transform: 'scale(1)' },
+    ], { duration: 700, delay: 180, easing: EASE_OUT });
+
+    anim(n, [
+      { offset: 0, opacity: 0, transform: 'translateX(56px) scale(.94)' },
+      { offset: 0.72, opacity: 1, transform: 'translateX(-4px) scale(1.02)' },
+      { offset: 1, opacity: 1, transform: 'translateX(0px) scale(1)' },
+    ], { duration: 700, delay: 360, easing: EASE_OUT });
+
+    anim(ospin, [
+      { transform: 'rotate(-60deg)' },
+      { transform: 'rotate(0deg)' },
+    ], { duration: 700, delay: 200, easing: EASE_OUT });
+
+    sharedTail({ tag: 1180, settle: 1480 }, { rowShift: false, letters: false });
+  };
+
+  const NOTES = {
+    zoom: '<strong>Zoom-out:</strong> the O enters at 3.8x, already turning, holds big for the first third, then shrinks into its slot while the rotation decelerates — one camera move.',
+    zoomin: '<strong>Zoom-in:</strong> same move backwards — the O grows from small, punches past final size around 0.5s, then retreats into the slot. Its big moment is transient.',
+    pop: '<strong>Current:</strong> the O pops at 0.55x → 1.06 → 1, then takes its own lap, then the letters arrive.',
+    sweep: '<strong>Light sweep:</strong> the wordmark is already composed but dim; a mint blade travels left→right and each letter brightens in its wake while the O takes one lap.',
+    iris: '<strong>Iris:</strong> the O opens like an aperture — a mint ring and soft fill expand from the mark, and the lockup is revealed as the ring passes.',
+    orbit: '<strong>Orbit-lock:</strong> the O circles the centre once, then spirals inward and lands in its slot exactly as the lap closes; SW and N slide in underneath.',
+    depth: '<strong>Depth dolly:</strong> SW, O and N start on different planes (scale, offset, blur) and converge into the lockup on a shallow dolly.',
+    magnetic: '<strong>Magnetic:</strong> the letters start separated and snap together with a small damped overshoot; the O turns a quarter-lap into alignment.',
+    field: '<strong>Magnet field:</strong> the same snap, but faint mint field arcs draw in between the letters as they attract and vanish at contact — the "pull" is made visible.',
+    polarity: '<strong>Polarity:</strong> the assembled mark gives a repulsion pulse that pushes the letters apart, then the polarity flips and they pull back together — a magnet reversing.',
+    compass: '<strong>Compass lock:</strong> the O behaves like a compass needle — it swings, overshoots and oscillates, then locks upright as SW and N click in around it.',
+    click: '<strong>Click-in:</strong> letters arrive one at a time and click into detents (SW, then O, then N), each with a tiny recoil — the feel of magnetic connectors seating.',
+    shutter: '<strong>Shutter:</strong> two navy panels cover the screen and part vertically to reveal the already-composed lockup; the O turns behind them.',
+    liquid: '<strong>Liquid morph:</strong> a mint blob grows and stretches horizontally into the wordmark shape, then dissolves as the real letters appear.',
+  };
+
+  const build = () => {
+    switch (mode) {
+      case 'zoomin': return buildZoomIn();
+      case 'pop': return buildPop();
+      case 'sweep': return buildSweep();
+      case 'iris': return buildIris();
+      case 'orbit': return buildOrbit();
+      case 'depth': return buildDepth();
+      case 'magnetic': return buildMagnetic();
+      case 'field': return buildField();
+      case 'polarity': return buildPolarity();
+      case 'compass': return buildCompass();
+      case 'click': return buildClick();
+      case 'shutter': return buildShutter();
+      case 'liquid': return buildLiquid();
+      default: return buildZoom();
+    }
+  };
+
+  const updateNote = () => {
+    note.innerHTML = (NOTES[mode] || '') +
+      '<br /><br />Drag <code>Scrub</code> to freeze any frame.';
+  };
+
+  const play = () => {
+    clear();
+    build();
+    updateNote();
+    el('seek').value = 0;
+  };
+
+  const rebuildPaused = (t) => {
+    clear();
+    build();
+    updateNote();
+    anims.forEach((a) => { a.pause(); a.currentTime = Math.min(t, TOTAL); });
+    return t;
+  };
+
+  // ---- controls ----
+  document.querySelectorAll('.tab').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach((x) => x.classList.remove('active'));
+      tab.classList.add('active');
+      mode = tab.dataset.mode;
+      play();
+    });
+  });
+
+  el('replay').addEventListener('click', play);
+
+  el('slow').addEventListener('change', () => {
+    const rate = el('slow').checked ? 0.35 : 1;
+    anims.forEach((a) => { a.playbackRate = rate; });
+  });
+
+  el('seek').addEventListener('input', (e) => {
+    rebuildPaused(Number(e.target.value));
+  });
+
+  // deterministic frame capture for review (window.seek(ms), window.setMode(m))
+  window.seek = (t) => rebuildPaused(t);
+  window.setMode = (m) => { mode = m; play(); };
+
+  play();
+})();
+</script>
+</body>
+</html>

@@ -35,6 +35,8 @@ export type AttendanceRecordAvgAggregateOutputType = {
   sourceLat: runtime.Decimal | null
   sourceLng: runtime.Decimal | null
   durationMinutes: number | null
+  proofLat: runtime.Decimal | null
+  proofLng: runtime.Decimal | null
   correctedByAccountId: number | null
 }
 
@@ -47,6 +49,8 @@ export type AttendanceRecordSumAggregateOutputType = {
   sourceLat: runtime.Decimal | null
   sourceLng: runtime.Decimal | null
   durationMinutes: number | null
+  proofLat: runtime.Decimal | null
+  proofLng: runtime.Decimal | null
   correctedByAccountId: bigint | null
 }
 
@@ -65,6 +69,11 @@ export type AttendanceRecordMinAggregateOutputType = {
   sourceLat: runtime.Decimal | null
   sourceLng: runtime.Decimal | null
   durationMinutes: number | null
+  proofStorageKey: string | null
+  proofCapturedAt: Date | null
+  proofLat: runtime.Decimal | null
+  proofLng: runtime.Decimal | null
+  proofApprovedNote: string | null
   correctionReason: string | null
   correctedByAccountId: bigint | null
   createdAt: Date | null
@@ -86,6 +95,11 @@ export type AttendanceRecordMaxAggregateOutputType = {
   sourceLat: runtime.Decimal | null
   sourceLng: runtime.Decimal | null
   durationMinutes: number | null
+  proofStorageKey: string | null
+  proofCapturedAt: Date | null
+  proofLat: runtime.Decimal | null
+  proofLng: runtime.Decimal | null
+  proofApprovedNote: string | null
   correctionReason: string | null
   correctedByAccountId: bigint | null
   createdAt: Date | null
@@ -107,6 +121,11 @@ export type AttendanceRecordCountAggregateOutputType = {
   sourceLat: number
   sourceLng: number
   durationMinutes: number
+  proofStorageKey: number
+  proofCapturedAt: number
+  proofLat: number
+  proofLng: number
+  proofApprovedNote: number
   correctionReason: number
   correctedByAccountId: number
   createdAt: number
@@ -124,6 +143,8 @@ export type AttendanceRecordAvgAggregateInputType = {
   sourceLat?: true
   sourceLng?: true
   durationMinutes?: true
+  proofLat?: true
+  proofLng?: true
   correctedByAccountId?: true
 }
 
@@ -136,6 +157,8 @@ export type AttendanceRecordSumAggregateInputType = {
   sourceLat?: true
   sourceLng?: true
   durationMinutes?: true
+  proofLat?: true
+  proofLng?: true
   correctedByAccountId?: true
 }
 
@@ -154,6 +177,11 @@ export type AttendanceRecordMinAggregateInputType = {
   sourceLat?: true
   sourceLng?: true
   durationMinutes?: true
+  proofStorageKey?: true
+  proofCapturedAt?: true
+  proofLat?: true
+  proofLng?: true
+  proofApprovedNote?: true
   correctionReason?: true
   correctedByAccountId?: true
   createdAt?: true
@@ -175,6 +203,11 @@ export type AttendanceRecordMaxAggregateInputType = {
   sourceLat?: true
   sourceLng?: true
   durationMinutes?: true
+  proofStorageKey?: true
+  proofCapturedAt?: true
+  proofLat?: true
+  proofLng?: true
+  proofApprovedNote?: true
   correctionReason?: true
   correctedByAccountId?: true
   createdAt?: true
@@ -196,6 +229,11 @@ export type AttendanceRecordCountAggregateInputType = {
   sourceLat?: true
   sourceLng?: true
   durationMinutes?: true
+  proofStorageKey?: true
+  proofCapturedAt?: true
+  proofLat?: true
+  proofLng?: true
+  proofApprovedNote?: true
   correctionReason?: true
   correctedByAccountId?: true
   createdAt?: true
@@ -304,6 +342,11 @@ export type AttendanceRecordGroupByOutputType = {
   sourceLat: runtime.Decimal | null
   sourceLng: runtime.Decimal | null
   durationMinutes: number | null
+  proofStorageKey: string | null
+  proofCapturedAt: Date | null
+  proofLat: runtime.Decimal | null
+  proofLng: runtime.Decimal | null
+  proofApprovedNote: string | null
   correctionReason: string | null
   correctedByAccountId: bigint | null
   createdAt: Date
@@ -348,6 +391,11 @@ export type AttendanceRecordWhereInput = {
   sourceLat?: Prisma.DecimalNullableFilter<"AttendanceRecord"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   sourceLng?: Prisma.DecimalNullableFilter<"AttendanceRecord"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationMinutes?: Prisma.IntNullableFilter<"AttendanceRecord"> | number | null
+  proofStorageKey?: Prisma.StringNullableFilter<"AttendanceRecord"> | string | null
+  proofCapturedAt?: Prisma.DateTimeNullableFilter<"AttendanceRecord"> | Date | string | null
+  proofLat?: Prisma.DecimalNullableFilter<"AttendanceRecord"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofLng?: Prisma.DecimalNullableFilter<"AttendanceRecord"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofApprovedNote?: Prisma.StringNullableFilter<"AttendanceRecord"> | string | null
   correctionReason?: Prisma.StringNullableFilter<"AttendanceRecord"> | string | null
   correctedByAccountId?: Prisma.BigIntNullableFilter<"AttendanceRecord"> | bigint | number | null
   createdAt?: Prisma.DateTimeFilter<"AttendanceRecord"> | Date | string
@@ -373,6 +421,11 @@ export type AttendanceRecordOrderByWithRelationInput = {
   sourceLat?: Prisma.SortOrderInput | Prisma.SortOrder
   sourceLng?: Prisma.SortOrderInput | Prisma.SortOrder
   durationMinutes?: Prisma.SortOrderInput | Prisma.SortOrder
+  proofStorageKey?: Prisma.SortOrderInput | Prisma.SortOrder
+  proofCapturedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  proofLat?: Prisma.SortOrderInput | Prisma.SortOrder
+  proofLng?: Prisma.SortOrderInput | Prisma.SortOrder
+  proofApprovedNote?: Prisma.SortOrderInput | Prisma.SortOrder
   correctionReason?: Prisma.SortOrderInput | Prisma.SortOrder
   correctedByAccountId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -403,6 +456,11 @@ export type AttendanceRecordWhereUniqueInput = Prisma.AtLeast<{
   sourceLat?: Prisma.DecimalNullableFilter<"AttendanceRecord"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   sourceLng?: Prisma.DecimalNullableFilter<"AttendanceRecord"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationMinutes?: Prisma.IntNullableFilter<"AttendanceRecord"> | number | null
+  proofStorageKey?: Prisma.StringNullableFilter<"AttendanceRecord"> | string | null
+  proofCapturedAt?: Prisma.DateTimeNullableFilter<"AttendanceRecord"> | Date | string | null
+  proofLat?: Prisma.DecimalNullableFilter<"AttendanceRecord"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofLng?: Prisma.DecimalNullableFilter<"AttendanceRecord"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofApprovedNote?: Prisma.StringNullableFilter<"AttendanceRecord"> | string | null
   correctionReason?: Prisma.StringNullableFilter<"AttendanceRecord"> | string | null
   correctedByAccountId?: Prisma.BigIntNullableFilter<"AttendanceRecord"> | bigint | number | null
   createdAt?: Prisma.DateTimeFilter<"AttendanceRecord"> | Date | string
@@ -428,6 +486,11 @@ export type AttendanceRecordOrderByWithAggregationInput = {
   sourceLat?: Prisma.SortOrderInput | Prisma.SortOrder
   sourceLng?: Prisma.SortOrderInput | Prisma.SortOrder
   durationMinutes?: Prisma.SortOrderInput | Prisma.SortOrder
+  proofStorageKey?: Prisma.SortOrderInput | Prisma.SortOrder
+  proofCapturedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  proofLat?: Prisma.SortOrderInput | Prisma.SortOrder
+  proofLng?: Prisma.SortOrderInput | Prisma.SortOrder
+  proofApprovedNote?: Prisma.SortOrderInput | Prisma.SortOrder
   correctionReason?: Prisma.SortOrderInput | Prisma.SortOrder
   correctedByAccountId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -457,6 +520,11 @@ export type AttendanceRecordScalarWhereWithAggregatesInput = {
   sourceLat?: Prisma.DecimalNullableWithAggregatesFilter<"AttendanceRecord"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   sourceLng?: Prisma.DecimalNullableWithAggregatesFilter<"AttendanceRecord"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationMinutes?: Prisma.IntNullableWithAggregatesFilter<"AttendanceRecord"> | number | null
+  proofStorageKey?: Prisma.StringNullableWithAggregatesFilter<"AttendanceRecord"> | string | null
+  proofCapturedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"AttendanceRecord"> | Date | string | null
+  proofLat?: Prisma.DecimalNullableWithAggregatesFilter<"AttendanceRecord"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofLng?: Prisma.DecimalNullableWithAggregatesFilter<"AttendanceRecord"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofApprovedNote?: Prisma.StringNullableWithAggregatesFilter<"AttendanceRecord"> | string | null
   correctionReason?: Prisma.StringNullableWithAggregatesFilter<"AttendanceRecord"> | string | null
   correctedByAccountId?: Prisma.BigIntNullableWithAggregatesFilter<"AttendanceRecord"> | bigint | number | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"AttendanceRecord"> | Date | string
@@ -474,6 +542,11 @@ export type AttendanceRecordCreateInput = {
   sourceLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   sourceLng?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationMinutes?: number | null
+  proofStorageKey?: string | null
+  proofCapturedAt?: Date | string | null
+  proofLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofLng?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofApprovedNote?: string | null
   correctionReason?: string | null
   correctedByAccountId?: bigint | number | null
   createdAt?: Date | string
@@ -499,6 +572,11 @@ export type AttendanceRecordUncheckedCreateInput = {
   sourceLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   sourceLng?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationMinutes?: number | null
+  proofStorageKey?: string | null
+  proofCapturedAt?: Date | string | null
+  proofLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofLng?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofApprovedNote?: string | null
   correctionReason?: string | null
   correctedByAccountId?: bigint | number | null
   createdAt?: Date | string
@@ -516,6 +594,11 @@ export type AttendanceRecordUpdateInput = {
   sourceLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   sourceLng?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proofStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proofCapturedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proofLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofLng?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofApprovedNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   correctionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   correctedByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -541,6 +624,11 @@ export type AttendanceRecordUncheckedUpdateInput = {
   sourceLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   sourceLng?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proofStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proofCapturedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proofLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofLng?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofApprovedNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   correctionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   correctedByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -562,6 +650,11 @@ export type AttendanceRecordCreateManyInput = {
   sourceLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   sourceLng?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationMinutes?: number | null
+  proofStorageKey?: string | null
+  proofCapturedAt?: Date | string | null
+  proofLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofLng?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofApprovedNote?: string | null
   correctionReason?: string | null
   correctedByAccountId?: bigint | number | null
   createdAt?: Date | string
@@ -579,6 +672,11 @@ export type AttendanceRecordUpdateManyMutationInput = {
   sourceLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   sourceLng?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proofStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proofCapturedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proofLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofLng?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofApprovedNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   correctionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   correctedByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -600,6 +698,11 @@ export type AttendanceRecordUncheckedUpdateManyInput = {
   sourceLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   sourceLng?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proofStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proofCapturedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proofLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofLng?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofApprovedNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   correctionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   correctedByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -643,6 +746,11 @@ export type AttendanceRecordCountOrderByAggregateInput = {
   sourceLat?: Prisma.SortOrder
   sourceLng?: Prisma.SortOrder
   durationMinutes?: Prisma.SortOrder
+  proofStorageKey?: Prisma.SortOrder
+  proofCapturedAt?: Prisma.SortOrder
+  proofLat?: Prisma.SortOrder
+  proofLng?: Prisma.SortOrder
+  proofApprovedNote?: Prisma.SortOrder
   correctionReason?: Prisma.SortOrder
   correctedByAccountId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -658,6 +766,8 @@ export type AttendanceRecordAvgOrderByAggregateInput = {
   sourceLat?: Prisma.SortOrder
   sourceLng?: Prisma.SortOrder
   durationMinutes?: Prisma.SortOrder
+  proofLat?: Prisma.SortOrder
+  proofLng?: Prisma.SortOrder
   correctedByAccountId?: Prisma.SortOrder
 }
 
@@ -676,6 +786,11 @@ export type AttendanceRecordMaxOrderByAggregateInput = {
   sourceLat?: Prisma.SortOrder
   sourceLng?: Prisma.SortOrder
   durationMinutes?: Prisma.SortOrder
+  proofStorageKey?: Prisma.SortOrder
+  proofCapturedAt?: Prisma.SortOrder
+  proofLat?: Prisma.SortOrder
+  proofLng?: Prisma.SortOrder
+  proofApprovedNote?: Prisma.SortOrder
   correctionReason?: Prisma.SortOrder
   correctedByAccountId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -697,6 +812,11 @@ export type AttendanceRecordMinOrderByAggregateInput = {
   sourceLat?: Prisma.SortOrder
   sourceLng?: Prisma.SortOrder
   durationMinutes?: Prisma.SortOrder
+  proofStorageKey?: Prisma.SortOrder
+  proofCapturedAt?: Prisma.SortOrder
+  proofLat?: Prisma.SortOrder
+  proofLng?: Prisma.SortOrder
+  proofApprovedNote?: Prisma.SortOrder
   correctionReason?: Prisma.SortOrder
   correctedByAccountId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -712,6 +832,8 @@ export type AttendanceRecordSumOrderByAggregateInput = {
   sourceLat?: Prisma.SortOrder
   sourceLng?: Prisma.SortOrder
   durationMinutes?: Prisma.SortOrder
+  proofLat?: Prisma.SortOrder
+  proofLng?: Prisma.SortOrder
   correctedByAccountId?: Prisma.SortOrder
 }
 
@@ -894,6 +1016,11 @@ export type AttendanceRecordCreateWithoutWorkerInput = {
   sourceLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   sourceLng?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationMinutes?: number | null
+  proofStorageKey?: string | null
+  proofCapturedAt?: Date | string | null
+  proofLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofLng?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofApprovedNote?: string | null
   correctionReason?: string | null
   correctedByAccountId?: bigint | number | null
   createdAt?: Date | string
@@ -917,6 +1044,11 @@ export type AttendanceRecordUncheckedCreateWithoutWorkerInput = {
   sourceLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   sourceLng?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationMinutes?: number | null
+  proofStorageKey?: string | null
+  proofCapturedAt?: Date | string | null
+  proofLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofLng?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofApprovedNote?: string | null
   correctionReason?: string | null
   correctedByAccountId?: bigint | number | null
   createdAt?: Date | string
@@ -967,6 +1099,11 @@ export type AttendanceRecordScalarWhereInput = {
   sourceLat?: Prisma.DecimalNullableFilter<"AttendanceRecord"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   sourceLng?: Prisma.DecimalNullableFilter<"AttendanceRecord"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationMinutes?: Prisma.IntNullableFilter<"AttendanceRecord"> | number | null
+  proofStorageKey?: Prisma.StringNullableFilter<"AttendanceRecord"> | string | null
+  proofCapturedAt?: Prisma.DateTimeNullableFilter<"AttendanceRecord"> | Date | string | null
+  proofLat?: Prisma.DecimalNullableFilter<"AttendanceRecord"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofLng?: Prisma.DecimalNullableFilter<"AttendanceRecord"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofApprovedNote?: Prisma.StringNullableFilter<"AttendanceRecord"> | string | null
   correctionReason?: Prisma.StringNullableFilter<"AttendanceRecord"> | string | null
   correctedByAccountId?: Prisma.BigIntNullableFilter<"AttendanceRecord"> | bigint | number | null
   createdAt?: Prisma.DateTimeFilter<"AttendanceRecord"> | Date | string
@@ -984,6 +1121,11 @@ export type AttendanceRecordCreateWithoutJobInput = {
   sourceLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   sourceLng?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationMinutes?: number | null
+  proofStorageKey?: string | null
+  proofCapturedAt?: Date | string | null
+  proofLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofLng?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofApprovedNote?: string | null
   correctionReason?: string | null
   correctedByAccountId?: bigint | number | null
   createdAt?: Date | string
@@ -1007,6 +1149,11 @@ export type AttendanceRecordUncheckedCreateWithoutJobInput = {
   sourceLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   sourceLng?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationMinutes?: number | null
+  proofStorageKey?: string | null
+  proofCapturedAt?: Date | string | null
+  proofLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofLng?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofApprovedNote?: string | null
   correctionReason?: string | null
   correctedByAccountId?: bigint | number | null
   createdAt?: Date | string
@@ -1050,6 +1197,11 @@ export type AttendanceRecordCreateWithoutWorkDayInput = {
   sourceLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   sourceLng?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationMinutes?: number | null
+  proofStorageKey?: string | null
+  proofCapturedAt?: Date | string | null
+  proofLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofLng?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofApprovedNote?: string | null
   correctionReason?: string | null
   correctedByAccountId?: bigint | number | null
   createdAt?: Date | string
@@ -1073,6 +1225,11 @@ export type AttendanceRecordUncheckedCreateWithoutWorkDayInput = {
   sourceLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   sourceLng?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationMinutes?: number | null
+  proofStorageKey?: string | null
+  proofCapturedAt?: Date | string | null
+  proofLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofLng?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofApprovedNote?: string | null
   correctionReason?: string | null
   correctedByAccountId?: bigint | number | null
   createdAt?: Date | string
@@ -1116,6 +1273,11 @@ export type AttendanceRecordCreateWithoutCrewMemberInput = {
   sourceLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   sourceLng?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationMinutes?: number | null
+  proofStorageKey?: string | null
+  proofCapturedAt?: Date | string | null
+  proofLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofLng?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofApprovedNote?: string | null
   correctionReason?: string | null
   correctedByAccountId?: bigint | number | null
   createdAt?: Date | string
@@ -1139,6 +1301,11 @@ export type AttendanceRecordUncheckedCreateWithoutCrewMemberInput = {
   sourceLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   sourceLng?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationMinutes?: number | null
+  proofStorageKey?: string | null
+  proofCapturedAt?: Date | string | null
+  proofLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofLng?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofApprovedNote?: string | null
   correctionReason?: string | null
   correctedByAccountId?: bigint | number | null
   createdAt?: Date | string
@@ -1185,6 +1352,11 @@ export type AttendanceRecordCreateManyWorkerInput = {
   sourceLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   sourceLng?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationMinutes?: number | null
+  proofStorageKey?: string | null
+  proofCapturedAt?: Date | string | null
+  proofLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofLng?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofApprovedNote?: string | null
   correctionReason?: string | null
   correctedByAccountId?: bigint | number | null
   createdAt?: Date | string
@@ -1202,6 +1374,11 @@ export type AttendanceRecordUpdateWithoutWorkerInput = {
   sourceLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   sourceLng?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proofStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proofCapturedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proofLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofLng?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofApprovedNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   correctionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   correctedByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1225,6 +1402,11 @@ export type AttendanceRecordUncheckedUpdateWithoutWorkerInput = {
   sourceLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   sourceLng?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proofStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proofCapturedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proofLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofLng?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofApprovedNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   correctionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   correctedByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1245,6 +1427,11 @@ export type AttendanceRecordUncheckedUpdateManyWithoutWorkerInput = {
   sourceLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   sourceLng?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proofStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proofCapturedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proofLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofLng?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofApprovedNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   correctionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   correctedByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1265,6 +1452,11 @@ export type AttendanceRecordCreateManyJobInput = {
   sourceLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   sourceLng?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationMinutes?: number | null
+  proofStorageKey?: string | null
+  proofCapturedAt?: Date | string | null
+  proofLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofLng?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofApprovedNote?: string | null
   correctionReason?: string | null
   correctedByAccountId?: bigint | number | null
   createdAt?: Date | string
@@ -1282,6 +1474,11 @@ export type AttendanceRecordUpdateWithoutJobInput = {
   sourceLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   sourceLng?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proofStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proofCapturedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proofLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofLng?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofApprovedNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   correctionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   correctedByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1305,6 +1502,11 @@ export type AttendanceRecordUncheckedUpdateWithoutJobInput = {
   sourceLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   sourceLng?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proofStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proofCapturedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proofLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofLng?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofApprovedNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   correctionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   correctedByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1325,6 +1527,11 @@ export type AttendanceRecordUncheckedUpdateManyWithoutJobInput = {
   sourceLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   sourceLng?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proofStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proofCapturedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proofLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofLng?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofApprovedNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   correctionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   correctedByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1345,6 +1552,11 @@ export type AttendanceRecordCreateManyWorkDayInput = {
   sourceLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   sourceLng?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationMinutes?: number | null
+  proofStorageKey?: string | null
+  proofCapturedAt?: Date | string | null
+  proofLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofLng?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofApprovedNote?: string | null
   correctionReason?: string | null
   correctedByAccountId?: bigint | number | null
   createdAt?: Date | string
@@ -1362,6 +1574,11 @@ export type AttendanceRecordUpdateWithoutWorkDayInput = {
   sourceLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   sourceLng?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proofStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proofCapturedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proofLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofLng?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofApprovedNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   correctionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   correctedByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1385,6 +1602,11 @@ export type AttendanceRecordUncheckedUpdateWithoutWorkDayInput = {
   sourceLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   sourceLng?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proofStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proofCapturedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proofLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofLng?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofApprovedNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   correctionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   correctedByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1405,6 +1627,11 @@ export type AttendanceRecordUncheckedUpdateManyWithoutWorkDayInput = {
   sourceLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   sourceLng?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proofStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proofCapturedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proofLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofLng?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofApprovedNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   correctionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   correctedByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1425,6 +1652,11 @@ export type AttendanceRecordCreateManyCrewMemberInput = {
   sourceLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   sourceLng?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationMinutes?: number | null
+  proofStorageKey?: string | null
+  proofCapturedAt?: Date | string | null
+  proofLat?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofLng?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofApprovedNote?: string | null
   correctionReason?: string | null
   correctedByAccountId?: bigint | number | null
   createdAt?: Date | string
@@ -1442,6 +1674,11 @@ export type AttendanceRecordUpdateWithoutCrewMemberInput = {
   sourceLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   sourceLng?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proofStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proofCapturedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proofLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofLng?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofApprovedNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   correctionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   correctedByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1465,6 +1702,11 @@ export type AttendanceRecordUncheckedUpdateWithoutCrewMemberInput = {
   sourceLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   sourceLng?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proofStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proofCapturedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proofLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofLng?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofApprovedNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   correctionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   correctedByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1485,6 +1727,11 @@ export type AttendanceRecordUncheckedUpdateManyWithoutCrewMemberInput = {
   sourceLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   sourceLng?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   durationMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proofStorageKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proofCapturedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  proofLat?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofLng?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  proofApprovedNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   correctionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   correctedByAccountId?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1508,6 +1755,11 @@ export type AttendanceRecordSelect<ExtArgs extends runtime.Types.Extensions.Inte
   sourceLat?: boolean
   sourceLng?: boolean
   durationMinutes?: boolean
+  proofStorageKey?: boolean
+  proofCapturedAt?: boolean
+  proofLat?: boolean
+  proofLng?: boolean
+  proofApprovedNote?: boolean
   correctionReason?: boolean
   correctedByAccountId?: boolean
   createdAt?: boolean
@@ -1535,13 +1787,18 @@ export type AttendanceRecordSelectScalar = {
   sourceLat?: boolean
   sourceLng?: boolean
   durationMinutes?: boolean
+  proofStorageKey?: boolean
+  proofCapturedAt?: boolean
+  proofLat?: boolean
+  proofLng?: boolean
+  proofApprovedNote?: boolean
   correctionReason?: boolean
   correctedByAccountId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type AttendanceRecordOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "publicId" | "jobId" | "workDayId" | "workerProfileId" | "crewMemberId" | "status" | "checkInAt" | "checkOutAt" | "checkSource" | "checkTokenId" | "sourceLat" | "sourceLng" | "durationMinutes" | "correctionReason" | "correctedByAccountId" | "createdAt" | "updatedAt", ExtArgs["result"]["attendanceRecord"]>
+export type AttendanceRecordOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "publicId" | "jobId" | "workDayId" | "workerProfileId" | "crewMemberId" | "status" | "checkInAt" | "checkOutAt" | "checkSource" | "checkTokenId" | "sourceLat" | "sourceLng" | "durationMinutes" | "proofStorageKey" | "proofCapturedAt" | "proofLat" | "proofLng" | "proofApprovedNote" | "correctionReason" | "correctedByAccountId" | "createdAt" | "updatedAt", ExtArgs["result"]["attendanceRecord"]>
 export type AttendanceRecordInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   job?: boolean | Prisma.JobDefaultArgs<ExtArgs>
   workDay?: boolean | Prisma.JobWorkDayDefaultArgs<ExtArgs>
@@ -1572,6 +1829,15 @@ export type $AttendanceRecordPayload<ExtArgs extends runtime.Types.Extensions.In
     sourceLat: runtime.Decimal | null
     sourceLng: runtime.Decimal | null
     durationMinutes: number | null
+    /**
+     * Proof-of-work photo captured at check-out. Payment release (approve) is
+     * refused while this is null unless ATTENDANCE_PROOF_REQUIRED=false.
+     */
+    proofStorageKey: string | null
+    proofCapturedAt: Date | null
+    proofLat: runtime.Decimal | null
+    proofLng: runtime.Decimal | null
+    proofApprovedNote: string | null
     correctionReason: string | null
     correctedByAccountId: bigint | null
     createdAt: Date
@@ -1963,6 +2229,11 @@ export interface AttendanceRecordFieldRefs {
   readonly sourceLat: Prisma.FieldRef<"AttendanceRecord", 'Decimal'>
   readonly sourceLng: Prisma.FieldRef<"AttendanceRecord", 'Decimal'>
   readonly durationMinutes: Prisma.FieldRef<"AttendanceRecord", 'Int'>
+  readonly proofStorageKey: Prisma.FieldRef<"AttendanceRecord", 'String'>
+  readonly proofCapturedAt: Prisma.FieldRef<"AttendanceRecord", 'DateTime'>
+  readonly proofLat: Prisma.FieldRef<"AttendanceRecord", 'Decimal'>
+  readonly proofLng: Prisma.FieldRef<"AttendanceRecord", 'Decimal'>
+  readonly proofApprovedNote: Prisma.FieldRef<"AttendanceRecord", 'String'>
   readonly correctionReason: Prisma.FieldRef<"AttendanceRecord", 'String'>
   readonly correctedByAccountId: Prisma.FieldRef<"AttendanceRecord", 'BigInt'>
   readonly createdAt: Prisma.FieldRef<"AttendanceRecord", 'DateTime'>

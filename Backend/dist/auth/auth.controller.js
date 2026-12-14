@@ -14,6 +14,7 @@ import { Controller, Delete, Get, Post, Req } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { logoutInputSchema, msg91VerifyInputSchema, otpRequestInputSchema, otpVerifyOutputSchema, otpVerifyInputSchema, publicIdSchema, refreshInputSchema, } from '@workbridge/contracts';
 import { z } from 'zod';
+import { ApiError } from '../common/api-error.js';
 import { authOf, Public } from '../common/guards.js';
 import { ZodBody, ZodParams } from '../common/zod.js';
 import { AuthService } from './auth.service.js';
@@ -35,6 +36,18 @@ let AuthController = class AuthController {
         if (!sim)
             delete data.devCode;
         return { data };
+    }
+    async consoleLogin(req) {
+        const secret = req.headers['x-console-secret'];
+        if (req.headers['x-requested-with'] !== 'swon-admin') {
+            throw new ApiError('UNAUTHENTICATED', 'Console sign-in is not allowed from this entry point');
+        }
+        const out = await this.auth.consoleLogin(typeof secret === 'string' ? secret : null, {
+            ip: req.ip ?? null,
+            userAgent: req.headers['user-agent'] ?? null,
+            requestId: req.requestId ?? null,
+        });
+        return { data: out };
     }
     async verifyOtp(body, req) {
         const out = await this.auth.verifyOtp(body.challengeId, body.code, {
@@ -81,6 +94,14 @@ __decorate([
     __metadata("design:paramtypes", [Object, Object]),
     __metadata("design:returntype", Promise)
 ], AuthController.prototype, "requestOtp", null);
+__decorate([
+    Public(),
+    Post('admin/console-login'),
+    __param(0, Req()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", Promise)
+], AuthController.prototype, "consoleLogin", null);
 __decorate([
     Public(),
     Post('otp/verify'),

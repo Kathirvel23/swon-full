@@ -339,6 +339,7 @@ export type EmployerProfileWhereInput = {
   account?: Prisma.XOR<Prisma.AccountScalarRelationFilter, Prisma.AccountWhereInput>
   area?: Prisma.XOR<Prisma.AreaScalarRelationFilter, Prisma.AreaWhereInput>
   jobs?: Prisma.JobListRelationFilter
+  verifications?: Prisma.EmployerVerificationListRelationFilter
 }
 
 export type EmployerProfileOrderByWithRelationInput = {
@@ -363,6 +364,7 @@ export type EmployerProfileOrderByWithRelationInput = {
   account?: Prisma.AccountOrderByWithRelationInput
   area?: Prisma.AreaOrderByWithRelationInput
   jobs?: Prisma.JobOrderByRelationAggregateInput
+  verifications?: Prisma.EmployerVerificationOrderByRelationAggregateInput
   _relevance?: Prisma.EmployerProfileOrderByRelevanceInput
 }
 
@@ -391,6 +393,7 @@ export type EmployerProfileWhereUniqueInput = Prisma.AtLeast<{
   account?: Prisma.XOR<Prisma.AccountScalarRelationFilter, Prisma.AccountWhereInput>
   area?: Prisma.XOR<Prisma.AreaScalarRelationFilter, Prisma.AreaWhereInput>
   jobs?: Prisma.JobListRelationFilter
+  verifications?: Prisma.EmployerVerificationListRelationFilter
 }, "id" | "publicId" | "accountId">
 
 export type EmployerProfileOrderByWithAggregationInput = {
@@ -463,6 +466,7 @@ export type EmployerProfileCreateInput = {
   account: Prisma.AccountCreateNestedOneWithoutEmployerProfileInput
   area: Prisma.AreaCreateNestedOneWithoutEmployerProfilesInput
   jobs?: Prisma.JobCreateNestedManyWithoutEmployerInput
+  verifications?: Prisma.EmployerVerificationCreateNestedManyWithoutEmployerProfileInput
 }
 
 export type EmployerProfileUncheckedCreateInput = {
@@ -485,6 +489,7 @@ export type EmployerProfileUncheckedCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutEmployerInput
+  verifications?: Prisma.EmployerVerificationUncheckedCreateNestedManyWithoutEmployerProfileInput
 }
 
 export type EmployerProfileUpdateInput = {
@@ -507,6 +512,7 @@ export type EmployerProfileUpdateInput = {
   account?: Prisma.AccountUpdateOneRequiredWithoutEmployerProfileNestedInput
   area?: Prisma.AreaUpdateOneRequiredWithoutEmployerProfilesNestedInput
   jobs?: Prisma.JobUpdateManyWithoutEmployerNestedInput
+  verifications?: Prisma.EmployerVerificationUpdateManyWithoutEmployerProfileNestedInput
 }
 
 export type EmployerProfileUncheckedUpdateInput = {
@@ -529,6 +535,7 @@ export type EmployerProfileUncheckedUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   jobs?: Prisma.JobUncheckedUpdateManyWithoutEmployerNestedInput
+  verifications?: Prisma.EmployerVerificationUncheckedUpdateManyWithoutEmployerProfileNestedInput
 }
 
 export type EmployerProfileCreateManyInput = {
@@ -682,6 +689,11 @@ export type EmployerProfileSumOrderByAggregateInput = {
   jobsPostedCount?: Prisma.SortOrder
 }
 
+export type EmployerProfileScalarRelationFilter = {
+  is?: Prisma.EmployerProfileWhereInput
+  isNot?: Prisma.EmployerProfileWhereInput
+}
+
 export type EmployerProfileListRelationFilter = {
   every?: Prisma.EmployerProfileWhereInput
   some?: Prisma.EmployerProfileWhereInput
@@ -690,11 +702,6 @@ export type EmployerProfileListRelationFilter = {
 
 export type EmployerProfileOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
-}
-
-export type EmployerProfileScalarRelationFilter = {
-  is?: Prisma.EmployerProfileWhereInput
-  isNot?: Prisma.EmployerProfileWhereInput
 }
 
 export type EmployerProfileCreateNestedOneWithoutAccountInput = {
@@ -727,6 +734,20 @@ export type EmployerProfileUncheckedUpdateOneWithoutAccountNestedInput = {
   delete?: Prisma.EmployerProfileWhereInput | boolean
   connect?: Prisma.EmployerProfileWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.EmployerProfileUpdateToOneWithWhereWithoutAccountInput, Prisma.EmployerProfileUpdateWithoutAccountInput>, Prisma.EmployerProfileUncheckedUpdateWithoutAccountInput>
+}
+
+export type EmployerProfileCreateNestedOneWithoutVerificationsInput = {
+  create?: Prisma.XOR<Prisma.EmployerProfileCreateWithoutVerificationsInput, Prisma.EmployerProfileUncheckedCreateWithoutVerificationsInput>
+  connectOrCreate?: Prisma.EmployerProfileCreateOrConnectWithoutVerificationsInput
+  connect?: Prisma.EmployerProfileWhereUniqueInput
+}
+
+export type EmployerProfileUpdateOneRequiredWithoutVerificationsNestedInput = {
+  create?: Prisma.XOR<Prisma.EmployerProfileCreateWithoutVerificationsInput, Prisma.EmployerProfileUncheckedCreateWithoutVerificationsInput>
+  connectOrCreate?: Prisma.EmployerProfileCreateOrConnectWithoutVerificationsInput
+  upsert?: Prisma.EmployerProfileUpsertWithoutVerificationsInput
+  connect?: Prisma.EmployerProfileWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.EmployerProfileUpdateToOneWithWhereWithoutVerificationsInput, Prisma.EmployerProfileUpdateWithoutVerificationsInput>, Prisma.EmployerProfileUncheckedUpdateWithoutVerificationsInput>
 }
 
 export type EmployerProfileCreateNestedManyWithoutAreaInput = {
@@ -804,6 +825,7 @@ export type EmployerProfileCreateWithoutAccountInput = {
   updatedAt?: Date | string
   area: Prisma.AreaCreateNestedOneWithoutEmployerProfilesInput
   jobs?: Prisma.JobCreateNestedManyWithoutEmployerInput
+  verifications?: Prisma.EmployerVerificationCreateNestedManyWithoutEmployerProfileInput
 }
 
 export type EmployerProfileUncheckedCreateWithoutAccountInput = {
@@ -825,6 +847,7 @@ export type EmployerProfileUncheckedCreateWithoutAccountInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutEmployerInput
+  verifications?: Prisma.EmployerVerificationUncheckedCreateNestedManyWithoutEmployerProfileInput
 }
 
 export type EmployerProfileCreateOrConnectWithoutAccountInput = {
@@ -862,11 +885,117 @@ export type EmployerProfileUpdateWithoutAccountInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   area?: Prisma.AreaUpdateOneRequiredWithoutEmployerProfilesNestedInput
   jobs?: Prisma.JobUpdateManyWithoutEmployerNestedInput
+  verifications?: Prisma.EmployerVerificationUpdateManyWithoutEmployerProfileNestedInput
 }
 
 export type EmployerProfileUncheckedUpdateWithoutAccountInput = {
   id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   publicId?: Prisma.StringFieldUpdateOperationsInput | string
+  orgName?: Prisma.StringFieldUpdateOperationsInput | string
+  orgType?: Prisma.StringFieldUpdateOperationsInput | string
+  contactName?: Prisma.StringFieldUpdateOperationsInput | string
+  city?: Prisma.StringFieldUpdateOperationsInput | string
+  areaId?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  addressLine?: Prisma.StringFieldUpdateOperationsInput | string
+  panRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationStatus?: Prisma.StringFieldUpdateOperationsInput | string
+  welfareDefaults?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  avgRatingMilli?: Prisma.IntFieldUpdateOperationsInput | number
+  ratingsCount?: Prisma.IntFieldUpdateOperationsInput | number
+  jobsPostedCount?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  jobs?: Prisma.JobUncheckedUpdateManyWithoutEmployerNestedInput
+  verifications?: Prisma.EmployerVerificationUncheckedUpdateManyWithoutEmployerProfileNestedInput
+}
+
+export type EmployerProfileCreateWithoutVerificationsInput = {
+  id?: bigint | number
+  publicId?: string
+  orgName: string
+  orgType?: string
+  contactName: string
+  city: string
+  addressLine: string
+  panRef?: string | null
+  gstin?: string | null
+  verificationStatus?: string
+  welfareDefaults?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  avgRatingMilli?: number
+  ratingsCount?: number
+  jobsPostedCount?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  account: Prisma.AccountCreateNestedOneWithoutEmployerProfileInput
+  area: Prisma.AreaCreateNestedOneWithoutEmployerProfilesInput
+  jobs?: Prisma.JobCreateNestedManyWithoutEmployerInput
+}
+
+export type EmployerProfileUncheckedCreateWithoutVerificationsInput = {
+  id?: bigint | number
+  publicId?: string
+  accountId: bigint | number
+  orgName: string
+  orgType?: string
+  contactName: string
+  city: string
+  areaId: bigint | number
+  addressLine: string
+  panRef?: string | null
+  gstin?: string | null
+  verificationStatus?: string
+  welfareDefaults?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  avgRatingMilli?: number
+  ratingsCount?: number
+  jobsPostedCount?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  jobs?: Prisma.JobUncheckedCreateNestedManyWithoutEmployerInput
+}
+
+export type EmployerProfileCreateOrConnectWithoutVerificationsInput = {
+  where: Prisma.EmployerProfileWhereUniqueInput
+  create: Prisma.XOR<Prisma.EmployerProfileCreateWithoutVerificationsInput, Prisma.EmployerProfileUncheckedCreateWithoutVerificationsInput>
+}
+
+export type EmployerProfileUpsertWithoutVerificationsInput = {
+  update: Prisma.XOR<Prisma.EmployerProfileUpdateWithoutVerificationsInput, Prisma.EmployerProfileUncheckedUpdateWithoutVerificationsInput>
+  create: Prisma.XOR<Prisma.EmployerProfileCreateWithoutVerificationsInput, Prisma.EmployerProfileUncheckedCreateWithoutVerificationsInput>
+  where?: Prisma.EmployerProfileWhereInput
+}
+
+export type EmployerProfileUpdateToOneWithWhereWithoutVerificationsInput = {
+  where?: Prisma.EmployerProfileWhereInput
+  data: Prisma.XOR<Prisma.EmployerProfileUpdateWithoutVerificationsInput, Prisma.EmployerProfileUncheckedUpdateWithoutVerificationsInput>
+}
+
+export type EmployerProfileUpdateWithoutVerificationsInput = {
+  id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  publicId?: Prisma.StringFieldUpdateOperationsInput | string
+  orgName?: Prisma.StringFieldUpdateOperationsInput | string
+  orgType?: Prisma.StringFieldUpdateOperationsInput | string
+  contactName?: Prisma.StringFieldUpdateOperationsInput | string
+  city?: Prisma.StringFieldUpdateOperationsInput | string
+  addressLine?: Prisma.StringFieldUpdateOperationsInput | string
+  panRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationStatus?: Prisma.StringFieldUpdateOperationsInput | string
+  welfareDefaults?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  avgRatingMilli?: Prisma.IntFieldUpdateOperationsInput | number
+  ratingsCount?: Prisma.IntFieldUpdateOperationsInput | number
+  jobsPostedCount?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  account?: Prisma.AccountUpdateOneRequiredWithoutEmployerProfileNestedInput
+  area?: Prisma.AreaUpdateOneRequiredWithoutEmployerProfilesNestedInput
+  jobs?: Prisma.JobUpdateManyWithoutEmployerNestedInput
+}
+
+export type EmployerProfileUncheckedUpdateWithoutVerificationsInput = {
+  id?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  publicId?: Prisma.StringFieldUpdateOperationsInput | string
+  accountId?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   orgName?: Prisma.StringFieldUpdateOperationsInput | string
   orgType?: Prisma.StringFieldUpdateOperationsInput | string
   contactName?: Prisma.StringFieldUpdateOperationsInput | string
@@ -904,6 +1033,7 @@ export type EmployerProfileCreateWithoutAreaInput = {
   updatedAt?: Date | string
   account: Prisma.AccountCreateNestedOneWithoutEmployerProfileInput
   jobs?: Prisma.JobCreateNestedManyWithoutEmployerInput
+  verifications?: Prisma.EmployerVerificationCreateNestedManyWithoutEmployerProfileInput
 }
 
 export type EmployerProfileUncheckedCreateWithoutAreaInput = {
@@ -925,6 +1055,7 @@ export type EmployerProfileUncheckedCreateWithoutAreaInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutEmployerInput
+  verifications?: Prisma.EmployerVerificationUncheckedCreateNestedManyWithoutEmployerProfileInput
 }
 
 export type EmployerProfileCreateOrConnectWithoutAreaInput = {
@@ -996,6 +1127,7 @@ export type EmployerProfileCreateWithoutJobsInput = {
   updatedAt?: Date | string
   account: Prisma.AccountCreateNestedOneWithoutEmployerProfileInput
   area: Prisma.AreaCreateNestedOneWithoutEmployerProfilesInput
+  verifications?: Prisma.EmployerVerificationCreateNestedManyWithoutEmployerProfileInput
 }
 
 export type EmployerProfileUncheckedCreateWithoutJobsInput = {
@@ -1017,6 +1149,7 @@ export type EmployerProfileUncheckedCreateWithoutJobsInput = {
   jobsPostedCount?: number
   createdAt?: Date | string
   updatedAt?: Date | string
+  verifications?: Prisma.EmployerVerificationUncheckedCreateNestedManyWithoutEmployerProfileInput
 }
 
 export type EmployerProfileCreateOrConnectWithoutJobsInput = {
@@ -1054,6 +1187,7 @@ export type EmployerProfileUpdateWithoutJobsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   account?: Prisma.AccountUpdateOneRequiredWithoutEmployerProfileNestedInput
   area?: Prisma.AreaUpdateOneRequiredWithoutEmployerProfilesNestedInput
+  verifications?: Prisma.EmployerVerificationUpdateManyWithoutEmployerProfileNestedInput
 }
 
 export type EmployerProfileUncheckedUpdateWithoutJobsInput = {
@@ -1075,6 +1209,7 @@ export type EmployerProfileUncheckedUpdateWithoutJobsInput = {
   jobsPostedCount?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  verifications?: Prisma.EmployerVerificationUncheckedUpdateManyWithoutEmployerProfileNestedInput
 }
 
 export type EmployerProfileCreateManyAreaInput = {
@@ -1116,6 +1251,7 @@ export type EmployerProfileUpdateWithoutAreaInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   account?: Prisma.AccountUpdateOneRequiredWithoutEmployerProfileNestedInput
   jobs?: Prisma.JobUpdateManyWithoutEmployerNestedInput
+  verifications?: Prisma.EmployerVerificationUpdateManyWithoutEmployerProfileNestedInput
 }
 
 export type EmployerProfileUncheckedUpdateWithoutAreaInput = {
@@ -1137,6 +1273,7 @@ export type EmployerProfileUncheckedUpdateWithoutAreaInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   jobs?: Prisma.JobUncheckedUpdateManyWithoutEmployerNestedInput
+  verifications?: Prisma.EmployerVerificationUncheckedUpdateManyWithoutEmployerProfileNestedInput
 }
 
 export type EmployerProfileUncheckedUpdateManyWithoutAreaInput = {
@@ -1166,10 +1303,12 @@ export type EmployerProfileUncheckedUpdateManyWithoutAreaInput = {
 
 export type EmployerProfileCountOutputType = {
   jobs: number
+  verifications: number
 }
 
 export type EmployerProfileCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   jobs?: boolean | EmployerProfileCountOutputTypeCountJobsArgs
+  verifications?: boolean | EmployerProfileCountOutputTypeCountVerificationsArgs
 }
 
 /**
@@ -1187,6 +1326,13 @@ export type EmployerProfileCountOutputTypeDefaultArgs<ExtArgs extends runtime.Ty
  */
 export type EmployerProfileCountOutputTypeCountJobsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.JobWhereInput
+}
+
+/**
+ * EmployerProfileCountOutputType without action
+ */
+export type EmployerProfileCountOutputTypeCountVerificationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.EmployerVerificationWhereInput
 }
 
 
@@ -1212,6 +1358,7 @@ export type EmployerProfileSelect<ExtArgs extends runtime.Types.Extensions.Inter
   account?: boolean | Prisma.AccountDefaultArgs<ExtArgs>
   area?: boolean | Prisma.AreaDefaultArgs<ExtArgs>
   jobs?: boolean | Prisma.EmployerProfile$jobsArgs<ExtArgs>
+  verifications?: boolean | Prisma.EmployerProfile$verificationsArgs<ExtArgs>
   _count?: boolean | Prisma.EmployerProfileCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["employerProfile"]>
 
@@ -1243,6 +1390,7 @@ export type EmployerProfileInclude<ExtArgs extends runtime.Types.Extensions.Inte
   account?: boolean | Prisma.AccountDefaultArgs<ExtArgs>
   area?: boolean | Prisma.AreaDefaultArgs<ExtArgs>
   jobs?: boolean | Prisma.EmployerProfile$jobsArgs<ExtArgs>
+  verifications?: boolean | Prisma.EmployerProfile$verificationsArgs<ExtArgs>
   _count?: boolean | Prisma.EmployerProfileCountOutputTypeDefaultArgs<ExtArgs>
 }
 
@@ -1252,6 +1400,7 @@ export type $EmployerProfilePayload<ExtArgs extends runtime.Types.Extensions.Int
     account: Prisma.$AccountPayload<ExtArgs>
     area: Prisma.$AreaPayload<ExtArgs>
     jobs: Prisma.$JobPayload<ExtArgs>[]
+    verifications: Prisma.$EmployerVerificationPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: bigint
@@ -1615,6 +1764,7 @@ export interface Prisma__EmployerProfileClient<T, Null = never, ExtArgs extends 
   account<T extends Prisma.AccountDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.AccountDefaultArgs<ExtArgs>>): Prisma.Prisma__AccountClient<runtime.Types.Result.GetResult<Prisma.$AccountPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   area<T extends Prisma.AreaDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.AreaDefaultArgs<ExtArgs>>): Prisma.Prisma__AreaClient<runtime.Types.Result.GetResult<Prisma.$AreaPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   jobs<T extends Prisma.EmployerProfile$jobsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.EmployerProfile$jobsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$JobPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  verifications<T extends Prisma.EmployerProfile$verificationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.EmployerProfile$verificationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$EmployerVerificationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2031,6 +2181,30 @@ export type EmployerProfile$jobsArgs<ExtArgs extends runtime.Types.Extensions.In
   take?: number
   skip?: number
   distinct?: Prisma.JobScalarFieldEnum | Prisma.JobScalarFieldEnum[]
+}
+
+/**
+ * EmployerProfile.verifications
+ */
+export type EmployerProfile$verificationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the EmployerVerification
+   */
+  select?: Prisma.EmployerVerificationSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the EmployerVerification
+   */
+  omit?: Prisma.EmployerVerificationOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.EmployerVerificationInclude<ExtArgs> | null
+  where?: Prisma.EmployerVerificationWhereInput
+  orderBy?: Prisma.EmployerVerificationOrderByWithRelationInput | Prisma.EmployerVerificationOrderByWithRelationInput[]
+  cursor?: Prisma.EmployerVerificationWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.EmployerVerificationScalarFieldEnum | Prisma.EmployerVerificationScalarFieldEnum[]
 }
 
 /**

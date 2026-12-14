@@ -15,9 +15,9 @@ export declare class KycService {
         documents: {
             id: bigint;
             createdAt: Date;
+            storageKey: string;
             submissionId: bigint;
             docType: string;
-            storageKey: string;
             contentSha: string;
             mime: string;
             sizeBytes: number;
@@ -25,6 +25,7 @@ export declare class KycService {
     } & {
         publicId: string;
         accountId: bigint;
+        attempts: number;
         id: bigint;
         status: string;
         createdAt: Date;
@@ -32,7 +33,6 @@ export declare class KycService {
         idType: string;
         idNumberEnc: import("@prisma/client/runtime/client").Bytes;
         idNumberHash: string;
-        attempts: number;
         rejectionReason: string | null;
         submittedAt: Date | null;
         decidedAt: Date | null;
@@ -42,8 +42,8 @@ export declare class KycService {
     getActive(accountId: bigint): Promise<{
         submission: {
             publicId: string;
-            status: "DRAFT" | "REJECTED" | "SUBMITTED" | "UNDER_REVIEW" | "VERIFIED";
-            idType: "PAN" | "VOTER" | "DRIVING" | "PASSPORT";
+            status: "VERIFIED" | "DRAFT" | "REJECTED" | "SUBMITTED" | "UNDER_REVIEW";
+            idType: "AADHAAR" | "PAN" | "VOTER" | "DRIVING" | "PASSPORT";
             idNumberMasked: string;
             attempts: number;
             maxAttempts: number;
@@ -65,8 +65,8 @@ export declare class KycService {
     }): Promise<{
         submission: {
             publicId: string;
-            status: "DRAFT" | "REJECTED" | "SUBMITTED" | "UNDER_REVIEW" | "VERIFIED";
-            idType: "PAN" | "VOTER" | "DRIVING" | "PASSPORT";
+            status: "VERIFIED" | "DRAFT" | "REJECTED" | "SUBMITTED" | "UNDER_REVIEW";
+            idType: "AADHAAR" | "PAN" | "VOTER" | "DRIVING" | "PASSPORT";
             idNumberMasked: string;
             attempts: number;
             maxAttempts: number;
@@ -108,8 +108,8 @@ export declare class KycService {
     }): Promise<{
         submission: {
             publicId: string;
-            status: "DRAFT" | "REJECTED" | "SUBMITTED" | "UNDER_REVIEW" | "VERIFIED";
-            idType: "PAN" | "VOTER" | "DRIVING" | "PASSPORT";
+            status: "VERIFIED" | "DRAFT" | "REJECTED" | "SUBMITTED" | "UNDER_REVIEW";
+            idType: "AADHAAR" | "PAN" | "VOTER" | "DRIVING" | "PASSPORT";
             idNumberMasked: string;
             attempts: number;
             maxAttempts: number;
@@ -137,8 +137,8 @@ export declare class KycService {
         data: {
             submission: {
                 publicId: string;
-                status: "DRAFT" | "REJECTED" | "SUBMITTED" | "UNDER_REVIEW" | "VERIFIED";
-                idType: "PAN" | "VOTER" | "DRIVING" | "PASSPORT";
+                status: "VERIFIED" | "DRAFT" | "REJECTED" | "SUBMITTED" | "UNDER_REVIEW";
+                idType: "AADHAAR" | "PAN" | "VOTER" | "DRIVING" | "PASSPORT";
                 idNumberMasked: string;
                 attempts: number;
                 maxAttempts: number;
@@ -172,8 +172,8 @@ export declare class KycService {
     adminPick(publicId: string): Promise<{
         submission: {
             publicId: string;
-            status: "DRAFT" | "REJECTED" | "SUBMITTED" | "UNDER_REVIEW" | "VERIFIED";
-            idType: "PAN" | "VOTER" | "DRIVING" | "PASSPORT";
+            status: "VERIFIED" | "DRAFT" | "REJECTED" | "SUBMITTED" | "UNDER_REVIEW";
+            idType: "AADHAAR" | "PAN" | "VOTER" | "DRIVING" | "PASSPORT";
             idNumberMasked: string;
             attempts: number;
             maxAttempts: number;
@@ -207,8 +207,8 @@ export declare class KycService {
     }): Promise<{
         submission: {
             publicId: string;
-            status: "DRAFT" | "REJECTED" | "SUBMITTED" | "UNDER_REVIEW" | "VERIFIED";
-            idType: "PAN" | "VOTER" | "DRIVING" | "PASSPORT";
+            status: "VERIFIED" | "DRAFT" | "REJECTED" | "SUBMITTED" | "UNDER_REVIEW";
+            idType: "AADHAAR" | "PAN" | "VOTER" | "DRIVING" | "PASSPORT";
             idNumberMasked: string;
             attempts: number;
             maxAttempts: number;

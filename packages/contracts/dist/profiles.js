@@ -133,6 +133,19 @@ export const onboardInputSchema = z.discriminatedUnion('role', [
     z.object({
         role: z.literal('worker'),
         fullName: z.string().min(2).max(120),
+        /**
+         * Date of birth — calendar date, "YYYY-MM-DD" (Asia/Kolkata; never a
+         * timestamp, so it cannot shift a day in transit). Workers must be adults:
+         * the API rejects an under-18 date with VALIDATION_FAILED. Optional in the
+         * CONTRACT only so clients/profiles that predate the field keep working —
+         * the sign-up screen always sends it.
+         */
+        dateOfBirth: z
+            .string()
+            .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD')
+            .optional(),
+        /** Optional contact email — collected at sign-up, never verified. */
+        email: z.string().trim().email().max(254).optional(),
         city: z.string().min(2).max(60).optional(),
         areaId: publicIdSchema.optional(),
         bio: z.string().max(500).optional(),
@@ -160,4 +173,19 @@ export const onboardInputSchema = z.discriminatedUnion('role', [
  */
 export const deleteAccountInputSchema = z.object({
     confirm: z.literal('DELETE'),
+});
+/**
+ * Switch role (conversion). One role per account stays the rule: the user asks,
+ * support decides, and only an approved request flips `account.role`.
+ * `reason` is shown to the reviewer — it is the only place the "why" is kept.
+ */
+export const roleChangeInputSchema = z.object({
+    toRole: z.enum(['worker', 'employer']),
+    reason: z.string().trim().min(10, 'Please tell us a little more').max(500),
+    /** Only meaningful when toRole is 'worker' — the kind of work they want. */
+    workType: workerWorkTypeSchema.optional(),
+});
+export const roleChangeDecisionSchema = z.object({
+    decision: z.enum(['APPROVED', 'REJECTED']),
+    note: z.string().trim().max(300).optional(),
 });

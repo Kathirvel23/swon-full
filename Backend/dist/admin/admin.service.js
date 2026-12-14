@@ -7,6 +7,7 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
+var AdminService_1;
 import { Injectable } from '@nestjs/common';
 import { ApiError } from '../common/api-error.js';
 import { DispatcherService } from '../notifications/dispatcher.service.js';
@@ -15,15 +16,18 @@ import { releaseTarget } from '../complaints/complaints.domain.js';
 import { WEIGHTS, WEIGHTS_VERSION } from '../matching/matching.domain.js';
 import { parseCommissionPolicy } from '../payments/commission.js';
 import { Phase1PaymentsService } from '../payments/phase1-payments.service.js';
+import { PAYOUTS_PAUSED_KEY, PayoutQueueService } from '../payments/payout-queue.service.js';
 const OPEN_COMPLAINT = ['OPEN', 'UNDER_REVIEW', 'WAITING_ON_PARTY'];
-let AdminService = class AdminService {
+let AdminService = AdminService_1 = class AdminService {
     prisma;
     dispatcher;
     phase1;
-    constructor(prisma, dispatcher, phase1) {
+    payoutQueue;
+    constructor(prisma, dispatcher, phase1, payoutQueue) {
         this.prisma = prisma;
         this.dispatcher = dispatcher;
         this.phase1 = phase1;
+        this.payoutQueue = payoutQueue;
     }
     async stats() {
         const [accounts, workers, employers, suspended, openJobs, hiddenJobs, openComplaints, pendingKyc, unpaidEarnings, heldEarnings,] = await Promise.all([
@@ -504,6 +508,14 @@ let AdminService = class AdminService {
             }
         }
         const existing = await this.prisma.platformConfig.findUnique({ where: { key } });
+        if (existing && JSON.stringify(existing.valueJson) === JSON.stringify(value ?? null)) {
+            return {
+                key: existing.key,
+                valueJson: existing.valueJson,
+                version: existing.version,
+                updatedAt: existing.updatedAt.toISOString(),
+            };
+        }
         const row = await this.prisma.platformConfig.upsert({
             where: { key },
             create: {
@@ -720,6 +732,13 @@ let AdminService = class AdminService {
         await this.phase1.retryPayout(caller.accountId, payoutPublicId);
         return { publicId: payoutPublicId, retried: true };
     }
+    async reversePayout(caller, payoutPublicId, reason) {
+        const clean = (reason ?? '').trim();
+        if (clean.length < 5)
+            throw new ApiError('VALIDATION_FAILED', 'A reversal reason is required');
+        await this.phase1.reversePayout(caller.accountId, payoutPublicId, clean);
+        return { publicId: payoutPublicId, status: 'REVERSED' };
+    }
     async forceFailPayout(caller, payoutPublicId, reason) {
         const clean = (reason ?? '').trim();
         if (clean.length < 5)
@@ -727,12 +746,550 @@ let AdminService = class AdminService {
         await this.phase1.failPayout(caller.accountId, payoutPublicId, clean);
         return { publicId: payoutPublicId, status: 'FAILED' };
     }
+    async payoutJobs(status, limit) {
+        const [jobs, gate] = await Promise.all([
+            this.payoutQueue.listJobs(status, limit ?? 50),
+            this.payoutQueue.gate(),
+        ]);
+        return { data: jobs, meta: { gate } };
+    }
+    async setPayoutPause(caller, paused, reason) {
+        const clean = (reason ?? '').trim();
+        if (clean.length < 5)
+            throw new ApiError('VALIDATION_FAILED', 'A reason is required');
+        const before = await this.payoutQueue.isPaused();
+        await this.prisma.platformConfig.upsert({
+            where: { key: PAYOUTS_PAUSED_KEY },
+            create: {
+                key: PAYOUTS_PAUSED_KEY,
+                valueJson: { paused, reason: clean },
+                updatedByAccountId: caller.accountId,
+            },
+            update: {
+                valueJson: { paused, reason: clean },
+                updatedByAccountId: caller.accountId,
+            },
+        });
+        await this.prisma.auditLog.create({
+            data: {
+                actorAccountId: caller.accountId,
+                actorRole: 'ADMIN',
+                action: paused ? 'PAYOUTS_PAUSED' : 'PAYOUTS_RESUMED',
+                entityType: 'PLATFORM',
+                entityPublicId: 'payouts',
+                beforeJson: { paused: before },
+                afterJson: { paused, reason: clean },
+            },
+        });
+        return { paused, gate: await this.payoutQueue.gate() };
+    }
+    async reconcilePayout(caller, payoutPublicId) {
+        const outcome = await this.payoutQueue.reconcile(payoutPublicId);
+        await this.prisma.auditLog.create({
+            data: {
+                actorAccountId: caller.accountId,
+                actorRole: 'ADMIN',
+                action: 'PAYOUT_RECONCILED',
+                entityType: 'PAYOUT',
+                entityPublicId: payoutPublicId,
+                afterJson: { outcome },
+            },
+        });
+        return { publicId: payoutPublicId, outcome };
+    }
+    async reconcileRefundOrder(caller, orderPublicId) {
+        const outcome = await this.phase1.reconcileRefund(caller.accountId, orderPublicId);
+        await this.prisma.auditLog.create({
+            data: {
+                actorAccountId: caller.accountId,
+                actorRole: 'ADMIN',
+                action: 'PAYMENT_REFUND_RECONCILED',
+                entityType: 'PAYMENT',
+                entityPublicId: orderPublicId,
+                afterJson: { outcome },
+            },
+        });
+        return { publicId: orderPublicId, outcome };
+    }
+    async roleChangeQueue() {
+        const rows = await this.prisma.roleChangeRequest.findMany({
+            where: { status: 'PENDING' },
+            orderBy: { createdAt: 'asc' },
+            take: 100,
+            include: {
+                account: {
+                    select: {
+                        publicId: true,
+                        phone: true,
+                        role: true,
+                        status: true,
+                        workerProfile: { select: { fullName: true, city: true, areaId: true } },
+                        employerProfile: { select: { orgName: true, contactName: true, city: true } },
+                    },
+                },
+            },
+        });
+        return rows.map((r) => ({
+            publicId: r.publicId,
+            fromRole: r.fromRole,
+            toRole: r.toRole,
+            reason: r.reason,
+            workType: r.workType === 'DAILY' || r.workType === 'CONTRACT' ? r.workType : null,
+            status: r.status,
+            createdAt: r.createdAt.toISOString(),
+            account: {
+                publicId: r.account.publicId,
+                phone: r.account.phone,
+                role: r.account.role,
+                status: r.account.status,
+                name: r.account.workerProfile?.fullName ?? r.account.employerProfile?.orgName ?? null,
+                city: r.account.workerProfile?.city ?? r.account.employerProfile?.city ?? null,
+                targetProfileReady: r.toRole === 'employer' ? r.account.employerProfile != null : r.account.workerProfile != null,
+                blocked: r.toRole === 'employer' &&
+                    r.account.employerProfile == null &&
+                    (r.account.workerProfile?.areaId ?? null) == null,
+            },
+        }));
+    }
+    async decideRoleChange(caller, publicId, input) {
+        const request = await this.prisma.roleChangeRequest.findUnique({
+            where: { publicId },
+            include: {
+                account: {
+                    include: { workerProfile: true, employerProfile: true },
+                },
+            },
+        });
+        if (!request)
+            throw new ApiError('NOT_FOUND', 'Role change request not found');
+        if (request.status !== 'PENDING')
+            throw new ApiError('STATE_INVALID', 'This request was already decided');
+        const account = request.account;
+        if (input.decision === 'APPROVED') {
+            if (request.toRole === 'employer' && !account.employerProfile) {
+                const worker = account.workerProfile;
+                if (!worker || worker.areaId == null) {
+                    throw new ApiError('STATE_INVALID', 'This worker has no area on their profile — ask them to add one, then approve');
+                }
+            }
+            if (request.toRole === 'worker' && !account.workerProfile && !account.employerProfile) {
+                throw new ApiError('STATE_INVALID', 'This account has no profile to convert — ask them to complete signup');
+            }
+        }
+        await this.prisma.$transaction(async (tx) => {
+            if (input.decision === 'APPROVED') {
+                if (request.toRole === 'employer' && !account.employerProfile) {
+                    const worker = account.workerProfile;
+                    await tx.employerProfile.create({
+                        data: {
+                            accountId: account.id,
+                            orgName: worker.fullName,
+                            orgType: 'INDIVIDUAL',
+                            contactName: worker.fullName,
+                            city: worker.city ?? 'Coimbatore',
+                            areaId: worker.areaId,
+                            addressLine: worker.city ?? 'Not provided',
+                        },
+                    });
+                }
+                const askedWorkType = request.workType === 'DAILY' || request.workType === 'CONTRACT'
+                    ? request.workType
+                    : null;
+                if (request.toRole === 'worker' && !account.workerProfile) {
+                    const org = account.employerProfile;
+                    await tx.workerProfile.create({
+                        data: {
+                            accountId: account.id,
+                            fullName: org?.contactName ?? 'SWON user',
+                            city: org?.city ?? null,
+                            areaId: org?.areaId ?? null,
+                            workType: askedWorkType,
+                        },
+                    });
+                }
+                else if (request.toRole === 'worker' && askedWorkType != null) {
+                    await tx.workerProfile.update({
+                        where: { accountId: account.id },
+                        data: { workType: askedWorkType },
+                    });
+                }
+                await tx.account.update({ where: { id: account.id }, data: { role: request.toRole } });
+            }
+            await tx.roleChangeRequest.update({
+                where: { id: request.id },
+                data: {
+                    status: input.decision,
+                    decisionNote: input.note ?? null,
+                    decidedById: caller.accountId,
+                    decidedAt: new Date(),
+                },
+            });
+            await tx.auditLog.create({
+                data: {
+                    actorAccountId: caller.accountId,
+                    actorRole: 'ADMIN',
+                    action: input.decision === 'APPROVED' ? 'ROLE_CHANGE_APPROVED' : 'ROLE_CHANGE_REJECTED',
+                    entityType: 'ACCOUNT',
+                    entityPublicId: account.publicId,
+                    beforeJson: { role: account.role, request: request.publicId },
+                    afterJson: {
+                        role: input.decision === 'APPROVED' ? request.toRole : account.role,
+                        note: input.note ?? null,
+                    },
+                },
+            });
+        });
+        return { publicId, status: input.decision };
+    }
+    async analyticsOverview(daysRaw) {
+        const n = Number(daysRaw);
+        const days = n === 7 || n === 90 ? n : 30;
+        const since = new Date(Date.now() - days * 86_400_000);
+        const paise = (v) => Number(v ?? 0);
+        const [collected, refunded, payoutsPaid, wagesApproved, wagesHeld, signupRows, jobsPosted, jobsPublished, jobsOpen, cityRows, categoryRows] = await Promise.all([
+            this.prisma.paymentTransaction.aggregate({
+                where: { status: 'PAID', createdAt: { gte: since } },
+                _sum: { amountPaise: true, commissionPaise: true },
+                _count: { _all: true },
+            }),
+            this.prisma.paymentRefund.aggregate({
+                where: { status: 'SUCCEEDED', createdAt: { gte: since } },
+                _sum: { amountPaise: true },
+                _count: { _all: true },
+            }),
+            this.prisma.payout.aggregate({
+                where: { status: 'PAID', createdAt: { gte: since } },
+                _sum: { amountPaise: true },
+                _count: { _all: true },
+            }),
+            this.prisma.earning.aggregate({
+                where: { status: { in: ['APPROVED', 'PROCESSING'] }, createdAt: { gte: since } },
+                _sum: { amountPaise: true },
+                _count: { _all: true },
+            }),
+            this.prisma.earning.aggregate({ where: { status: 'ON_HOLD' }, _sum: { amountPaise: true }, _count: { _all: true } }),
+            this.prisma.$queryRaw `
+          SELECT DATE(created_at) AS day, role, COUNT(*) AS n FROM account
+          WHERE created_at >= ${since} GROUP BY DATE(created_at), role ORDER BY day ASC`,
+            this.prisma.job.count({ where: { createdAt: { gte: since } } }),
+            this.prisma.job.count({ where: { publishedAt: { not: null }, createdAt: { gte: since } } }),
+            this.prisma.job.count({ where: { status: { in: ['OPEN', 'HIRING'] }, hiddenAt: null } }),
+            this.prisma.job.groupBy({
+                by: ['city'],
+                where: { createdAt: { gte: since } },
+                _count: { _all: true },
+                orderBy: { _count: { city: 'desc' } },
+                take: 8,
+            }),
+            this.prisma.job.groupBy({
+                by: ['categoryId'],
+                where: { createdAt: { gte: since } },
+                _count: { _all: true },
+                orderBy: { _count: { categoryId: 'desc' } },
+                take: 8,
+            }),
+        ]);
+        const categories = await this.prisma.jobCategory.findMany({
+            where: { id: { in: categoryRows.map((c) => c.categoryId) } },
+            select: { id: true, name: true, code: true },
+        });
+        const byDay = new Map();
+        for (const row of signupRows) {
+            const date = new Date(row.day).toISOString().slice(0, 10);
+            const bucket = byDay.get(date) ?? { date, workers: 0, employers: 0, other: 0 };
+            const count = Number(row.n);
+            if (row.role === 'worker')
+                bucket.workers += count;
+            else if (row.role === 'employer')
+                bucket.employers += count;
+            else
+                bucket.other += count;
+            byDay.set(date, bucket);
+        }
+        return {
+            rangeDays: days,
+            collectedPaise: paise(collected._sum.amountPaise),
+            commissionPaise: paise(collected._sum.commissionPaise),
+            collectedCount: collected._count._all,
+            refundedPaise: paise(refunded._sum.amountPaise),
+            refundedCount: refunded._count._all,
+            payoutsPaidPaise: paise(payoutsPaid._sum.amountPaise),
+            payoutsPaidCount: payoutsPaid._count._all,
+            wagesApprovedPaise: paise(wagesApproved._sum.amountPaise),
+            wagesApprovedCount: wagesApproved._count._all,
+            wagesHeldPaise: paise(wagesHeld._sum.amountPaise),
+            wagesHeldCount: wagesHeld._count._all,
+            signupsByDay: [...byDay.values()].sort((a, b) => a.date.localeCompare(b.date)),
+            jobsPosted,
+            jobsPublished,
+            jobsOpen,
+            byCity: cityRows.map((c) => ({ city: c.city, jobs: c._count._all })),
+            byCategory: categoryRows.map((c) => ({
+                name: categories.find((k) => k.id === c.categoryId)?.name ?? 'Unknown',
+                code: categories.find((k) => k.id === c.categoryId)?.code ?? '-',
+                jobs: c._count._all,
+            })),
+        };
+    }
+    async trustSignals() {
+        const since = new Date(Date.now() - 30 * 86_400_000);
+        const [lowRatings, noShows, referrals] = await Promise.all([
+            this.prisma.$queryRaw `
+        SELECT r.public_id AS ratingPublicId, r.score, r.comment, r.created_at AS createdAt,
+               a.public_id AS accountPublicId, a.phone, a.role,
+               j.public_id AS jobPublicId, j.title AS jobTitle
+        FROM rating r
+        JOIN account a ON a.id = r.ratee_account_id
+        JOIN job j ON j.id = r.job_id
+        WHERE r.score <= 2 AND r.created_at >= ${since}
+        ORDER BY r.created_at DESC LIMIT 25`,
+            this.prisma.$queryRaw `
+        SELECT a.public_id AS accountPublicId, a.phone, wp.full_name AS fullName,
+               COUNT(*) AS noShows, MAX(ar.created_at) AS lastAt
+        FROM attendance_record ar
+        JOIN worker_profile wp ON wp.id = ar.worker_profile_id
+        JOIN account a ON a.id = wp.account_id
+        WHERE ar.status = 'NO_SHOW' AND ar.created_at >= ${since}
+        GROUP BY a.public_id, a.phone, wp.full_name
+        HAVING COUNT(*) >= 2
+        ORDER BY noShows DESC LIMIT 25`,
+            this.prisma.$queryRaw `
+        SELECT rr.public_id AS rewardPublicId, rr.status, rr.amount_paise AS amountPaise, rr.created_at AS createdAt,
+               refr.public_id AS referrerPublicId, refr.phone AS referrerPhone,
+               ree.public_id AS refereePublicId, ree.phone AS refereePhone
+        FROM referral_reward rr
+        JOIN account refr ON refr.id = rr.referrer_account_id
+        JOIN account ree ON ree.id = rr.referee_account_id
+        WHERE rr.status IN ('PENDING', 'EARNED') AND rr.created_at >= ${since}
+          AND NOT EXISTS (
+            SELECT 1 FROM earning e JOIN worker_profile wp ON wp.id = e.worker_profile_id
+            WHERE wp.account_id = rr.referee_account_id)
+        ORDER BY rr.created_at DESC LIMIT 25`,
+        ]);
+        const dismissals = await this.prisma.auditLog.findMany({
+            where: { action: 'TRUST_SIGNAL_DISMISSED', entityType: 'TRUST_SIGNAL', at: { gte: since } },
+            select: { entityPublicId: true, afterJson: true },
+        });
+        const dismissed = new Set(dismissals.map((d) => `${d.afterJson?.kind ?? ''}:${d.entityPublicId}`));
+        const keep = (kind, id, row) => id && dismissed.has(`${kind}:${id}`) ? null : row;
+        return {
+            lowRatings: lowRatings
+                .map((r) => keep('LOW_RATING', r.accountPublicId, {
+                kind: 'LOW_RATING',
+                id: r.accountPublicId,
+                label: `${r.score}★ on “${r.jobTitle}”`,
+                detail: r.comment ?? '',
+                phone: r.phone,
+                role: r.role,
+                at: new Date(r.createdAt).toISOString(),
+                jobPublicId: r.jobPublicId,
+            }))
+                .filter((r) => r !== null),
+            noShows: noShows
+                .map((r) => keep('NO_SHOW', r.accountPublicId, {
+                kind: 'NO_SHOW',
+                id: r.accountPublicId,
+                label: `${Number(r.noShows)} no-shows in 30 days`,
+                detail: r.fullName ?? 'Unnamed worker',
+                phone: r.phone,
+                role: 'worker',
+                at: new Date(r.lastAt).toISOString(),
+                jobPublicId: null,
+            }))
+                .filter((r) => r !== null),
+            referrals: referrals
+                .map((r) => keep('DEAD_REFERRAL', r.referrerPublicId, {
+                kind: 'DEAD_REFERRAL',
+                id: r.referrerPublicId,
+                label: `₹${(Number(r.amountPaise) / 100).toFixed(0)} referral reward, referee never worked`,
+                detail: `referee ${r.refereePhone}`,
+                phone: r.referrerPhone,
+                role: 'worker',
+                at: new Date(r.createdAt).toISOString(),
+                jobPublicId: null,
+            }))
+                .filter((r) => r !== null),
+        };
+    }
+    async dismissSignal(caller, input) {
+        const kind = (input.kind ?? '').trim().toUpperCase();
+        if (!['LOW_RATING', 'NO_SHOW', 'DEAD_REFERRAL'].includes(kind)) {
+            throw new ApiError('VALIDATION_FAILED', 'Unknown signal kind');
+        }
+        const publicId = (input.publicId ?? '').trim();
+        if (!publicId)
+            throw new ApiError('VALIDATION_FAILED', 'A target account is required');
+        await this.prisma.auditLog.create({
+            data: {
+                actorAccountId: caller.accountId,
+                actorRole: 'ADMIN',
+                action: 'TRUST_SIGNAL_DISMISSED',
+                entityType: 'TRUST_SIGNAL',
+                entityPublicId: publicId.slice(0, 30),
+                afterJson: { kind, note: (input.note ?? '').trim() || null },
+            },
+        });
+        return { kind, publicId, dismissed: true };
+    }
+    async bulkDeleteAccounts(caller, publicIds) {
+        if (!Array.isArray(publicIds) || publicIds.length === 0) {
+            throw new ApiError('VALIDATION_FAILED', 'Select at least one account');
+        }
+        const ids = [...new Set(publicIds.filter((v) => typeof v === 'string' && v.length > 0))];
+        if (ids.length === 0)
+            throw new ApiError('VALIDATION_FAILED', 'Select at least one account');
+        if (ids.length > 50)
+            throw new ApiError('VALIDATION_FAILED', 'At most 50 accounts can be deleted at once');
+        const results = [];
+        for (const publicId of ids) {
+            try {
+                await this.resetAccount(caller, publicId);
+                results.push({ publicId, ok: true });
+            }
+            catch (e) {
+                const err = e;
+                results.push({ publicId, ok: false, reason: err.message ?? 'Failed' });
+            }
+        }
+        return {
+            requested: ids.length,
+            deleted: results.filter((r) => r.ok).length,
+            refused: results.filter((r) => !r.ok),
+        };
+    }
+    async exportAccountsCsv(query, status, role) {
+        const q = (query ?? '').trim();
+        const rows = await this.prisma.account.findMany({
+            where: {
+                ...(q ? { OR: [{ phone: { contains: q } }, { publicId: { startsWith: q } }] } : {}),
+                ...(status ? { status } : {}),
+                ...(role ? { role } : {}),
+            },
+            orderBy: { createdAt: 'desc' },
+            take: 5000,
+            include: {
+                workerProfile: { select: { fullName: true } },
+                employerProfile: { select: { orgName: true, contactName: true } },
+            },
+        });
+        const esc = (v) => {
+            const s = v ?? '';
+            return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+        };
+        const lines = [
+            'public_id,phone,role,status,name,created_at,last_login_at',
+            ...rows.map((a) => [
+                a.publicId,
+                a.phone,
+                a.role ?? '',
+                a.status,
+                a.workerProfile?.fullName ?? a.employerProfile?.orgName ?? a.employerProfile?.contactName ?? '',
+                a.createdAt.toISOString(),
+                a.lastLoginAt?.toISOString() ?? '',
+            ]
+                .map(esc)
+                .join(',')),
+        ];
+        return {
+            filename: `swon-accounts-${new Date().toISOString().slice(0, 10)}.csv`,
+            rows: rows.length,
+            csv: lines.join('\n'),
+        };
+    }
+    async broadcastAudience(input) {
+        const audience = (input.audience ?? 'ALL').toUpperCase();
+        if (!['ALL', 'CITY', 'ROLE'].includes(audience)) {
+            throw new ApiError('VALIDATION_FAILED', 'Audience must be ALL, CITY or ROLE');
+        }
+        const city = (input.city ?? '').trim();
+        const role = (input.role ?? '').trim();
+        if (audience === 'CITY' && !city)
+            throw new ApiError('VALIDATION_FAILED', 'Pick a city for a city audience');
+        if (audience === 'ROLE' && !['worker', 'employer'].includes(role)) {
+            throw new ApiError('VALIDATION_FAILED', 'Role audience must be worker or employer');
+        }
+        const rows = await this.prisma.account.findMany({
+            where: {
+                status: 'ACTIVE',
+                role: audience === 'ROLE' ? role : { in: ['worker', 'employer'] },
+                ...(audience === 'CITY'
+                    ? {
+                        OR: [
+                            { workerProfile: { city } },
+                            { employerProfile: { city } },
+                        ],
+                    }
+                    : {}),
+            },
+            select: { id: true, phone: true, role: true },
+            take: 2000,
+        });
+        return { audience, city: city || null, role: role || null, rows };
+    }
+    static maskPhone(phone) {
+        return phone.length > 4 ? `••••••${phone.slice(-4)}` : phone;
+    }
+    async broadcastPreview(input) {
+        const { audience, city, role, rows } = await this.broadcastAudience(input);
+        return {
+            audience,
+            city,
+            role,
+            recipients: rows.length,
+            workers: rows.filter((r) => r.role === 'worker').length,
+            employers: rows.filter((r) => r.role === 'employer').length,
+            sample: rows.slice(0, 5).map((r) => AdminService_1.maskPhone(r.phone)),
+            cap: 500,
+        };
+    }
+    async broadcast(caller, input) {
+        const message = (input.message ?? '').trim();
+        if (message.length < 5)
+            throw new ApiError('VALIDATION_FAILED', 'Message must be at least 5 characters');
+        if (message.length > 180)
+            throw new ApiError('VALIDATION_FAILED', 'Message must be 180 characters or fewer');
+        const { audience, city, role, rows } = await this.broadcastAudience(input);
+        if (rows.length === 0)
+            throw new ApiError('STATE_INVALID', 'No active accounts match this audience');
+        if (rows.length > 500) {
+            throw new ApiError('VALIDATION_FAILED', `Audience is ${rows.length} accounts — narrow it to 500 or fewer`);
+        }
+        const expected = Number(input.expectedRecipients);
+        if (!Number.isFinite(expected) || expected !== rows.length) {
+            throw new ApiError('STATE_INVALID', `Audience changed (now ${rows.length}) — preview it again`);
+        }
+        let sent = 0;
+        for (let i = 0; i < rows.length; i += 100) {
+            const chunk = rows.slice(i, i + 100);
+            const res = await this.prisma.notification.createMany({
+                data: chunk.map((r) => ({
+                    recipientAccountId: r.id,
+                    eventKey: 'ADMIN_ANNOUNCEMENT',
+                    titleKey: message,
+                    bodyParams: { message },
+                })),
+            });
+            sent += res.count;
+        }
+        await this.prisma.auditLog.create({
+            data: {
+                actorAccountId: caller.accountId,
+                actorRole: 'ADMIN',
+                action: 'BROADCAST_SENT',
+                entityType: 'BROADCAST',
+                entityPublicId: `bc_${Date.now()}`.slice(0, 30),
+                afterJson: { audience, city, role, recipients: sent, message },
+            },
+        });
+        return { sent, audience, city, role };
+    }
 };
-AdminService = __decorate([
+AdminService = AdminService_1 = __decorate([
     Injectable(),
     __metadata("design:paramtypes", [PrismaService,
         DispatcherService,
-        Phase1PaymentsService])
+        Phase1PaymentsService,
+        PayoutQueueService])
 ], AdminService);
 export { AdminService };
 //# sourceMappingURL=admin.service.js.map

@@ -50,6 +50,13 @@ export class JobsController {
     return this.jobs.mine(authOf(req).accountIdBig, query); // already { data, meta }
   }
 
+  /** Employer home summary — all live jobs, one honest aggregate. */
+  @Get('mine/summary')
+  @Roles('employer')
+  summary(@Req() req: AuthenticatedRequest) {
+    return this.jobs.employerSummary(authOf(req).accountIdBig); // already { data }
+  }
+
   @Post(':publicId/publish')
   @HttpCode(201)
   @Roles('employer')
